@@ -1,0 +1,25 @@
+[package]
+name = "nams_sdk"
+version = "0.2.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[lib]
+crate-type = ["lib"]
+
+[dependencies]
+nierbindings = { path = "../../nams/nierbindings" }
+ctor = { version = "1.0.13", default-features = false, features = ["std"] }
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+arc-swap = "1.7.1"
+[dependencies.windows]
+version = "0.101"
+default-features = false
+features = [
+    "std",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Direct3D12",
+    "Win32_System_Memory",
+    "Win32_UI_WindowsAndMessaging",
+]

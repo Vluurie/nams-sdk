@@ -1,0 +1,296 @@
+//! `CharacterController`: the input a character acts on.
+//!
+//! Every `Pl0000` has one. Each frame it reads the keyboard and mouse or the gamepad and keeps
+//! what it found as the actions pressed this frame and the actions held. A press is buffered as
+//! well: each action has a count of frames during which the press still counts, so an input that
+//! lands a moment before the character can act on it is not lost. A press from code goes through
+//! the same bits and buffers, which is how NAMS keybinds reach the character:
+//!
+//! ```ignore
+//! cc.press_action(CCFlags::Dash, Some(InputBuffer::Dash));
+//! ```
+
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    CharacterController_GetGamepadCameraBasis, CharacterController_GetSelf_DestructHeldTime,
+    CharacterController_GetTurnInput, CharacterController_IsCameraResetPressed,
+    CharacterController_IsInteractHeld, CharacterController_IsLockOnSwitchPressed,
+    CharacterController_IsPodProgramHeld, CharacterController_IsShooting,
+    CharacterController_SetControlledPlayer, CharacterController_SetPressBufferFrames,
+};
+use std::mem::MaybeUninit;
+use std::ptr::{from_mut, from_ref};
+
+use crate::bindings::{
+    Math::Matrix4x4f,
+    cModel::{
+        BasicInputs,
+        Behavior::BAB::{BehaviorAppBase, Pl0000::Pl0000},
+        CharaterController::{
+            CCFlags, CharacterController, GamepadHandler, InputIndex, KeyboardHandler,
+            KeyboardMousePhysical, MappedControllerInputs, MouseHandler,
+        },
+        cModelWork::Camera::CamMovementDelta,
+    },
+    funcgen::Funcs::CharacterController_ctor,
+};
+use crate::zeroed_unchecked;
+
+impl MappedControllerInputs {
+    /// Whether `input` was pressed this frame.
+    pub fn pressed(&self, input: InputIndex) -> bool {
+        let index = usize::from(input);
+        index < 0x11 && self.pressed[index] != 0
+    }
+
+    /// Whether `input` is held.
+    pub fn held(&self, input: InputIndex) -> bool {
+        let index = usize::from(input);
+        index < 0x11 && self.held[index] != 0
+    }
+}
+
+impl GamepadHandler {
+    /// The character this gamepad handler belongs to.
+    pub fn owner(&self) -> Option<&BehaviorAppBase> {
+        unsafe { self.owner.as_ref() }
+    }
+}
+
+impl MouseHandler {
+    /// The character this mouse handler belongs to.
+    pub fn owner(&self) -> Option<&BehaviorAppBase> {
+        unsafe { self.owner.as_ref() }
+    }
+}
+
+impl KeyboardHandler {
+    /// The keyboard state this handler reads.
+    pub fn key_state(&self) -> &KeyboardMousePhysical {
+        unsafe { &*self.key_state }
+    }
+}
+
+impl CharacterController {
+    ///Makes a new character controller calling its ctor ([CharacterController_ctor])
+    pub fn new() -> Self {
+        let mut cc = MaybeUninit::<Self>::zeroed();
+        // SAFETY: `cc` is aligned and zero-initialized before `CharacterController_ctor`.
+        unsafe {
+            CharacterController_ctor(cc.as_mut_ptr());
+            cc.assume_init()
+        }
+    }
+
+    /// The character this input belongs to.
+    pub fn character(&self) -> Option<&BehaviorAppBase> {
+        unsafe { self.character.as_ref() }
+    }
+
+    ///Sets the controller player of the [CharacterController]
+    #[allow(deprecated)]
+    pub fn set_controlled_player(&mut self, pl0000: &mut Pl0000) {
+        // SAFETY: `self` and `pl0000` are valid mutable objects; `Pl0000` begins with `BehaviorAppBase`.
+        unsafe {
+            CharacterController_SetControlledPlayer(
+                self,
+                from_mut(pl0000).cast::<BehaviorAppBase>(),
+            )
+        }
+    }
+
+    ///Whether the play pressed the inputs to be shooting
+    #[allow(deprecated)]
+    pub fn is_shooting(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsShooting(from_ref(self).cast_mut()) != 0 }
+    }
+
+    /// Whether the pod-program button is held while the player may act. While the flag that
+    /// blocks pod programs is set, a held button asks for the "input disabled" popup instead and
+    /// counts as not held.
+    #[allow(deprecated)]
+    pub fn pod_program_held(&self) -> bool {
+        unsafe { CharacterController_IsPodProgramHeld((&raw const *self).cast_mut()) != 0 }
+    }
+
+    /// Whether the camera reset is pressed: the third mouse button, the reset-camera key or the
+    /// gamepad's reset-camera button, each only while that input device is enabled.
+    #[allow(deprecated)]
+    pub fn camera_reset_pressed(&self) -> bool {
+        unsafe { CharacterController_IsCameraResetPressed((&raw const *self).cast_mut()) != 0 }
+    }
+
+    /// Whether the mouse turns the camera this frame: the mouse is enabled and has moved the camera.
+    /// [`Self::camera_turn_input`] is the mouse movement then.
+    pub fn camera_turned_by_mouse(&self) -> bool {
+        self.mouse_input_enabled.get() && 0.0 < self.mouse_handler.turn_magnitude
+    }
+
+    /// How far this frame's input asks the camera to turn: the mouse movement while the mouse
+    /// moves the camera, else the camera keys while they do, else the right stick. Zero when no
+    /// input device is enabled.
+    #[allow(deprecated)]
+    pub fn camera_turn_input(&self) -> CamMovementDelta {
+        let mut delta: CamMovementDelta = unsafe { zeroed_unchecked() };
+        unsafe { CharacterController_GetTurnInput((&raw const *self).cast_mut(), &mut delta) };
+        delta
+    }
+
+    /// Whether this character takes gamepad input.
+    pub fn gamepad_enabled(&self) -> bool {
+        self.controller_input_enabled.get()
+    }
+
+    /// Whether mouse input is on; pre-update copies keyboard-and-mouse use into it when player-controlled.
+    pub fn mouse_enabled(&self) -> bool {
+        self.mouse_input_enabled.get()
+    }
+
+    /// Whether keyboard input is on; pre-update copies keyboard-and-mouse use into it when player-controlled.
+    pub fn keyboard_enabled(&self) -> bool {
+        self.keyboard_input_enabled.get()
+    }
+
+    /// Whether a status abnormality swaps light/interact and heavy/jump; player pre-update rewrites it.
+    pub fn attack_buttons_swapped(&self) -> bool {
+        self.attack_buttons_swapped.get()
+    }
+
+    /// Whether a status abnormality reverses the movement direction; player pre-update rewrites it.
+    pub fn move_direction_reversed(&self) -> bool {
+        self.move_direction_reversed.get()
+    }
+
+    /// 4x4 basis turning stick input into a world direction; `None` while gamepad input is off (unwritten).
+    #[allow(deprecated)]
+    pub fn gamepad_camera_basis(&self) -> Option<Matrix4x4f> {
+        if !self.controller_input_enabled {
+            return None;
+        }
+        let mut basis = Matrix4x4f::identity();
+        // SAFETY: `self` is a live controller the call only reads; `basis` is a writable matrix.
+        unsafe {
+            CharacterController_GetGamepadCameraBasis((&raw const *self).cast_mut(), &mut basis)
+        };
+        Some(basis)
+    }
+
+    /// Whether interact is held, with swapped buttons honoured; the raw bit is 0, 1 or 8, tested non-zero.
+    #[allow(deprecated)]
+    pub fn interact_held(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsInteractHeld((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether a lock-on target switch either way was pressed this frame, on keyboard or gamepad.
+    #[allow(deprecated)]
+    pub fn lock_on_switch_pressed(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsLockOnSwitchPressed((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Seconds of scaled time self-destruct is held: the keyboard's while above 0, else the gamepad's.
+    #[allow(deprecated)]
+    pub fn self_destruct_held_seconds(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetSelf_DestructHeldTime((&raw const *self).cast_mut()) }
+    }
+
+    /// Sets the press buffer window in frames (at least 0) until the next input update resets it to 20.
+    #[allow(deprecated)]
+    pub fn set_press_buffer_frames(&mut self, frames: i32) {
+        // SAFETY: `self` is a live controller; the call writes only its press buffer windows.
+        unsafe { CharacterController_SetPressBufferFrames(self, frames.max(0)) };
+    }
+
+    /// Marks `action` as pressed this frame and held, and arms its input buffer with the press window.
+    pub fn press_action(&mut self, action: CCFlags, buffer: Option<InputBuffer>) {
+        self.pressed_actions |= action;
+        self.held_actions |= action;
+        if let Some(slot) = buffer {
+            let frames = self.press_buffer_frames;
+            *slot.field(&mut self.buffered_actions) = frames;
+        }
+    }
+
+    /// Marks a raw bit as pressed only, for bits that are never held (weapon switch, pod cycle).
+    pub fn press_raw_bit(&mut self, bit: u32) {
+        self.pressed_actions = self.pressed_actions | bit;
+    }
+
+    /// Marks `action` as held for this frame.
+    pub fn hold_action(&mut self, action: CCFlags) {
+        self.held_actions |= action;
+    }
+
+    /// Clears `action` from held, pressed and its input buffer.
+    pub fn clear_action(&mut self, action: CCFlags, buffer: Option<InputBuffer>) {
+        self.held_actions &= !action;
+        self.pressed_actions &= !action;
+        if let Some(slot) = buffer {
+            *slot.field(&mut self.buffered_actions) = 0;
+        }
+    }
+
+    /// Remaining frames in the input buffer for `buffer`.
+    pub fn buffered_frames(&self, buffer: InputBuffer) -> i32 {
+        *buffer.field_ref(&self.buffered_actions)
+    }
+
+    /// Clamps the remaining input buffer for `buffer` to at most `max_frames`.
+    pub fn clamp_buffer(&mut self, buffer: InputBuffer, max_frames: i32) {
+        let slot = buffer.field(&mut self.buffered_actions);
+        let limit = max_frames.max(0);
+        if *slot > limit {
+            *slot = limit;
+        }
+    }
+}
+
+impl Default for CharacterController {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// A slot in [`BasicInputs`], the per-action input buffer.
+#[derive(Clone, Copy)]
+pub enum InputBuffer {
+    LightAttack,
+    HeavyAttack,
+    Jump,
+    Interact,
+    PodProgram,
+    LockOn,
+    PodFire,
+    Dash,
+}
+
+impl InputBuffer {
+    fn field(self, inputs: &mut BasicInputs) -> &mut i32 {
+        match self {
+            Self::LightAttack => &mut inputs.light_attack,
+            Self::HeavyAttack => &mut inputs.heavy_attack,
+            Self::Jump => &mut inputs.jump,
+            Self::Interact => &mut inputs.interact,
+            Self::PodProgram => &mut inputs.pod_program,
+            Self::LockOn => &mut inputs.lock_on,
+            Self::PodFire => &mut inputs.pod_fire,
+            Self::Dash => &mut inputs.dash,
+        }
+    }
+
+    fn field_ref(self, inputs: &BasicInputs) -> &i32 {
+        match self {
+            Self::LightAttack => &inputs.light_attack,
+            Self::HeavyAttack => &inputs.heavy_attack,
+            Self::Jump => &inputs.jump,
+            Self::Interact => &inputs.interact,
+            Self::PodProgram => &inputs.pod_program,
+            Self::LockOn => &inputs.lock_on,
+            Self::PodFire => &inputs.pod_fire,
+            Self::Dash => &inputs.dash,
+        }
+    }
+}

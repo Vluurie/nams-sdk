@@ -1,0 +1,113 @@
+# `nierbindings::gameext::damagesys`
+
+_Generated from the comments in the source._
+
+## `nierbindings::gameext::damagesys::attack_manager`
+
+Active attack hitbox pool inspection and registration.
+
+Source: [attack_manager.rs](../../../../nams/nierbindings/src/gameext/damagesys/attack_manager.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const ATTACK_SLOT_COUNT` | Total number of slots in the attack hitbox pool. |
+| `enum AttackShape` | Geometry of an active attack hitbox slot. |
+| `struct AttackDamageSpec` | Damage and timing parameters for registering an attack hitbox. |
+| `struct AttackSlotSnapshot` | Owned snapshot of an active attack hitbox slot. |
+| `struct AttackSlotRef` | Read view of an active attack hitbox slot, valid while the `Scene` token is borrowed. |
+| `fn AttackSlotRef::index(self) -> usize` | Pool index of this attack slot. |
+| `fn AttackSlotRef::owner(self) -> Option<EntityHandle>` | Owner entity handle of this attack slot, if non-zero. |
+| `fn AttackSlotRef::shape(self) -> Option<AttackShape>` | Geometry of this attack slot, if the shape kind is valid. |
+| `fn AttackSlotRef::damage(self) -> i32` | Base damage configured on this attack slot. |
+| `fn AttackSlotRef::damage_scale(self) -> f32` | Damage scale multiplier configured on this attack slot. |
+| `fn AttackSlotRef::hit_types(self) -> i32` | Target hit-type mask configured on this attack slot. |
+| `fn AttackSlotRef::hit_flags(self) -> u32` | Hit reaction flag bitmask configured on this attack slot. |
+| `fn AttackSlotRef::knockback_dir(self) -> cVec3` | Knockback direction vector configured on this attack slot. |
+| `fn AttackSlotRef::use_timer(self) -> bool` | Whether duration expiry is enabled. |
+| `fn AttackSlotRef::timer(self) -> f32` | Remaining lifetime in seconds. |
+| `fn AttackSlotRef::use_hit_count(self) -> bool` | Whether hit-count expiry is enabled. |
+| `fn AttackSlotRef::remaining_hits(self) -> i32` | Remaining hit allowance before hit-count expiry. |
+| `fn AttackSlotRef::delay(self) -> f32` | Remaining startup delay in seconds. |
+| `fn AttackSlotRef::hit_interval(self) -> f32` | Multi-hit reset interval in seconds. |
+| `fn AttackSlotRef::hit_interval_timer(self) -> f32` | Remaining time in seconds until ignored hit targets reset. |
+| `fn AttackSlotRef::has_hit(self) -> bool` | Whether the embedded hit record registered a contact. |
+| `fn AttackSlotRef::hit_count(self) -> i32` | Number of contacts recorded on the embedded hit record. |
+| `fn AttackSlotRef::contact_point(self) -> cVec3` | Last contact world position recorded on the embedded hit record. |
+| `fn AttackSlotRef::is_start_attached(self) -> bool` | Whether the primary position is attached to a live object. |
+| `fn AttackSlotRef::start_attach_parts_no(self) -> Option<i32>` | Attached bone part identifier for the primary endpoint, or `None` when using the root transform. |
+| `fn AttackSlotRef::start_attach_offset(self) -> cVec3` | Local offset vector of the primary attachment. |
+| `fn AttackSlotRef::is_end_attached(self) -> bool` | Whether the capsule end position is attached to a live object. |
+| `fn AttackSlotRef::end_attach_parts_no(self) -> Option<i32>` | Attached bone part identifier for the capsule end endpoint, or `None` when using the root transform. |
+| `fn AttackSlotRef::end_attach_offset(self) -> cVec3` | Local offset vector of the capsule end attachment. |
+| `fn AttackSlotRef::snapshot(self) -> AttackSlotSnapshot` | Copies this active attack slot into an owned snapshot. |
+| `struct AttackSlotMut` | Write view of an active attack hitbox slot, valid while the `Scene` token is borrowed exclusively. |
+| `fn AttackSlotMut::as_ref(&self) -> AttackSlotRef<'_>` | A read view that cannot outlive this write view. |
+| `fn AttackSlotMut::set_pos(&mut self, pos: cVec3)` | Updates the primary world position (sphere center, capsule start, or box center). |
+| `fn AttackSlotMut::set_capsule_end(&mut self, end: cVec3)` | Updates the capsule end world position. |
+| `fn AttackSlotMut::set_radius(&mut self, radius: f32)` | Updates the sphere or capsule radius. |
+| `fn AttackSlotMut::set_knockback_dir(&mut self, mut dir: cVec3)` | Updates the knockback direction vector through the manager. |
+| `fn AttackSlotMut::set_hit_interval(&mut self, interval: f32)` | Updates the multi-hit reset interval and resets the interval countdown. |
+| `fn AttackSlotMut::set_lifetime(&mut self, use_timer: bool, duration: f32, use_hit_count: bool, remaining_hits: i32)` | Updates timer and hit-count expiry controls through the manager. |
+| `fn AttackSlotMut::attach_to_owner(&mut self, parts_no: Option<i32>, mut offset: cVec3, mut rotation: cVec3) -> bool` | Attaches the primary endpoint to this slot's owner entity or one of its bone parts. |
+| `fn AttackSlotMut::attach_capsule_to_owner(&mut self, start_parts_no: Option<i32>, mut start_offset: cVec3, mut start_rotation: cVec3, end_parts_no: Option<i32>, mut end_offset: cVec3, mut end_rotation: cVec3) -> bool` | Attaches both capsule endpoints to this slot's owner entity or its bone parts. |
+| `fn AttackSlotMut::detach(&mut self)` | Detaches the primary endpoint so the hitbox uses its world-space position. |
+| `fn AttackSlotMut::detach_capsule(&mut self)` | Detaches both capsule endpoints so the capsule uses its world-space positions. |
+| `fn AttackSlotMut::expire(&mut self)` | Marks this attack slot to expire on the next manager update. |
+| `struct AttackManagerRef` | Read view of the attack manager, valid while the `Scene` token is borrowed. |
+| `fn AttackManagerRef::get(_scene: &'t Scene<'_>) -> Option<Self>` | Returns a read view when the attack manager is allocated and initialized. |
+| `fn AttackManagerRef::slot(self, index: usize) -> Option<AttackSlotRef<'t>>` | Returns an active attack slot at `index`, or `None` if inactive or out of range. |
+| `fn AttackManagerRef::active_slots(self) -> impl Iterator<Item = AttackSlotRef<'t>>` | Iterates over all currently active attack slots. |
+| `fn AttackManagerRef::active_count(self) -> usize` | Number of currently active attack slots. |
+| `fn AttackManagerRef::entries(self) -> &'t [AttackParameter; ATTACK_SLOT_COUNT]` | All attack parameter slots in the pool, including inactive entries. |
+| `struct AttackManagerMut` | Write view of the attack manager, valid while the `Scene` token is borrowed exclusively. |
+| `fn AttackManagerMut::get(scene: &'t mut Scene<'_>) -> Option<Self>` | Returns a write view when the attack manager is allocated and initialized. |
+| `fn AttackManagerMut::as_ref(&self) -> AttackManagerRef<'_>` | A read view that cannot outlive this write view. |
+| `fn AttackManagerMut::entries_mut(&mut self) -> &mut [AttackParameter; ATTACK_SLOT_COUNT]` | Mutable access to all attack parameter slots in the pool, including inactive entries. |
+| `fn AttackManagerMut::slot_mut(&mut self, index: usize) -> Option<AttackSlotMut<'_>>` | Returns a write view of active attack slot `index`, or `None` if inactive or out of range. |
+| `fn AttackManagerMut::register_sphere(&mut self, owner: EntityHandle, mut center: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_capsule(&mut self, owner: EntityHandle, mut start: cVec3, mut end: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a capsule attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_box(&mut self, owner: EntityHandle, mut center: cVec3, mut rotation_euler: cVec3, mut size: cVec3, spec: AttackDamageSpec) -> Option<usize>` | Registers an oriented box attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::attach_to_owner(&mut self, index: usize, parts_no: Option<i32>, offset: cVec3, rotation: cVec3) -> bool` | Attaches slot `index` to its owner entity or one of its bone parts. |
+| `fn AttackManagerMut::attach_capsule_to_owner(&mut self, index: usize, start_parts_no: Option<i32>, start_offset: cVec3, start_rotation: cVec3, end_parts_no: Option<i32>, end_offset: cVec3, end_rotation: cVec3) -> bool` | Attaches both capsule endpoints of slot `index` to its owner entity or its bone parts. |
+| `fn AttackManagerMut::set_lifetime(&mut self, index: usize, use_timer: bool, duration: f32, use_hit_count: bool, remaining_hits: i32) -> bool` | Updates lifetime controls on active slot `index`. |
+| `fn AttackManagerMut::set_hit_interval(&mut self, index: usize, interval: f32) -> bool` | Updates the multi-hit interval on active slot `index`. |
+| `fn AttackManagerMut::set_knockback_dir(&mut self, index: usize, dir: cVec3) -> bool` | Updates the knockback direction vector on active slot `index`. |
+| `fn AttackManagerMut::expire(&mut self, index: usize) -> bool` | Marks active slot `index` to expire on the next manager update. |
+
+## `nierbindings::gameext::damagesys::cAtHit`
+
+Source: [cAtHit.rs](../../../../nams/nierbindings/src/gameext/damagesys/cAtHit.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn cAtHit::insert_sphere(&mut self, types: i32, owner: &mut cObj, pos: cVec3, radius: f32)` | Places this hit as a sphere of `radius` at `pos`, dealt by `owner`, and activates it for the current frame. |
+| `fn cAtHit::insert_in_world(&mut self, param2: i32, dealer_maybe: EntityHandle, location: &cVec3, param5: f32)` | `Self::insert_sphere` with the dealer given by handle, `param2` as `types` and `param5` as the radius; a handle that resolves to no object makes the call read through a null pointer. |
+| `fn cAtHit::set_params(&mut self, param1: u32, param2: i32, param3: i32, param4: f32, param5: i32, param6: i32)` |  |
+
+## `nierbindings::gameext::damagesys::hit_record`
+
+Hit records.
+
+Source: [hit_record.rs](../../../../nams/nierbindings/src/gameext/damagesys/hit_record.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum HitDamageMode` | How a hit record turns into damage on its receiver. |
+| `struct HitRef` | Read view of a hit record, valid while the record is borrowed. |
+| `fn HitRef::new(hit: &'t cDmgHitWk) -> Self` | Wraps a borrowed hit record for reading. |
+| `fn HitRef::damage_mode(self) -> HitDamageMode` | How the record turns into damage, with the value its mode uses. |
+| `fn HitRef::damage(self) -> i32` | Damage in health points before the receiver's own scaling. |
+| `fn HitRef::critical_rate(self) -> f32` | Chance from 0 to 1 that the hit is critical; only enemy and animal receivers roll it. |
+| `fn HitRef::contact_point(self) -> cVec3` | World position where the hit landed. |
+| `fn HitRef::direction(self) -> cVec3` | World direction of the hit. |
+| `fn HitRef::dealer(self) -> EntityHandle` | Handle of the object that dealt the hit: the attacker, or a bullet or weapon of it. |
+| `fn HitRef::hitstop_frames(self) -> i32` | Hit stop in frames; 0 means a default chosen by damage type. |
+| `struct HitMut` | Write view of a hit record, valid while the record is borrowed exclusively. |
+| `fn HitMut::new(hit: &'t mut cDmgHitWk) -> Self` | Wraps an exclusively borrowed hit record for changes. |
+| `fn HitMut::as_ref(&self) -> HitRef<'_>` | A read view that cannot outlive this write view. |
+| `fn HitMut::set_damage_mode(&mut self, mode: HitDamageMode)` | Sets how the record turns into damage, together with the value that mode uses. |
+| `fn HitMut::set_damage(&mut self, damage: i32)` | Sets the damage in health points before the receiver's own scaling. |
+| `fn HitMut::set_critical_rate(&mut self, rate: f32)` | Sets the critical chance, at least 0; 1 or more makes every rolled hit critical. |
+| `fn HitMut::set_hitstop_frames(&mut self, frames: i32)` | Sets the hit stop in frames, at least 0; 0 selects the default by damage type. |
+| `fn HitMut::attack_is_active(&mut self) -> bool` | Whether the attack behind this hit is still registered in its attack list. |
+| `fn HitMut::cancel_attack_contact(&mut self)` | Clears the contact flag of the attack behind this hit while that attack is still registered. |

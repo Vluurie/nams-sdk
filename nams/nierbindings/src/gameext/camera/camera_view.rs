@@ -1,0 +1,415 @@
+//! Camera views.
+
+#![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+
+use std::f32::consts::PI;
+use std::marker::PhantomData;
+use std::ptr::{NonNull, null_mut};
+
+use crate::bindings::BOOL;
+use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::{Matrix4x4f, cVec4};
+use crate::bindings::cModel::Behavior::Entity;
+use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::cModel::cModelWork::Camera::{CameraMode, cCameraGame, cCameraInstance};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    cCameraGame_FreezeCamera, cCameraGame_RequestCameraReset, cCameraGame_RequestLookAt,
+    cCameraGame_SetAnimCamera, cCameraGame_SetViewAngleXMax, cCameraGame_TransformCameraByMatrix,
+};
+use crate::bindings::funcgen::Funcs::{ResetCamera, cCameraGame_GetSpectatedUnit};
+use crate::game_globals;
+use crate::gameext::threads::Scene;
+
+fn finite(v: cVec3) -> bool {
+    v.x.is_finite() && v.y.is_finite() && v.z.is_finite()
+}
+
+/// Read view of the camera, valid while the scene token is borrowed.
+#[derive(Clone, Copy)]
+pub struct CameraRef<'t> {
+    ptr: NonNull<cCameraGame>,
+    _token: PhantomData<&'t ()>,
+}
+
+impl<'t> CameraRef<'t> {
+    /// Borrows the camera for reading on the scene thread.
+    pub fn of(_scene: &'t Scene<'_>) -> Self {
+        Self {
+            ptr: NonNull::from(&*game_globals().cCameraGame),
+            _token: PhantomData,
+        }
+    }
+
+    fn camera(self) -> &'t cCameraGame {
+        // SAFETY: `&Scene` keeps the camera update and every other writer of the camera out for `'t`.
+        unsafe { self.ptr.as_ref() }
+    }
+
+    /// The eye position in world units, before the shake of this frame is added.
+    pub fn eye(self) -> cVec3 {
+        self.camera().ptu_data.m_vPosition
+    }
+
+    /// The point the camera looks at in world units, before the shake of this frame is added.
+    pub fn target(self) -> cVec3 {
+        self.camera().ptu_data.m_vTarget
+    }
+
+    /// The distance between [`eye`](Self::eye) and [`target`](Self::target) in world units.
+    pub fn distance(self) -> f32 {
+        self.camera().ptu_data.distance
+    }
+
+    /// The vertical field of view in radians.
+    pub fn fov(self) -> f32 {
+        self.camera().ptu_data.fov
+    }
+
+    /// The roll in radians the camera turns its view by; a view from [`CameraMut::show_view`] carries its own.
+    pub fn roll(self) -> f32 {
+        self.camera().ptu_data.rotationZ2
+    }
+
+    /// Pitch and yaw in radians the follow camera places its eye around the target by; camera input, [`CameraMut::turn_behind`], [`CameraMut::look_at`] and the pitch limits change them.
+    pub fn view_angles(self) -> (f32, f32) {
+        let angles = self.camera().m_vViewangles;
+        (angles.x, angles.y)
+    }
+
+    /// The current camera mode.
+    pub fn mode(self) -> CameraMode {
+        self.camera().cameraMode
+    }
+
+    /// The actor the camera follows, `None` when it follows none.
+    pub fn followed_actor(self) -> Option<EntityHandle> {
+        // SAFETY: the call only reads the camera and resolves its handles; a non-null result is a live actor that `&Scene` keeps alive.
+        let actor = unsafe { cCameraGame_GetSpectatedUnit(self.ptr.as_ptr()).as_ref() }?;
+        // SAFETY: a set entity record stays the actor's until termination clears the pointer.
+        unsafe { actor.entity_info.as_ref() }.map(|entity| entity.handle)
+    }
+
+    /// Whether camera shake moves and tilts the view.
+    pub fn shake_enabled(self) -> bool {
+        self.camera().camera_shake_enabled.get()
+    }
+
+    /// Seconds the camera still holds still, `None` while it is not frozen.
+    pub fn frozen_for(self) -> Option<f32> {
+        let camera = self.camera();
+        (0.0 < camera.freezeTimer).then_some(camera.freezeTimer)
+    }
+
+    /// The lowest pitch in radians the camera input may turn to, while that limit's timer runs.
+    pub fn pitch_min(self) -> Option<f32> {
+        let camera = self.camera();
+        (0.0 < camera.viewAngleXMinTimer).then_some(camera.viewAngleXMin)
+    }
+
+    /// The highest pitch in radians the camera input may turn to, while that limit's timer runs.
+    pub fn pitch_max(self) -> Option<f32> {
+        let camera = self.camera();
+        (0.0 < camera.viewAngleXMaxTimer).then_some(camera.viewAngleXMax)
+    }
+
+    /// The rendered view with its matrices, eye position and axes, `None` when none is attached.
+    pub fn instance(self) -> Option<&'t cCameraInstance> {
+        self.camera().instance()
+    }
+
+    /// Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1.
+    pub fn world_to_screen(self, world_pos: cVec3) -> cVec4 {
+        self.camera().world_to_screen(world_pos)
+    }
+
+    /// Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side.
+    pub fn is_on_screen(self, pos: cVec3, margin: f32) -> bool {
+        self.camera().is_on_screen(pos, margin)
+    }
+
+    /// The per-frame blend factor toward the camera goal, forced while its timer runs.
+    pub fn interp_speed_override(self) -> Option<f32> {
+        self.camera().interp_speed_override()
+    }
+
+    /// The entity the camera follows in place of its normal target, while that order's timer runs.
+    pub fn spectate_target(self) -> Option<EntityHandle> {
+        self.camera().spectate_target()
+    }
+
+    /// The world matrix the camera offsets are built in, forced while its timer runs.
+    pub fn base_matrix_override(self) -> Option<&'t Matrix4x4f> {
+        self.camera().base_matrix_override()
+    }
+
+    /// The forced eye position in world units while its timer runs.
+    pub fn position_override(self) -> Option<cVec3> {
+        self.camera().position_override()
+    }
+
+    /// The forced look-at point in world units while its timer runs.
+    pub fn target_override(self) -> Option<cVec3> {
+        self.camera().target_override()
+    }
+
+    /// The forced up direction while its timer runs; only the HAP path camera reads it.
+    pub fn up_override(self) -> Option<cVec3> {
+        self.camera().up_override()
+    }
+
+    /// The forced field of view in radians while its timer runs.
+    pub fn fov_override(self) -> Option<f32> {
+        self.camera().fov_override()
+    }
+
+    /// The forced orbit distance in world units while its timer runs, not the live distance.
+    pub fn distance_override(self) -> Option<f32> {
+        self.camera().distance_override()
+    }
+
+    /// The forced pitch and yaw in radians while their timer runs; the setter takes degrees.
+    pub fn view_angles_override(self) -> Option<(f32, f32)> {
+        self.camera().view_angles_override()
+    }
+
+    /// The offset in world units the follow camera adds to its view offset while its timer runs.
+    pub fn view_offset_add(self) -> Option<cVec3> {
+        self.camera().view_offset_add()
+    }
+
+    /// The follow camera's forced view offset in world units while its timer runs.
+    pub fn target_offset_override(self) -> Option<cVec3> {
+        self.camera().target_offset_override()
+    }
+}
+
+/// Write view of the camera, valid while the scene token is borrowed exclusively.
+pub struct CameraMut<'t> {
+    ptr: NonNull<cCameraGame>,
+    _token: PhantomData<&'t mut ()>,
+}
+
+impl<'t> CameraMut<'t> {
+    /// Borrows the camera for changes on the scene thread.
+    pub fn of(_scene: &'t mut Scene<'_>) -> Self {
+        Self {
+            ptr: NonNull::from(&mut *game_globals().cCameraGame),
+            _token: PhantomData,
+        }
+    }
+
+    /// A read view that cannot outlive this write view.
+    pub fn as_ref(&self) -> CameraRef<'_> {
+        CameraRef {
+            ptr: self.ptr,
+            _token: PhantomData,
+        }
+    }
+
+    fn camera_mut(&mut self) -> &mut cCameraGame {
+        // SAFETY: `&mut Scene` gives this view the only access to the camera for `'t`.
+        unsafe { self.ptr.as_mut() }
+    }
+
+    /// Holds the camera where it is for `seconds` seconds; 0 ends a freeze.
+    #[allow(deprecated)]
+    pub fn freeze(&mut self, seconds: f32) {
+        // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call only writes its freeze timer.
+        unsafe { cCameraGame_FreezeCamera(self.ptr.as_ptr(), seconds.max(0.0)) };
+    }
+
+    /// Keeps the pitch at or below `max_deg` degrees for `seconds` seconds.
+    #[allow(deprecated)]
+    pub fn set_pitch_max(&mut self, max_deg: f32, seconds: f32) {
+        // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call only writes its pitch maximum.
+        unsafe { cCameraGame_SetViewAngleXMax(self.ptr.as_ptr(), max_deg, seconds.max(0.0)) };
+    }
+
+    /// Turns the follow camera toward `position` (world units) by `rate` of the remaining angle, at most `max_step` radians per frame, while the point lies within `max_angle` radians of the view and neither input nor a turn-behind turns the camera.
+    /// Acts in the next camera update only, so call it every frame; false when a value is not finite.
+    #[allow(deprecated)]
+    pub fn look_at(&mut self, mut position: cVec3, max_angle: f32, rate: f32, max_step: f32) -> bool {
+        if !(finite(position) && max_angle.is_finite() && rate.is_finite() && max_step.is_finite()) {
+            return false;
+        }
+        // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call copies `position` into it.
+        unsafe {
+            cCameraGame_RequestLookAt(self.ptr.as_ptr(), &mut position, max_angle, rate, max_step)
+        };
+        true
+    }
+
+    /// Turns the camera behind the actor it follows, plus `yaw_offset` radians, and level for `frames` frames at 60 fps, each frame by `rate` of the rest and at most `max_pitch_step` and `max_yaw_step` radians; the camera input waits meanwhile.
+    /// Does nothing when the camera follows no actor; false when a value is not finite.
+    #[allow(deprecated)]
+    pub fn turn_behind(
+        &mut self,
+        frames: f32,
+        yaw_offset: f32,
+        rate: f32,
+        max_pitch_step: f32,
+        max_yaw_step: f32,
+    ) -> bool {
+        let values = [frames, yaw_offset, rate, max_pitch_step, max_yaw_step];
+        if !values.iter().all(|value| value.is_finite()) {
+            return false;
+        }
+        // SAFETY: `&mut Scene` gives this view the only access to the camera; the call reads the followed actor and writes the turn-behind fields.
+        unsafe {
+            cCameraGame_RequestCameraReset(
+                self.ptr.as_ptr(),
+                frames.max(0.0),
+                yaw_offset,
+                rate,
+                max_pitch_step,
+                max_yaw_step,
+            )
+        };
+        true
+    }
+
+    /// Turns the camera behind the actor it follows in its next update: pitch 0, yaw that actor's yaw + π, shown the next 4 frames without easing. Does nothing when the camera follows no actor.
+    pub fn reset_behind(&mut self) {
+        // SAFETY: `&mut Scene` gives this view the only access to the camera; the call reads the followed actor and writes the view angles.
+        unsafe { ResetCamera(self.ptr.as_ptr()) };
+    }
+
+    /// Shows the view from `eye` to `target` (world units), rolled by `roll` radians, with a vertical field of view of `fov` radians, in the next camera update in place of its own view.
+    /// Call it every frame to hold the view; false when a value is not finite, `eye` equals `target` or `fov` is not between 0 and π.
+    #[allow(deprecated)]
+    pub fn show_view(&mut self, mut eye: cVec3, mut target: cVec3, roll: f32, fov: f32) -> bool {
+        if !(finite(eye) && finite(target) && roll.is_finite() && 0.0 < fov && fov < PI)
+            || eye.distance_squared(&target) <= 0.0
+        {
+            return false;
+        }
+        let delta = target - eye;
+        let pitch = delta.y.atan2(delta.x.hypot(delta.z));
+        let yaw = (-delta.x).atan2(-delta.z);
+        let (sx, cx) = pitch.sin_cos();
+        let (sy, cy) = yaw.sin_cos();
+        let (sz, cz) = roll.sin_cos();
+        let mut up = cVec3::new(
+            cz * sx * sy - sz * cy,
+            cz * cx,
+            cz * sx * cy + sz * sy,
+        );
+        // SAFETY: `&mut Scene` gives this view the only access to the camera; the call copies the three vectors and stores no owner.
+        unsafe {
+            cCameraGame_SetAnimCamera(
+                self.ptr.as_ptr(),
+                &mut eye,
+                &mut target,
+                &mut up,
+                roll,
+                fov,
+                null_mut(),
+                -1,
+            )
+        };
+        self.camera_mut().anim_cam_use_up = BOOL::TRUE;
+        true
+    }
+
+    /// Moves and turns the eye, target and up of the camera by `transform`, so the view keeps its place relative to an object moved by the same transform; the debug camera mode skips it.
+    /// False when the matrix holds a value that is not finite, its last column is not (0, 0, 0, 1) or it cannot be inverted.
+    #[allow(deprecated)]
+    pub fn move_with(&mut self, mut transform: Matrix4x4f) -> bool {
+        let (x, y, z, w) = (transform.x, transform.y, transform.z, transform.w);
+        let rows_finite = [x, y, z, w]
+            .iter()
+            .all(|row| finite(cVec3::from(*row)) && row.w.is_finite());
+        let affine = x.w == 0.0 && y.w == 0.0 && z.w == 0.0 && w.w == 1.0;
+        let determinant = x.x * (y.y * z.z - y.z * z.y) - x.y * (y.x * z.z - y.z * z.x)
+            + x.z * (y.x * z.y - y.y * z.x);
+        if !(rows_finite && affine && determinant.is_finite() && determinant != 0.0) {
+            return false;
+        }
+        // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call only reads `transform`.
+        unsafe { cCameraGame_TransformCameraByMatrix(self.ptr.as_ptr(), &mut transform) };
+        true
+    }
+
+    /// Turns camera shake on or off; while off, no shake moves or tilts the view.
+    pub fn set_shake_enabled(&mut self, enabled: bool) {
+        self.camera_mut().camera_shake_enabled = BOOL::from(enabled);
+    }
+
+    /// Sets the goal blend to `speed` for `seconds` seconds; `apply_to_source` sets the eye's too.
+    pub fn set_interp_speed_override(&mut self, speed: f32, seconds: f32, apply_to_source: bool) {
+        self.camera_mut()
+            .set_interp_speed_override(speed, seconds, apply_to_source);
+    }
+
+    /// Sets the HAP path camera's turn and shift blend to `rate` per frame for `seconds` seconds.
+    pub fn set_path_camera_interp_rate(&mut self, rate: f32, seconds: f32) {
+        self.camera_mut().set_path_camera_interp_rate(rate, seconds);
+    }
+
+    /// Follows `entity` for `seconds` seconds, except while hacking or once `entity` is gone.
+    pub fn set_spectate_target(&mut self, entity: &mut Entity, seconds: f32) {
+        self.camera_mut().set_spectate_target(entity, seconds);
+    }
+
+    /// Builds the camera offsets in `matrix` for `seconds` seconds; some readers drop its scale.
+    pub fn set_base_matrix_override(&mut self, matrix: Matrix4x4f, seconds: f32) {
+        self.camera_mut().set_base_matrix_override(matrix, seconds);
+    }
+
+    /// Forces the eye to `position` (world units) for `seconds` seconds, not during events.
+    pub fn set_position_override(&mut self, position: cVec3, seconds: f32) {
+        self.camera_mut().set_position_override(position, seconds);
+    }
+
+    /// Forces the look-at point to `target` (world units) for `seconds` seconds, not during events.
+    pub fn set_target_override(&mut self, target: cVec3, seconds: f32) {
+        self.camera_mut().set_target_override(target, seconds);
+    }
+
+    /// Forces the HAP path camera's up direction to `up` for `seconds` seconds, not during events.
+    pub fn set_up_override(&mut self, up: cVec3, seconds: f32) {
+        self.camera_mut().set_up_override(up, seconds);
+    }
+
+    /// Forces the field of view to `fov_rad` radians for `seconds` seconds.
+    pub fn set_fov_override(&mut self, fov_rad: f32, seconds: f32) {
+        self.camera_mut().set_fov_override(fov_rad, seconds);
+    }
+
+    /// Forces the orbit distance to `distance` world units for `seconds` seconds.
+    pub fn set_distance_override(&mut self, distance: f32, seconds: f32) {
+        self.camera_mut().set_distance_override(distance, seconds);
+    }
+
+    /// Forces pitch and yaw, given in degrees and stored in radians, for `seconds` seconds.
+    pub fn set_view_angles_override(&mut self, pitch_deg: f32, yaw_deg: f32, seconds: f32) {
+        self.camera_mut()
+            .set_view_angles_override(pitch_deg, yaw_deg, seconds);
+    }
+
+    /// Forces only the pitch to `pitch_rad` radians for `seconds` seconds in most camera modes.
+    pub fn set_pitch_override(&mut self, pitch_rad: f32, seconds: f32) {
+        self.camera_mut().set_pitch_override(pitch_rad, seconds);
+    }
+
+    /// Keeps the pitch at or above `min_deg` degrees for `seconds` seconds.
+    pub fn set_pitch_min(&mut self, min_deg: f32, seconds: f32) {
+        self.camera_mut().set_pitch_min(min_deg, seconds);
+    }
+
+    /// Adds `offset` in world units to the follow camera's view offset for `seconds` seconds.
+    pub fn set_view_offset_add(&mut self, offset: cVec3, seconds: f32) {
+        self.camera_mut().set_view_offset_add(offset, seconds);
+    }
+
+    /// Sets the follow camera's view offset to `offset` for `seconds` seconds, over any added one.
+    pub fn set_target_offset_override(&mut self, offset: cVec3, seconds: f32) {
+        self.camera_mut().set_target_offset_override(offset, seconds);
+    }
+
+    /// Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass.
+    pub fn request_collision_avoidance(&mut self) {
+        self.camera_mut().request_collision_avoidance();
+    }
+}

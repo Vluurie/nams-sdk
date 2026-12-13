@@ -1,0 +1,13 @@
+[package]
+name = "bindings_enums"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[features]
+# Embeds every enum/variant name so `{:?}` prints `Name::Variant (0xN)`.
+# Off by default: the names cost several MB of .rdata across all enums.
+named_debug = []
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

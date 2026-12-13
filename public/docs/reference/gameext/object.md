@@ -1,0 +1,365 @@
+# `nierbindings::gameext::object`
+
+_Generated from the comments in the source._
+
+## `nierbindings::gameext::object::act_event`
+
+Act events: how an object makes the player react.
+
+Source: [act_event.rs](../../../../nams/nierbindings/src/gameext/object/act_event.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct CustomActEvent` | An act event type of a plugin's own. |
+| `const fn CustomActEvent::new(event_type: u32, start: fn(EntityHandle)) -> Self` | `start` runs with the object that queued the event when the tick picks it. In a `const`, a vanilla type's number or one outside `0..320` fails the build; at run time it panics. |
+| `fn CustomActEvent::push(&self, source: EntityHandle) -> bool` | Queues this event with `source` as the object that wants the player to react; `false` when `source` is gone, or another image published a different event under this number. |
+| `fn CustomActEvent::start(&'static self, source: EntityHandle)` | Starts this event's action for `source`. |
+| `fn publish_act_events() -> Vec<ActEventType>` | Publishes every `CustomActEvent` submitted in this image (NAMS or a plugin) to the shared registry and returns the types it refused, those another event already holds. |
+| `fn custom_act_event(event_type: ActEventType) -> Option<&'static CustomActEvent>` | The custom act event published under `event_type`, from whichever image published it; `None` when none is. |
+| `fn act_event_manager() -> &'static mut ActEventManager` | The act event manager, the one global queue act events go through. |
+| `fn ActEventManager::push_event(&mut self, event_type: ActEventType, source: &mut Entity)` | Queues `event_type` from `source`; safe from the behavior lanes, the manager locks. |
+| `fn ActEventManager::events(&self) -> impl Iterator<Item = &ActEvent> + '_` | The events queued since the last tick, in queue order. |
+| `fn ActEventManager::blocked() -> bool` | Whether a cutscene event or a caption makes the tick drop every queued event. |
+| `fn ActEventManager::lowest_type(&self) -> Option<ActEventType>` | The lowest queued event type; the tick runs at most one event, always of the lowest type it looks at. |
+| `fn ActEventManager::nearest_source(&self, event_type: ActEventType, pos: cVec3) -> Option<EntityHandle>` | The source the tick picks among the queued `event_type` events: a later one replaces the pick only when both main bones resolve and its bone is strictly nearer to `pos`. |
+| `fn ActEventManager::considers(&self, event_type: ActEventType) -> bool` | Whether this frame's tick looks at `event_type`: while suppressed only types below 9, otherwise types whose category (type / 10) is not ignored. Valid once the tick ran. |
+
+## `nierbindings::gameext::object::babext`
+
+`BehaviorAppBase`: an object that acts.
+
+Source: [babext.rs](../../../../nams/nierbindings/src/gameext/object/babext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn BehaviorAppBase::on_interact(&mut self)` | Runs this actor's talk or interact handler. |
+| `fn BehaviorAppBase::health(&self) -> i32` | The stored health in hit points; a playable character's update copies its own health record into it. |
+| `fn BehaviorAppBase::set_health(&mut self, health: i32)` | Sets the stored health to `health` hit points, unclamped and with no death handling; a playable character's update overwrites it from its own health record. |
+| `fn BehaviorAppBase::max_health(&self) -> i32` | The stored maximum health in hit points; the player's virtual maximum adds its bonus to it. |
+| `fn BehaviorAppBase::set_max_health(&mut self, max_health: i32)` | Sets the stored maximum health in hit points; current health is neither clamped nor changed. |
+| `fn BehaviorAppBase::init_health(&mut self, health: i32)` | Sets both the stored maximum and the current health to `health` hit points. |
+| `fn BehaviorAppBase::hurt(&mut self, damage: i32, keep_alive: bool)` | Takes `damage` hit points off health, clamped at 0, or at 1 with `keep_alive` even when health was already 0; changes health only, with no death or state handling. |
+| `fn BehaviorAppBase::heal(&mut self, amount: i32)` | Adds `amount` hit points to health, capped at the virtual maximum (the player's includes its bonus); `amount <= 0` does nothing, and an actor at 0 health is raised too. |
+| `fn BehaviorAppBase::is_dead_or_gone(&self) -> bool` | Whether health is 0 or below or the entity is gone, per class: an enemy reports false while its float timer is positive, and a hacking enemy returns its own flag. |
+| `fn BehaviorAppBase::set_level(&mut self, level: i32) -> bool` | Applies `level` and returns whether it did: the player only up to the last level of its experience table, an enemy always (clamped to 1..=99), any other actor never. |
+| `fn BehaviorAppBase::request_motion_camera(&mut self, suppress: bool)` |  |
+| `fn BehaviorAppBase::make_particle_target_info(&mut self, info: &mut ParticleTargetInfo, mode: u32) -> bool` |  |
+| `fn BehaviorAppBase::emit_sound_as(&mut self, name: impl AsCStrSafe, source_type: SoundSourceType) -> u32` | `emit_sound_simple` with the character suffix and `SE_CharaType` of `source_type` instead of the type derived from this object. |
+| `fn BehaviorInstance::setup_instance(&mut self, index: u32, position: &mut cVec3, rotation: &mut cVec3, scale: &mut cVec3)` | Places instance `index` and marks its model info dirty. |
+| `fn BehaviorInstance::get_instances_mut(&mut self) -> &mut [BehaviorInstanceInstance]` | The placed instances of this behavior's model for changes, as many as its instance count; empty while no instance array is allocated. |
+| `fn BehaviorInstance::get_instances(&self) -> &[BehaviorInstanceInstance]` | The placed instances of this behavior's model, as many as its instance count; empty while no instance array is allocated. |
+| `fn BehaviorAppBase::set_talk_enabled(&mut self, enabled: bool)` | Clears or sets the actor's talk-disabled flag; the actor's init sets it, so talking starts disabled. |
+| `fn BehaviorAppBase::is_npc(&self) -> bool` | False for every class but `Pl0000`, which answers from two of its object flags; the `NPC` class answers false too. |
+| `fn BehaviorAppBase::rotate_towards(&mut self, mut target: cVec3, rate: f32, min_angle: f32)` | Rotates the actor toward `target` (a world position) at `rate`, clamped to `min_angle`. |
+| `unsafe fn BehaviorAppBase::rotate_conditionally(&mut self, target: *mut cVec3, rate: f32, min_angle: f32)` | Vtable slot `rotates_conditionally` — rotates the actor toward `target` (a world position) at `rate`, clamped to `min_angle`. Safety: `target` must point to a readable `cVec3` valid for the duration of the call. |
+| `fn BehaviorAppBase::vfunc_0x3e0(&mut self)` |  |
+| `fn BehaviorAppBase::go_to_neutral_state(&mut self)` |  |
+| `fn BehaviorAppBase::is_player_controlled(&self) -> bool` | Returns true if the pl0000 is controlled by the KBM / Controller and not an AI buddy |
+| `fn BehaviorAppBase::get_rtti_ptr(&mut self) -> *mut i64` | `cObj::get_ptr` vtable slot — returns the RTTI class-info pointer used by `crate::bindings::funcgen::Funcs::DowncastListContains` to test class membership. |
+
+## `nierbindings::gameext::object::behavior_extension_info`
+
+The map of a behavior's extensions.
+
+Source: [behavior_extension_info.rs](../../../../nams/nierbindings/src/gameext/object/behavior_extension_info.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn BehaviorExtensionInfo::get_ex_lockon_mut(&mut self) -> Option<&mut ExLockOn>` | The lock-on extension of this behavior, `None` when it carries none. |
+| `const fn BehaviorExtension::has_owner(&self) -> bool` | Whether this extension points to a behavior's extension map, which attaching sets; the owner itself can still be missing, which `Self::owner` checks. |
+
+## `nierbindings::gameext::object::behaviorext`
+
+`Behavior`: an object that runs.
+
+Source: [behaviorext.rs](../../../../nams/nierbindings/src/gameext/object/behaviorext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn Behavior::on_access(&mut self)` | Runs this behavior's access interaction handler. |
+| `fn Behavior::on_hacking_clear(&mut self)` | Tells the behavior that a hack on it finished with a clear instead of a success. |
+| `fn Behavior::on_hacking_failed(&mut self, is_target: u32)` | Tells the behavior that a hack failed; `is_target` is 1 on the hacked object and 0 on the hacker. |
+| `fn Behavior::set_collision_enabled(&mut self, enabled: bool)` | Switches the behavior's loaded collision on or off, the same for every actor class; nothing happens while none is loaded. |
+| `fn Behavior::load_collision(&mut self, register: bool) -> bool` | Loads the `col` file of the object's archive as the behavior's collision and returns true, false when the archive has none; when the model carries the collision flag, `register` true registers the collision and false only recomputes its bounds. |
+| `fn Behavior::release_collision(&mut self)` | Marks the behavior's collision data for unloading and drops it, so `Self::has_collision` turns false; nothing happens while none is held. |
+| `fn Behavior::has_collision(&self) -> bool` | Whether the behavior holds collision data. |
+| `fn Behavior::is_suspended(&mut self) -> bool` | Whether the behavior's suspend flag is set; the hit sweep skips the body of a suspended behavior. |
+| `fn Behavior::v_update(&mut self)` | Runs the update pass of the behavior's class once. |
+| `fn Behavior::tick_anim_manager(&mut self)` | Advances the animation manager by one frame: the clips move on, the seq tracks run and the pose is applied. Nothing happens before the manager's clips are bound. |
+| `fn Behavior::is_event_driven(&self) -> bool` | Whether the update loop has stopped running this behavior's own update. While set, each frame only refreshes the model: the animation manager is ticked once, if slot 0 holds a clip, and the model follows the pose. A cutscene puts its actors in this mode. |
+| `fn Behavior::set_event_driven(&mut self, event_driven: bool)` | Switches the update mode `Self::is_event_driven` reports. |
+| `fn Behavior::get_health(&self) -> i32` | The stored health in hit points for every actor class built on `BehaviorAppBase`; 0 for a plain `Behavior`. |
+| `fn Behavior::is_alive(&self) -> bool` | For every actor class built on `BehaviorAppBase`, whether the behavior has an entity that is neither cleared nor waiting for assets and its health is above 0. |
+| `fn Behavior::init_model_work(&mut self, model_data: &mut cModelData, instance_count: i32, unique_model_data: u32) -> bool` | Builds the mesh, bone and extended model work for `model_data` on this behavior. `instance_count` is 1 for a single model, or 1 + the number of layout instances. |
+| `fn Behavior::set_animation_state(&mut self, new_anim_state: AnimationState, substate: u32, param_4: i32, variant: i32)` | Sets the [AnimationState] of the player to `new_anim_state` |
+| `fn Behavior::from_layout_scene_id(scene_id: u32) -> Option<&'static mut Behavior>` | Resolves a [Behavior] from a layout scene id via `app_EntityLayout_get_by_scene_id` index. |
+| `fn Behavior::tint_by_layout_scene_id(scene_id: u32, argb: u32)` | Tints the entity identified by `scene_id`. ARGB is 0xAARRGGBB. |
+| `fn Behavior::pos_by_layout_scene_id(scene_id: u32) -> Option<[f32; 3]>` | World position of the entity identified by `scene_id`. |
+| `fn Behavior::color_mesh_by_layout_scene_id(scene_id: u32, mesh_name: &str, argb: u32)` | Sets mesh color by name on the entity identified by `scene_id`. ARGB is 0xAARRGGBB. |
+| `fn Behavior::set_visible(&mut self, visible: bool)` |  |
+| `fn Behavior::get_state(&self) -> AnimationState` | Returns the [AnimationState] the [Behavior] has, e.g. [AnimationState::Jump] |
+| `fn Behavior::get_animationstate(&self) -> AnimationState` | The behavior's animation state, the same value `Self::get_state` returns. |
+| `fn Behavior::get_physics_manager(&self) -> Option<&PhysicsManager>` | The behavior's cloth physics manager, `None` while it has none. |
+| `fn Behavior::get_physics_manager_mut(&mut self) -> Option<&mut PhysicsManager>` | The behavior's cloth physics manager for changes, `None` while it has none. |
+| `fn Behavior::set_suspend(&mut self, suspend: bool)` |  |
+| `fn Behavior::tick_physics(&mut self)` | Ticks the physics manager if active, using the behavior's time scale. |
+| `fn Behavior::get_animation_manager_mut(&mut self) -> Option<&mut AnimationManager>` | The animation manager the behavior's entity holds, `None` without an entity or a manager. |
+| `fn Behavior::signal_by_crc(&mut self, crc: u32) -> bool` | Builds a transient `State` from `crc` and fires it at this behavior |
+| `fn Behavior::signal(&mut self, name: impl Into<SignalName>) -> bool` | Fires the named event at this behavior, the one `event_trigger` in a script waits for |
+| `fn Behavior::set_layout_user_slot_bit(&mut self, slot: i16, set: bool)` | Sets or clears layout user slot bit `slot`. |
+| `fn Behavior::register_alias(&mut self, name: &str)` | Registers this behavior under `name`, replacing its previous alias. |
+| `fn Behavior::get_hp_rate(&mut self) -> f32` | `get_hp_rate` vtable slot — current HP as a 0..1 fraction (overridden per behavior, e.g. `Em5000`). |
+| `const fn ModelInfoExt::set_visibility(&mut self, visible: bool) -> bool` |  |
+| `const fn cBone::get_pos(&self) -> cVec3` |  |
+| `fn cModelBoneInfo::bone_index(&self, bone_id: u16) -> Option<usize>` | The index into the bones of the bone with part number `bone_id`, as the model's bone index translation table resolves it. |
+| `fn cModelBoneInfo::bone_ids(&self) -> Vec<(u16, usize)>` | Every part number the bone index translation table resolves, with the index of its bone, in ascending part number order. Reads the table entries `Self::bone_index` reads for these part numbers and no others. |
+| `fn ModelInfoExt::get_bone(&self, bone_id: u16) -> Option<&cBoneExt>` | The bone with part number `bone_id`, `None` when the model's bone table does not resolve that part number. |
+| `fn ModelInfoExt::get_bone_mut(&mut self, bone_id: u16) -> Option<&mut cBoneExt>` | The bone with part number `bone_id` for changes, `None` when the model's bone table does not resolve that part number. |
+| `fn Behavior::state_equals(&self, state: AnimationState) -> bool` | Whether the behavior's animation state is `state`. |
+
+## `nierbindings::gameext::object::bulletext`
+
+`BehaviorBullet`: a projectile.
+
+Source: [bulletext.rs](../../../../nams/nierbindings/src/gameext/object/bulletext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn BehaviorBullet::vt_post_init_recalc(&mut self)` | The post-init recalculation, called after bullet fields are written directly. |
+| `fn BehaviorBullet::set_homing_target(&mut self, target: &mut Entity, homing_time: f32, turn_rate: f32, max_turn_angle: f32, homing_delay: f32)` | Homes on `target` for `homing_time` ticks after `homing_delay` ticks (ticks at time scale 1.0, clamped at zero), turning `turn_rate` of the remaining angle but at most `max_turn_angle` radians per flight step; does nothing when `target` has no behavior or no lock-on extension. |
+| `fn BehaviorBullet::set_homing_position(&mut self, position: &cVec3, homing_time: f32, turn_rate: f32, max_turn_angle: f32, homing_delay: f32)` | Homes on the world point `position` for `homing_time` ticks after `homing_delay` ticks (ticks at time scale 1.0, clamped at zero), turning `turn_rate` of the remaining angle but at most `max_turn_angle` radians per flight step; clears the target handle, and a `homing_time` of zero only stores the point. |
+| `fn BehaviorBullet::set_homing_target_via_position(&mut self, target: &mut Entity, position: &cVec3, position_time: f32, homing_time: f32, turn_rate: f32, max_turn_angle: f32, homing_delay: f32)` | Homes for `homing_time` ticks after `homing_delay` ticks, aiming at `position` while `position_time` ticks run down and at `target` after that (ticks at time scale 1.0, clamped at zero), turning `turn_rate` of the remaining angle but at most `max_turn_angle` radians per flight step; does nothing, the point included, when `target` has no behavior or no lock-on extension. |
+| `fn BehaviorBullet::target_position(&self) -> cVec3` | World position the bullet homes on while it tracks no lock-on target; for `BulletTypeMaybe::TYPE_0xa`, `TYPE_0xb` and `TYPE_0xc` bullets also the point it flies to. |
+| `fn BehaviorBullet::set_target_position(&mut self, position: cVec3)` | Sets the world position the bullet homes on while it tracks no lock-on target; for `BulletTypeMaybe::TYPE_0xa`, `TYPE_0xb` and `TYPE_0xc` bullets also the point it flies to. |
+| `fn BehaviorBullet::homing_time(&self) -> f32` | Remaining homing time in ticks at time scale 1.0; the bullet steers only while it is above zero. |
+| `fn BehaviorBullet::set_homing_time(&mut self, ticks: f32)` | Sets the remaining homing time in ticks at time scale 1.0, clamped at zero; the homing cutoff time is left unchanged. |
+| `fn BehaviorBullet::homing_position_time(&self) -> f32` | Remaining ticks at time scale 1.0 the bullet aims at its target position instead of its target; non-zero only after `set_homing_target_via_position`. |
+| `fn BehaviorBullet::homing_cutoff_time(&self) -> f32` | Homing ends once the remaining homing time is below this value, in ticks at time scale 1.0; only checked while the bullet is inside the homing stop distance. |
+| `fn BehaviorBullet::homing_delay(&self) -> f32` | Remaining ticks at time scale 1.0 before the bullet starts to steer; the homing time does not count down while it runs. |
+| `fn BehaviorBullet::set_homing_delay(&mut self, ticks: f32)` | Sets the ticks at time scale 1.0 before the bullet starts to steer, clamped at zero; the homing time does not count down while it runs. |
+| `fn BehaviorBullet::homing_turn_rate(&self) -> f32` | Fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to 1.0. |
+| `fn BehaviorBullet::set_homing_turn_rate(&mut self, rate: f32)` | Sets the fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to 1.0. |
+| `fn BehaviorBullet::homing_max_turn_angle(&self) -> f32` | Largest turn in radians the bullet makes per flight step while homing; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to pi. |
+| `fn BehaviorBullet::set_homing_max_turn_angle(&mut self, radians: f32)` | Sets the largest turn in radians the bullet makes per flight step while homing; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to pi. |
+| `fn BehaviorBullet::homing_stop_distance(&self) -> f32` | Distance in world units to the aim point below which the bullet stops steering; inside it homing ends as soon as the homing time drops below the homing cutoff time. |
+| `fn BehaviorBullet::set_homing_stop_distance(&mut self, distance: f32)` | Sets the distance in world units to the aim point below which the bullet stops steering; inside it homing ends as soon as the homing time drops below the homing cutoff time. |
+| `fn BehaviorBullet::speed_scale(&self) -> f32` | Multiplier on the bullet's per-tick movement, 1.0 at normal speed; `BulletTypeMaybe::TYPE_0x2b` bullets move without reading it. |
+| `fn BehaviorBullet::set_speed_scale(&mut self, scale: f32)` | Sets the multiplier on the bullet's per-tick movement; `BulletTypeMaybe::TYPE_0x2b` bullets move without reading it. |
+
+## `nierbindings::gameext::object::chactercontroller_ext`
+
+`CharacterController`: the input a character acts on.
+
+Source: [chactercontroller_ext.rs](../../../../nams/nierbindings/src/gameext/object/chactercontroller_ext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn MappedControllerInputs::pressed(&self, input: InputIndex) -> bool` | Whether `input` was pressed this frame. |
+| `fn MappedControllerInputs::held(&self, input: InputIndex) -> bool` | Whether `input` is held. |
+| `fn GamepadHandler::owner(&self) -> Option<&BehaviorAppBase>` | The character this gamepad handler belongs to. |
+| `fn MouseHandler::owner(&self) -> Option<&BehaviorAppBase>` | The character this mouse handler belongs to. |
+| `fn KeyboardHandler::key_state(&self) -> &KeyboardMousePhysical` | The keyboard state this handler reads. |
+| `fn CharacterController::new() -> Self` | Makes a new character controller calling its ctor ([CharacterController_ctor]) |
+| `fn CharacterController::character(&self) -> Option<&BehaviorAppBase>` | The character this input belongs to. |
+| `fn CharacterController::set_controlled_player(&mut self, pl0000: &mut Pl0000)` | Sets the controller player of the [CharacterController] |
+| `fn CharacterController::is_shooting(&self) -> bool` | Whether the play pressed the inputs to be shooting |
+| `fn CharacterController::pod_program_held(&self) -> bool` | Whether the pod-program button is held while the player may act. While the flag that blocks pod programs is set, a held button asks for the "input disabled" popup instead and counts as not held. |
+| `fn CharacterController::camera_reset_pressed(&self) -> bool` | Whether the camera reset is pressed: the third mouse button, the reset-camera key or the gamepad's reset-camera button, each only while that input device is enabled. |
+| `fn CharacterController::camera_turned_by_mouse(&self) -> bool` | Whether the mouse turns the camera this frame: the mouse is enabled and has moved the camera. `Self::camera_turn_input` is the mouse movement then. |
+| `fn CharacterController::camera_turn_input(&self) -> CamMovementDelta` | How far this frame's input asks the camera to turn: the mouse movement while the mouse moves the camera, else the camera keys while they do, else the right stick. Zero when no input device is enabled. |
+| `fn CharacterController::gamepad_enabled(&self) -> bool` | Whether this character takes gamepad input. |
+| `fn CharacterController::mouse_enabled(&self) -> bool` | Whether mouse input is on; pre-update copies keyboard-and-mouse use into it when player-controlled. |
+| `fn CharacterController::keyboard_enabled(&self) -> bool` | Whether keyboard input is on; pre-update copies keyboard-and-mouse use into it when player-controlled. |
+| `fn CharacterController::attack_buttons_swapped(&self) -> bool` | Whether a status abnormality swaps light/interact and heavy/jump; player pre-update rewrites it. |
+| `fn CharacterController::move_direction_reversed(&self) -> bool` | Whether a status abnormality reverses the movement direction; player pre-update rewrites it. |
+| `fn CharacterController::gamepad_camera_basis(&self) -> Option<Matrix4x4f>` | 4x4 basis turning stick input into a world direction; `None` while gamepad input is off (unwritten). |
+| `fn CharacterController::interact_held(&self) -> bool` | Whether interact is held, with swapped buttons honoured; the raw bit is 0, 1 or 8, tested non-zero. |
+| `fn CharacterController::lock_on_switch_pressed(&self) -> bool` | Whether a lock-on target switch either way was pressed this frame, on keyboard or gamepad. |
+| `fn CharacterController::self_destruct_held_seconds(&self) -> f32` | Seconds of scaled time self-destruct is held: the keyboard's while above 0, else the gamepad's. |
+| `fn CharacterController::set_press_buffer_frames(&mut self, frames: i32)` | Sets the press buffer window in frames (at least 0) until the next input update resets it to 20. |
+| `fn CharacterController::press_action(&mut self, action: CCFlags, buffer: Option<InputBuffer>)` | Marks `action` as pressed this frame and held, and arms its input buffer with the press window. |
+| `fn CharacterController::press_raw_bit(&mut self, bit: u32)` | Marks a raw bit as pressed only, for bits that are never held (weapon switch, pod cycle). |
+| `fn CharacterController::hold_action(&mut self, action: CCFlags)` | Marks `action` as held for this frame. |
+| `fn CharacterController::clear_action(&mut self, action: CCFlags, buffer: Option<InputBuffer>)` | Clears `action` from held, pressed and its input buffer. |
+| `fn CharacterController::buffered_frames(&self, buffer: InputBuffer) -> i32` | Remaining frames in the input buffer for `buffer`. |
+| `fn CharacterController::clamp_buffer(&mut self, buffer: InputBuffer, max_frames: i32)` | Clamps the remaining input buffer for `buffer` to at most `max_frames`. |
+| `enum InputBuffer` | A slot in `BasicInputs`, the per-action input buffer. |
+
+## `nierbindings::gameext::object::cmodelext`
+
+`cModel`: a model standing in the world.
+
+Source: [cmodelext.rs](../../../../nams/nierbindings/src/gameext/object/cmodelext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn get_grid_nr(x: i32, z: i32, lowres: bool) -> u32` |  |
+| `fn cModel::update_physics(&mut self)` | `cModel::UpdatePhysics` vtable slot — recomputes the physics/transform state. |
+| `const fn cModel::get_pos(&self) -> Hw::cVec3` | Gets the position of the [cModel] |
+| `fn cModel::main_bone(&mut self) -> &mut cBoneExt` | The model's main bone; models without one hand back their own transform in its place. |
+| `const fn cModel::get_rot(&self) -> f32` | Gets the rotation on the Y plane of the [cModel] |
+| `const fn cModel::get_rot_full(&self) -> cVec3` | Gets the rotation on the Y plane of the [cModel] |
+| `const fn cModel::get_scale(&self) -> Hw::cVec3` | The model's scale per axis. |
+| `const fn cModel::set_pos(&mut self, pos: Hw::cVec3)` | Sets the world position of the [cModel]; call `Self::update_physics` afterwards when writing after `vPostUpdate` so bones and collision refresh in the same frame. |
+| `const fn cModel::set_rot(&mut self, rot: f32)` | Sets the rotation on the Y plane of the [cModel] |
+| `const fn cModel::set_rot_full(&mut self, rot: Hw::cVec3)` | Sets the rotation of the [cModel] |
+| `const fn cModel::set_scale(&mut self, scale: Hw::cVec3)` | Sets the scale of the [cModel] |
+| `fn cModel::face(&mut self, direction: cVec3)` | Turns the model to look along `direction` in the ground plane. |
+| `fn cModel::local_to_world(&self, offset: cVec3) -> cVec3` | `offset` (x right, y up, z forward) placed in the world at this model's position and yaw. |
+| `fn cModel::in_forward_cone(&self, pos: cVec3, angle_deg: f32, range: f32, near_radius: f32) -> bool` | Whether `pos` lies in the cone ahead of the model: at most `range` along the facing (0 = unlimited) and no further sideways than `angle_deg` opens plus `near_radius`. |
+| `const fn cMesh2::get_color(&self) -> cVec4` |  |
+| `const fn cMesh2::set_color(&mut self, color: cVec4)` |  |
+| `const fn ModelInfo::get_tint(&self) -> cVec4` |  |
+| `fn ModelInfo::set_tint(&mut self, tint: cVec4)` |  |
+| `fn cModel::set_tint(&mut self, tint: cVec4) -> bool` |  |
+| `fn cModel::get_tint(&self) -> Option<cVec4>` |  |
+| `fn cMesh2Info::meshes(&self) -> &[cMesh2]` | The model's meshes, empty while it has none. |
+| `fn cMesh2Info::meshes_mut(&mut self) -> &mut [cMesh2]` | The model's meshes for changes, empty while it has none. |
+| `fn cMesh2Info::set_all_visible(&mut self, visible: bool)` | Shows or hides every mesh of the model. |
+| `fn cMesh2Info::set_mesh_visible(&mut self, name: &str, visible: bool)` | Shows or hides the first mesh named exactly `name`; nothing happens without model data or when no mesh has that name. |
+| `fn cMesh2Info::hide_meshes(&mut self, names: &[&str])` | Hides the first mesh of each name in `names`, skipping names the model lacks. |
+| `fn cMesh2Info::show_meshes(&mut self, names: &[&str])` | Shows the first mesh of each name in `names`, skipping names the model lacks. |
+| `fn cMesh2Info::set_mesh_color(&mut self, name: &str, color: cVec4) -> bool` |  |
+| `fn cModelData::get_mesh_index_by_name(&self, name: &str) -> i32` | Index of the first mesh named exactly `name`, case included; -1 when no mesh has that name. |
+| `fn cModelData::enlighten_systems(&self) -> &[cModelEnlightenSystemRef]` | The Enlighten systems this WMB references, by GUID. |
+| `fn GuidWords::to_guid(&self) -> Geo_GeoGuid` | WMB stores the GUID as four words; the Enlighten meta compares `(w0<<32\|w1, w2<<32\|w3)`. |
+
+## `nierbindings::gameext::object::cobjext`
+
+`cObj`: what every object in the world is before it is anything specific.
+
+Source: [cobjext.rs](../../../../nams/nierbindings/src/gameext/object/cobjext.rs)
+
+| Item | What it does |
+| --- | --- |
+| `trait IscObjChild` |  |
+| `const fn derives_from(class: Option<(u32, u32)>, base: Option<(u32, u32)>) -> bool` | Whether `class` lies in `base`'s part of the class tree. Without a place for either, nothing is known, and the answer is `true`. |
+| `fn cObj::lerp_turn_towards(&mut self, target_angle_rad: f32, rate: f32, max_step: f32)` | Turns the yaw toward `target_angle_rad` by `rate` times the time scale of the remaining angle (at most all of it), but at most `max_step` times the time scale radians; with a full step and `max_step` of π or more it sets the yaw outright. |
+| `fn cObj::apply_object_params(&mut self, object_param_bxm: *mut ())` | Applies a parsed `ObjectParam.bxm` blob to this object. |
+| `const fn cObj::is_model_visible(&self) -> bool` | Whether the model may be shown, decided from the object's state flags alone. |
+| `fn cObj::apply_model_visibility(&mut self, visible: bool)` | Pushes a visibility decision down to the mesh work and the model info. |
+| `fn cObj::set_hidden(&mut self, hidden: bool)` | Sets or clears `IS_HIDDEN` and pushes the resulting visibility to the model. |
+| `fn cObj::clear_layout_user_slot_bits(&mut self)` | Clears all 256 layout user slot bits. |
+| `fn cObj::get_time_scale(&self) -> f32` | gets local time scale or the global one as fallback |
+| `fn cObj::set_time_scale(&mut self, scale: f32)` | Sets the object's own time scale, the factor a hit stop sets too: 1 is normal speed and 0 holds the object and every effect that runs on it. The time scale manager multiplies it with the object's base scale and its category every frame. An object without an entity info has no scale of its own and is left alone. |
+| `fn cObj::get_scaled_frametime(&self) -> f32` | returns [get_time_scale] * 0.016666668 |
+| `fn cObj::emit_core_effect(&mut self, effect_id: i64)` | Plays core effect `effect_id` (an EstId of `core.eff`) on this object. |
+| `fn cObj::emit_sound_simple(&self, name: impl AsCStrSafe) -> u32` | Emits a sound on this player. `name` must be a null-terminated byte string (e.g. `b"pl0100_avoidance\0"`). returns the sound handle or 0 |
+| `fn cObj::emit_sound(&self, name: impl AsCStrSafe, bab: &cObj, bone_idx: i32, sound_flags: u32, material_flags: u32) -> u32` | Emits a sound on this player. `name` must be a null-terminated byte string (e.g. `b"pl0100_avoidance\0"`). returns the sound handle or 0 |
+| `fn cObj::v_awake(&mut self)` |  |
+| `fn cObj::downcast<E: IscObjChild>(&self) -> Option<&E>` | `Some(self as E)` when this object's class is `E` or derives from it, decided by `Self::is_a`. On a receiver typed more precisely than `cObj` the trait method `IscObjChild::downcast` is picked instead and also checks at compile time that `E` lies below the receiver's class. |
+| `fn cObj::is_a<E: IscObjChild>(&self) -> bool` | Whether this object's class is `E` or derives from it. Both classes' places in the inheritance tree are known: `E`'s at compile time, the object's from its vtable through the table `resolve_bindings` built, so the test is two comparisons. An object on a vtable the bindings do not know falls back to walking the class descriptor chain. |
+| `fn cObj::class_node_of<E: IscObjChild>() -> *const *const ()` | Class descriptor of a Rust-side class type, the target for `Self::is_instance_of`. |
+| `fn cObj::class_node(&self) -> *const *const ()` | Class descriptor of this object's runtime class. |
+| `fn cObj::is_instance_of(&self, target: *const *const ()) -> bool` | Whether this object's class is `target` or derives from it. Each class descriptor links to its parent, so this walks up the chain until it hits `target` or the root. |
+| `fn cObj::terminate(&mut self)` | Makes a [cObj] instance disappear instantly and without effects |
+| `fn cObj::is_terminated(&self) -> bool` | Whether `terminate` already ran: the object waits to be removed and its animation manager is already freed, so it must not be updated again. |
+| `const fn cObj::get_handle(&self) -> EntityHandle` | Gets the [EntityHandle] of the [cObj] |
+| `const fn cObj::get_entity(&self) -> &Entity` | Returns the `Entity` of this `cObj`. |
+| `fn cObj::get_entity_mut(&mut self) -> &mut Entity` | Returns a mutable reference to the `Entity` of this `cObj`. |
+| `fn cObj::downcast_mut<E: IscObjChild>(&mut self) -> Option<&mut E>` | Mutable `Self::downcast`. |
+| `const fn cObj::get_asset_paths(&self) -> Option<(ObjFilePath, ObjFilePath)>` | Paths of this object's `.dat` and `.dtt` below the data root, `None` for an id outside every category. |
+| `struct ObjFilePath` | Path of an object's archive below the data root, `xx\xx0000.dat` or `.dtt`, kept with its terminating nul so it can be handed on as a C string without copying. |
+| `const fn ObjFilePath::as_bytes_with_nul(&self) -> &[u8; 14]` | The 13 path bytes followed by their nul. |
+| `fn ObjFilePath::as_str(&self) -> &str` | The path as text, without the nul. |
+| `fn ObjFilePath::as_c_str(&self) -> &CStr` | The path as a C string, without copying. |
+| `const fn eObj::from_object_name(name: &str) -> eObj` | Object the first six characters of `name` stand for. Whatever follows belongs to the caller, as in a layout element's `bga200_r120_m000_`. |
+| `const fn eObj::from_object_name_buffer(name: &[c_char]) -> eObj` | `Self::from_object_name` over a fixed name buffer, such as a layout element's. |
+| `fn eObj::is_bgd(self) -> bool` | Whether this is a `bgd` object, the background class that carries layout instances. |
+| `const fn eObj::prefix(self) -> Option<&'static str>` | Two-letter name prefix of this object's category, `None` for an id outside every category. |
+| `const fn eObj::is_added_category(self) -> bool` | Whether this object's category is one added on top of `OBJ_BASE_ARRAY`, which no vanilla code knows. |
+| `const fn eObj::from_prefix(prefix: [u8; 2], suffix: u16) -> eObj` | Object `suffix` of the category named by the two-letter `prefix`, matched without regard to case, as a layout prefix entry names it. |
+| `const fn eObj::name_bytes(self) -> Option<[u8; 7]>` | Six-character name of this object, `xx0000`, followed by a nul; `None` for an id outside every category. |
+| `const fn eObj::file_path(self, dtt: bool) -> Option<ObjFilePath>` | Path of this object's `.dat`, or with `dtt` its `.dtt`, below the data root. |
+| `fn eObj::to_name(self) -> String` | Six-character name of this object, `xx0000` with lowercase hex digits; the prefix reads `??` for an id outside every category. |
+| `const fn eObj::from_name(name: &str) -> Option<eObj>` | The object id a six-character name `xx0000` stands for, the prefix in any case; `None` for another length, an unknown prefix or a character that is no hex digit. |
+
+## `nierbindings::gameext::object::floor_surface`
+
+The floor under an actor.
+
+Source: [floor_surface.rs](../../../../nams/nierbindings/src/gameext/object/floor_surface.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum FloorSurface` | Surface type of a floor. |
+| `const fn FloorSurface::from_raw(raw: u8) -> Self` | The surface for a raw surface type, the top byte of a floor attribute. |
+| `enum FloorSlope` | Slope marking of a floor mesh, read by playable characters. |
+| `fn BehaviorAppBase::floor_attribute(&self) -> u32` | Raw collision attribute of the floor under this actor as left by its last update, 0 for no floor; kept only for playable characters, enemies and animals. |
+| `fn BehaviorAppBase::floor_surface(&self) -> Option<FloorSurface>` | Surface type of the floor under this actor; `None` when its last ground check found no floor outside water, and always for actors other than playable characters, enemies and animals. |
+| `fn BehaviorAppBase::floor_layers(&self) -> u8` | Collision layer bits of the floor mesh under this actor, the bits ray and sweep queries pick meshes by; 0 for no floor. |
+| `fn BehaviorAppBase::floor_slope(&self) -> FloorSlope` | Slope marking of the floor mesh under this actor. |
+
+## `nierbindings::gameext::object::NPC`
+
+`NPC`: a character that is neither player nor enemy.
+
+Source: [NPC.rs](../../../../nams/nierbindings/src/gameext/object/NPC.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn NPC::die_devola(&mut self)` |  |
+| `fn NPC::target_enemy(&self) -> Option<&EmBase>` | The enemy this NPC fights, `None` when its target is empty or not an `EmBase`; the stored target can be any entity, since a hit stores the attacker. |
+| `fn NPC::set_target(&mut self, mut target: EntityHandle, cooldown_secs: f32)` | Makes `target` this NPC's target and, only when it differs from the current one, sets the retarget cooldown to `cooldown_secs` seconds clamped at zero; does nothing while the target is locked or `target` does not resolve, so it cannot clear the target, and only an `EmBase` target is fought. |
+| `fn NPC::retarget_cooldown(&self) -> f32` | Seconds left before this NPC re-evaluates its target, counted down by the time scale at 60 ticks per second even while the target is locked; while above zero the target is neither dropped nor auto-picked, even beyond 20 m. |
+| `fn NPC::set_retarget_cooldown(&mut self, secs: f32)` | Sets the seconds, clamped at zero, before this NPC re-evaluates its target; until then it keeps its target at any distance and picks no new one. |
+| `fn NPC::target_locked(&self) -> bool` | Whether this NPC's target is locked against `set_target` and the per-frame target update; the warp and bezier jump states still clear a locked target. |
+| `fn NPC::set_target_locked(&mut self, locked: bool)` | Locks or releases this NPC's target; the warp and bezier jump states still clear a locked target, and entering or leaving the attack and escape states overwrites the lock. |
+| `fn NPC::auto_target(&self) -> bool` | Whether this NPC picks the nearest visible enemy within 20 m on its own, which spawn turns on for pl1001 and off for every other NPC; the search runs only while the retarget cooldown is zero and the target is not locked, and can switch away from a target still in range. |
+| `fn NPC::set_auto_target(&mut self, on: bool)` | Turns picking the nearest visible enemy within 20 m on or off until the next spawn; the search runs only while the retarget cooldown is zero and the target is not locked. |
+| `fn NPC::warp_requested(&self) -> bool` | Whether this NPC asked this frame to warp back to the player after falling over 5 seconds, staying stuck far away or standing in a trigger action; recomputed every update, false while an unknown NPC flag is set, and the follow and close states also warp without it. |
+| `fn NPC::warp_position(&self) -> cVec3` | World position the next warp drops this NPC 10 m above, written by each path that requests a warp; a trigger with no played character sets the origin, a fall-out with no player leaves it unchanged. |
+| `fn NPC::warp_stall_distance(&self) -> f32` | Most world units this NPC may move in one frame, 40 m or more from the player, and still count as stuck; spawn sets 1. |
+| `fn NPC::set_warp_stall_distance(&mut self, distance: f32)` | Sets the most world units per frame this NPC, 40 m or more from the player, may move and still count as stuck; spawn resets it to 1. |
+| `fn NPC::warp_stall_time(&self) -> f32` | Seconds a stuck NPC 40 m or more from the player waits before it warps; spawn sets 5 and zeroes the countdown with it. |
+| `fn NPC::set_warp_stall_time(&mut self, secs: f32)` | Sets the seconds, clamped at zero, a stuck NPC 40 m or more from the player waits before it warps; the countdown takes it at its next reload, and spawn resets it to 5. |
+| `fn NPC::warp_stall_timer(&self) -> f32` | Seconds left before a stuck NPC 40 m or more from the player warps, counted down by the time scale at 60 ticks per second; after firing it stays at zero until the NPC comes within 40 m or moves more than the stall distance in one frame. |
+| `fn NPC::fall_time(&self) -> f32` | Seconds this NPC has been falling, always 0 for pl1001; past 5 seconds it warps back to the player, checked only on frames with no trigger action at its position and an unknown NPC flag clear. |
+| `fn NPC::current_set_type(&self) -> i32` | Layout set type of this NPC: 0 follow, 1 idle, other values per NPC type; pl1000 and pl1001 keep follow and idle in another field, so for them it shows neither. |
+| `fn NPC::teleport(&mut self, mut position: cVec3, mut rotation: cVec3)` | Puts this NPC at the world `position` with the euler `rotation` in radians, resets its matrices, animation, physics and velocity and releases its layout-parent pin; a rotation with a non-zero x or z goes into the model matrix and leaves the euler rotation at zero. |
+| `fn NPC::is_in_state(&self, state: ENpcState) -> bool` | Whether `state` is among the states this NPC's state machine holds, the test it runs on itself; false before spawn builds the state machine. |
+| `fn NPC::follow(&mut self, _scene: &mut Scene<'_>)` | Switches this NPC to its follow set type, after which idle hands it to following or supporting the played character, pl1000 and pl1001 through their own idle flag and states; also clears its x and z rotation and stores pl1000, pl1001 and pl1020 with the played character, the first two as `buddy_pascal`. |
+| `fn NPC::stay(&mut self)` | Switches this NPC to its idle set type, after which following hands it to idle and idle to its stand state, pl1000 and pl1001 through their own idle flag and states. |
+
+## `nierbindings::gameext::object::state_machine`
+
+Behavior state machines.
+
+Source: [state_machine.rs](../../../../nams/nierbindings/src/gameext/object/state_machine.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn StateMachineContext::downcast_mut<T: IsStateMachineContextChildClass + VTClass>(&mut self) -> Option<&mut T>` | This context as `T` when its class is `T` or derives from it. |
+| `fn StateMachineContextNPC::npc(&self) -> Option<&'static mut NPC>` | The NPC this context belongs to, `None` while it holds none. |
+| `fn StateMachineNode::propagate_update_to_children(&mut self, context: &mut StateMachineContext) -> i32` | Ticks this node's first child and its next sibling, adds the frame time of `context` to the node's time in its state and returns 1. |
+| `fn FlightStateNPC::remove_npc_and_flight_unit(&mut self, context: &mut StateMachineContext)` | Removes the flight unit this state spawned and the NPC of `context` from the world. |
+
+## `nierbindings::gameext::object::talk`
+
+Talks with actors.
+
+Source: [talk.rs](../../../../nams/nierbindings/src/gameext/object/talk.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn EntityHandle::start_talk(self, _scene: &mut Scene<'_>) -> bool` | Runs this entity's talk handler as the interact button next to it does, which sends its talk signal so its scripts can start the talk; false when the entity is gone or is not an actor. |
+
+## `nierbindings::gameext::object::wetness`
+
+Wetness of characters and the wet object manager.
+
+Source: [wetness.rs](../../../../nams/nierbindings/src/gameext/object/wetness.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const MAX_WET_LEVEL` | Highest wet level: all eight wet zones of a model are wet. |
+| `const WET_SLOT_COUNT` | Number of character slots the wet object manager keeps. |
+| `fn cModel::wet_level(&self) -> u8` | Wet level of this model: 0 when dry, each step up to 8 wets one more of its eight zones from the feet up. |
+| `struct WetObjectsRef` | Read view of the wet object manager, valid while the scene token is borrowed. |
+| `fn WetObjectsRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the wet object manager for reading on the scene thread. |
+| `fn WetObjectsRef::character(self, slot: usize) -> Option<EntityHandle>` | Character in `slot` (0 or 1): playable characters take the first free slot as they awake and free it as they unload; `None` when empty or gone. |
+| `fn WetObjectsRef::slot_of(self, handle: EntityHandle) -> Option<usize>` | Slot (0 or 1) holding the character `handle` points to; `None` when neither slot holds it. |
+| `struct WetObjectsMut` | Write view of the wet object manager, valid while the scene token is borrowed exclusively. |
+| `fn WetObjectsMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the wet object manager for changes on the scene thread. |
+| `fn WetObjectsMut::as_ref(&self) -> WetObjectsRef<'_>` | A read view that cannot outlive this write view. |
+| `fn WetObjectsMut::set_wet_level(&mut self, slot: usize, level: u8) -> bool` | Sets the wet level (0 to 8) of the character in `slot` for ten frames, then it falls to 0 unless set again; slot 1 waits while slot 0 still counts down; false for a level above 8 or a slot without a loaded character. |

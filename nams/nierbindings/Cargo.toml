@@ -1,0 +1,43 @@
+[package]
+name = "nierbindings"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+
+[lib]
+crate-type = ["lib"]
+
+[dependencies]
+bindings_enums = { path = "../../crates/bindings_enums" }
+inventory = "0.3.21"
+nams_sdk_derive = { path = "../../public/nams_sdk_derive" }
+
+encoding_rs = "0.8.35"
+
+tracing = { version = "0.1.44", default-features = false, features = ["std"] }
+
+bytemuck = "1"
+serde = { version = "1", features = ["derive"] }
+crossbeam-queue = "0.3"
+arc-swap = "1.7.1"
+
+[dependencies.windows]
+version = "0.101"
+default-features = false
+
+features = [
+    "std",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_WindowsProgramming",
+    "Win32_Storage_FileSystem",
+    "Win32_Devices_HumanInterfaceDevice",
+    "Win32_System_Threading",
+    "Win32_System_Kernel",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Devices_Display",
+    "Win32_Globalization",
+]

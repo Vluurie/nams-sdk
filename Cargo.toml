@@ -1,0 +1,9 @@
+[workspace]
+members = [
+    "public/nams_sdk",
+    "public/nams_sdk_derive",
+    "nams/nierbindings",
+    "crates/bindings_enums",
+    "mods/example_plugin",
+]
+resolver = "3"

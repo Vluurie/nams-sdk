@@ -1,0 +1,206 @@
+//! Game state globals: whether the main loop is in play or loading, and which situation flags are
+//! set, a cutscene for example.
+
+use crate::bindings::Fw::MainSceneState;
+use crate::bindings::Hw::WinFocusFlags;
+use crate::bindings::GameGlobals;
+use crate::bindings::Managers::PauseManagerState;
+use crate::gameext::threads::{CanReadInput, Update};
+use crate::bindings::UI::MainMenuTabs::MainMenuTab;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    IsDlcInstalled, IsTrialVersion, PauseMenu_IsInOpeningState, TestWinFocusFlags,
+    read_controller_state as game_read_controller_state,
+};
+use crate::bindings::lib::Game::{
+    GAME_FLAGS_BITS_1, GameFlagSets, STA_FLAGS_BITS_0, STA_FLAGS_BITS_1, STOP_FLAGS_BITS_0,
+};
+use crate::{NAMSToString, game_globals};
+
+/// The global flag sets: three words each of state, stop, graphic and game flags.
+pub fn game_flags() -> &'static mut GameFlagSets {
+    &mut game_globals().g_GameFlagSets
+}
+
+/// The scene manager's main state: `STATE_LOADINGSCREEN` while the scene's loading step runs, `STATE_PLAY` while the scene is ticked, then `STATE_FADEOUT_AND_SUSPEND`, `STATE_3` and `CLEANUP` while it is faded out and torn down.
+pub fn scene_state() -> MainSceneState {
+    game_globals().SCENE_MANAGER.scene_state_0x8
+}
+
+/// True while `scene_state` is `STATE_LOADINGSCREEN`.
+pub fn is_loading() -> bool {
+    scene_state() == MainSceneState::STATE_LOADINGSCREEN
+}
+
+/// True while `scene_state` is `STATE_PLAY`; false during a loading screen, the fade-out and the cleanup.
+pub fn is_playing() -> bool {
+    scene_state() == MainSceneState::STATE_PLAY
+}
+
+/// True while the `STA_EVENT` or the `STA_SOFT_EVENT` state flag is set.
+pub fn in_cutscene() -> bool {
+    (game_flags().STA_FLAGS_0
+        & (STA_FLAGS_BITS_0::STA_EVENT | STA_FLAGS_BITS_0::STA_SOFT_EVENT))
+        .any()
+}
+
+impl GameFlagSets {
+    /// Whether every flag of `flags` is set among the first state flags.
+    pub fn has_state_flags(&self, flags: STA_FLAGS_BITS_0) -> bool {
+        self.STA_FLAGS_0.contains(flags)
+    }
+
+    /// Sets every flag of `flags` among the first state flags when `enabled`, clears them otherwise; the other flags stay as they are.
+    pub fn set_state_flags(&mut self, flags: STA_FLAGS_BITS_0, enabled: bool) {
+        self.STA_FLAGS_0.set_flag(flags, enabled);
+    }
+
+    /// Whether every flag of `flags` is set among the second state flags.
+    pub fn has_state_flags_1(&self, flags: STA_FLAGS_BITS_1) -> bool {
+        self.STA_FLAGS_1.contains(flags)
+    }
+
+    /// Sets every flag of `flags` among the second state flags when `enabled`, clears them otherwise; the other flags stay as they are.
+    pub fn set_state_flags_1(&mut self, flags: STA_FLAGS_BITS_1, enabled: bool) {
+        self.STA_FLAGS_1.set_flag(flags, enabled);
+    }
+
+    /// Whether every flag of `flags` is set among the first stop flags, which hold back parts of
+    /// the game such as the player's camera keys.
+    pub fn has_stop_flags(&self, flags: STOP_FLAGS_BITS_0) -> bool {
+        self.STOP_FLAGS_0.contains(flags)
+    }
+
+    /// Sets every flag of `flags` among the first stop flags when `enabled`, clears them otherwise; the other flags stay as they are.
+    pub fn set_stop_flags(&mut self, flags: STOP_FLAGS_BITS_0, enabled: bool) {
+        self.STOP_FLAGS_0.set_flag(flags, enabled);
+    }
+
+    /// Whether every flag of `flags` is set among the second game flags.
+    pub fn has_game_flags(&self, flags: GAME_FLAGS_BITS_1) -> bool {
+        self.GAME_FLAGS_1.contains(flags)
+    }
+
+    /// Sets every flag of `flags` among the second game flags when `enabled`, clears them otherwise; the other flags stay as they are.
+    pub fn set_game_flags(&mut self, flags: GAME_FLAGS_BITS_1, enabled: bool) {
+        self.GAME_FLAGS_1.set_flag(flags, enabled);
+    }
+}
+
+/// Whether it is safe to read player data (position, transform, etc.).
+/// Returns false during loading screens, title/START phase, and
+/// loading phases (0xFXX) — except the debug room (0xFA0/START).
+pub fn can_read_player_data() -> bool {
+    let globals = game_globals();
+    let scene_state = globals.SCENE_MANAGER.scene_state_0x8;
+    if scene_state != MainSceneState::STATE_PLAY {
+        return false;
+    }
+    let phase_group = globals.currentGlobalePhase.phaseGroup;
+    let subphase = &globals.currentGlobalePhase.subPhase;
+    let is_debug_room = phase_group == 0xFA0 && subphase.to_string() == "START";
+    (phase_group & 0xF00) != 0xF00 || is_debug_room
+}
+
+/// Whether primitive overlays can be drawn in the current state.
+/// Returns false during loading phases `0xFXX` (except the debug room `0xFA0/START`),
+/// cutscenes, loading screens, and non-map menu tabs.
+pub fn can_render_primitives() -> bool {
+    let globals = game_globals();
+    let phase_group = globals.currentGlobalePhase.phaseGroup;
+    let subphase = &globals.currentGlobalePhase.subPhase;
+    let sta_flags = globals.g_GameFlagSets.STA_FLAGS_0;
+    let is_loading = globals.SCENE_MANAGER.scene_state_0x8 == MainSceneState::STATE_LOADINGSCREEN;
+    let is_menu_blocking = *globals.g_Menu_State_Open && *globals.curMainMenuTab != MainMenuTab::Map;
+
+    let is_debug_room = phase_group == 0xFA0 && subphase.to_string() == "START";
+    let is_renderable_phase = (phase_group & 0xF00) != 0xF00 || is_debug_room;
+
+    let is_not_playing_phase_event = !sta_flags.contains(STA_FLAGS_BITS_0::STA_EVENT)
+        && !sta_flags.contains(STA_FLAGS_BITS_0::STA_SOFT_EVENT);
+    !is_loading && !is_menu_blocking && is_renderable_phase && is_not_playing_phase_event
+}
+
+/// `IsInputDisabled()`, which only returns the `DISABLE_INPUT` global.
+pub fn input_disabled() -> bool {
+    game_globals().DISABLE_INPUT.get()
+}
+
+/// Whether the HUD is drawn: the scene is in play, UI updates are not paused and no UI fade is
+/// active.
+pub fn hud_shown() -> bool {
+    let globals = game_globals();
+    globals.SCENE_MANAGER.scene_state_0x8 == MainSceneState::STATE_PLAY
+        && !*globals.g_UIUpdatePaused
+        && globals.g_UIFadeState.isActive == 0
+}
+
+/// Checks if the script event mode is on
+pub fn event_mode_on() -> bool {
+    game_globals()
+        .g_GameFlagSets
+        .STA_FLAGS_0
+        .contains(STA_FLAGS_BITS_0::STA_SCRIPT_EVENT_MODE)
+}
+
+/// Whether a fast travel is in progress.
+pub fn fast_travel_active() -> bool {
+    game_globals()
+        .g_GameFlagSets
+        .STA_FLAGS_0
+        .contains(STA_FLAGS_BITS_0::STA_FAST_TRAVEL)
+}
+
+/// Window focus bits of `mask` that are currently set.
+#[allow(deprecated)]
+pub fn test_win_focus_flags(mask: WinFocusFlags) -> WinFocusFlags {
+    unsafe { TestWinFocusFlags(mask) }
+}
+
+/// Whether the pause manager is in its open-menu or its equipment-options state.
+pub fn pause_or_equip_menu_open(_input: &impl CanReadInput) -> bool {
+    let state = unsafe { *((*GameGlobals::ptr()).SET_PAUSE_MENU_OPTION.as_ptr() as *const PauseManagerState) };
+    state == PauseManagerState::STATE_OPEN_MENU || state == PauseManagerState::STATE_EQUIP_OPTIONS
+}
+
+/// Whether the pause manager is in its open-menu, system-interference or pause state.
+#[allow(deprecated)]
+pub fn pause_menu_active() -> bool {
+    unsafe { PauseMenu_IsInOpeningState() != 0 }
+}
+
+/// Whether the game window has been asked to close.
+pub fn window_close_requested() -> bool {
+    test_win_focus_flags(WinFocusFlags::WIN_FOCUS_CLOSE_REQUESTED).any()
+}
+
+///Sets players to be displayed into ghost state or not based on `enabled`
+pub fn set_ghost_state(enabled: bool) {
+    game_globals()
+        .g_GameFlagSets
+        .GAME_FLAGS_1
+        .set_flag(GAME_FLAGS_BITS_1::GAME_HACKING_HUMANOID, enabled);
+}
+
+/// Polls the pads again into [`pad_device`](crate::gameext::input::GamepadInput::pad_device).
+pub fn read_controller_state(_update: &mut Update) {
+    unsafe {
+        game_read_controller_state();
+    }
+}
+
+/// Whether the downloadable content is installed.
+#[allow(deprecated)]
+pub fn is_dlc_installed() -> bool {
+    // SAFETY: read-only flag query.
+    unsafe { IsDlcInstalled() }.get()
+}
+
+impl GameGlobals {
+    /// Whether this build is running in trial mode.
+    #[allow(deprecated)]
+    pub fn is_trial_version(&self) -> bool {
+        // SAFETY: read-only flag query.
+        unsafe { IsTrialVersion() != 0 }
+    }
+}
