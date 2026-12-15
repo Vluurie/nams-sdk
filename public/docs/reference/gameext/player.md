@@ -16,6 +16,57 @@ Source: [buddy.rs](../../../../nams/nierbindings/src/gameext/player/buddy.rs)
 | `fn Pl0000::buddy(&self) -> Option<&Pl0000>` | The partner this character holds, `None` when it holds none, the partner is gone or the handle points back at this character. |
 | `fn Pl0000::buddy_mut(&mut self) -> Option<&mut Pl0000>` | The partner this character holds, for changes; `None` in the same cases as `buddy`. |
 | `fn Pl0000::buddy_handle(&self) -> EntityHandle` | Handle of the partner this character holds, empty when none; keep it across frames instead of a reference. |
+| `fn Pl0000::buddy_ai_mode(&self) -> i32` | Active AI combat mode index when this character operates as a partner. |
+| `fn Pl0000::buddy_ai_sub_state(&self) -> i32` | Active AI sub-state index when this character operates as a partner. |
+
+## `nierbindings::gameext::player::corpse`
+
+Read and write views for player corpse and android body recovery state.
+
+Source: [corpse.rs](../../../../nams/nierbindings/src/gameext/player/corpse.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct BodyDataSnapshot` | Owned snapshot of a recorded android body entry. |
+| `struct BodyManagerRef` | Read view of the android body and corpse manager, valid while the scene token is borrowed. |
+| `fn BodyManagerRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the body manager for reading on the scene thread. |
+| `fn BodyManagerRef::is_initialized(self) -> bool` | Whether the body manager has completed startup initialization. |
+| `fn BodyManagerRef::has_own_body_recorded(self) -> bool` | Whether the player's own body has been recorded during this session. |
+| `fn BodyManagerRef::is_own_body_valid(self) -> bool` | Whether a valid unrecovered player body is currently stored. |
+| `fn BodyManagerRef::own_body_id(self) -> i32` | Identifier assigned to the player's own recorded body. |
+| `fn BodyManagerRef::own_body_entity(self) -> Option<EntityHandle>` | Live entity handle of the player's own spawned body, or `None` when none is valid. |
+| `fn BodyManagerRef::own_body_data(self) -> Option<BodyDataSnapshot>` | Owned snapshot of the player's own recorded body data, or `None` when none is valid. |
+| `fn BodyManagerRef::own_body_position(self) -> Option<cVec3>` | World position of the player's own unrecovered body, resolving its live entity first. |
+| `fn BodyManagerRef::active_body_entity(self) -> Option<EntityHandle>` | Handle of the currently active android body companion or target, or `None` when unset. |
+| `fn BodyManagerRef::current_region(self) -> i32` | Region index currently tracked by the body manager. |
+| `fn BodyManagerRef::previous_region(self) -> i32` | Previous region index tracked before the last region change. |
+| `fn BodyManagerRef::ground_position(self) -> Option<cVec3>` | Last valid ground sample position cached for corpse placement, or `None` when invalid. |
+| `fn BodyManagerRef::ground_normal(self) -> Option<cVec3>` | Last valid ground surface normal cached for corpse placement, or `None` when invalid. |
+| `struct BodyManagerMut` | Write view of the android body and corpse manager, valid while the scene token is borrowed exclusively. |
+| `fn BodyManagerMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the body manager for changes on the scene thread. |
+| `fn BodyManagerMut::as_ref(&self) -> BodyManagerRef<'_>` | A read view that cannot outlive this write view. |
+| `fn BodyManagerMut::is_recording_blocked(&mut self) -> bool` | Whether current phase or state flags block recording the player's own body on death. |
+| `fn BodyManagerMut::can_record_own_body(&mut self) -> bool` | Whether the body manager is initialized and allowed to record the player's own body. |
+| `fn BodyManagerMut::clear_saved_own_body(&mut self)` | Clears the saved player corpse record and releases any chips marked lost in it. |
+| `fn BodyManagerMut::clear_active_body(&mut self)` | Clears the currently tracked active body handle. |
+| `fn BodyManagerMut::set_active_body(&mut self, mut handle: EntityHandle)` | Sets the tracked active body handle when `handle` resolves to a live entity. |
+| `fn Em1080::is_player_own_corpse(&self) -> bool` | Whether this android corpse belongs to the local player's own previous death. |
+| `fn Em1080::is_repaired_as_ally(&self) -> bool` | Whether this android corpse was repaired and is acting as an ally. |
+| `fn Em1080::is_retrieval_interact_ready(&self) -> bool` | Whether this android corpse is currently ready for retrieval or repair interaction. |
+| `fn Em1080::decay_stage(&self) -> i32` | Visual decay progression stage of this android corpse. |
+| `fn Em1080::stored_player_exp(&self) -> i32` | Stored experience points held on the player's own unrecovered corpse. |
+| `fn Em1080::ally_lifetime_timer(&self) -> f32` | Remaining lifetime timer in seconds when repaired as an ally android. |
+| `fn Em1080::online_body_uid(&self) -> u64` | Online user identifier associated with this android corpse. |
+| `fn Em1080::corpse_player_name(&self) -> String` | Decoded UTF-16 player name displayed for this android corpse. |
+| `fn Em1080::corpse_comment(&self) -> &str` | UTF-8 comment string attached to this android corpse, or empty when invalid UTF-8. |
+| `fn Em1080::body_data_snapshot(&self) -> Option<BodyDataSnapshot>` | Snapshot of the attached `BodyData` record when linked, or `None` when absent. |
+| `fn CorpseRewardData::reward_type(&self) -> i32` | Reward classification kind for this corpse recovery. |
+| `fn CorpseRewardData::has_chips(&self) -> bool` | Whether this corpse reward grants plug-in chips. |
+| `fn CorpseRewardData::hp_amount(&self) -> i32` | Health amount restored by this corpse reward. |
+| `fn CorpseRewardData::money_amount(&self) -> i32` | Currency amount granted by this corpse reward. |
+| `fn CorpseRewardData::exp_amount(&self) -> i32` | Experience points granted by this corpse reward. |
+| `fn CorpseRewardData::chip_ids(&self) -> [ChipId; 3]` | Plug-in chip identifiers granted by this corpse reward. |
+| `fn CorpseRewardData::chip_levels(&self) -> [i32; 3]` | Plug-in chip upgrade levels corresponding to `chip_ids`. |
 
 ## `nierbindings::gameext::player::flight_unit`
 
@@ -45,6 +96,7 @@ Source: [flight_unit.rs](../../../../nams/nierbindings/src/gameext/player/flight
 | `fn Pl0000::spawn_flight_unit_missile(&mut self, index: i32)` | Launches one flight-unit missile, its launcher and spread picked by `index`, homing on lock target `index` modulo the lock count when `index` is 0 to 9; does nothing without a flight unit. |
 | `fn Pl0000::spawn_flight_unit_burst_missile(&mut self, pattern: i32, index: i32)` | Fires missile `index` (0 to 31) of a flight-unit missile burst laid out by `pattern` 0 to 3; does nothing for another pattern or without a flight unit. |
 | `fn Pl0000::off_flight_unit_missile_pod(&mut self)` | Switches off the flight unit's missile pod and sets a character flag of unknown use that the next flight unit spawned on the character clears; does nothing without a flight unit. |
+| `fn Pl0000::apply_flight_knockback_from(&mut self, origin: cVec3, force: f32) -> bool` | Pushes the active flight unit away from `origin` with strength `force`; returns false when an input is not finite and does nothing without a flight unit. |
 | `fn BehaviorFlightUnit::roll_bank(&self) -> Option<BankAxis>` | Roll banking on the z euler angle, applied only while the unit has a rider; `None` while the axis is off. |
 | `fn BehaviorFlightUnit::set_roll_bank(&mut self, radians: f32)` | Sets the roll in radians the unit leans toward while the axis is on and it has a rider; exactly 0 skips the axis, so the last applied angle stays. |
 | `fn BehaviorFlightUnit::pitch_bank(&self) -> Option<BankAxis>` | Pitch banking on the x euler angle, applied only while the unit has a rider; `None` while the axis is off. |
@@ -69,6 +121,18 @@ Source: [flight_unit.rs](../../../../nams/nierbindings/src/gameext/player/flight
 | `fn BehaviorFlightUnit::rider_bone_id(&self) -> Option<u16>` | Bone of the rider the unit follows, `None` for the rider's root transform, which every built-in rider assignment uses. |
 | `fn BehaviorFlightUnit::follows_rider(&self) -> bool` | Whether the unit copies its transform from the rider each tick, rather than the rider being placed on the unit. |
 | `fn BehaviorFlightUnit::rider_snapped(&self) -> bool` | Whether the rider is placed on the unit's attach bone each tick; false while the unit follows the rider or the snap is switched off. |
+| `fn BehaviorFlightUnit::is_9s_variant(&self) -> bool` | Whether this flight unit uses the 9S configuration variant. |
+| `fn BehaviorFlightUnit::weapons_disabled(&self) -> bool` | Whether the flight unit's weapons are disabled. |
+| `fn BehaviorFlightUnit::set_weapons_disabled(&mut self, disabled: bool)` | Enables or disables the flight unit's weapons. |
+| `fn BehaviorFlightUnit::is_parked_on_ground(&self) -> bool` | Whether the flight unit is parked on the ground without active flight. |
+| `fn BehaviorFlightUnit::has_active_rider(&self) -> bool` | Whether a rider is actively piloting the flight unit. |
+| `fn BehaviorFlightUnit::is_grounded(&self) -> bool` | Whether the flight unit is currently grounded. |
+| `fn BehaviorFlightUnit::was_in_fighter_mode(&self) -> bool` | Whether the flight unit was in fighter form on the previous update. |
+| `fn BehaviorFlightUnit::collision_hit(&self) -> Option<(cVec3, cVec3)>` | World position and surface normal of the latest collision hit, or `None` when none occurred. |
+| `fn FlightMissile::target_handle(&self) -> Option<EntityHandle>` | Locked target entity handle for this flight missile slot, or `None` when unset. |
+| `fn FlightMissile::lock_slot(&self) -> u32` | Lock-on slot index paired with this flight missile target. |
+| `fn Pl0000::flight_missile_locks_primary(&self) -> &[FlightMissile]` | Active primary flight-unit lock-on missile slots. |
+| `fn Pl0000::flight_missile_locks_secondary(&self) -> &[FlightMissile]` | Active secondary flight-unit lock-on missile slots. |
 
 ## `nierbindings::gameext::player::flight_unit_manager`
 
@@ -82,12 +146,25 @@ Source: [flight_unit_manager.rs](../../../../nams/nierbindings/src/gameext/playe
 | `fn FlightUnitManagerRef::of(_scene: &'t Scene<'_>) -> Option<Self>` | Borrows the flight unit manager on the scene thread; `None` before the scene allocates its managers, after scene cleanup, or when its allocation failed. |
 | `fn FlightUnitManagerRef::flight_units(self) -> impl Iterator<Item = &'t BehaviorFlightUnit>` | Flight units registered in the scene; a dead unit stays registered until the next per-frame prune and is skipped here. |
 | `fn FlightUnitManagerRef::nearest_flight_unit(self, mut origin: cVec3, exclude: Option<&BehaviorFlightUnit>) -> Option<&'t BehaviorFlightUnit>` | Closest registered unit to the world position `origin`, skipping `exclude` and units without object flag bit 1, 2 or 3; `None` when none lies within about 9999 world units. |
+| `fn FlightUnitManagerRef::count_in_range(self, mut origin: cVec3, radius: f32) -> u32` | Number of live registered flight units within `radius` world units of `origin`; 0 when an input is non-finite or negative. |
 | `fn Pl0000::in_flight_unit_mode(&self) -> bool` | Whether the character is in flight-unit mode, set only when a flight unit is spawned onto it and cleared when that mode ends or on continue; holding a flight unit does not imply it. |
 | `fn Pl0000::get_on_flight_unit(&self) -> Option<&BehaviorFlightUnit>` | Flight unit the character is about to board: the one in reach of the played character, or the unit assigned to a buddy to board. |
 | `fn Pl0000::get_on_flight_unit_remaining(&self) -> f32` | Seconds the get-on flight unit stays in reach: refreshed to 0.2 while an active unit is within 4 world units of the played character, counted down by the time scale, and dropped at zero. |
 | `fn Pl0000::try_get_on_flight_unit(&mut self) -> bool` | Starts boarding the get-on flight unit and clears the input buffers, true on success; among other checks it needs player control, a running reach timer, the character within 2 world units of the boarding point and a buffered interact, and the flight unit tick runs the same checks for the played character. |
 | `fn Pl0000::flight_unit_from_phase_event(&self) -> bool` | Whether a script phase event started flight-unit mode; it stays set after the mode ends another way, until the phase event ends it or the character continues. |
 | `fn Pl0000::flight_unit_damage_effect_active(&self) -> bool` | Whether the scripted flight-unit damage effect plays its spark and error sound loops; cleared only once the front shooting section is over or the character continues. |
+
+## `nierbindings::gameext::player::pl_parts`
+
+Playable character armor and accessory part visibility controls.
+
+Source: [pl_parts.rs](../../../../nams/nierbindings/src/gameext/player/pl_parts.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn PlParts::hide_armor_head(&mut self)` | Hides the armor head mesh and updates the owner character's armor visibility flag. |
+| `fn PlParts::show_armor_head(&mut self)` | Shows the armor head mesh and updates the owner character's armor visibility flag. |
+| `fn PlParts::hide_and_sync_owner(&mut self)` | Hides this part, fades out its active particle socket, and clears the owner's visibility flag when resolved. |
 
 ## `nierbindings::gameext::player::player_chips`
 
@@ -109,6 +186,12 @@ Source: [player_chips.rs](../../../../nams/nierbindings/src/gameext/player/playe
 | `fn Pl0000::auto_heal_delay_elapsed(&self) -> f32` | Seconds of scaled time since the Auto-Heal delay last reset (damage, no Auto-Heal chip, full health or one unknown state); healing starts once it reaches the chip's delay, and it stops growing then. |
 | `fn PlayerInventoryWithCounters::apply_chip_set(&mut self, set: ChipSet)` | Clears the 100 chip slots of the controlled character and its partner and fills them with the chips equipped in `set` of this inventory's player data; it always targets the controlled character, returns at once, partner included, when none is resolved, and is a no-op without player data. |
 | `fn PlayerInventoryWithCounters::apply_chip_set_to(&mut self, pl: &mut Pl0000, set: ChipSet)` | Clears the 100 chip slots of `pl` and fills them with the chips equipped in `set` of this inventory's player data; no-op without player data. |
+| `fn PlayerInventoryWithCounters::has_multiple_chips_equipped_in_set(&self, chip: ChipId, set: ChipSet) -> bool` | Whether two or more copies of `chip` are equipped in chip set `set`; false without player data or for an invalid set. |
+| `fn PlayerInventoryWithCounters::is_fast_travel_available(&self) -> bool` | Whether fast travel is currently available (not in `Route/A` scene state and at least one access point is unlocked); false without player data. |
+| `fn PlayerInventoryWithCounters::has_weapon_at_level(&self, level: u32) -> bool` | Whether any owned weapon in this inventory is upgraded to exactly `level`; false without player data. |
+| `fn PlayerInventoryWithCounters::unlocked_hacking_stage_id(&self, stage_index: u32) -> Option<i32>` | Stage identifier for unlocked hacking stage slot `stage_index` (0..48), or `None` when locked, out of bounds, or without player data. |
+| `fn PlayerInventoryWithCounters::is_hacking_stage_status_one(&self, stage_index: u32) -> bool` | Whether hacking stage slot `stage_index` (0..48) currently has status byte 1; false when out of bounds or without player data. |
+| `fn PlayerInventoryWithCounters::is_archive_slot_category_header(&self, slot_index: u32) -> bool` | Whether archive slot `slot_index` (0..96) holds a category header identifier; false when out of bounds or without player data. |
 
 ## `nierbindings::gameext::player::player_combat`
 
@@ -132,10 +215,118 @@ Source: [player_combat.rs](../../../../nams/nierbindings/src/gameext/player/play
 | `fn ExAtkCombo::set_state(&mut self, combo_key: u32, combo_length: i32, context_flags: u32)` | Seeds the chain as `combo_length` attacks, at least 0, with `combo_key` and `context_flags` at its first part; the reset timer goes to 0, so the chain ends at the owner's next update unless an attack keeps it alive. |
 | `fn ExAtkCombo::advance(&mut self, input: ComboInput, context_flags: u32) -> bool` | Feeds `input` with the top-byte `context_flags` into the chain and loads the next attack from the moveset table; false leaves the chain reset, with length, key and timer at 0. |
 | `fn ExAtkCombo::next_part(&mut self) -> bool` | Moves the playing attack to its next part and loads it; false when there is none, which can leave `part_index` at 16 or negative. |
+| `fn ExAtkCombo::current_move(&self) -> ComboMoveRef<'_>` | Read view of the currently loaded move entry. |
+| `struct ComboMoveRef` | Read view of the active move entry inside an attack combo. |
+| `fn ComboMoveRef::anim_name(self) -> Option<&'t str>` | Primary animation clip name of this move, or `None` when not valid UTF-8. |
+| `fn ComboMoveRef::sub_anim_name(self) -> Option<&'t str>` | Secondary animation clip name of this move, or `None` when not valid UTF-8. |
+| `fn ComboMoveRef::cmd_anim_name(self) -> Option<&'t str>` | Command animation clip name of this move, or `None` when not valid UTF-8. |
+| `fn ComboMoveRef::seq_no(self) -> i32` | Sequence identifier associated with this move. |
+| `fn ComboMoveRef::combo_no(self) -> i32` | Combo table entry number of this move. |
+| `fn ComboMoveRef::atk_power(self) -> [i32; 3]` | Attack power values for the move's three hit slots. |
+| `fn ComboMoveRef::stun_power(self) -> [i32; 3]` | Stun power values for the move's three hit slots. |
+| `fn ComboMoveRef::damage_types(self) -> [DmgWkDamageType; 3]` | Damage reaction categories for the move's three hit slots. |
+| `fn ComboMoveRef::hitstop_frames(self) -> [i32; 3]` | Hitstop durations in frames for the move's three hit slots. |
+| `fn ComboMoveRef::flags_0(self) -> ExAtkComboFlags0` | First combo move behavior flag set. |
+| `fn ComboMoveRef::flags_1(self) -> ExAtkComboFlags1` | Second combo move behavior flag set. |
+| `fn ComboMoveRef::flags_2(self) -> ExAtkComboFlags2` | Third combo move behavior flag set. |
+| `fn ComboMoveRef::blend_secs(self) -> f32` | Animation blend duration in seconds. |
+| `fn ComboMoveRef::time_limit(self) -> f32` | Maximum active duration of the move before auto-ending. |
+| `fn ComboMoveRef::move_speed(self) -> f32` | Horizontal movement speed parameter of the move. |
+| `fn ComboMoveRef::float_up(self) -> f32` | Upward float impulse parameter of the move. |
+| `fn ComboMoveRef::fall_speed(self) -> f32` | Downward fall speed parameter of the move. |
+| `fn ComboMoveRef::chase_frames(self) -> f32` | Target chase duration in frames. |
+| `fn ComboMoveRef::start_frame(self) -> i32` | Starting animation frame of the move. |
+| `fn ComboMoveRef::rapid_count(self) -> i32` | Required tap count for rapid-input follow-ups. |
 | `fn Pl0000::last_attack_weapon_index(&self) -> i32` | Weapon slot 0..=4 of the last attack start, the slot the chain carries over from; attacks started through the weapon set 2 path do not update it. |
 | `fn Pl0000::air_light_attack_locked(&self) -> bool` | Whether light attacks are refused in the air; cleared every update on the ground, and heavy attacks and the weapon set 2 attack path ignore it. |
 | `fn Pl0000::set_air_light_attack_locked(&mut self, locked: bool)` | Allows or forbids further light air attacks; every update on the ground clears the lock, and heavy attacks and the weapon set 2 attack path ignore it. |
 | `fn Pl0000::air_weapon_switch_count(&self) -> i32` | Weapon set switches since an air attack first started, -1 when none started since the character last touched the ground; the second switch locks light air attacks. |
+| `fn Pl0000::current_weapon_set(&self) -> i32` | Active weapon set index (0 for set 1, 1 for set 2). |
+| `fn Pl0000::last_weapon_set(&self) -> i32` | Previously equipped weapon set index. |
+| `fn Pl0000::current_weapon_slot(&self) -> i32` | Active weapon slot index inside the five-slot weapon array. |
+| `fn Pl0000::is_weapon_shown(&self) -> bool` | Whether weapons are currently flagged to render on the character. |
+| `fn Pl0000::is_weapon_held_in_combat(&self) -> bool` | Whether a weapon is held drawn in combat stance. |
+| `fn Pl0000::is_combat_active(&self) -> bool` | Whether combat mode is currently active on the character. |
+| `fn Pl0000::counter_parry_stick_timer(&self) -> f32` | Remaining stick-flick window in seconds for a counter parry. |
+| `fn Pl0000::counter_parry_grace_timer(&self) -> f32` | Remaining grace window in seconds for a counter parry. |
+| `fn Pl0000::is_attack_hit_override_active(&self) -> bool` | Whether an attack hit parameter override is active this frame. |
+| `fn Pl0000::attack_hit_override_power(&self) -> i32` | Attack power configured for the active hit parameter override. |
+| `fn Pl0000::attack_hit_override_scale(&self) -> f32` | Damage scale configured for the active hit parameter override. |
+| `fn Pl0000::anim_speed_override(&self) -> f32` | Current animation playback speed override multiplier. |
+| `fn Pl0000::anim_speed_override_timer(&self) -> f32` | Remaining seconds for the animation speed override. |
+| `fn Pl0000::set_anim_speed_override(&mut self, speed: f32, seconds: f32)` | Applies an animation playback speed multiplier for `seconds`, clamped at zero. |
+| `fn Pl0000::move_scale_override(&self) -> f32` | Current root-motion movement scale override multiplier. |
+| `fn Pl0000::last_hit_target(&self) -> EntityHandle` | Handle of the last entity struck by this character. |
+| `fn Pl0000::attack_lockon_target(&self) -> EntityHandle` | Handle of the current melee attack lock-on target. |
+| `fn Pl0000::auto_lockon_target(&self) -> EntityHandle` | Handle of the current automatic lock-on target. |
+| `fn Pl0000::execution_finisher_target(&self) -> EntityHandle` | Handle of the target selected for a ground execution finisher. |
+| `fn Pl0000::pod_aim_world_pos(&self) -> cVec3` | World position the pod is currently aiming at. |
+| `fn Pl0000::pod_aim_target(&self) -> EntityHandle` | Handle of the entity currently targeted by pod aim. |
+| `fn Pl0000::pod_missile_lock_targets(&self) -> &[EntityHandle]` | Locked-on target handles queued for pod missile fire. |
+| `fn Pl0000::mirage_slash_targets(&self) -> &[EntityHandle; 10]` | Target handle array recorded for the Mirage pod program. |
+| `fn Pl0000::is_wire_active(&self) -> bool` | Whether the Wire pod program tether is active. |
+| `fn Pl0000::wire_target(&self) -> EntityHandle` | Handle of the entity tethered by the Wire pod program. |
+| `fn Pl0000::behavior_mode(&self) -> BehaviorMode` | High-level behavior mode of the character. |
+| `fn Pl0000::limited_action(&self) -> LimitAction` | Active action restriction bitmask on the character. |
+| `fn Pl0000::is_in_flight_unit_mode(&self) -> bool` | Whether the character is in flight-unit combat mode. |
+| `fn Pl0000::is_controlling_hacked_enemy(&self) -> bool` | Whether the character is remotely controlling a hacked enemy. |
+| `fn Pl0000::is_electrocuted(&self) -> bool` | Whether the character is currently electrocuted. |
+| `fn Pl0000::virus_level(&self) -> i32` | Current virus corruption severity level. |
+| `fn Pl0000::virus_mode(&self) -> i32` | Current virus mode identifier. |
+| `fn Pl0000::is_weak_mode(&self) -> bool` | Whether weakened movement mode is active. |
+| `fn Pl0000::is_partner_combat_disabled(&self) -> bool` | Whether AI partner combat is disabled. |
+| `fn Pl0000::set_partner_combat_disabled(&mut self, disabled: bool)` | Enables or disables AI partner combat. |
+| `fn Pl0000::hacking_gauge_progress(&self) -> f32` | Progress of the active hacking charge gauge. |
+| `fn Pl0000::active_hacking_target(&self) -> EntityHandle` | Handle of the entity currently being hacked. |
+| `fn Pl0000::hacking_ship_hp(&self) -> i32` | Current health of the player's hacking ship. |
+| `fn Pl0000::hacking_ship_max_hp(&self) -> u32` | Maximum health of the player's hacking ship. |
+| `fn Pl0000::is_eyemask_rendered(&self) -> bool` | Whether the character's visor or eyemask mesh is rendered. |
+| `fn Pl0000::set_eyemask_rendered(&mut self, rendered: bool)` | Shows or hides the character's visor or eyemask mesh. |
+| `fn Pl0000::outfit_id(&self) -> u32` | Equipped outfit identifier. |
+| `fn Pl0000::accessory_id(&self) -> u32` | Equipped accessory identifier. |
+| `fn Pl0000::is_playable_character(&self) -> bool` | Whether this actor is currently flagged as the playable character. |
+| `fn Pl0000::is_remote_body_disabled(&self) -> bool` | Whether the character's own body is disabled while remotely controlling another entity. |
+| `fn Pl0000::remote_controlled_entity(&self) -> EntityHandle` | Handle of the entity currently under remote control. |
+| `fn Pl0000::is_force_hidden(&self) -> bool` | Whether the player body and equipment are force-hidden from rendering. |
+| `fn Pl0000::pod_fire_spread_scale(&self) -> f32` | Active spread scale multiplier applied to pod fire. |
+| `fn Pl0000::pod_aim_active_timer(&self) -> f32` | Remaining seconds for active pod aim state. |
+| `fn Pl0000::is_pod_firing_at_target(&self) -> bool` | Whether the pod is actively firing at a tracked target. |
+| `fn Pl0000::is_pod_search_mode_active(&self) -> bool` | Whether pod search-mode aiming is active. |
+| `fn Pl0000::is_pod_fire_ray_active(&self) -> bool` | Whether the pod aim raycast is currently active. |
+| `fn Pl0000::pod_muzzle_pos(&self) -> cVec3` | World-space muzzle origin used by pod fire. |
+| `fn Pl0000::pod_muzzle_aim_dir(&self) -> cVec3` | World-space aim direction vector used by pod fire. |
+| `fn Pl0000::is_flight_orbit_boss_active(&self) -> bool` | Whether flight-unit boss orbit lock mode is active. |
+| `fn Pl0000::flight_orbit_boss(&self) -> EntityHandle` | Handle of the boss entity targeted by flight-unit orbit mode. |
+| `fn Pl0000::flight_orbit_radius_range(&self) -> (f32, f32)` | Minimum and maximum flight-unit orbit radii around the boss. |
+| `fn Pl0000::is_stagger_weak(&self) -> bool` | Whether the character is in the stagger-weak reaction state. |
+| `fn Pl0000::is_top_down_camera_active(&self) -> bool` | Whether top-down camera movement framing is active on the character. |
+| `fn Pl0000::defence_target_pos(&self) -> cVec3` | World position of the active defence target tracked by the character. |
+| `fn Pl0000::hacking_secondary_cooldown(&self) -> f32` | Remaining secondary cooldown timer for 9S hacking attempts. |
+| `fn Pl0000::suppress_act_events_timer(&self) -> f32` | Remaining timer during which act events are suppressed on this character. |
+| `fn Pl0000::pod_fire_camera_align_timer(&self) -> f32` | Remaining timer aligning the camera after pod fire. |
+| `fn Pl0000::weapons_forced_out_by_status(&self) -> bool` | Whether status effects currently force the character's weapons drawn. |
+| `fn Pl0000::pod_kick_target_pos(&self) -> cVec3` | World position targeted by the pod kick follow-up attack. |
+| `fn Pl0000::pod_kick_target_timer(&self) -> f32` | Remaining seconds during which the pod kick target position remains valid. |
+| `fn Pl0000::ciws_artillery_handle(&self) -> Option<EntityHandle>` | Entity handle of the linked CIWS artillery unit, or `None` when unset. |
+| `fn Pl0000::hacking_knockback_speed(&self) -> f32` | Knockback speed applied after a failed or interrupted hacking attempt. |
+| `fn Pl0000::pod_program_dummy_handle(&self) -> Option<EntityHandle>` | Entity handle of the active pod program dummy projectile, or `None` when unset. |
+| `fn Pl0000::partner_ai_pause_timer(&self) -> f32` | Remaining seconds during which partner AI updates are paused. |
+| `fn Pl0000::pod_aim_max_dist(&self) -> f32` | Maximum aim raycast distance configured for pod fire. |
+| `fn Pl0000::pod_shoot_cooldown_timer(&self) -> f32` | Remaining shot cooldown timer in frames for pod fire. |
+| `fn Pl0000::bg_override_lockon_target(&self) -> Option<EntityHandle>` | Background override lock-on target handle, or `None` when unset. |
+| `fn Pl0000::clear_control_hacked(&mut self, _scene: &mut Scene<'_>)` | Destroys any remote-controlled hacked enemy and clears remote-hack tracking state. |
+| `fn Pl0000::end_control_hack_no_bomb(&mut self, _scene: &mut Scene<'_>)` | Ends active remote-control hacking without triggering self-destruct detonation. |
+| `fn Pl0000::end_a2_berserk(&mut self)` | Ends A2 berserk mode, fades out its aura effect, and restores weapon visibility. |
+| `fn Pl0000::is_robo_oil_full(&self) -> bool` | Whether the currently remote-controlled machine unit has a full oil bucket. |
+| `fn Pl0000::stop_camera_shake_effect(&mut self)` | Fades out the tagged camera-shake screen effect on this character when active. |
+| `fn Pl0000::clear_input_buffers_with_cooldown(&mut self, duration: f32) -> bool` | Clears buffered character controller inputs and raises the interaction cooldown to at least `duration`; false when `duration` is not finite. |
+| `fn Pl0000::fishing_area_cast_direction(&self) -> cVec3` | Cast direction vector of the fishing area currently bound to this character, or zero when unset. |
+| `fn Pl0000::pod_fire_ray(&self) -> Option<(i32, cVec3, cVec3)>` | Active pod fire ray `(fire_mode, origin, direction)`, or `None` when no pod fire ray is active. |
+| `fn Pl0000::has_done_tutorial_action(&self, action_bits: u32) -> bool` | Whether every tutorial action bit in `action_bits` has been recorded on this character. |
+| `fn Pl0000::is_in_hit_or_knockdown_state_range(&self) -> bool` | Whether this character is currently in a hit-reaction or knockdown animation state. |
+| `fn Pl0000::is_pod_shoot_locked_until_release(&self) -> bool` | Whether pod shooting is locked until the fire button is released. |
+| `fn Pl0000::should_show_gun_cursor(&self) -> bool` | Whether the ranged gun aiming cursor should be displayed for this character. |
+| `fn BehaviorFishingArea::cast_direction(&self) -> cVec3` | World-space direction vector used when casting into this fishing area. |
 
 ## `nierbindings::gameext::player::player_damage`
 
@@ -157,6 +348,7 @@ Source: [player_death.rs](../../../../nams/nierbindings/src/gameext/player/playe
 | --- | --- |
 | `fn Pl0000::is_dying(&self) -> bool` | Whether this character is in one of its death states, on foot or in a flight unit. |
 | `fn Pl0000::start_death(&mut self) -> bool` | Kills this character as an instant-death hit does: health 0 and the death animation, after which the controlled character starts the death sequence unless a scene flag holds it back; false and nothing changes while it is already dying. |
+| `fn Pl0000::corpse_repair_triggered(&self) -> bool` | Whether a corpse repair interaction has been triggered on this character. |
 | `struct PlayerDeathRef` | Read view of the death sequence, valid while the scene token is borrowed. |
 | `fn PlayerDeathRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the death sequence for reading on the scene thread. |
 | `fn PlayerDeathRef::step(self) -> PlayerDeathStep` | Step the death sequence is at, `PlayerDeathStep::None` while none runs. |
@@ -203,6 +395,32 @@ Source: [player_movement.rs](../../../../nams/nierbindings/src/gameext/player/pl
 | `fn Pl0000::prev_position(&self) -> cVec3` | World position at the start of this update, copied in every pre-update; the physics and collision steps sweep from it to the current position. |
 | `fn Pl0000::frame_displacement(&self) -> cVec3` | World motion in world units between the previous pre-update and this one, root motion and platforms included. |
 | `fn Pl0000::steer_air_velocity(&mut self, speed: f32, along_facing: bool, fast_blend: bool)` | Steers the x and z velocity toward `speed` world units per frame along the input direction, keeping 0.9 of the old x and z per call or 0.5 with `fast_blend`; `along_facing` follows the model facing and sets x and z directly, and without it blocked or weak input decays x and z by 0.93 per call, not time-scaled. |
+| `fn Pl0000::air_dash_used(&self) -> bool` | Whether the single air dash has already been spent since leaving the ground. |
+| `fn Pl0000::set_air_dash_used(&mut self, used: bool)` | Sets whether the air dash has already been spent. |
+| `fn Pl0000::dash_direction(&self) -> i32` | Direction index of the active dash. |
+| `fn Pl0000::is_pod_glide_blocked(&self) -> bool` | Whether pod gliding is currently blocked. |
+| `fn Pl0000::set_pod_glide_blocked(&mut self, blocked: bool)` | Allows or blocks pod gliding. |
+| `fn Pl0000::is_on_steep_slope(&self) -> bool` | Whether the character is standing on a steep slope. |
+| `fn Pl0000::has_horizontal_wall_hit(&self) -> bool` | Whether a horizontal wall collision occurred this update. |
+| `fn Pl0000::wall_hit_normal(&self) -> cVec3` | Surface normal of the last horizontal wall collision. |
+| `fn Pl0000::wall_hit_pos(&self) -> cVec3` | World position of the last horizontal wall collision contact. |
+| `fn Pl0000::head_look_at_target(&self) -> cVec3` | World-space target position tracked by the character's head look-at controller. |
+| `fn Pl0000::flight_boost_vel_offset(&self) -> cVec3` | Velocity offset applied during a flight-unit boost impulse. |
+| `fn Pl0000::behind_free_shooting_anchor_pos(&self) -> cVec3` | World anchor position tracked while in behind-the-back free shooting mode. |
+| `fn Pl0000::shmup_bezier_progress(&self) -> f32` | Normalized progress along the active shooting-section bezier path. |
+| `fn Pl0000::shmup_aim_yaw(&self) -> f32` | Aim yaw angle in radians during shooting sections. |
+| `fn Pl0000::shmup_knockback_vel(&self) -> cVec3` | Knockback velocity vector applied during shooting sections. |
+| `fn Pl0000::shmup_boss_handle(&self) -> Option<EntityHandle>` | Handle of the active shooting-section boss entity, or `None` when unset. |
+| `fn Pl0000::ground_contact_normal(&self) -> cVec3` | Surface normal of the current ground contact. |
+| `fn Pl0000::latest_ground_pos(&self) -> cVec3` | World position of the character's most recent grounded contact. |
+| `fn Pl0000::void_fall_respawn_timer(&self) -> f32` | Accumulated timer in seconds spent falling out of bounds toward void respawn. |
+| `fn Pl0000::sprint_speed(&self) -> f32` | Current sprint speed parameter. |
+| `fn Pl0000::set_sprint_speed(&mut self, speed: f32)` | Sets the sprint speed parameter, clamped at zero. |
+| `fn Pl0000::is_footprint_suppressed(&self) -> bool` | Whether the character's current state suppresses recording trail footprints. |
+| `fn Pl0000::recover_and_reset_position(&mut self, pos: cVec3) -> bool` | Recovers the character to ground near `pos`, relocating weapons and pod, applying non-lethal fall damage, and granting brief invulnerability; false when `pos` is not finite. |
+| `fn Pl0000::partner_nav_anchor_pos(&self) -> Option<cVec3>` | World position of this character's partner navigation anchor when active, or `None` when inactive. |
+| `fn Pl0000::set_leader_player_handle(&mut self, mut handle: EntityHandle)` | Sets the leader player handle followed by this character. |
+| `fn Pl0000::set_artillery_handle(&mut self, mut handle: EntityHandle)` | Assigns the nearby artillery handle and refreshes its reach timer to 0.2 seconds. |
 
 ## `nierbindings::gameext::player::player_pickup`
 
@@ -317,6 +535,27 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn Pl0000::set_auto_chips_buff(&mut self, seconds: f32)` | Runs the auto-chips buff for `seconds`, clamped at zero; zero ends it. |
 | `fn Pl0000::auto_chips_buff_duration(&self) -> f32` | Length in seconds the auto-chips buff was last set to. |
 | `fn Pl0000::auto_chips_buff_remaining(&self) -> f32` | Remaining seconds of the auto-chips buff. |
+| `fn Pl0000::clear_item_buffs(&mut self)` | Destroys all active item buff effects and clears all twelve item buff durations and timers. |
+| `fn Pl0000::melee_attack_buff_duration(&self) -> f32` | Length in seconds the melee attack buff was last set to. |
+| `fn Pl0000::melee_attack_buff_remaining(&self) -> f32` | Remaining seconds of the melee attack buff. |
+| `fn Pl0000::ranged_attack_buff_duration(&self) -> f32` | Length in seconds the ranged attack buff was last set to. |
+| `fn Pl0000::ranged_attack_buff_remaining(&self) -> f32` | Remaining seconds of the ranged attack buff. |
+| `fn Pl0000::melee_defense_buff_duration(&self) -> f32` | Length in seconds the melee defense buff was last set to. |
+| `fn Pl0000::melee_defense_buff_remaining(&self) -> f32` | Remaining seconds of the melee defense buff. |
+| `fn Pl0000::ranged_defense_buff_duration(&self) -> f32` | Length in seconds the ranged defense buff was last set to. |
+| `fn Pl0000::ranged_defense_buff_remaining(&self) -> f32` | Remaining seconds of the ranged defense buff. |
+| `fn Pl0000::cooldown_reduction_duration(&self) -> f32` | Length in seconds the pod cooldown reduction buff was last set to. |
+| `fn Pl0000::cooldown_reduction_remaining(&self) -> f32` | Remaining seconds of the pod cooldown reduction buff. |
+| `fn Pl0000::stagger_immunity_duration(&self) -> f32` | Length in seconds the stagger immunity buff was last set to. |
+| `fn Pl0000::stagger_immunity_remaining(&self) -> f32` | Remaining seconds of the stagger immunity buff. |
+| `fn Pl0000::movement_speed_buff_duration(&self) -> f32` | Length in seconds the movement speed buff was last set to. |
+| `fn Pl0000::movement_speed_buff_remaining(&self) -> f32` | Remaining seconds of the movement speed buff. |
+| `fn Pl0000::gold_buff_duration(&self) -> f32` | Length in seconds the gold multiplier buff was last set to. |
+| `fn Pl0000::gold_buff_remaining(&self) -> f32` | Remaining seconds of the gold multiplier buff. |
+| `fn Pl0000::e_drug_duration(&self) -> f32` | Length in seconds the E-Drug buff was last set to. |
+| `fn Pl0000::e_drug_remaining(&self) -> f32` | Remaining seconds of the E-Drug buff. |
+| `fn Pl0000::electric_immunity_duration(&self) -> f32` | Length in seconds the electricity immunity buff was last set to. |
+| `fn Pl0000::electric_immunity_remaining(&self) -> f32` | Remaining seconds of the electricity immunity buff. |
 | `fn Pl0000::cure_all_statuses(&mut self)` | Ends the visual (ids 1 to 5 and 20 to 26), control (13 to 19) and sound (10 to 12 and 31 to 33) status abnormalities and the music distortions, and plays the cure effect unless a buff or cure effect played in the last 10 frames. |
 | `fn Pl0000::cure_mosaic_blindness(&mut self)` | Ends the visual status abnormalities (ids 1 to 5 and 20 to 26), resetting the screen filter and their particle effects, and plays the cure effect unless a buff or cure effect played in the last 10 frames. |
 | `fn Pl0000::cure_control(&mut self)` | Ends the control status abnormalities (ids 13 to 19) and plays the cure effect unless a buff or cure effect played in the last 10 frames. |
@@ -404,9 +643,15 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn Pl0000::has_equipped_weapon(&mut self, weapon: EWeapon) -> bool` | Whether one of the five weapon slots holds `weapon`. |
 | `fn Pl0000::side_snap_enabled(&self) -> bool` | Whether side snap is on for the input device the controller reads: the keyboard's flag while the keyboard is enabled, else the gamepad's while the gamepad is enabled. While it is on, movement turns the facing to the camera yaw plus or minus 90 degrees. A path camera that does not adjust the camera switches it on, and every physics and input update clears it. |
 | `fn Pl0000::bab_mut(&mut self) -> &mut BehaviorAppBase` | Shorthand for `&mut self.BehaviorAppBase`. |
-| `fn Pl0000::sub_state(&self) -> u32` | Current sub_state of the behavior state machine. |
+| `fn Pl0000::sub_state(&self) -> u32` | Current sub-state step of the movement state machine. |
+| `fn Pl0000::set_sub_state(&mut self, sub_state: u32)` | Sets the sub-state step of the movement state machine. |
 | `fn Pl0000::advance_sub_state(&mut self)` | Advances sub_state by 1. |
-| `fn Pl0000::state_variant(&self) -> u32` | Current lockon state. |
+| `fn Pl0000::sub_sub_state(&self) -> i32` | Secondary sub-state parameter of the movement state machine. |
+| `fn Pl0000::set_sub_sub_state(&mut self, value: i32)` | Sets the secondary sub-state parameter of the movement state machine. |
+| `fn Pl0000::seq_flags_0(&self) -> u32` | Active primary sequence flag bitmask combined across playing clips. |
+| `fn Pl0000::seq_flags_1(&self) -> u32` | Active secondary sequence flag bitmask combined across playing clips. |
+| `fn Pl0000::set_keep_weapon_stance_on_neutral(&mut self, keep: bool)` | Controls whether returning to neutral preserves the active weapon stance. |
+| `fn Pl0000::state_variant(&self) -> u32` | Current state variant parameter. |
 | `fn Pl0000::set_state_variant(&mut self, variant: u32)` |  |
 | `fn Pl0000::has_lockon(&mut self) -> bool` | Returns whether this player has an active lock-on target. |
 | `fn Pl0000::resolve_lockon_ptr(&mut self) -> *mut ExLockOn` | The lock-on extension of the manual lock-on target, null when the handle points to no entity or the entity carries none. A pointer, so the caller holds no borrow on `self`. |
@@ -446,7 +691,7 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn Pl0000::control(&mut self)` | Makes the player the controlled player |
 | `fn Pl0000::set_animation_state_auto(&mut self)` | Resolves the player's "neutral" animation state from current context (hijack active, podmove, flight unit, weakened, falling, etc.) |
 | `fn Pl0000::sync_to_hack_target(&mut self)` | While a hijack is active and the player is in partner-auto-play mode, snaps this player's transform (position, rotation, world matrix, identity matrix) onto the currently hijacked machine. No-op outside of hijack or when the hacking minigame is running. |
-| `fn Pl0000::reroll_random_parameter(&mut self)` | Re-rolls `randomized_0x12a78` from `random_min` / `random_max` |
+| `fn Pl0000::reroll_random_parameter(&mut self)` | Re-rolls `remote_control_noise_interval` from `random_min` / `random_max` |
 | `fn Pl0000::snap_transform_to_hijacked(&mut self) -> bool` | Snaps this player's full transform (position, rotation, world matrix, identity matrix) onto whatever entity `handleEmHackLoop` currently points at. Returns `false` if the handle is empty / stale. |
 | `fn Pl0000::snap_transform_to_handle(&mut self, handle: EntityHandle) -> bool` | Like `snap_transform_to_hijacked` but reads the target from an explicit handle snapshot instead of the live `handleEmHackLoop`. |
 | `fn Pl0000::end_control_hack(&mut self, play_end_effect: bool)` | Releases hijack-control of the currently controlled enemy and returns the player to their original `hack_position`. The hacked machine is killed via `EmBase::KillAfterHackOver` regardless of `play_end_effect`. Pass `true` to also emit the end-particle. |
@@ -508,6 +753,7 @@ Source: [pod.rs](../../../../nams/nierbindings/src/gameext/player/pod.rs)
 | `fn BehaviorFunnel::bullet_launch_position(&mut self) -> cVec3` | World position the pod's shots start from: the bone its current weapon info entry names, the origin of its model matrix when the entry names no bone, or the pod's position when there is no entry or the bone is missing. |
 | `fn BehaviorFunnel::move_to(&mut self, pos: cVec3)` | Moves the pod to `pos` and refreshes its skeleton and collision; call from `on_after_behavior_post_update` so pod follow in `vPostUpdate` does not overwrite it, while keeping aiming and firing active (unlike `stop_at`). |
 | `fn BehaviorFunnel::set_look_at_point(&mut self, mut point: cVec3)` |  |
+| `fn BehaviorFunnel::look_at_target(&self) -> cVec3` | World-space target position tracked by the pod's look-at controller. |
 | `fn BehaviorFunnel::reset_fishing(&mut self)` | Ends the pod's fishing: clears its fishing flag and fishing state and fades out one of its particle effects. |
 | `fn BehaviorFunnel::charge_lv1_timer(&self) -> f32` | Accumulated level-1 charge time in seconds. |
 | `fn BehaviorFunnel::charge_lv2_timer(&self) -> f32` | Accumulated level-2 charge time in seconds. |
@@ -524,6 +770,74 @@ Source: [pod.rs](../../../../nams/nierbindings/src/gameext/player/pod.rs)
 | `fn BehaviorFunnel::start_program(&mut self, program: EPodProgram, slot: i32)` | Ends any running program, then starts `program` at pod index `slot`, clamped to 0..=2. |
 | `fn BehaviorFunnel::reset_program(&mut self)` | Ends the running program at once and removes the effects and entities it spawned. |
 | `fn BehaviorFunnel::schedule_program_end(&mut self)` | Requests the end of the running program: at once, or after a delay of up to 0.67 seconds. |
+| `fn BehaviorFunnel::pod_index(&self) -> i32` | Pod index (0 for Pod A, 1 for Pod B, 2 for Pod C). |
+| `fn BehaviorFunnel::level_index(&self) -> i32` | Upgrade level index of this pod. |
+| `fn BehaviorFunnel::lockon_target(&self) -> EntityHandle` | Handle of the entity this pod is locked onto. |
+| `fn BehaviorFunnel::has_look_at_point(&self) -> bool` | Whether a manual look-at point override is active. |
+| `fn BehaviorFunnel::look_at_point(&self) -> cVec3` | Current world-space look-at point of the pod. |
+| `fn BehaviorFunnel::fire_charge_level(&self) -> i32` | Current primary-fire charge level of the pod. |
+| `fn BehaviorFunnel::burst_shots_remaining(&self) -> i32` | Shots remaining in the current fire burst. |
+| `fn BehaviorFunnel::burst_shot_max(&self) -> i32` | Maximum shots in one fire burst. |
+| `fn BehaviorFunnel::program_damage(&self) -> i32` | Base damage of the currently executing pod program. |
+| `fn BehaviorFunnel::program_damage_scale(&self) -> f32` | Damage scale multiplier of the currently executing pod program. |
+| `fn BehaviorFunnel::program_cooldown_timer(&self) -> f32` | Remaining cooldown timer in seconds before the pod program can be reused. |
+| `fn BehaviorFunnel::set_program_cooldown_timer(&mut self, seconds: f32)` | Sets the remaining pod program cooldown timer in seconds, clamped at zero. |
+| `fn BehaviorFunnel::program_duration_timer(&self) -> f32` | Remaining active duration timer in seconds of the running pod program. |
+| `fn BehaviorFunnel::program_target(&self) -> EntityHandle` | Target entity handle bound to the running pod program. |
+| `fn BehaviorFunnel::pod_laser_handle(&self) -> EntityHandle` | Handle of the active pod laser beam entity. |
+| `fn BehaviorFunnel::laser_beam_length(&self) -> f32` | Current length of the active pod laser beam in world units. |
+| `fn BehaviorFunnel::light_handle(&self) -> EntityHandle` | Handle of the pod's attached light entity. |
+| `fn BehaviorFunnel::is_pod_throw_busy(&self) -> bool` | Whether the pod is busy performing a pod throw. |
+| `fn BehaviorFunnel::is_fishing(&self) -> bool` | Whether this pod is currently fishing. |
+| `fn BehaviorFunnel::fishing_state(&self) -> FishingState` | Current fishing state machine phase. |
+| `fn BehaviorFunnel::fishing_timer(&self) -> f32` | Elapsed fishing phase timer in seconds. |
+| `fn BehaviorFunnel::fishing_area_id(&self) -> i32` | Identifier of the active fishing area. |
+| `fn BehaviorFunnel::fishing_catch_index(&self) -> i32` | Rolled catch entry index for the current fishing cast. |
+| `fn BehaviorFunnel::is_fishing_catch_ready(&self) -> bool` | Whether a fish or item is currently ready to reel in. |
+| `fn BehaviorFunnel::fishing_catch_entity(&self) -> EntityHandle` | Handle of the spawned fishing catch entity. |
+| `fn BehaviorFunnel::fishing_cast_target_pos(&self) -> cVec3` | Target water position where the fishing line was cast. |
+| `fn BehaviorFunnel::fishing_bite_triggered(&self) -> bool` | Whether a fishing bite event has been triggered for the current cast. |
+| `fn BehaviorFunnel::fishing_bite_wait_timer(&self) -> f32` | Remaining wait timer in seconds until the next fishing bite check. |
+| `fn BehaviorFunnel::fishing_float_base_pos(&self) -> cVec3` | Base world position of the fishing float before bobbing displacement. |
+| `fn BehaviorFunnel::fishing_catch_state(&self) -> i32` | Current fishing catch sub-state code. |
+| `fn BehaviorFunnel::fishing_bezier_t(&self) -> f32` | Normalized bezier interpolation parameter along the fishing cast arc. |
+| `fn BehaviorFunnel::scanner_has_target(&self) -> bool` | Whether the Scanner program has detected a nearby hidden target. |
+| `fn BehaviorFunnel::scanner_nearest_target_pos(&self) -> Option<cVec3>` | World position of the nearest Scanner target, or `None` when none is detected. |
+| `fn BehaviorFunnel::weapon_info_main(&self) -> &ExWeaponInfo` | Main weapon configuration extension of this pod. |
+| `fn SubLaser::is_active(&self) -> bool` | Whether this sub-laser beam is currently active. |
+| `fn SubLaser::duration(&self) -> f32` | Configured active duration of this sub-laser beam. |
+| `fn SubLaser::emitter_local_offset(&self) -> cVec3` | Local offset from the emitter origin to the beam start point. |
+| `fn SubLaser::beam_bullet_handle(&self) -> Option<EntityHandle>` | Entity handle of the primary beam bullet, or `None` when unset. |
+| `fn SubLaser::laser_bullet_handle(&self) -> Option<EntityHandle>` | Entity handle of the secondary laser bullet, or `None` when unset. |
+| `fn SubLaser::target_handle(&self) -> Option<EntityHandle>` | Entity handle of the target tracked by this sub-laser, or `None` when unset. |
+| `fn SubLaser::damage(&self) -> i32` | Damage dealt per hit by this sub-laser. |
+| `fn SubLaser::beam_length(&self) -> f32` | Current beam length in world units. |
+| `fn SubLaser::beam_dir(&self) -> cVec3` | World-space direction vector of the active beam. |
+| `fn SubLaser::beam_origin(&self) -> cVec3` | World-space origin of the active beam. |
+| `fn SubLaser::spawns_muzzle_flash_bullet(&self) -> bool` | Whether a muzzle flash bullet is spawned on activation. |
+| `fn SubLaser::is_laser_bullet_active(&self) -> bool` | Whether the secondary laser bullet is active. |
+| `fn SubLaser::cur_chain_count(&self) -> i32` | Current chain bounce count reached by this sub-laser. |
+| `fn SubLaser::max_chain_count(&self) -> i32` | Maximum chain bounce count allowed for this sub-laser. |
+| `fn BehaviorPodLaser::owner_handle(&self) -> Option<EntityHandle>` | Owner entity handle that fired this pod laser, or `None` when unset. |
+| `fn BehaviorPodLaser::damage_type(&self) -> DmgWkDamageType` | Damage classification applied by hits from this pod laser. |
+| `fn BehaviorPodLaser::hit_types(&self) -> i32` | Hit type bitmask configured on this pod laser. |
+| `fn BehaviorPodLaser::hit_other2_flags(&self) -> u32` | Secondary hit flag bitmask applied to this laser's hit volume. |
+| `fn BehaviorPodLaser::damage_param(&self) -> i32` | Base damage parameter configured on this pod laser. |
+| `fn BehaviorPodLaser::hit_scale(&self) -> f32` | Hit volume scale multiplier of this pod laser. |
+| `fn BehaviorPodLaser::beam_radius(&self) -> f32` | Radius of the active laser beam capsule in world units. |
+| `fn BehaviorPodLaser::phase_timer(&self) -> f32` | Remaining timer for the current beam phase. |
+| `fn BehaviorPodLaser::is_hitbox_active(&self) -> bool` | Whether this pod laser's damage hitbox is currently active. |
+| `fn BehaviorPodLaser::origin_entity(&self) -> Option<EntityHandle>` | Entity handle anchoring the beam origin, or `None` when detached. |
+| `fn BehaviorPodLaser::origin_bone_id(&self) -> i32` | Bone index anchoring the beam origin on `origin_entity`. |
+| `fn BehaviorPodLaser::origin_local_offset(&self) -> cVec3` | Local offset from the beam origin anchor bone. |
+| `fn BehaviorPodLaser::target_entity(&self) -> Option<EntityHandle>` | Entity handle anchoring the beam target endpoint, or `None` when aiming at a world point. |
+| `fn BehaviorPodLaser::target_bone_id(&self) -> i32` | Bone index anchoring the beam target endpoint on `target_entity`. |
+| `fn BehaviorPodLaser::target_pos_or_offset(&self) -> cVec3` | World target position or target bone local offset of the beam endpoint. |
+| `fn BehaviorPodLaser::smoothed_target_pos(&self) -> cVec3` | Smoothed world-space target endpoint currently tracked by the beam. |
+| `fn BehaviorPodLaser::set_damage_param(&mut self, damage_param: u32)` | Sets the laser beam damage parameter. |
+| `fn BehaviorPodLaser::set_origin_entity_bone(&mut self, entity: &mut Entity, bone_id: i32, mut offset: cVec3)` | Anchors the laser beam origin to `bone_id` on `entity` with local `offset`, ignoring non-finite offsets. |
+| `fn BehaviorPodLaser::set_target_entity_bone(&mut self, entity: &mut Entity, bone_id: i32, mut offset: cVec3)` | Anchors the laser beam target endpoint to `bone_id` on `entity` with local `offset`, ignoring non-finite offsets. |
+| `fn BehaviorPodLaser::set_target_world_pos(&mut self, mut world_pos: cVec3)` | Detaches any target entity and aims the laser endpoint at `world_pos`, ignoring non-finite positions. |
 
 ## `nierbindings::gameext::player::pod_fire`
 
@@ -581,3 +895,57 @@ Source: [weapon.rs](../../../../nams/nierbindings/src/gameext/player/weapon.rs)
 | `fn BehaviorWeapon::root_motion_xz_scale(&self) -> f32` | Factor on the sideways and forward movement of the weapon's own clip, 1.0 = unscaled. |
 | `fn BehaviorWeapon::root_motion_xz_scale_secs(&self) -> f32` | Seconds the root motion scale holds before it goes back to 1.0, counted down by the weapon's scaled frame time. |
 | `fn BehaviorWeapon::set_root_motion_xz_scale(&mut self, scale: f32, hold_secs: f32)` | Scales the sideways and forward movement of the weapon's own clip by `scale` for `hold_secs` seconds, clamped at zero, after which it goes back to 1.0. |
+| `fn BehaviorWeapon::owner_handle(&self) -> EntityHandle` | Handle of the character owning this weapon. |
+| `fn BehaviorWeapon::parent_handle(&self) -> EntityHandle` | Handle of the weapon parent entity this weapon follows while drawn. |
+| `fn BehaviorWeapon::weapon_slot_index(&self) -> i32` | Weapon slot index assigned by the owning character. |
+| `fn BehaviorWeapon::weapon_id(&self) -> i32` | Weapon table identifier of this weapon. |
+| `fn BehaviorWeapon::is_attached_to_owner_hands(&self) -> bool` | Whether the weapon is currently attached to its owner's hands. |
+| `fn BehaviorWeapon::is_playing_idle_motion(&self) -> bool` | Whether the weapon is playing its idle motion. |
+| `fn BehaviorWeapon::suppress_follow(&self) -> bool` | Whether following the parent entity transform is suppressed. |
+| `fn BehaviorWeapon::set_suppress_follow(&mut self, suppress: bool)` | Enables or suppresses following the parent entity transform. |
+| `fn BehaviorWeapon::charge_level(&self) -> i32` | Current charge level of the weapon. |
+| `fn BehaviorWeapon::skill_charge_timer(&self) -> f32` | Elapsed skill charge timer in seconds. |
+| `fn BehaviorWeapon::flat_damage_bonus(&self) -> i32` | Flat attack power bonus added to hits from this weapon. |
+| `fn BehaviorWeapon::set_flat_damage_bonus(&mut self, bonus: i32)` | Sets the flat attack power bonus added to hits from this weapon. |
+| `fn BehaviorWeapon::damage_multiplier(&self) -> f32` | Damage multiplier applied to hits from this weapon. |
+| `fn BehaviorWeapon::set_damage_multiplier(&mut self, multiplier: f32)` | Sets the damage multiplier applied to hits from this weapon. |
+| `fn BehaviorWeapon::fire_rate_scale(&self) -> f32` | Fire rate multiplier of this weapon. |
+| `fn BehaviorWeapon::set_fire_rate_scale(&mut self, scale: f32)` | Sets the fire rate multiplier of this weapon, clamped at zero. |
+| `fn BehaviorWeapon::clip_ammo_remaining(&self) -> i32` | Shots remaining in the current clip. |
+| `fn BehaviorWeapon::set_clip_ammo_remaining(&mut self, ammo: i32)` | Sets the shots remaining in the current clip, clamped at zero. |
+| `fn BehaviorWeapon::clip_ammo_capacity(&self) -> i32` | Maximum shots held by one clip. |
+| `fn BehaviorWeapon::total_ammo_remaining(&self) -> i32` | Total reserve ammunition remaining. |
+| `fn BehaviorWeapon::set_total_ammo_remaining(&mut self, ammo: i32)` | Sets the total reserve ammunition remaining, clamped at zero. |
+| `fn BehaviorWeapon::shot_cooldown_timer(&self) -> f32` | Remaining shot cooldown timer in frames. |
+| `fn BehaviorWeapon::floating_pos(&self) -> cVec3` | World position of the floating sheathed weapon. |
+| `fn BehaviorWeapon::floating_euler(&self) -> cVec3` | Euler angles of the floating sheathed weapon. |
+| `fn BehaviorWeapon::thrown_hover_timer(&self) -> f32` | Remaining hover timer during a thrown weapon's airborne hold phase. |
+| `fn BehaviorWeapon::thrown_flight_target_pos(&self) -> cVec3` | Target world position toward which a thrown weapon flies. |
+| `fn BehaviorWeapon::thrown_flight_vel(&self) -> cVec3` | Current world-space flight velocity vector of a thrown weapon. |
+| `fn BehaviorWeapon::thrown_spin_angle(&self) -> f32` | Accumulated spin angle in radians for a thrown weapon. |
+| `fn BehaviorWeapon::is_floating_lerp_boost_active(&self) -> bool` | Whether the sheathed floating weapon currently has its rotation interpolation boost active. |
+| `fn BehaviorWeapon::is_display_enabled(&self) -> bool` | Whether the weapon mesh display is enabled. |
+| `fn BehaviorWeapon::set_display_enabled(&mut self, enabled: bool)` | Enables or hides the weapon mesh display. |
+| `fn BehaviorWeapon::is_status_fx_active(&self) -> bool` | Whether the status visual effect attached to this weapon is active. |
+| `fn BehaviorWeapon::weapon_info(&self) -> &ExWeaponInfo` | Embedded weapon metadata extension. |
+| `fn BehaviorWeapon::weapon_info_mut(&mut self) -> &mut ExWeaponInfo` | Mutable embedded weapon metadata extension. |
+| `fn BehaviorWeapon::attack_combo(&self) -> &ExAtkCombo` | Embedded attack combo state of this weapon. |
+| `fn BehaviorWeapon::attack_combo_mut(&mut self) -> &mut ExAtkCombo` | Mutable embedded attack combo state of this weapon. |
+| `fn ExWeaponInfo::weapon_type(&self) -> i32` | Weapon type category code from the weapon configuration. |
+| `fn ExWeaponInfo::reaction_type(&self) -> DmgWkDamageType` | Default hit reaction type from the weapon configuration. |
+| `fn ExWeaponInfo::lifetime_frames(&self) -> i32` | Projectile lifetime in frames. |
+| `fn ExWeaponInfo::power(&self) -> i32` | Base attack power for level 1. |
+| `fn ExWeaponInfo::stun(&self) -> i32` | Base stun power per hit. |
+| `fn ExWeaponInfo::speed(&self) -> f32` | Projectile speed in world units per frame. |
+| `fn ExWeaponInfo::radius(&self) -> f32` | Projectile collision radius in world units. |
+| `fn ExWeaponInfo::bomb_radius(&self) -> f32` | Explosive blast radius in world units. |
+| `fn ExWeaponInfo::wait_frames(&self) -> i32` | Delay in frames between consecutive shots. |
+| `fn ExWeaponInfo::reload_num(&self) -> i32` | Shots restored per reload cycle. |
+| `fn ExWeaponInfo::reload_wait(&self) -> i32` | Reload delay in frames. |
+| `fn ExWeaponInfo::total_num(&self) -> i32` | Maximum total ammo capacity. |
+| `fn ExWeaponInfo::level_powers(&self) -> [i32; 4]` | Attack power values for weapon upgrade levels 1 through 4. |
+| `fn ExWeaponInfo::charge_powers(&self) -> [i32; 2]` | Charged attack power values for levels 3 and 4. |
+| `fn ExWeaponInfo::is_trigger_fire(&self) -> bool` | Whether shots require individual trigger presses rather than continuous fire. |
+| `fn ExWeaponInfo::has_sight_over(&self) -> bool` | Whether sight-over targeting is enabled for this weapon. |
+| `fn ExWeaponInfo::sight_over_secs(&self) -> f32` | Duration in seconds for sight-over targeting. |
+| `fn ExWeaponInfo::fire_se_name(&self) -> Option<&str>` | Sound event name played on firing, or `None` when not valid UTF-8. |

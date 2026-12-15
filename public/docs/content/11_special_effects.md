@@ -147,6 +147,7 @@ The three dodge paths act on the character you control.
 | `player.a2_wig_show` | A2's wig part acts as if the wig accessory were worn |
 | `player.block_exp` | Blocks experience gain |
 | `player.taunt_active` | Taunts enemies within 400 units of the player |
+| `player.berserk_mode` | Enables A2's Berserk mode on 2B via L3+R3 instead of Self-Destruct |
 | `hud.minimap_hidden` | Sets the mini-map HUD chip of the player and the buddy to level `0` while on |
 | `hud.menu_disabled` | Activates the `PauseMask` scene state while no phase change is pending |
 | `player.dodge.perfect_evade_disabled` | A dodge at the last moment does not start the Perfect Evade slow motion |
@@ -166,7 +167,7 @@ override, see [Mesh overrides](#mesh-overrides-mesh_override).
 | `player.flashlight.blink_chance` | `set` | Number read by plugins via `host_services().effects`: low-charge flicker/blink probability |
 
 See [Effect registry paths](resources/effect_paths.md) for the complete
-table of all 27 rule paths and the `player.flashlight.charge` kept
+table of all 28 rule paths and the `player.flashlight.charge` kept
 resource path.
 
 ## Per-level (weapons only)

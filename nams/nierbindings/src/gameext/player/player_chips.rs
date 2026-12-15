@@ -10,6 +10,9 @@ use crate::bindings::funcgen::Funcs::{
     Pl0000_StartOverclockEffect, Pl0000_UpdateChipEffects,
     PlayerInventoryWithCounters_ApplyChipSetToControlledPlayerAndBuddy,
     PlayerInventoryWithCounters_ApplyChipSetToPlayer,
+    PlayerInventory_GetUnlockedHackingStageId, PlayerInventory_HasMultipleChipsEquippedInSet,
+    PlayerInventory_HasWeaponAtLevel, PlayerInventory_IsArchiveSlotCategoryHeader,
+    PlayerInventory_IsFastTravelAvailable, PlayerInventory_IsHackingStageStatusOne,
 };
 use crate::bindings::lib::StaticArrays::PassiveSkill;
 
@@ -115,5 +118,92 @@ impl PlayerInventoryWithCounters {
         }
         // SAFETY: `self` points at live player data and `pl` is a live `Pl0000`.
         unsafe { PlayerInventoryWithCounters_ApplyChipSetToPlayer(self, pl, set) }
+    }
+
+    /// Whether two or more copies of `chip` are equipped in chip set `set`; false without player data or for an invalid set.
+    #[allow(deprecated)]
+    pub fn has_multiple_chips_equipped_in_set(&self, chip: ChipId, set: ChipSet) -> bool {
+        let set_idx = u32::from(set);
+        if self.player_data_0x0.is_null() || set_idx >= 3 {
+            return false;
+        }
+        // SAFETY: `self` points at live player data, `set_idx` is in `0..3`, and the callee only reads chip slots.
+        unsafe {
+            PlayerInventory_HasMultipleChipsEquippedInSet(
+                (&raw const *self).cast_mut(),
+                u32::from(chip) as i32,
+                set_idx as i32,
+            )
+        }
+        .get()
+    }
+
+    /// Whether fast travel is currently available (not in `Route/A` scene state and at least one access point is unlocked); false without player data.
+    #[allow(deprecated)]
+    pub fn is_fast_travel_available(&self) -> bool {
+        if self.player_data_0x0.is_null() {
+            return false;
+        }
+        // SAFETY: `self.player_data_0x0` is non-null and the callee only reads scene state and access-point unlock bytes.
+        unsafe { PlayerInventory_IsFastTravelAvailable((&raw const self.player_data_0x0).cast_mut()) }
+            .get()
+    }
+
+    /// Whether any owned weapon in this inventory is upgraded to exactly `level`; false without player data.
+    #[allow(deprecated)]
+    pub fn has_weapon_at_level(&self, level: u32) -> bool {
+        if self.player_data_0x0.is_null() {
+            return false;
+        }
+        // SAFETY: `self.player_data_0x0` is non-null and the callee only reads the 80 weapon level fields.
+        unsafe { PlayerInventory_HasWeaponAtLevel((&raw const self.player_data_0x0).cast_mut(), level) }
+            .get()
+    }
+
+    /// Stage identifier for unlocked hacking stage slot `stage_index` (0..48), or `None` when locked, out of bounds, or without player data.
+    #[allow(deprecated)]
+    pub fn unlocked_hacking_stage_id(&self, stage_index: u32) -> Option<i32> {
+        if self.player_data_0x0.is_null() {
+            return None;
+        }
+        // SAFETY: `self.player_data_0x0` is non-null and the callee bounds-checks `stage_index` against 48.
+        let id = unsafe {
+            PlayerInventory_GetUnlockedHackingStageId(
+                (&raw const self.player_data_0x0).cast_mut(),
+                stage_index,
+            )
+        };
+        (id >= 0).then_some(id)
+    }
+
+    /// Whether hacking stage slot `stage_index` (0..48) currently has status byte 1; false when out of bounds or without player data.
+    #[allow(deprecated)]
+    pub fn is_hacking_stage_status_one(&self, stage_index: u32) -> bool {
+        if self.player_data_0x0.is_null() {
+            return false;
+        }
+        // SAFETY: `self.player_data_0x0` is non-null and the callee bounds-checks `stage_index` against 48.
+        unsafe {
+            PlayerInventory_IsHackingStageStatusOne(
+                (&raw const self.player_data_0x0).cast_mut(),
+                stage_index,
+            )
+        }
+        .get()
+    }
+
+    /// Whether archive slot `slot_index` (0..96) holds a category header identifier; false when out of bounds or without player data.
+    #[allow(deprecated)]
+    pub fn is_archive_slot_category_header(&self, slot_index: u32) -> bool {
+        if self.player_data_0x0.is_null() {
+            return false;
+        }
+        // SAFETY: `self.player_data_0x0` is non-null and the callee bounds-checks `slot_index` against 96.
+        unsafe {
+            PlayerInventory_IsArchiveSlotCategoryHeader(
+                (&raw const self.player_data_0x0).cast_mut(),
+                slot_index,
+            )
+        }
     }
 }

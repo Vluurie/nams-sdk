@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uid fps="60" alignment="0x11">
+  <layer type="container" id="99">
+    <layer type="image" id="1" color="0.306 0.294 0.259" alpha="0.1" animate="false false false true" width="60" height="36">
+      <track channel="alpha" window="0 0.42" keys="0:0.1 0.1:0.34 0.3:0.34 0.42:0.1"/>
+    </layer>
+    <layer type="image" id="2" translation="0 -19 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="60" height="2.5">
+      <track channel="alpha" window="0 0.42" keys="0:0 0.1:0.95 0.3:0.95 0.42:0"/>
+    </layer>
+    <layer type="image" id="3" translation="0 19 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="60" height="2.5">
+      <track channel="alpha" window="0 0.42" keys="0:0 0.1:0.95 0.3:0.95 0.42:0"/>
+    </layer>
+  </layer>
+  <animations>
+    <anim index="0" start="0" end="0.1" layers="1 2 3"/>
+    <anim index="1" start="0.3" end="0.42" layers="1 2 3"/>
+    <anim index="2" start="0.42" end="0.42" layers="1 2 3"/>
+  </animations>
+</uid>

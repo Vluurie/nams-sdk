@@ -14,14 +14,14 @@ pub fn ui_global_filter_flags() -> u32 {
 /// Requests the glitch screen filter at `level`, 0, 1 or 2, in place of the level asked before; any other value, `u32::MAX` included, removes the request.
 pub fn set_ui_glitch_level(level: u32) {
     unsafe {
-        UIGlobalFilterData_EnalbeFilterByFlag(game_globals().UI_FILTER_DATA.as_ptr(), level);
+        UIGlobalFilterData_EnalbeFilterByFlag(game_globals().UI_FILTER_DATA.as_ptr(), level as i32);
     }
 }
 
 /// Shows screen overlay `overlay`, 0 to 3, of the four the player's status ailments use, in place of the one shown before; any other value, `u32::MAX` included, removes the overlay.
 pub fn set_ui_overlay(overlay: u32) {
     unsafe {
-        UIGlobalFilterData_ResetFilter(game_globals().UI_FILTER_DATA.as_ptr(), overlay);
+        UIGlobalFilterData_ResetFilter(game_globals().UI_FILTER_DATA.as_ptr(), overlay as i32);
     }
 }
 

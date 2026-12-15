@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uid fps="60" alignment="0x11">
+  <layer type="container" id="99" alpha="0" animate="false false true true">
+    <track channel="scale.x" window="0 0.667" keys="0:0.94 0.2:1 0.5:1 0.667:0.94"/>
+    <track channel="scale.y" window="0 0.667" keys="0:0.94 0.2:1 0.5:1 0.667:0.94"/>
+    <track channel="alpha" window="0 0.667" keys="0:0 0.2:1 0.5:1 0.667:0"/>
+    <layer type="image" translation="-217 -77 0" color="0.4 0.41 0.34" alpha="0.5" width="440" height="160" anchorX="0" anchorY="0"/>
+    <layer type="image" translation="-220 -80 0" color="0.306 0.294 0.259" width="440" height="40" anchorX="0" anchorY="0"/>
+    <layer type="image" translation="-220 -40 0" color="0.855 0.831 0.733" width="440" height="120" anchorX="0" anchorY="0"/>
+    <layer type="image" translation="-200 -60 0" color="0.855 0.831 0.733" width="10" height="10"/>
+    <layer type="text" id="1" translation="-182 -60 0" color="0.855 0.831 0.733" position="380 34 -7 0" textScale="0.76 0.76" alignV="1" autoShrink="true"/>
+    <layer type="text" id="2" translation="-200 10 0" color="0.306 0.294 0.259" position="400 72 -7 0" textScale="0.72 0.72" alignV="1" autoShrink="true"/>
+  </layer>
+  <animations>
+    <anim index="0" start="0" end="0.2" layers="99"/>
+    <anim index="1" start="0.5" end="0.667" layers="99"/>
+  </animations>
+</uid>

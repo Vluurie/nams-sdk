@@ -318,6 +318,8 @@ Source: [fast_travel.rs](../../../../nams/nierbindings/src/gameext/hap/fast_trav
 | `fn is_fast_traveling() -> bool` | Whether a fast-travel jump is currently queued or in progress. |
 | `enum FastTravelError` | Reason a fast-travel request was rejected. |
 | `fn fast_travel(_scene: &mut Scene<'_>, codename: &str) -> Result<(), FastTravelError>` | Starts a fast-travel jump to the named access point `codename`. |
+| `fn is_fast_travel_unlocked(codename: &str) -> bool` | Whether the access point `codename` is marked unlocked in the current save. |
+| `fn unlock_fast_travel(_scene: &mut Scene<'_>, codename: &str)` | Marks the access point `codename` as unlocked in the current save when known. |
 
 ## `nierbindings::gameext::hap::grid`
 
@@ -403,6 +405,8 @@ Source: [layouts.rs](../../../../nams/nierbindings/src/gameext/hap/layouts.rs)
 | `fn EntityLayout::from_id(id: u32) -> Option<&'static EntityLayout>` | The layout with `id`, the id a puid names it by. |
 | `fn EntityLayout::from_id_mut(id: u32) -> Option<&'static mut EntityLayout>` | Mutable reference to the layout with `id`, the id a puid names it by. |
 | `fn EntityLayout::id(&self) -> u32` | The id a puid names the layout by. |
+| `fn EntityLayout::alias_str(&self) -> Option<String>` | Layout alias string when present and non-empty. |
+| `fn EntityLayout::owner_action_id(&self) -> Option<u32>` | Owning HAP action id when the layout belongs to a mixin attached to an action. |
 | `fn EntityLayout::state(&self) -> LayoutState` | How far the layout's object has got through being loaded. |
 | `fn EntityLayout::world_position(&self) -> cVec3` | Live entity position when spawned, otherwise the placement's authored world position. |
 | `fn HapSystem::loaded_layouts(self) -> impl Iterator<Item = &'t EntityLayout>` | Every layout built in memory, whether its action's list is active or not, in the order of the layout chain. |

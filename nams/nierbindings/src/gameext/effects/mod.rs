@@ -83,6 +83,7 @@ pub mod effect_light;
 pub mod effect_resource;
 pub mod effect_textures;
 mod error;
+pub mod esp_view;
 mod hang;
 mod handle;
 mod name;

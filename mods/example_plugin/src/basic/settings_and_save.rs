@@ -3,6 +3,8 @@
 //! Demonstrates:
 //! - Building an options page with a toggle, a slider, and a multi-choice list (`SettingsPage`).
 //! - Saving and loading plugin-owned bytes alongside each save slot (`host_services().save`).
+//! - Switching to a separate save profile at startup or on the title screen (`set_profile`).
+//! - Disabling Chapter Select in the active save (`SaveDataMut::of(scene)`).
 //! - Applying those live settings inside `on_player_damage`.
 //!
 //! How to try it:
@@ -14,10 +16,11 @@ use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 
 use nams_sdk::events::PlayerDamageEvent;
 use nams_sdk::services::{
-    ModMenuCard, ModMenuText, SettingsCategory, SettingsPage, host_services,
+    ModMenuCard, ModMenuText, SaveProfileError, SettingsCategory, SettingsPage, host_services,
 };
 use nams_sdk::tracing::{info, warn};
-use nierbindings::gameext::threads::PluginLoad;
+use nierbindings::gameext::progress::save::SaveDataMut;
+use nierbindings::gameext::threads::{PluginLoad, Scene};
 
 /// Unique section name inside the NAMS companion save file (prefix with your plugin name).
 const SAVE_SECTION: &str = "example_plugin.combat_settings";
@@ -141,6 +144,34 @@ pub fn on_save_loaded(slot: i32) {
     } else {
         reset_defaults();
     }
+}
+
+/// Switches to a separate save folder (`Some("my_run_1")`) or back to the default saves (`None`).
+///
+/// Only works at startup (`set_on_init`) or on the title screen. Keeps both the game's save slots
+/// and this plugin's `save.write(...)` data separate, and refreshes the Load menu.
+pub fn switch_save_profile(profile: Option<&str>) {
+    let save = host_services().save;
+    match save.set_profile(profile) {
+        Ok(()) => info!("active save profile: {:?}", save.current_profile()),
+        Err(SaveProfileError::NotOnTitleScreen) => {
+            warn!("save profiles can only be switched at startup or on the title screen");
+        }
+        Err(SaveProfileError::InvalidName) => {
+            warn!("profile name must be 1..=32 ASCII letters, digits, '-' or '_'");
+        }
+        Err(err) => warn!("failed to switch save profile: {err:?}"),
+    }
+}
+
+/// Progress flag bit 5 unlocks Chapter Select on the title screen and at access point terminals.
+const CHAPTER_SELECT_PROGRESS_BIT: usize = 5;
+
+/// Disables Chapter Select in the loaded save slot (call from a `&mut Scene` callback like `set_pre_update`).
+ fn _disable_chapter_select(scene: &mut Scene) {
+    SaveDataMut::of(scene)
+        .extras_mut()
+        .set_progress_flag(CHAPTER_SELECT_PROGRESS_BIT, false);
 }
 
 pub fn on_player_damage(event: &PlayerDamageEvent) -> i32 {

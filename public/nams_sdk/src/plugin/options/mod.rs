@@ -19,16 +19,20 @@ use nierbindings::gameext::threads::{
 };
 
 use crate::events::{
-    BackBufferView, CameraTickConfig, CharacterInput, CharacterInputResult, DamageEvent,
-    DeathEvent, EnemyDamageEvent, FileEvent, FootstepEvent, HitEvent, OnUpdateResult,
-    PlayerDamageEvent, ShaderCreate, WndprocEvent,
+    BackBufferView, CameraTickConfig, CanDamageEvent, CharacterInput, CharacterInputResult,
+    DamageEvent, DeathEvent, EnemyDamageEvent, ExpModifyEvent, FileEvent, FootstepEvent, HitEvent,
+    ItemAcquireEvent, ItemAcquireResult, MoneyChangeEvent, OnUpdateResult, PlayerDamageEvent,
+    ShaderCreate, ShopCanTransactEvent, ShopTransactionEvent, ShopTransactionResult, WndprocEvent,
 };
+use crate::services::AnimationStateFn;
 
-/// The callbacks a plugin registers in [`plugin_config!`](crate::plugin_config).
+/// Callbacks registered through [`plugin_config!`](crate::plugin_config).
 ///
-/// Every callback runs on the main thread unless its setter says otherwise. The handlers of
-/// [`set_on_dll_main`](Self::set_on_dll_main) and [`set_on_init`](Self::set_on_init) run while
-/// NAMS loads the plugin, before any other callback.
+/// Each setter states its execution context; see `nierbindings::gameext::threads` for token rules.
+/// Callbacks without a token must not construct one or touch scene-only state directly; schedule
+/// scene work via [`TaskApi::add_task`](crate::services::TaskApi::add_task). The handlers of
+/// [`set_on_dll_main`](Self::set_on_dll_main) and [`set_on_init`](Self::set_on_init) run on the
+/// main loop thread while NAMS loads the plugin, before any other callback.
 ///
 /// ```ignore
 /// use nams_sdk::{OnUpdateResult, plugin_config};
@@ -111,6 +115,13 @@ pub struct InitOptions {
     pub(crate) on_input: Option<fn(&mut Update)>,
     pub(crate) on_character_input: Option<fn(&mut CharacterInput) -> CharacterInputResult>,
     pub(crate) on_shader_create: Option<fn(&mut ShaderCreate)>,
+    pub(crate) on_animation_state: Option<AnimationStateFn>,
+    pub(crate) on_shop_transaction: Option<fn(&ShopTransactionEvent) -> ShopTransactionResult>,
+    pub(crate) on_shop_can_transact: Option<fn(&ShopCanTransactEvent) -> bool>,
+    pub(crate) on_item_acquire: Option<fn(&ItemAcquireEvent) -> ItemAcquireResult>,
+    pub(crate) on_money_change: Option<fn(&MoneyChangeEvent) -> i32>,
+    pub(crate) on_exp_modify: Option<fn(&ExpModifyEvent) -> i32>,
+    pub(crate) on_can_damage: Option<fn(&CanDamageEvent) -> bool>,
 }
 
 impl InitOptions {
@@ -130,29 +141,29 @@ impl InitOptions {
         self.max_thread_count = max_thread_count;
     }
 
-    /// Runs once while NAMS loads the plugin, right after the
+    /// Runs once on the main loop thread while NAMS loads the plugin, right after the
     /// [`plugin_config!`](crate::plugin_config) callback and before the handler of
     /// [`set_on_init`](Self::set_on_init).
     pub fn set_on_dll_main(&mut self, handler: fn()) {
         self.on_dll_main = Some(handler);
     }
 
-    /// Runs once right after NAMS loaded the plugin, after
-    /// [`set_on_dll_main`](Self::set_on_dll_main) and before the heaps exist. Code that
-    /// allocates on a heap belongs in [`set_on_heaps_ready`](Self::set_on_heaps_ready).
+    /// Runs once on the main loop thread right after NAMS loaded the plugin, after
+    /// [`set_on_dll_main`](Self::set_on_dll_main) and before the heaps exist, with `&mut PluginLoad`.
+    /// Code that allocates on a heap belongs in [`set_on_heaps_ready`](Self::set_on_heaps_ready).
     pub fn set_on_init(&mut self, handler: fn(&mut PluginLoad)) {
         self.on_init = Some(handler);
     }
 
-    /// Runs once right after all heaps are created, after the handler of
+    /// Runs once on the main loop thread right after all heaps are created, after
     /// [`set_on_init`](Self::set_on_init). The earliest point where heap allocations such as
     /// `cHeapInfo::alloc` are allowed.
     pub fn set_on_heaps_ready(&mut self, handler: fn()) {
         self.on_heaps_ready = Some(handler);
     }
 
-    /// Runs once on closing, before the built-in cleanup. Write files, close connections. A
-    /// panic in plugin code ends the process without it.
+    /// Runs once on the main loop thread on closing, before built-in cleanup. Flush files and stop
+    /// any background threads here. A panic in plugin code ends the process without it.
     pub fn set_on_shutdown(&mut self, handler: fn()) {
         self.on_shutdown = Some(handler);
     }
@@ -223,6 +234,13 @@ impl Default for InitOptions {
             on_input: None,
             on_character_input: None,
             on_shader_create: None,
+            on_animation_state: None,
+            on_shop_transaction: None,
+            on_shop_can_transact: None,
+            on_item_acquire: None,
+            on_money_change: None,
+            on_exp_modify: None,
+            on_can_damage: None,
         }
     }
 }

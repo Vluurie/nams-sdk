@@ -74,4 +74,14 @@ impl Pl0000 {
     pub fn buddy_handle(&self) -> EntityHandle {
         self.m_hBuddy
     }
+
+    /// Active AI combat mode index when this character operates as a partner.
+    pub fn buddy_ai_mode(&self) -> i32 {
+        self.buddy_ai_mode
+    }
+
+    /// Active AI sub-state index when this character operates as a partner.
+    pub fn buddy_ai_sub_state(&self) -> i32 {
+        self.buddy_ai_sub_state
+    }
 }

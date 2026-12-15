@@ -37,8 +37,8 @@ impl InitOptions {
         self.on_after_behavior_pre_update = Some(handler);
     }
 
-    /// Runs every frame after all entities updated (`BehaviorSystem::UpdateBehaviors`). Use it
-    /// for changes the entity update would overwrite, e.g. mesh visibility.
+    /// Runs every frame on the scene task after all entities updated, with `&mut Scene`. Use it for
+    /// changes the entity update would overwrite, e.g. mesh visibility.
     pub fn set_on_post_behavior_update(&mut self, handler: fn(&mut Scene)) {
         self.on_post_behavior_update = Some(handler);
     }
@@ -53,7 +53,8 @@ impl InitOptions {
         self.on_after_behavior_post_update = Some(handler);
     }
 
-    /// Runs every frame after the whole scene tick, also in frames that are not rendered.
+    /// Runs every frame on the scene task after the whole scene tick, also in frames that are not
+    /// rendered, with `&mut Scene`.
     pub fn set_on_post_scene_tick(&mut self, handler: fn(&mut Scene)) {
         self.on_post_scene_tick = Some(handler);
     }
@@ -90,36 +91,34 @@ impl InitOptions {
         self.on_audio = Some(handler);
     }
 
-    /// Runs each time the camera manager is ticked, before it. Return `Some(config)` to override the active
-    /// camera mode, or `None` to leave the camera untouched; when several plugins return `Some`,
-    /// the last plugin in load order decides.
+    /// Runs on the scene task before the camera manager ticks. Return `Some(config)` to override
+    /// the active camera mode, or `None` to leave the camera untouched; when several plugins return
+    /// `Some`, the last plugin in load order decides.
     pub fn set_on_camera_tick(&mut self, handler: fn() -> Option<CameraTickConfig>) {
         self.on_camera_tick = Some(handler);
     }
 
-    /// Runs after the camera manager in the frames the camera is updated: not while a menu shows
-    /// a model or the equipment page is open.
+    /// Runs on the scene task after the camera manager in frames where the camera is updated, with
+    /// `&mut Scene` (skipped while a menu shows a model or the equipment page is open).
     pub fn set_on_camera_tick_after(&mut self, handler: fn(&mut Scene)) {
         self.on_camera_tick_after = Some(handler);
     }
 
-    /// Runs when the window size or resolution changes, before the back buffers are recreated.
-    /// Release every texture or view you created from the old back buffers; they are invalid
-    /// afterwards.
+    /// Runs on the main loop thread when the window size or resolution changes, before the back
+    /// buffers are recreated. Release every texture or view created from the old back buffers.
     pub fn set_on_swapchain_resize_pre(&mut self, handler: fn()) {
         self.on_swapchain_resize_pre = Some(handler);
     }
 
-    /// Runs after the back buffers were recreated for the new window size or resolution.
-    /// Recreate what you released in
+    /// Runs on the main loop thread after the back buffers are recreated for the new window size
+    /// or resolution. Recreate what you released in
     /// [`set_on_swapchain_resize_pre`](Self::set_on_swapchain_resize_pre).
     pub fn set_on_swapchain_resize_post(&mut self, handler: fn()) {
         self.on_swapchain_resize_post = Some(handler);
     }
 
-    /// Runs when video memory ran out while a render target or the swapchain was created. Free
-    /// GPU memory you can live without and return the number of bytes you freed; the allocation
-    /// is retried when NAMS and the plugins together freed anything.
+    /// Runs on the main loop thread when video memory runs out while a render target or swapchain
+    /// is created. Free GPU memory you can live without and return the bytes freed.
     pub fn set_on_vram_exhausted(&mut self, handler: fn() -> u64) {
         self.on_vram_exhausted = Some(handler);
     }
@@ -145,21 +144,23 @@ impl InitOptions {
         self.on_shader_create = Some(handler);
     }
 
-    /// Runs for each window message before it is handled, except `WM_SETCURSOR` and Alt+F4.
-    /// [`WndprocEvent::prevent_default`] swallows the message: the window procedure returns the
-    /// result passed to it, and the plugins after this one do not see the message.
+    /// Runs on the main loop (window) thread for each window message before it is handled, except
+    /// `WM_SETCURSOR` and Alt+F4. [`WndprocEvent::prevent_default`] swallows the message: the
+    /// window procedure returns the result passed to it, and plugins after this one do not see it.
     pub fn set_on_message(&mut self, handler: fn(&mut WndprocEvent)) {
         self.on_message = Some(handler);
     }
 
-    /// Runs every frame after the keyboard, mouse and pads are read. Changes made there through
-    /// `keyboard_device_mut`, `mouse_device_mut` or `pad_device_mut` apply to the whole frame.
+    /// Runs every frame on the main loop thread with `&mut Update` after the keyboard, mouse, and
+    /// pads are read. Changes made through `keyboard_device_mut`, `mouse_device_mut`, or
+    /// `pad_device_mut` apply to the whole frame.
     pub fn set_on_input(&mut self, handler: fn(&mut Update)) {
         self.on_input = Some(handler);
     }
 
-    /// Runs every frame for each character before its input is processed, on the gameplay
-    /// workers, for several characters at the same time. A skip returned by any plugin counts.
+    /// Runs every frame on gameplay worker threads (`Lane`), in parallel across characters, before
+    /// each character's input is processed. Do not touch scene-only globals here. A skip returned
+    /// by any plugin counts.
     pub fn set_on_character_input(
         &mut self,
         handler: fn(&mut CharacterInput) -> CharacterInputResult,
@@ -167,9 +168,9 @@ impl InitOptions {
         self.on_character_input = Some(handler);
     }
 
-    /// Runs every frame during `vPreUpdate` (before auto-chips; may run on a worker thread) right
-    /// after button and key presses are read into the character controller. Press or hold actions
-    /// here to inject inputs; to clear or gate actions on the main thread after auto-chips, use
+    /// Runs every frame on gameplay workers (`Lane`) during `vPreUpdate` (before auto-chips) right
+    /// after button and key presses are read into the character controller. To clear or gate
+    /// actions on the scene task after auto-chips, use
     /// [`set_on_after_behavior_pre_update`](Self::set_on_after_behavior_pre_update).
     pub fn set_on_after_handle_buttons(&mut self, handler: fn(&mut CharacterController)) {
         self.on_after_handle_buttons = Some(handler);

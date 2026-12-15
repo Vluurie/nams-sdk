@@ -9,7 +9,7 @@ Source: [api.rs](../../../../nams/nierbindings/src/gameext/quest/api.rs)
 | Item | What it does |
 | --- | --- |
 | `fn is_complete(quest_id: u32, check_savedata: bool) -> bool` | Whether a quest counts as complete. `check_savedata` also consults saved `_DONE`/`_FIN` markers. |
-| `fn is_completed_by_string(quest_id_suffix: u64) -> bool` | Whether a quest with the given suffix string is completed. |
+| `fn is_completed_by_string(quest_id_suffix: &CStr) -> bool` | Whether a quest with the given suffix string is completed. |
 | `fn is_completable(quest_id: QuestID, quest_state: QuestStateValue) -> bool` | Whether a quest can transition into `quest_state`. |
 | `fn translate_save_state(quest_id: QuestID) -> QuestStateValue` | Display state a quest's saved state maps to. |
 | `fn index_in_progress_info(quest_id: QuestID) -> i32` | Index of a quest in the progress table, or `-1` if absent. |

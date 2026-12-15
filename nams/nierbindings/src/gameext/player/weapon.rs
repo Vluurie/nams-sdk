@@ -9,6 +9,8 @@
 
 use std::ptr::null_mut;
 
+use crate::CCharArrayExt;
+use crate::bindings::BOOL;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     BehaviorWeapon_EmitDisappearEffect, BehaviorWeapon_EndFlyToPoint, BehaviorWeapon_EndLaunch,
@@ -19,6 +21,8 @@ use crate::bindings::{
     Hw::cVec3,
     cModel::{
         Behavior::{BehaviorWeapon, Entity},
+        BehaviorEx::{ExAtkCombo, ExWeaponInfo},
+        DmgWkDamageType,
         Entity::EntityHandle,
     },
 };
@@ -136,5 +140,277 @@ impl BehaviorWeapon {
     pub fn set_root_motion_xz_scale(&mut self, scale: f32, hold_secs: f32) {
         // SAFETY: `self` is a live `BehaviorWeapon`.
         unsafe { BehaviorWeapon_SetRootMotionXzScale(self, scale, hold_secs.max(0.0)) }
+    }
+
+    /// Handle of the character owning this weapon.
+    pub fn owner_handle(&self) -> EntityHandle {
+        self.owning_player_handle
+    }
+
+    /// Handle of the weapon parent entity this weapon follows while drawn.
+    pub fn parent_handle(&self) -> EntityHandle {
+        self.parent_handle
+    }
+
+    /// Weapon slot index assigned by the owning character.
+    pub fn weapon_slot_index(&self) -> i32 {
+        self.weapon_slot_index
+    }
+
+    /// Weapon table identifier of this weapon.
+    pub fn weapon_id(&self) -> i32 {
+        self.weaponId
+    }
+
+    /// Whether the weapon is currently attached to its owner's hands.
+    pub fn is_attached_to_owner_hands(&self) -> bool {
+        self.attached_to_owner_hands.get()
+    }
+
+    /// Whether the weapon is playing its idle motion.
+    pub fn is_playing_idle_motion(&self) -> bool {
+        self.is_playing_idle_motion.get()
+    }
+
+    /// Whether following the parent entity transform is suppressed.
+    pub fn suppress_follow(&self) -> bool {
+        self.suppress_follow.get()
+    }
+
+    /// Enables or suppresses following the parent entity transform.
+    pub fn set_suppress_follow(&mut self, suppress: bool) {
+        self.suppress_follow = BOOL::from(suppress);
+    }
+
+    /// Current charge level of the weapon.
+    pub fn charge_level(&self) -> i32 {
+        self.chargeLevel
+    }
+
+    /// Elapsed skill charge timer in seconds.
+    pub fn skill_charge_timer(&self) -> f32 {
+        self.skill_charge_timer
+    }
+
+    /// Flat attack power bonus added to hits from this weapon.
+    pub fn flat_damage_bonus(&self) -> i32 {
+        self.flat_damage_bonus
+    }
+
+    /// Sets the flat attack power bonus added to hits from this weapon.
+    pub fn set_flat_damage_bonus(&mut self, bonus: i32) {
+        self.flat_damage_bonus = bonus;
+    }
+
+    /// Damage multiplier applied to hits from this weapon.
+    pub fn damage_multiplier(&self) -> f32 {
+        self.damage_multiplier
+    }
+
+    /// Sets the damage multiplier applied to hits from this weapon.
+    pub fn set_damage_multiplier(&mut self, multiplier: f32) {
+        self.damage_multiplier = multiplier;
+    }
+
+    /// Fire rate multiplier of this weapon.
+    pub fn fire_rate_scale(&self) -> f32 {
+        self.fire_rate_scale
+    }
+
+    /// Sets the fire rate multiplier of this weapon, clamped at zero.
+    pub fn set_fire_rate_scale(&mut self, scale: f32) {
+        self.fire_rate_scale = scale.max(0.0);
+    }
+
+    /// Shots remaining in the current clip.
+    pub fn clip_ammo_remaining(&self) -> i32 {
+        self.clip_ammo_remaining
+    }
+
+    /// Sets the shots remaining in the current clip, clamped at zero.
+    pub fn set_clip_ammo_remaining(&mut self, ammo: i32) {
+        self.clip_ammo_remaining = ammo.max(0);
+    }
+
+    /// Maximum shots held by one clip.
+    pub fn clip_ammo_capacity(&self) -> i32 {
+        self.clip_ammo_capacity
+    }
+
+    /// Total reserve ammunition remaining.
+    pub fn total_ammo_remaining(&self) -> i32 {
+        self.total_ammo_remaining
+    }
+
+    /// Sets the total reserve ammunition remaining, clamped at zero.
+    pub fn set_total_ammo_remaining(&mut self, ammo: i32) {
+        self.total_ammo_remaining = ammo.max(0);
+    }
+
+    /// Remaining shot cooldown timer in frames.
+    pub fn shot_cooldown_timer(&self) -> f32 {
+        self.shot_cooldown_timer
+    }
+
+    /// World position of the floating sheathed weapon.
+    pub fn floating_pos(&self) -> cVec3 {
+        self.floating_pos
+    }
+
+    /// Euler angles of the floating sheathed weapon.
+    pub fn floating_euler(&self) -> cVec3 {
+        self.floating_euler
+    }
+
+    /// Remaining hover timer during a thrown weapon's airborne hold phase.
+    pub fn thrown_hover_timer(&self) -> f32 {
+        self.thrown_hover_timer
+    }
+
+    /// Target world position toward which a thrown weapon flies.
+    pub fn thrown_flight_target_pos(&self) -> cVec3 {
+        self.thrown_flight_target_pos.into()
+    }
+
+    /// Current world-space flight velocity vector of a thrown weapon.
+    pub fn thrown_flight_vel(&self) -> cVec3 {
+        self.thrown_flight_vel
+    }
+
+    /// Accumulated spin angle in radians for a thrown weapon.
+    pub fn thrown_spin_angle(&self) -> f32 {
+        self.thrown_spin_angle
+    }
+
+    /// Whether the sheathed floating weapon currently has its rotation interpolation boost active.
+    pub fn is_floating_lerp_boost_active(&self) -> bool {
+        self.floating_lerp_boost_active.get()
+    }
+
+    /// Whether the weapon mesh display is enabled.
+    pub fn is_display_enabled(&self) -> bool {
+        self.is_display_enabled.get()
+    }
+
+    /// Enables or hides the weapon mesh display.
+    pub fn set_display_enabled(&mut self, enabled: bool) {
+        self.is_display_enabled = BOOL::from(enabled);
+    }
+
+    /// Whether the status visual effect attached to this weapon is active.
+    pub fn is_status_fx_active(&self) -> bool {
+        self.is_status_fx_active.get()
+    }
+
+    /// Embedded weapon metadata extension.
+    pub fn weapon_info(&self) -> &ExWeaponInfo {
+        &self.ex_weapon_info
+    }
+
+    /// Mutable embedded weapon metadata extension.
+    pub fn weapon_info_mut(&mut self) -> &mut ExWeaponInfo {
+        &mut self.ex_weapon_info
+    }
+
+    /// Embedded attack combo state of this weapon.
+    pub fn attack_combo(&self) -> &ExAtkCombo {
+        &self.ExAtkCombo_1
+    }
+
+    /// Mutable embedded attack combo state of this weapon.
+    pub fn attack_combo_mut(&mut self) -> &mut ExAtkCombo {
+        &mut self.ExAtkCombo_1
+    }
+}
+
+impl ExWeaponInfo {
+    /// Weapon type category code from the weapon configuration.
+    pub fn weapon_type(&self) -> i32 {
+        self.weapon_type
+    }
+
+    /// Default hit reaction type from the weapon configuration.
+    pub fn reaction_type(&self) -> DmgWkDamageType {
+        self.reaction_type
+    }
+
+    /// Projectile lifetime in frames.
+    pub fn lifetime_frames(&self) -> i32 {
+        self.lifetime_frames
+    }
+
+    /// Base attack power for level 1.
+    pub fn power(&self) -> i32 {
+        self.power
+    }
+
+    /// Base stun power per hit.
+    pub fn stun(&self) -> i32 {
+        self.stun
+    }
+
+    /// Projectile speed in world units per frame.
+    pub fn speed(&self) -> f32 {
+        self.speed
+    }
+
+    /// Projectile collision radius in world units.
+    pub fn radius(&self) -> f32 {
+        self.radius
+    }
+
+    /// Explosive blast radius in world units.
+    pub fn bomb_radius(&self) -> f32 {
+        self.bomb_radius
+    }
+
+    /// Delay in frames between consecutive shots.
+    pub fn wait_frames(&self) -> i32 {
+        self.wait_frames
+    }
+
+    /// Shots restored per reload cycle.
+    pub fn reload_num(&self) -> i32 {
+        self.reload_num
+    }
+
+    /// Reload delay in frames.
+    pub fn reload_wait(&self) -> i32 {
+        self.reload_wait
+    }
+
+    /// Maximum total ammo capacity.
+    pub fn total_num(&self) -> i32 {
+        self.total_num
+    }
+
+    /// Attack power values for weapon upgrade levels 1 through 4.
+    pub fn level_powers(&self) -> [i32; 4] {
+        [self.power, self.power_lv2, self.power_lv3, self.power_lv4]
+    }
+
+    /// Charged attack power values for levels 3 and 4.
+    pub fn charge_powers(&self) -> [i32; 2] {
+        [self.power_chg_lv3, self.power_chg_lv4]
+    }
+
+    /// Whether shots require individual trigger presses rather than continuous fire.
+    pub fn is_trigger_fire(&self) -> bool {
+        self.trig_fire.get()
+    }
+
+    /// Whether sight-over targeting is enabled for this weapon.
+    pub fn has_sight_over(&self) -> bool {
+        self.has_sight_over.get()
+    }
+
+    /// Duration in seconds for sight-over targeting.
+    pub fn sight_over_secs(&self) -> f32 {
+        self.sight_over_secs
+    }
+
+    /// Sound event name played on firing, or `None` when not valid UTF-8.
+    pub fn fire_se_name(&self) -> Option<&str> {
+        self.se_fire_name.to_str().ok()
     }
 }

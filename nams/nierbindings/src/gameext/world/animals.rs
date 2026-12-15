@@ -8,13 +8,18 @@ use std::ptr::{NonNull, from_ref};
 use crate::bindings::BOOL;
 use crate::bindings::Hw::Graphics::AnimalRespawnManager;
 use crate::bindings::Hw::{ActEventManager, ActEventType, cVec3};
-use crate::bindings::cModel::Behavior::BAB::BaAnimal::{BaAnimal, Baa000, Baa010};
+use crate::bindings::Math::cVec4;
+use crate::bindings::cModel::Behavior::BAB::BaAnimal::{BaAnimal, Baa000, Baa010, Baa020};
 use crate::bindings::cModel::Behavior::BAB::BehaviorAppBase;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
+use crate::bindings::cModel::Behavior::BehaviorFish;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    AnimalRespawnManager_ClearLists, AnimalRespawnManager_CountBySource, Pl0000_CanJumpOnAnimal,
+    AnimalRespawnManager_ClearLists, AnimalRespawnManager_CountBySource,
+    Baa000_FindSafeFleeDirectionRaycast, Baa000_InitCorpseState, Baa000_IsThreatInViewRange,
+    Baa000_StartFleeFromPosition, Baa000_TurnTowardPoint, Baa000_setEscapePos, Baa000_setProwl,
+    Baa010_ClearRideInteractionTarget, Baa010_SetMoveTargetAndIdleTimer, Pl0000_CanJumpOnAnimal,
     Pl0000_IsInDieMoveOrStaggerState, Pl0000_ProcessForceBreakFree, Pl0000_StartRiding,
 };
 use crate::bindings::hap::Puid;
@@ -37,8 +42,8 @@ impl BaAnimal {
             return None;
         }
         let handle = match self.downcast::<Baa000>() {
-            Some(animal) => animal.rider_catch.controlled_entity_maybe,
-            None => self.downcast::<Baa010>()?.rider_handle,
+            Some(animal) => animal.rider_catch.target_handle,
+            None => self.downcast::<Baa010>()?.rider_catch.target_handle,
         };
         handle.get_behavior::<Pl0000>()
     }
@@ -46,6 +51,167 @@ impl BaAnimal {
     /// Whether this kind of animal can be ridden: `Baa000` and `Baa010` can, `Baa020` cannot.
     pub fn can_be_ridden(&self) -> bool {
         self.downcast::<Baa000>().is_some() || self.downcast::<Baa010>().is_some()
+    }
+
+    /// Configured level of this animal.
+    pub fn level(&self) -> i32 {
+        self.animal_level
+    }
+
+    /// Last recorded threat world position tracked by this animal.
+    pub fn threat_pos(&self) -> cVec3 {
+        self.threat_pos
+    }
+
+    /// Whether this animal is currently interacting with a placed feed item.
+    pub fn is_feed_interact_active(&self) -> bool {
+        self.feed_interact_active.get()
+    }
+
+    /// World position of the currently tracked feed item.
+    pub fn feed_item_pos(&self) -> cVec3 {
+        self.feed_item_pos
+    }
+
+    /// Releases any active feed or ride interaction target from the player item manager and resets target fields.
+    #[allow(deprecated)]
+    pub fn clear_ride_interaction_target(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BaAnimal` and `&mut Scene` excludes concurrent item manager mutations.
+        unsafe { Baa010_ClearRideInteractionTarget(self) };
+    }
+}
+
+impl Baa000 {
+    /// Starts fleeing away from `threat_pos`, stepping the shared RNG once; returns false when `threat_pos` is not finite.
+    #[allow(deprecated)]
+    pub fn start_flee_from(&mut self, threat_pos: cVec3) -> bool {
+        if !threat_pos.is_finite() {
+            return false;
+        }
+        let mut pos = cVec4::new(threat_pos.x, threat_pos.y, threat_pos.z, 1.0);
+        // SAFETY: `self` is a live `Baa000` and `pos` is a local vector the callee only reads.
+        unsafe { Baa000_StartFleeFromPosition(self, &mut pos) };
+        true
+    }
+
+    /// Transitions this boar into its corpse state, clearing ride interaction and updating animations.
+    #[allow(deprecated)]
+    pub fn init_corpse_state(&mut self) {
+        // SAFETY: `self` is a live `Baa000`, exclusively borrowed for the call.
+        unsafe { Baa000_InitCorpseState(self) };
+    }
+
+    /// Refreshes the nearest player or buddy threat handle and reports whether it lies within the 120-degree front cone, 3 world units vertically, and 15 world units distance.
+    #[allow(deprecated)]
+    pub fn is_threat_in_view_range(&mut self, _scene: &Scene<'_>) -> bool {
+        // SAFETY: `self` is exclusively borrowed and `&Scene` prevents concurrent entity mutations during threat lookup.
+        unsafe { Baa000_IsThreatInViewRange(self) }.get()
+    }
+
+    /// Sets this boar's scripted escape destination `pos` and enters its escape state; false when `pos` is not finite.
+    #[allow(deprecated)]
+    pub fn set_escape_pos(&mut self, pos: cVec3) -> bool {
+        if !pos.is_finite() {
+            return false;
+        }
+        let mut target = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+        // SAFETY: `self` is a live `Baa000` and `target` is a local vector the callee only reads.
+        unsafe { Baa000_setEscapePos(self, &mut target) };
+        true
+    }
+
+    /// Enables prowl mode on this boar and resets it to its neutral state.
+    #[allow(deprecated)]
+    pub fn set_prowl(&mut self) {
+        // SAFETY: `self` is a live `Baa000`, exclusively borrowed for the call.
+        unsafe { Baa000_setProwl(self) };
+    }
+
+    /// Rotates this boar's yaw toward `target` using `rate` and `max_step` radians; false when any input is not finite.
+    #[allow(deprecated)]
+    pub fn turn_toward_point(&mut self, target: cVec3, rate: f32, max_step: f32) -> bool {
+        if !(target.is_finite() && rate.is_finite() && max_step.is_finite()) {
+            return false;
+        }
+        let mut pos = cVec4::new(target.x, target.y, target.z, 1.0);
+        // SAFETY: `self` is a live `Baa000` and `pos` is a local vector the callee only reads.
+        unsafe { Baa000_TurnTowardPoint(self, &mut pos, rate, max_step) };
+        true
+    }
+
+    /// Raycasts 15 world units along `dir` from `start_pos` (recursing if blocked) to find a safe flee destination; `None` on non-finite inputs or failure.
+    #[allow(deprecated)]
+    pub fn find_safe_flee_position(
+        &mut self,
+        _scene: &Scene<'_>,
+        start_pos: cVec3,
+        dir: cVec3,
+    ) -> Option<cVec3> {
+        if !(start_pos.is_finite() && dir.is_finite()) {
+            return None;
+        }
+        let mut out_pos = cVec4::zero();
+        let mut start = cVec4::new(start_pos.x, start_pos.y, start_pos.z, 1.0);
+        let mut direction = cVec4::new(dir.x, dir.y, dir.z, 0.0);
+        // SAFETY: `self` is exclusively borrowed and `&Scene` protects world collision raycasts.
+        let ok = unsafe {
+            Baa000_FindSafeFleeDirectionRaycast(self, &mut out_pos, &mut start, &mut direction)
+        }
+        .get();
+        ok.then(|| out_pos.into())
+    }
+}
+
+impl Baa010 {
+    /// Sets this moose's movement destination to `target` and rolls a fresh idle duration (250..320 frames) via RNG; false when `target` is not finite.
+    #[allow(deprecated)]
+    pub fn set_move_target(&mut self, target: cVec3) -> bool {
+        if !target.is_finite() {
+            return false;
+        }
+        let mut pos = cVec4::new(target.x, target.y, target.z, 1.0);
+        // SAFETY: `self` is a live `Baa010` and `pos` is a local vector the callee only reads.
+        unsafe { Baa010_SetMoveTargetAndIdleTimer(self, &mut pos) };
+        true
+    }
+}
+
+impl Baa020 {
+    /// Whether this bird acts as the leader of its flock.
+    pub fn is_flock_leader(&self) -> bool {
+        self.is_flock_leader.get()
+    }
+
+    /// Number of flock members configured on this bird leader, clamped to the handle array length.
+    pub fn flock_member_count(&self) -> usize {
+        usize::try_from(self.flock_member_count)
+            .unwrap_or(0)
+            .min(self.flock_handles.len())
+    }
+
+    /// Slice of registered flock member handles tracked by this bird leader.
+    pub fn flock_handles(&self) -> &[EntityHandle] {
+        &self.flock_handles[..self.flock_member_count()]
+    }
+
+    /// Current flight speed of this bird.
+    pub fn fly_speed(&self) -> f32 {
+        self.fly_speed
+    }
+
+    /// Current world-space flight direction vector of this bird.
+    pub fn fly_direction(&self) -> cVec3 {
+        self.fly_direction
+    }
+
+    /// Normalized progress along this bird's flight route curve.
+    pub fn fly_curve_progress(&self) -> f32 {
+        self.fly_curve_progress
+    }
+
+    /// Route action identifier followed by this bird.
+    pub fn route_puid(&self) -> Puid {
+        self.route_puid.clone()
     }
 }
 
@@ -60,7 +226,7 @@ impl Pl0000 {
         if !self.riding.get() {
             return None;
         }
-        self.ex_catch.controlled_entity_maybe.get_behavior::<BehaviorAppBase>()
+        self.ex_catch.target_handle.get_behavior::<BehaviorAppBase>()
     }
 
     /// The animal this player rides; `None` when not riding, when the mount is not an animal or once it is gone.
@@ -68,7 +234,7 @@ impl Pl0000 {
         if !self.riding.get() {
             return None;
         }
-        self.ex_catch.controlled_entity_maybe.get_behavior::<BaAnimal>()
+        self.ex_catch.target_handle.get_behavior::<BaAnimal>()
     }
 
     /// Whether this is the player the user controls, the only one ride prompts and act events act on.
@@ -192,5 +358,31 @@ impl<'t> AnimalRespawnMut<'t> {
     pub fn forget_all(&mut self) {
         // SAFETY: `&mut Scene` keeps the other tasks and the lanes, the manager's only other users, from running; the callee skips lists that were never set up.
         unsafe { AnimalRespawnManager_ClearLists(self.ptr.as_ptr()) };
+    }
+}
+
+impl BehaviorFish {
+    /// Anchor entity handle bound to this swimming fish, or `None` when unset.
+    pub fn anchor_entity_handle(&self) -> Option<EntityHandle> {
+        self.anchor_entity_handle
+            .is_some()
+            .then_some(self.anchor_entity_handle)
+    }
+
+    /// Child entity handle linked to this swimming fish, or `None` when unset.
+    pub fn child_entity_handle(&self) -> Option<EntityHandle> {
+        self.child_entity_handle
+            .is_some()
+            .then_some(self.child_entity_handle)
+    }
+
+    /// Current swimming velocity vector of this fish.
+    pub fn velocity(&self) -> cVec3 {
+        self.velocity
+    }
+
+    /// Remaining swim lifetime timer on this fish.
+    pub fn swim_lifetime_timer(&self) -> f32 {
+        self.swim_lifetime_timer
     }
 }

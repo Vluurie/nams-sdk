@@ -25,30 +25,19 @@ use crate::bindings::cModel::Behavior::BAB::Player::ActiveSkillSaveSlot;
 use crate::bindings::cModel::CharaterController::InputIndex;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetCurSlotId, GetNieRSavePath, LoadFileToMemory, RequestSlotRewrite, SaveData_ctor,
+    GetCurSlotId, GetNieRSavePath, IsSaveLoadBusy, LoadFileToMemory, RequestSlotRewrite,
+    SaveData_ctor, SetGameDifficulity,
 };
 use crate::bindings::hap::CoreLanguage;
-use crate::gameext::threads::CanTouchEntities;
-use crate::{CCharArrayExt, c_char, c_wchar, game_globals, wchar_t};
+use crate::gameext::runtime::stringext::CWcharArrayExt;
+use crate::gameext::threads::{CanTouchEntities, Scene};
+use crate::{CCharArrayExt, c_char, game_globals, wchar_t};
 
 const SLOT_FILE_HEADER: usize = 0xc;
 const SAVE_SIGNATURE: u16 = 0x5954;
 const SAVE_VERSION_MASK: u16 = 0xff00;
 const SAVE_VERSION_MAJOR: u16 = 0x0900;
 const CHIP_ITEM_ID_BASE: u32 = 0xbb9;
-
-fn read_utf16_z(buf: &[wchar_t]) -> String {
-    let units: Vec<u16> = buf.iter().map(|w| w.0).take_while(|&u| u != 0).collect();
-    String::from_utf16_lossy(&units)
-}
-
-fn write_utf16_z(buf: &mut [wchar_t], text: &str) {
-    buf.fill(wchar_t::TERMINATOR);
-    let max_len = buf.len().saturating_sub(1);
-    for (dst, unit) in buf.iter_mut().take(max_len).zip(text.encode_utf16()) {
-        *dst = c_wchar(unit);
-    }
-}
 
 fn msb_bit_get(words: &[u32], bit: usize) -> bool {
     words
@@ -91,7 +80,7 @@ fn lsb_byte_bit_set(bytes: &mut [u8], bit: usize, value: bool) -> bool {
 fn slot_file(save_slot_id: SaveSlot) -> Option<PathBuf> {
     let mut dir = [0 as c_char; 0x104];
     // SAFETY: `dir` has capacity 0x104 bytes matching the length argument.
-    if unsafe { GetNieRSavePath(dir.as_mut_ptr().cast(), 0x104) } == 0 {
+    if !unsafe { GetNieRSavePath(dir.as_mut_ptr().cast(), 0x104) }.get() {
         return None;
     }
     let slot = u32::from(save_slot_id);
@@ -118,7 +107,7 @@ fn summary_to_snapshot(summary: &SaveSlotSummary) -> SaveSlotSummarySnapshot {
         played_time_seconds: summary.playedTime_seconds,
         chapter: summary.chapter,
         endings_mask: summary.endings,
-        name: read_utf16_z(&summary.name),
+        name: summary.name.to_string_lossy(),
         flags: summary.flags,
         occupied: summary.name[0] != wchar_t::TERMINATOR
             || summary.playedTime_seconds != 0
@@ -206,6 +195,27 @@ pub fn current_slot() -> Option<SaveSlot> {
 pub fn request_slot_rewrite() {
     // SAFETY: `RequestSlotRewrite` sets the pending rewrite flag in global save state.
     unsafe { RequestSlotRewrite() };
+}
+
+/// Whether save or load I/O is currently in progress.
+#[allow(deprecated)]
+pub fn is_save_load_busy() -> bool {
+    // SAFETY: `IsSaveLoadBusy` reads static save-state globals with no preconditions.
+    unsafe { IsSaveLoadBusy() }
+}
+
+/// Sets the active combat difficulty on the current save.
+#[allow(deprecated)]
+pub fn set_game_difficulty(_scene: &mut Scene<'_>, difficulty: Difficulty) {
+    // SAFETY: `&mut Scene` serializes writes to the active save settings.
+    unsafe { SetGameDifficulity(difficulty) };
+}
+
+impl UnkwnSaveData1 {
+    /// Whether a progress or ending unlock flag bit is set.
+    pub fn has_progress_flag(&self, bit: usize) -> bool {
+        msb_bit_get(&self.progress_and_ending_flags, bit)
+    }
 }
 
 /// Read view of the loaded save data, valid while the token is borrowed.
@@ -323,7 +333,7 @@ impl<'t> SaveDataRef<'t> {
 
     /// Player-chosen save slot name decoded from UTF-16.
     pub fn name(self) -> String {
-        read_utf16_z(&self.data().name)
+        self.data().name.to_string_lossy()
     }
 
     /// Header flags describing route state and area transfer state.
@@ -545,7 +555,7 @@ impl<'t> SaveDataMut<'t> {
 
     /// Writes the player-chosen save slot name as null-terminated UTF-16.
     pub fn set_name(&mut self, name: &str) {
-        write_utf16_z(&mut self.data_mut().name, name);
+        self.data_mut().name.set_from_str(name);
     }
 
     /// Sets the header flags word.
@@ -1341,7 +1351,7 @@ impl<'t> SaveExtrasRef<'t> {
 
     /// Whether a progress or ending unlock flag bit is set.
     pub fn has_progress_flag(self, bit: usize) -> bool {
-        msb_bit_get(&self.data().progress_and_ending_flags, bit)
+        self.data().has_progress_flag(bit)
     }
 
     /// Whether a radar map area bit index is unlocked.
@@ -1504,7 +1514,7 @@ impl<'t> SaveBodyRef<'t> {
 
     /// UTF-16 player name stored on this body.
     pub fn player_name(self) -> String {
-        read_utf16_z(&self.data().player_name)
+        self.data().player_name.to_string_lossy()
     }
 
     /// Whether this body was left by 9S.
@@ -1610,7 +1620,7 @@ impl<'t> SaveBodyMut<'t> {
 
     /// Writes the UTF-16 player name stored on this body.
     pub fn set_player_name(&mut self, name: &str) {
-        write_utf16_z(&mut self.data_mut().player_name, name);
+        self.data_mut().player_name.set_from_str(name);
     }
 
     /// Sets whether this body was left by 9S.
@@ -2267,7 +2277,7 @@ impl<'t> SaveSlotSummaryRef<'t> {
 
     /// Save slot name decoded from UTF-16.
     pub fn name(self) -> String {
-        read_utf16_z(&self.data().name)
+        self.data().name.to_string_lossy()
     }
 
     /// Summary flags word.
@@ -2309,7 +2319,7 @@ impl<'t> SaveSlotSummaryMut<'t> {
 
     /// Writes the save slot name as null-terminated UTF-16.
     pub fn set_name(&mut self, name: &str) {
-        write_utf16_z(&mut self.data_mut().name, name);
+        self.data_mut().name.set_from_str(name);
     }
 }
 

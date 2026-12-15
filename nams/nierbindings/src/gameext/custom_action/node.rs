@@ -17,7 +17,7 @@ pub(crate) fn name_crc<A: CustomAction>() -> crc {
 
 pub(crate) fn is_taken<A: CustomAction>(name_crc: crc) -> bool {
     unsafe {
-        !GetActionNodeByCRC32(u32::from(name_crc)).is_null()
+        !GetActionNodeByCRC32(name_crc).is_null()
             || !GetActionNodeByTypeId(TypeId::new_unchecked(A::TYPE_ID)).is_null()
     }
 }

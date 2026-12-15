@@ -10,6 +10,7 @@ use crate::bindings::cModel::Behavior::BAB::{BehaviorFlightUnit, Pl0000::Pl0000}
 use crate::bindings::cModel::FlightUnitManagerImplement;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    FlightUnitManagerImplement_vCountUnitsInRange,
     FlightUnitManagerImplement_vGetNearestFlightUnit, Pl0000_TryGetOnFlightUnit,
 };
 use crate::game_globals;
@@ -62,6 +63,19 @@ impl<'t> FlightUnitManagerRef<'t> {
             )
             .as_ref()
         }
+    }
+
+    /// Number of live registered flight units within `radius` world units of `origin`; 0 when an input is non-finite or negative.
+    #[allow(deprecated)]
+    pub fn count_in_range(self, mut origin: cVec3, radius: f32) -> u32 {
+        if !(origin.is_finite() && radius.is_finite() && radius >= 0.0) {
+            return 0;
+        }
+        // SAFETY: `&Scene` prevents concurrent flight-unit list mutation and `self` proves the manager is non-null.
+        let count = unsafe {
+            FlightUnitManagerImplement_vCountUnitsInRange(self.ptr.as_ptr(), &mut origin, radius)
+        };
+        u32::try_from(count).unwrap_or(0)
     }
 }
 

@@ -274,6 +274,16 @@ impl GameGlobals {
             .STA_FLAGS_1
             .set_flag(STA_FLAGS_BITS_1::STA_MOUSE_CURSOR_ON, true);
     }
+
+    /// The shared menu input state.
+    pub fn menu_input(&self) -> &MenuInputState {
+        &self.g_MenuInputState
+    }
+
+    /// The shared menu input state, writable.
+    pub fn menu_input_mut(&mut self) -> &mut MenuInputState {
+        &mut self.g_MenuInputState
+    }
 }
 
 /// One direction or button of a menu in one tick.
@@ -394,6 +404,19 @@ impl MenuInputState {
             MenuInputState_ReleaseHorizontalLatch(self);
             MenuInputState_ReleasePageLatch(self);
         }
+    }
+
+    /// Clears this frame's mouse, wheel, and pointer-movement edges so underlying menus stay idle.
+    pub fn clear_frame_edges(&mut self) {
+        let none = GamePadButton::default();
+        self.mouse_pressed = none;
+        self.mouse_released = none;
+        self.mouse_repeat = none;
+        self.wheel_pressed = none;
+        self.wheel_released = none;
+        self.wheel_repeat = none;
+        self.move_x = 0.0;
+        self.move_y = 0.0;
     }
 }
 

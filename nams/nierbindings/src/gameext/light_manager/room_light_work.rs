@@ -5,6 +5,7 @@ use crate::bindings::Hw::Texture::{
     LightColor, LightDirection, LightDistance, LightGuid, LightPosition, RoomLightWork,
     VleColorRate, cLightApplyScale,
 };
+use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
 use crate::bindings::funcgen::Funcs::RoomLightWork_ctor;
 use std::mem::MaybeUninit;
@@ -524,6 +525,16 @@ impl RoomLightWork {
     /// Sets the standing described at `state()`; 1 has the light sent to the bounced-light system again, 4 has it taken out.
     pub fn set_state(&mut self, state: u8) {
         self.state = state;
+    }
+
+    /// Minimum corner of the spotlight culling bounding box.
+    pub fn spot_aabb_min(&self) -> cVec3 {
+        self.spot_aabb_min
+    }
+
+    /// Maximum corner of the spotlight culling bounding box.
+    pub fn spot_aabb_max(&self) -> cVec3 {
+        self.spot_aabb_max
     }
 }
 

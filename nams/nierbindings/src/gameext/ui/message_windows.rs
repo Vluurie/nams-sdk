@@ -1,8 +1,14 @@
 //! Message windows: the text windows of `cUIMessageWindowManager` that scripts write lines and selections to.
 
 use crate::bindings::UI::{
-    cUICenterMessageWindow, cUIMessageWindow, cUIMessageWindowManager, cUINormalMessageWindow,
-    cUINovelWindow, cUIPlayableMessageWindow, cUIPodTalkWindow, eUIMessageWindowState,
+    SpeakerIndex, cUICenterMessageWindow, cUIMessageWindow, cUIMessageWindowManager,
+    cUINormalMessageWindow, cUINovelWindow, cUIPlayableMessageWindow, cUIPodTalkWindow,
+    eUIMessageWindowState,
+};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    cUIMessageWindow_vIsBlockedByFade, cUIMessageWindow_vIsWorkActive,
+    cUIMessageWindow_vSetWindowAlpha,
 };
 use crate::bindings::hap::{HashedString, PromptType};
 use crate::bindings::lib::variants::Variant;
@@ -155,6 +161,68 @@ impl cUIMessageWindowManager {
                 .then_some(OpenSelection { window, choices })
         })
     }
+
+    /// Current display state of message window `kind`.
+    pub fn window_state(&self, kind: MessageWindowKind) -> eUIMessageWindowState {
+        match kind {
+            MessageWindowKind::Talk => self.m_NormalWindow.m_eWindowState,
+            MessageWindowKind::Playable => self.m_PlayableWindow.m_eWindowState,
+            MessageWindowKind::Hacking => self.m_HackingWindow.m_eWindowState,
+            MessageWindowKind::Center => self.m_CenterWindow.m_eWindowState,
+            MessageWindowKind::Novel => self.m_NovelWindow.m_eWindowState,
+            MessageWindowKind::PodTalk => self.m_PodTalkWindow.m_eWindowState,
+        }
+    }
+
+    /// Number of selection choices currently offered by `kind`, or 0 when none.
+    pub fn choice_count(&self, kind: MessageWindowKind) -> u32 {
+        let count = match kind {
+            MessageWindowKind::Talk => self.m_NormalWindow.m_iChoiceCount,
+            MessageWindowKind::Playable => self.m_PlayableWindow.m_iChoiceCount,
+            MessageWindowKind::Hacking => self.m_HackingWindow.m_iChoiceCount,
+            MessageWindowKind::Center => self.m_CenterWindow.m_iChoiceCount,
+            MessageWindowKind::Novel => self.m_NovelWindow.m_iChoiceCount,
+            MessageWindowKind::PodTalk => self.m_PodTalkWindow.m_iChoiceCount,
+        };
+        u32::try_from(count).unwrap_or(0)
+    }
+
+    /// Zero-based selected choice index of selection `window`.
+    pub fn selected_choice(&self, window: SelectionWindow) -> i32 {
+        match window {
+            SelectionWindow::Talk => {
+                self.m_NormalWindow.m_iChoiceCursor - self.m_NormalWindow.m_iFirstChoiceRow
+            }
+            SelectionWindow::Novel => {
+                self.m_NovelWindow.m_iChoiceCursor - self.m_NovelWindow.m_iFirstChoiceRow
+            }
+            SelectionWindow::PodTalk => {
+                self.m_PodTalkWindow.m_iChoiceCursor - self.m_PodTalkWindow.m_iFirstChoiceRow
+            }
+        }
+    }
+
+    /// Active speaker portrait index shown by the pod talk window.
+    pub fn pod_talk_speaker(&self) -> SpeakerIndex {
+        self.m_PodTalkWindow.speaker_idx
+    }
+
+    /// Active fade identifier of the pod talk window.
+    pub fn pod_talk_fade_id(&self) -> i32 {
+        self.m_PodTalkWindow.fadeId
+    }
+
+    /// Whether message window `kind` currently owns an allocated UI work object.
+    pub fn has_window_work(&self, kind: MessageWindowKind) -> bool {
+        match kind {
+            MessageWindowKind::Talk => !self.m_NormalWindow.m_pWindowUI.is_null(),
+            MessageWindowKind::Playable => !self.m_PlayableWindow.subtitle_item.is_null(),
+            MessageWindowKind::Hacking => !self.m_HackingWindow.subtitle_item.is_null(),
+            MessageWindowKind::Center => !self.m_CenterWindow.m_pWindowUI.is_null(),
+            MessageWindowKind::Novel => self.m_NovelWindow.has_work(),
+            MessageWindowKind::PodTalk => !self.m_PodTalkWindow.m_pWindowUI.is_null(),
+        }
+    }
 }
 
 impl cUIMessageWindow {
@@ -216,5 +284,225 @@ impl cUIMessageWindow {
         }
         self.m_iChoiceCursor = self.m_iFirstChoiceRow + row;
         true
+    }
+
+    /// Current display state of this message window.
+    pub fn window_state(&self) -> eUIMessageWindowState {
+        self.m_eWindowState
+    }
+
+    /// Number of visible glyphs parsed for the active message line.
+    pub fn glyph_count(&self) -> i32 {
+        self.glyph_count
+    }
+
+    /// Language index used to format the active message line.
+    pub fn language_index(&self) -> u32 {
+        self.language_index
+    }
+
+    /// Number of choices in the active selection, or 0 when none.
+    pub fn choice_count(&self) -> i32 {
+        self.m_iChoiceCount
+    }
+
+    /// Current highlighted row index inside the choice list.
+    pub fn choice_cursor(&self) -> i32 {
+        self.m_iChoiceCursor
+    }
+
+    /// Zero-based selected choice index relative to the first choice row.
+    pub fn selected_choice(&self) -> i32 {
+        self.m_iChoiceCursor - self.m_iFirstChoiceRow
+    }
+
+    /// Remaining seconds before advance or selection input is accepted.
+    pub fn input_lock_remaining(&self) -> f32 {
+        self.input_lock_timer
+    }
+
+    /// Whether a hold-to-skip or hold-to-confirm gesture is currently active.
+    pub fn is_hold_active(&self) -> bool {
+        self.m_bHoldActive
+    }
+
+    /// Accumulated hold frames for the current hold gesture.
+    pub fn hold_frames(&self) -> i32 {
+        self.m_iHoldFrames
+    }
+
+    /// Frame threshold required to complete the hold gesture.
+    pub fn hold_threshold(&self) -> i32 {
+        self.m_iHoldThreshold
+    }
+
+    /// Whether pressing cancel closes the active choice window.
+    pub fn cancel_closes_choice_window(&self) -> bool {
+        self.cancel_closes_choice_window.get()
+    }
+
+    /// Whether aborting or skipping this message window is currently locked.
+    pub fn is_abort_locked(&self) -> bool {
+        self.abort_locked.get()
+    }
+
+    /// Whether active screen fade animations are currently blocking this message window.
+    #[allow(deprecated)]
+    pub fn is_blocked_by_fade(&mut self) -> bool {
+        // SAFETY: `cUIMessageWindow_vIsBlockedByFade` only queries the locked fade manager and is shared by all subclasses.
+        unsafe { cUIMessageWindow_vIsBlockedByFade(self) }.get()
+    }
+
+    /// Whether this window's UI work is allocated and has non-idle state flags; `None` for novel windows.
+    #[allow(deprecated)]
+    pub fn is_work_active(&mut self) -> Option<bool> {
+        if matches!(self.window_kind(), None | Some(MessageWindowKind::Novel)) {
+            return None;
+        }
+        // SAFETY: all non-novel message window subclasses share `cUIMessageWindow_vIsWorkActive`, which checks for null work.
+        Some(unsafe { cUIMessageWindow_vIsWorkActive(self) }.get())
+    }
+
+    /// Sets the talk, playable, or center window opacity in `0.0..=1.0`; false for non-finite values or other window kinds.
+    #[allow(deprecated)]
+    pub fn set_window_alpha(&mut self, alpha: f32) -> bool {
+        if !alpha.is_finite() {
+            return false;
+        }
+        if !matches!(
+            self.window_kind(),
+            Some(
+                MessageWindowKind::Talk
+                    | MessageWindowKind::Playable
+                    | MessageWindowKind::Hacking
+                    | MessageWindowKind::Center
+            )
+        ) {
+            return false;
+        }
+        // SAFETY: talk, playable, hacking, and center windows share `cUIMessageWindow_vSetWindowAlpha`, which validates work and part lookup.
+        unsafe { cUIMessageWindow_vSetWindowAlpha(self, alpha.clamp(0.0, 1.0)) };
+        true
+    }
+}
+
+impl cUIPlayableMessageWindow {
+    /// Whether the playable subtitle widget work is currently allocated.
+    pub fn has_subtitle_work(&self) -> bool {
+        !self.subtitle_item.is_null()
+    }
+
+    /// Communication character model identifiers requested for this playable message window.
+    pub fn commu_model_ids(&self) -> [i32; 2] {
+        [self.commu_model_id_0, self.commu_model_id_1]
+    }
+
+    /// Number of communication models active for this playable message window.
+    pub fn commu_model_count(&self) -> u32 {
+        self.commu_model_count
+    }
+
+    /// Whether a communication portrait load request has started.
+    pub fn is_commu_request_started(&self) -> bool {
+        self.commu_request_started.get()
+    }
+
+    /// Display mode index for the communication portrait overlay.
+    pub fn commu_display_mode(&self) -> i32 {
+        self.commu_display_mode
+    }
+}
+
+impl cUIPodTalkWindow {
+    /// Current display state of the pod talk window.
+    pub fn window_state(&self) -> eUIMessageWindowState {
+        self.m_eWindowState
+    }
+
+    /// Speaker portrait index displayed in the pod talk window.
+    pub fn speaker(&self) -> SpeakerIndex {
+        self.speaker_idx
+    }
+
+    /// Active fade identifier of the pod talk window.
+    pub fn fade_id(&self) -> i32 {
+        self.fadeId
+    }
+
+    /// Number of choices offered by the pod talk window.
+    pub fn choice_count(&self) -> i32 {
+        self.m_iChoiceCount
+    }
+
+    /// Zero-based selected choice index of the pod talk window.
+    pub fn selected_choice(&self) -> i32 {
+        self.m_iChoiceCursor - self.m_iFirstChoiceRow
+    }
+
+    /// Elapsed frame time tracked by the pod talk window.
+    pub fn frame_time(&self) -> f32 {
+        self.frame_time
+    }
+}
+
+impl cUINovelWindow {
+    /// Current display state of the novel window.
+    pub fn window_state(&self) -> eUIMessageWindowState {
+        self.m_eWindowState
+    }
+
+    /// Number of choices offered by the novel window.
+    pub fn choice_count(&self) -> i32 {
+        self.m_iChoiceCount
+    }
+
+    /// Zero-based selected choice index of the novel window.
+    pub fn selected_choice(&self) -> i32 {
+        self.m_iChoiceCursor - self.m_iFirstChoiceRow
+    }
+
+    /// Whether the novel window has an active secondary sub-window widget.
+    pub fn has_sub_window(&self) -> bool {
+        !self.m_pSubWindowUI.is_null()
+    }
+
+    /// Current background image asynchronous load state.
+    pub fn bg_image_load_state(&self) -> i32 {
+        self.m_iBgImageLoadState
+    }
+
+    /// Background image identifier queued for loading, or negative when none.
+    pub fn pending_bg_image_id(&self) -> i32 {
+        self.m_iPendingBgImageId
+    }
+
+    /// Background image identifiers currently held in the two double-buffered slots.
+    pub fn loaded_bg_image_ids(&self) -> [i32; 2] {
+        self.m_iLoadedBgImageIds
+    }
+
+    /// Zero-based index of the active background slot, or `None` when no background is displayed.
+    pub fn active_bg_slot(&self) -> Option<usize> {
+        let idx = self.m_iActiveBgSlotPlusOne.checked_sub(1)?;
+        usize::try_from(idx).ok().filter(|&i| i < 2)
+    }
+
+    /// Current background image cross-fade transition state.
+    pub fn bg_transition_state(&self) -> i32 {
+        self.m_iBgTransitionState
+    }
+
+    /// Whether the novel window is running in menu novel playback mode.
+    pub fn is_novel_play_mode(&self) -> bool {
+        self.m_bIsNovelPlayMode.get()
+    }
+
+    /// Whether the novel window currently owns its active UI work widget.
+    pub fn has_work(&self) -> bool {
+        if self.m_bIsNovelPlayMode.get() {
+            !self.m_pChoiceUI.is_null()
+        } else {
+            !self.m_pWindowUI.is_null()
+        }
     }
 }

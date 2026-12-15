@@ -24,7 +24,8 @@ use crate::{
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     Hw_cVec4_TransformCoord, LerpAngle, Matrix4x4f_RotationTowards, RotateVectorAboutAxis,
-    SquaredEuclidianDistance, cVec4_RotateAboutX, cVec4_TransformDirection,
+    SquaredEuclidianDistance, _Matrix4x4f_SetTranslation, cVec4_RotateAboutX,
+    cVec4_TransformDirection,
 };
 
 /// Extension trait for angle normalization on f32.
@@ -385,9 +386,10 @@ impl Math::Matrix4x4f {
     }
 
     /// A matrix that only moves by the xyz of `center`: identity rotation and fourth row `(x, y, z, 1)`.
+    #[allow(deprecated)]
     pub fn from_translation(center: &mut cVec4) -> Matrix4x4f {
         let mut out: Matrix4x4f = unsafe { zeroed_unchecked() };
-        unsafe { Funcs::Matrix4x4f_SetTranslation(&mut out, center) };
+        unsafe { _Matrix4x4f_SetTranslation(&mut out, center) };
         out
     }
 }

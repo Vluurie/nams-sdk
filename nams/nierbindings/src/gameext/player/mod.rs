@@ -1,8 +1,10 @@
 //! Playable characters, their weapons, pods and flight units.
 
 pub mod buddy;
+pub mod corpse;
 pub mod flight_unit;
 pub mod flight_unit_manager;
+pub mod pl_parts;
 pub mod player_chips;
 pub mod player_combat;
 pub mod player_damage;

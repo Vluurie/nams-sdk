@@ -1,6 +1,6 @@
 //! C ABI callback trampolines; unhandled plugin panics exit via the plugin panic hook, while `catch_unwind` stops any unwind that reaches the FFI boundary.
 
-use std::mem::{MaybeUninit, size_of};
+use std::mem::{MaybeUninit, offset_of, size_of};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr::{copy_nonoverlapping, read_unaligned};
 use std::sync::OnceLock;
@@ -14,7 +14,11 @@ use nierbindings::bindings::cModel::Entity::EntityHandle;
 use nierbindings::bindings::hap::cRoomReadInfo;
 use nierbindings::gameext::threads::{Audio, Draw, Frame, PluginLoad, Scene, Update};
 
-use crate::events::{DamageEvent, DeathEvent, FileEvent, HitEvent};
+use crate::events::{
+    CanDamageEvent, DamageEvent, DeathEvent, ExpModifyEvent, FileEvent, HitEvent,
+    ItemAcquireDecision, ItemAcquireEvent, MoneyChangeEvent, ShopCanTransactEvent,
+    ShopTransactionDecision, ShopTransactionEvent,
+};
 use crate::plugin::{InitOptions, plugin_startup};
 
 mod frame;
@@ -28,8 +32,8 @@ pub(super) use frame::{
 pub(super) use gameplay::{
     on_background_music, on_before_terminate, on_character_input, on_controlled_character_changed,
     on_enemy_damage, on_entity_spawned, on_footstep, on_grid_loaded, on_item_drop_gotten,
-    on_item_used, on_loading_screen_tick, on_player_damage, on_player_exp,
-    on_post_assemble_meshes, on_scene_state_changed, on_vawake_after, on_vawake_before,
+    on_item_used, on_loading_screen_tick, on_player_damage, on_player_exp, on_post_assemble_meshes,
+    on_scene_state_changed, on_vawake_after, on_vawake_before,
 };
 
 #[doc(hidden)]
@@ -54,6 +58,23 @@ unsafe fn read_sized_event<T>(ptr: *const T, min_size: usize) -> Option<T> {
     unsafe {
         copy_nonoverlapping(ptr.cast::<u8>(), copy.as_mut_ptr().cast::<u8>(), copy_len);
         Some(copy.assume_init())
+    }
+}
+
+unsafe fn write_sized_output<T>(out: *mut T, value: T) {
+    if out.is_null() {
+        return;
+    }
+    // SAFETY: caller guarantees `out` points to a writable buffer prefixed with its `u32` capacity.
+    let capacity = unsafe { read_unaligned(out.cast::<u32>()) } as usize;
+    if capacity < size_of::<u32>() {
+        return;
+    }
+    let copy_len = capacity.min(size_of::<T>());
+    // SAFETY: `out` is writable for at least `copy_len` bytes and does not overlap local `value`.
+    unsafe {
+        copy_nonoverlapping((&raw const value).cast::<u8>(), out.cast::<u8>(), copy_len);
+        out.cast::<u32>().write_unaligned(copy_len as u32);
     }
 }
 
@@ -128,6 +149,59 @@ macro_rules! trampolines {
             }
         )*
     };
+    (sized_decision $( $name:ident ( $ev:ty, $min_field:ident : $min_ty:ty ) -> $dec:ty );* $(;)?) => {
+        $(
+            pub(super) extern "C" fn $name(event: *const $ev, out: *mut $dec) {
+                let _ = catch_unwind(AssertUnwindSafe(|| {
+                    let min_size = offset_of!($ev, $min_field) + size_of::<$min_ty>();
+                    // SAFETY: host passes a valid size-prefixed event or null.
+                    let Some(event) = (unsafe { read_sized_event(event, min_size) }) else {
+                        return;
+                    };
+                    let decision = match options().$name {
+                        Some(handler) => <$dec>::from_result(handler(&event)),
+                        None => <$dec>::allow(),
+                    };
+                    // SAFETY: host passes a writable size-prefixed decision buffer or null.
+                    unsafe { write_sized_output(out, decision) };
+                }));
+            }
+        )*
+    };
+    (sized_bool $( $name:ident ( $ev:ty, $min_field:ident : $min_ty:ty, null => $null_ret:expr, | $ev_ident:ident | => $default:expr ) );* $(;)?) => {
+        $(
+            pub(super) extern "C" fn $name(event: *const $ev) -> u32 {
+                let min_size = offset_of!($ev, $min_field) + size_of::<$min_ty>();
+                // SAFETY: host passes a valid size-prefixed event or null.
+                let Some($ev_ident) = (unsafe { read_sized_event(event, min_size) }) else {
+                    return $null_ret;
+                };
+                let default = u32::from($default);
+                catch_unwind(AssertUnwindSafe(|| match options().$name {
+                    Some(handler) => u32::from(handler(&$ev_ident)),
+                    None => default,
+                }))
+                .unwrap_or(default)
+            }
+        )*
+    };
+    (sized_i32 $( $name:ident ( $ev:ty, $min_field:ident : $min_ty:ty, | $ev_ident:ident | => $default:expr ) );* $(;)?) => {
+        $(
+            pub(super) extern "C" fn $name(event: *const $ev) -> i32 {
+                let min_size = offset_of!($ev, $min_field) + size_of::<$min_ty>();
+                // SAFETY: host passes a valid size-prefixed event or null.
+                let Some($ev_ident) = (unsafe { read_sized_event(event, min_size) }) else {
+                    return 0;
+                };
+                let default = $default;
+                catch_unwind(AssertUnwindSafe(|| match options().$name {
+                    Some(handler) => handler(&$ev_ident),
+                    None => default,
+                }))
+                .unwrap_or(default)
+            }
+        )*
+    };
 }
 
 trampolines! {
@@ -183,4 +257,22 @@ trampolines! {
     on_file_read_end;
     on_file_release;
     on_file_not_found;
+}
+
+trampolines! {
+    sized_decision
+    on_shop_transaction(ShopTransactionEvent, total_price: i32) -> ShopTransactionDecision;
+    on_item_acquire(ItemAcquireEvent, quantity: i32) -> ItemAcquireDecision;
+}
+
+trampolines! {
+    sized_bool
+    on_shop_can_transact(ShopCanTransactEvent, default_allowed: u32, null => 0, |e| => e.default_allowed());
+    on_can_damage(CanDamageEvent, damage: i32, null => 1, |_e| => true);
+}
+
+trampolines! {
+    sized_i32
+    on_money_change(MoneyChangeEvent, current_money: i32, |e| => e.delta);
+    on_exp_modify(ExpModifyEvent, amount: i32, |e| => e.amount);
 }

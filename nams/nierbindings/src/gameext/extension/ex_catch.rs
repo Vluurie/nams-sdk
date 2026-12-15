@@ -5,8 +5,11 @@
 //! it to itself when the player awakes; the player's pick-up state reads the item behind the
 //! handle from it.
 
+use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::Matrix4x4f;
 use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::BehaviorEx::ExCatch;
+use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::ExCatch_Link;
 
@@ -22,5 +25,45 @@ impl ExCatch {
     #[allow(deprecated)]
     pub fn link(&mut self, entity: &mut Entity) {
         unsafe { ExCatch_Link(self, entity) };
+    }
+
+    /// Handle of the currently linked target entity.
+    pub fn target_handle(&self) -> EntityHandle {
+        self.target_handle
+    }
+
+    /// Whether a target entity is currently linked.
+    pub fn is_linked(&self) -> bool {
+        self.is_linked.get()
+    }
+
+    /// Current catch substate identifier.
+    pub fn catch_state(&self) -> i32 {
+        self.catch_state
+    }
+
+    /// Transform matrix used to position the caught target.
+    pub fn catch_matrix(&self) -> &Matrix4x4f {
+        &self.catch_matrix
+    }
+
+    /// Position offset applied to the caught target.
+    pub fn catch_position(&self) -> cVec3 {
+        self.catch_position
+    }
+
+    /// Sets the position offset applied to the caught target.
+    pub fn set_catch_position(&mut self, pos: cVec3) {
+        self.catch_position = pos;
+    }
+
+    /// Euler rotation offset applied to the caught target.
+    pub fn catch_rotation(&self) -> cVec3 {
+        self.catch_rotation
+    }
+
+    /// Sets the euler rotation offset applied to the caught target.
+    pub fn set_catch_rotation(&mut self, rot: cVec3) {
+        self.catch_rotation = rot;
     }
 }

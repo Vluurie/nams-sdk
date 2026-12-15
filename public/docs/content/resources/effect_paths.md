@@ -1,6 +1,6 @@
 # Effect registry paths
 
-The `path` of an `[effect.<name>]` rule has to be one of the 27 rule
+The `path` of an `[effect.<name>]` rule has to be one of the 28 rule
 paths below (or the kept resource path for used-up items). If you typo a
 path, NAMS rejects the rule with `unknown path '...'` at boot.
 
@@ -46,6 +46,7 @@ non-zero value switches the flag on.
 | `player.a2_wig_show` | Show A2 wig | `set` |
 | `player.block_exp` | Block experience gain | `set` |
 | `player.taunt_active` | Taunt enemies within 400 units | `set` |
+| `player.berserk_mode` | Enable A2's Berserk mode on 2B via L3+R3 instead of Self-Destruct | `set` |
 | `hud.minimap_hidden` | Sets the mini-map HUD chip of the player and buddy to level `0` while on | `set` |
 | `hud.menu_disabled` | Activates the `PauseMask` scene state while no phase change is pending | `set` |
 | `player.dodge.perfect_evade_disabled` | Disables Perfect Evade slow motion | `set` |

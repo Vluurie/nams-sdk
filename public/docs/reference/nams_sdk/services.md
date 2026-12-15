@@ -8,7 +8,6 @@ Source: [mod.rs](../../../nams_sdk/src/services/mod.rs)
 
 | Item | What it does |
 | --- | --- |
-| `struct HostServices` | What NAMS offers every plugin. |
 | `fn HostServices::has_plugin_arg(&self, arg: &str) -> bool` | Whether NAMS was started with `--plugin-arg <arg>` or `--plugin-arg <arg>=<val>`. |
 | `fn HostServices::get_plugin_arg(&self, arg: &str) -> Option<String>` | The string value of `--plugin-arg <arg>=<val>`, or None if not set. |
 | `fn host_services() -> &'static HostServices` | The services NAMS handed this plugin; before `nams_plugin_entry` every call does nothing. |
@@ -115,6 +114,47 @@ Source: [native_menu_settings.rs](../../../nams_sdk/src/services/native_menu_set
 | `struct NativeMenuSettingsApi` | Pages of a plugin's own settings in the options menu. |
 | `fn NativeMenuSettingsApi::add(&self, category: SettingsCategory, page: SettingsPage) -> bool` | Adds `page` to the options menu with the row that opens it in `category`, shown from the next time the options menu opens. `false`, with none of it shown, for a page key that is empty, holds a `/` or names a page the plugin added before, two sub pages of one page with the same key, an empty row key, a page without rows, a list without labels or with more than 256, a slider without steps, or while NAMS's in-game settings are switched off. |
 
+### `player_states.rs`
+
+Source: [player_states.rs](../../../nams_sdk/src/services/player_states.rs) (re-exported from `nams_sdk::services`)
+
+| Item | What it does |
+| --- | --- |
+| `enum StateAction` | Outcome returned by a player state `pre_update` or `update` handler. |
+| `const fn StateAction::transition(state: AnimationState) -> Self` | Transitions to `state` with zeroed sub-state parameters. |
+| `enum TransitionAction` | Outcome returned by a player state transition interceptor. |
+| `struct StateTransition` | Mutable description of an upcoming player state transition. |
+| `fn StateTransition::from(&self) -> AnimationState` | State the player is currently in. |
+| `fn StateTransition::to(&self) -> AnimationState` | Target state requested for this transition. |
+| `fn StateTransition::set_to(&mut self, state: AnimationState)` | Redirects this transition to `state`. |
+| `fn StateTransition::set(&mut self, state: AnimationState, sub_state: u32, sub_sub_state: i32, variant: i32)` | Replaces the full target state tuple. |
+| `struct AnimationStateEvent` | Notification delivered after `Pl0000::SetAnimationState` applies a state tuple. |
+| `fn AnimationStateEvent::entity(&self) -> EntityHandle` | Entity handle of the player whose state was updated. |
+| `fn AnimationStateEvent::from(&self) -> AnimationState` | State before this call. |
+| `fn AnimationStateEvent::to(&self) -> AnimationState` | State after this call. |
+| `fn AnimationStateEvent::state_changed(&self) -> bool` | Whether the state changed rather than re-entering the same state. |
+| `type StateStepFn` | Handler signature for `pre_update` and `update` steps. |
+| `type StateEdgeFn` | Handler signature for `on_enter` and `on_exit` edges. |
+| `type StateTransitionFn` | Handler signature for global transition interception. |
+| `type AnimationStateFn` | Handler signature for direct animation-state observation. |
+| `struct StateOverride` | Registration for overriding an existing `Pl0000` `AnimationState`. |
+| `const fn StateOverride::new(state: AnimationState) -> Self` | Creates an empty override descriptor for `state` at priority `0`. |
+| `const fn StateOverride::priority(mut self, priority: i32) -> Self` | Sets the override priority; higher values run first. |
+| `const fn StateOverride::pre_update(mut self, handler: StateStepFn) -> Self` | Sets the `pre_update` handler run before movement-state transition checks. |
+| `const fn StateOverride::on_enter(mut self, handler: StateEdgeFn) -> Self` | Sets the `on_enter` handler run right after entering this state. |
+| `const fn StateOverride::update(mut self, handler: StateStepFn) -> Self` | Sets the `update` handler run in place of this state's movement step. |
+| `const fn StateOverride::on_exit(mut self, handler: StateEdgeFn) -> Self` | Sets the `on_exit` handler run right before leaving this state. |
+| `struct CustomPlayerState` | Registration for a custom `Pl0000` state with full lifecycle callbacks. |
+| `const fn CustomPlayerState::new(name: &'static str, update: StateStepFn) -> Self` | Creates a custom state descriptor with `name` and per-frame `update` handler. |
+| `const fn CustomPlayerState::pre_update(mut self, handler: StateStepFn) -> Self` | Sets the `pre_update` handler for this custom state. |
+| `const fn CustomPlayerState::on_enter(mut self, handler: StateEdgeFn) -> Self` | Sets the `on_enter` handler for this custom state. |
+| `const fn CustomPlayerState::on_exit(mut self, handler: StateEdgeFn) -> Self` | Sets the `on_exit` handler for this custom state. |
+| `struct PlayerStatesApi` | Service for overriding `Pl0000` animation states, registering custom states, and observing state changes. |
+| `fn PlayerStatesApi::override_state(&self, entry: StateOverride) -> bool` | Registers an in-place override for a built-in `Pl0000` animation state; call during `on_init`. |
+| `fn PlayerStatesApi::register_custom_state(&self, entry: CustomPlayerState) -> Option<AnimationState>` | Registers a new custom `Pl0000` state and returns its assigned `AnimationState` id; call during `on_init`. |
+| `fn PlayerStatesApi::on_transition(&self, priority: i32, handler: StateTransitionFn) -> bool` | Registers a global transition interceptor run before `Pl0000::SetAnimationState`; call during `on_init`. |
+| `fn PlayerStatesApi::on_animation_state(&self, handler: AnimationStateFn) -> bool` | Registers an observer run right after `Pl0000::SetAnimationState` applies a state. |
+
 ### `render.rs`
 
 Source: [render.rs](../../../nams_sdk/src/services/render.rs) (re-exported from `nams_sdk::services`)
@@ -146,10 +186,13 @@ Source: [save.rs](../../../nams_sdk/src/services/save.rs) (re-exported from `nam
 
 | Item | What it does |
 | --- | --- |
-| `struct SaveApi` | A plugin's own data in a save slot. |
+| `enum SaveProfileError` | Error returned when switching the active save profile fails. |
+| `struct SaveApi` | A plugin's own data in a save slot and isolated save profile control. |
 | `fn SaveApi::write(&self, slot: i32, name: &str, version: u16, bytes: &[u8]) -> bool` | Stores `bytes` as the section `name` of `slot`, replacing an older one of that name. |
-| `fn SaveApi::read(&self, slot: i32, name: &str, version: u16) -> Option<Vec<u8>>` | The section `name` of `slot` as written with `version`, None when the slot has none. |
+| `fn SaveApi::read(&self, slot: i32, name: &str, version: u16) -> Option<Vec<u8>>` | The section `name` of `slot` as written with `version`, `None` when the slot has none. |
 | `fn SaveApi::delete(&self, slot: i32, name: &str) -> bool` | Deletes the section `name` from `slot`. Returns `true` when a section was removed. |
+| `fn SaveApi::set_profile(&self, name: Option<&str>) -> Result<(), SaveProfileError>` | Switches to an isolated save profile (`Some(name)`) or back to the default save set (`None`). Callable at startup or while idle on the title screen; redirects save files and sidecars and refreshes title/load slot headers. |
+| `fn SaveApi::current_profile(&self) -> Option<String>` | Name of the active isolated save profile, or `None` when using the default save set. |
 
 ### `script.rs`
 
@@ -181,9 +224,9 @@ Source: [tasks.rs](../../../nams_sdk/src/services/tasks.rs) (re-exported from `n
 | Item | What it does |
 | --- | --- |
 | `enum RenderTaskError` |  |
-| `struct TaskApi` | Work handed to NAMS to run on one of its two threads. |
-| `fn TaskApi::add_task<F: FnOnce() + Send + 'static>(&self, task: F)` | Runs `task` once on the main thread at the start of the next frame. |
-| `fn TaskApi::add_render_task<F: FnOnce(&BackBufferView) + Send + 'static>(&self, task: F) -> Result<(), RenderTaskError>` | Runs `task` once on the render thread during presentation (D3D11 or D3D12) with the active frame's `BackBufferView`. |
+| `struct TaskApi` | Queues one-shot closures from any thread to run on the scene task or presentation thread. Both queues drain even when the plugin registers no frame or render callbacks. |
+| `fn TaskApi::add_task<F: FnOnce() + Send + 'static>(&self, task: F)` | Runs `task` once on the scene task at the start of the next frame, before `set_pre_update`. |
+| `fn TaskApi::add_render_task<F: FnOnce(&BackBufferView) + Send + 'static>(&self, task: F) -> Result<(), RenderTaskError>` | Runs `task` once on the presentation thread with the active frame's `BackBufferView`. |
 
 ### `text.rs`
 
@@ -210,6 +253,123 @@ Source: [time.rs](../../../nams_sdk/src/services/time.rs) (re-exported from `nam
 | `fn FpsApi::set_target_fps(&self, fps: f32)` | Sets the frame-rate limit. |
 | `fn FpsApi::get_target_fps(&self) -> f32` | The current frame-rate limit. |
 | `fn FpsApi::is_uncapped(&self) -> bool` | Whether the frame-rate limit is switched off. |
+
+## `nams_sdk::services::signals`
+
+Source: [mod.rs](../../../nams_sdk/src/services/signals/mod.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const SIGNAL_FLAG_SCENE_THREAD` | Flag set on `SignalEnvelope::flags` when dispatched on the scene task. |
+| `const SIGNAL_FLAG_DEFERRED` | Flag set on `SignalEnvelope::flags` when deferred from another thread to the scene task. |
+| `const HAP_SIGNAL_PREFIX` | Prefix for native HAP signal topics (`"hap.signal.<NAME>"`). |
+| `const HAP_SIGNAL_WILDCARD` | Wildcard topic receiving every native HAP signal. |
+| `struct SignalHandle` | Opaque handle returned by `SignalsApi` subscription methods (`0` means invalid). |
+| `const fn SignalHandle::is_valid(self) -> bool` |  |
+| `const fn signal_hash(bytes: &[u8]) -> u64` | FNV-1a 64-bit hash used to key signal topics and payload schemas across DLLs. |
+| `struct SignalEnvelope` | Header delivered to every raw signal subscriber. |
+| `fn SignalEnvelope::topic(&self) -> &str` | UTF-8 topic name of this signal, or empty string if missing. |
+| `fn SignalEnvelope::payload_bytes(&self) -> &[u8]` | Raw payload bytes attached to this signal. |
+| `fn SignalEnvelope::decode<T: SignalPayload>(&self) -> Option<T>` | Decodes the attached payload as `T` when its schema hash matches. |
+| `fn SignalEnvelope::on_scene_thread(&self) -> bool` | Whether this callback is executing on the scene task. |
+| `type SignalFn` |  |
+| `unsafe trait SignalPayload` | Marker trait for `#[repr(C)]` signal payload structs starting with `size: u32`. Safety: Implementors must be `#[repr(C)]`, begin with `pub size: u32`, have no implicit uninitialized padding bytes, and allow all-zero bytes as a valid value for every field. |
+| `struct SignalTopic` | Compile-time typed signal topic pairing a UTF-8 topic name with its payload struct `T`. |
+| `const fn SignalTopic::new(name: &'static str) -> Self` |  |
+| `const fn SignalTopic::hash(self) -> u64` |  |
+| `struct SignalsApi` | Unified, lock-free signal bus for NAMS events, native HAP signals, and custom mod topics. |
+| `fn SignalsApi::on<T, F>(&self, topic: SignalTopic<T>, callback: F) -> SignalHandle` | Subscribes to a typed built-in or shared signal topic. |
+| `fn SignalsApi::on_hap_signal<F>(&self, signal_name: &str, callback: F) -> SignalHandle` | Subscribes to a specific native HAP signal by name (for example `"ON_HACKING_CLEAR"`). |
+| `fn SignalsApi::on_topic<F>(&self, topic: &str, callback: F) -> SignalHandle` | Subscribes to any string topic and receives the raw `SignalEnvelope`. |
+| `fn SignalsApi::unsubscribe(&self, handle: SignalHandle) -> bool` | Removes a previously registered subscription. |
+| `fn SignalsApi::emit_typed<T: SignalPayload>(&self, topic: SignalTopic<T>, payload: &T) -> u32` | Emits a typed payload on `topic`. Returns the number of subscribers notified. |
+| `fn SignalsApi::emit_topic(&self, topic: &str, payload: &[u8]) -> u32` | Emits raw bytes on a custom string topic. Returns the number of subscribers notified. |
+| `fn SignalsApi::subscriber_count(&self, topic: &str) -> u32` | Number of active subscribers on `topic`. |
+
+## `nams_sdk::services::signals::payloads`
+
+Source: [payloads.rs](../../../nams_sdk/src/services/signals/payloads.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const QUEST_FLAG_CHANGED` | Bitmask flags on `QuestStateSignal::flags`. |
+| `const QUEST_FLAG_SUB_QUEST` |  |
+| `const QUEST_FLAG_INITIALIZED` |  |
+| `struct QuestStateSignal` | Payload for `super::QUEST_STATE_CHANGED`. |
+| `fn QuestStateSignal::changed(&self) -> bool` |  |
+| `fn QuestStateSignal::is_sub_quest(&self) -> bool` |  |
+| `fn QuestStateSignal::is_initialized(&self) -> bool` |  |
+| `fn QuestStateSignal::raw_state(&self) -> &str` |  |
+| `const SCENE_STATE_FLAG_ACTIVE` | Bitmask flags on `SceneStateSignal::flags`. |
+| `const SCENE_STATE_FLAG_RESTORE` |  |
+| `const SCENE_STATE_FLAG_GROUP_CLEAR` |  |
+| `const SCENE_STATE_FLAG_FULL_CLEAR` |  |
+| `struct SceneStateSignal` | Payload for `super::SCENE_STATE_SET` and `super::SCENE_STATE_CLEARED`. |
+| `fn SceneStateSignal::active(&self) -> bool` |  |
+| `fn SceneStateSignal::is_restore(&self) -> bool` |  |
+| `fn SceneStateSignal::is_group_clear(&self) -> bool` |  |
+| `fn SceneStateSignal::is_full_clear(&self) -> bool` |  |
+| `fn SceneStateSignal::name(&self) -> &str` |  |
+| `struct ScenarioFlagSignal` | Payload for `super::SCENARIO_FLAG_CHANGED`. |
+| `fn ScenarioFlagSignal::value(&self) -> bool` |  |
+| `fn ScenarioFlagSignal::old_value(&self) -> bool` |  |
+| `fn ScenarioFlagSignal::name(&self) -> &str` |  |
+| `struct ScenarioVarSignal` | Payload for `super::SCENARIO_VAR_CHANGED`. |
+| `fn ScenarioVarSignal::name(&self) -> &str` |  |
+| `struct HapSignalEvent` | Payload for `super::HAP_SIGNAL` and per-name HAP signal subscriptions. |
+| `fn HapSignalEvent::name(&self) -> &str` |  |
+| `struct AccessPointSignal` | Payload for `super::ACCESS_POINT_UNLOCKED` and `super::FAST_TRAVEL_STARTED`. |
+| `fn AccessPointSignal::is_first_unlock(&self) -> bool` |  |
+| `fn AccessPointSignal::codename(&self) -> &str` |  |
+| `struct EndingSignal` | Payload for `super::ENDING_UNLOCKED`. |
+| `fn EndingSignal::new(ending_letter: u8, flag_bit: u32, is_new: bool) -> Self` |  |
+| `fn EndingSignal::letter(&self) -> char` |  |
+| `fn EndingSignal::is_new(&self) -> bool` |  |
+| `struct AchievementSignal` | Payload for `super::ACHIEVEMENT_UNLOCKED`. |
+| `fn AchievementSignal::new(achievement: Achievement_ALL) -> Self` |  |
+| `struct SessionLaunchSignal` | Payload for `super::NEW_GAME` and `super::CONTINUE_GAME`. |
+| `fn SessionLaunchSignal::new(slot: i32, difficulty: Difficulty, is_new_game: bool) -> Self` |  |
+| `fn SessionLaunchSignal::is_new_game(&self) -> bool` |  |
+| `struct BackToTitleSignal` | Payload for `super::BACK_TO_TITLE`. |
+| `fn BackToTitleSignal::new(from_gameplay: bool) -> Self` |  |
+| `fn BackToTitleSignal::from_gameplay(&self) -> bool` |  |
+| `struct SaveSlotSignal` | Payload for `super::SAVE_DELETED`. |
+| `fn SaveSlotSignal::new(slot: i32) -> Self` |  |
+| `const PAUSE_KIND_UNKNOWN` | Pause category codes on `PauseSignal::kind`. |
+| `const PAUSE_KIND_MAIN_MENU` |  |
+| `const PAUSE_KIND_EVENT` |  |
+| `const PAUSE_KIND_HACKING` |  |
+| `const PAUSE_KIND_SHORTCUT` |  |
+| `const PAUSE_KIND_CORPSE` |  |
+| `const PAUSE_KIND_MOD_MENU` |  |
+| `struct PauseSignal` | Payload for `super::PAUSE_CHANGED`. |
+| `fn PauseSignal::new(paused: bool, kind: u32) -> Self` |  |
+| `fn PauseSignal::paused(&self) -> bool` |  |
+| `struct DifficultyChangedSignal` | Payload for `super::DIFFICULTY_CHANGED`. |
+| `fn DifficultyChangedSignal::new(old_difficulty: Difficulty, new_difficulty: Difficulty) -> Self` |  |
+
+## `nams_sdk::services::signals::topics`
+
+Source: [topics.rs](../../../nams_sdk/src/services/signals/topics.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const QUEST_STATE_CHANGED` |  |
+| `const SCENE_STATE_SET` |  |
+| `const SCENE_STATE_CLEARED` |  |
+| `const SCENARIO_FLAG_CHANGED` |  |
+| `const SCENARIO_VAR_CHANGED` |  |
+| `const HAP_SIGNAL` |  |
+| `const ACCESS_POINT_UNLOCKED` |  |
+| `const FAST_TRAVEL_STARTED` |  |
+| `const ENDING_UNLOCKED` |  |
+| `const ACHIEVEMENT_UNLOCKED` |  |
+| `const NEW_GAME` |  |
+| `const CONTINUE_GAME` |  |
+| `const BACK_TO_TITLE` |  |
+| `const SAVE_DELETED` |  |
+| `const PAUSE_CHANGED` |  |
+| `const DIFFICULTY_CHANGED` |  |
 
 ## `nams_sdk::services::ui`
 

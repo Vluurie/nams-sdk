@@ -7,7 +7,9 @@ use std::ptr::NonNull;
 use crate::bindings::GameGlobals;
 use crate::bindings::app::Enums::AnimationState;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use crate::bindings::cModel::Behavior::EmBase::{Em4000, Em4000Core, Em4000CoreSubcore};
+use crate::bindings::cModel::Behavior::EmBase::{
+    Em4000, Em4000Core, Em4000CoreSubcore, Em4000Gun,
+};
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::gameext::HashedStr;
 use crate::gameext::threads::Scene;
@@ -281,8 +283,9 @@ impl<'t> Em4000CoreRef<'t> {
         let Some(player) = player_handle.get_behavior::<Pl0000>() else {
             return false;
         };
-        (player.int_0x16b28 != 0 && player.handle_0x16b20 == core_handle)
-            || (player.int_0x15dac != 0 && player.handle_0x15db4 == core_handle)
+        (player.shmup_em4000_core_engaged.get() && player.shmup_em4000_core_handle == core_handle)
+            || (player.flight_em4000_core_battle_active.get()
+                && player.flight_em4000_core_handle == core_handle)
     }
 
     /// Whether this core is active, undestroyed, and currently engaged by the controlled player.
@@ -291,6 +294,179 @@ impl<'t> Em4000CoreRef<'t> {
             && !self.is_destroyed()
             && self.main_core_hp() > 0
             && self.is_engaged_by_player()
+    }
+
+    /// Whether this core's EMP barrier is currently active.
+    pub fn is_emp_barrier_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).emp_barrier_active.get() }
+    }
+
+    /// Remaining fade timer on this core's EMP barrier.
+    pub fn emp_barrier_fade_timer(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).emp_barrier_fade_timer }
+    }
+
+    /// Whether aim tracking toward the player is currently active on this core.
+    pub fn is_aim_tracking_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).aim_tracking_active.get() }
+    }
+
+    /// Whether the boss health gauge is currently shown for this core.
+    pub fn is_hp_gauge_shown(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).hp_gauge_shown.get() }
+    }
+
+    /// Level copied from the owning `Em4000` boss.
+    pub fn parent_level(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).parent_level }
+    }
+
+    /// Remaining shots queued in the current volley on this core.
+    pub fn volley_shots_remaining(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).volley_shots_remaining }
+    }
+
+    /// Active subcore quadrant index on this core.
+    pub fn active_subcore_quadrant(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).active_subcore_quadrant }
+    }
+
+    /// Whether the target is currently inside this core's weapon firing cone.
+    pub fn is_target_in_firing_cone(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).target_in_firing_cone.get() }
+    }
+
+    /// Firing range radius configured on this core weapon.
+    pub fn firing_range_radius(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).firing_range_radius }
+    }
+
+    /// Whether forced firing is active on this core weapon.
+    pub fn is_force_fire_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).force_fire_active.get() }
+    }
+
+    /// Remaining attack cooldown timer on this core weapon.
+    pub fn attack_cooldown_timer(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Core` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).attack_cooldown_timer }
+    }
+}
+
+/// Read view of a live `Em4000Gun`, valid while the `Scene` token is borrowed.
+#[derive(Clone, Copy)]
+pub struct Em4000GunRef<'t> {
+    ptr: NonNull<Em4000Gun>,
+    _token: PhantomData<(&'t (), *const ())>,
+}
+
+impl<'t> Em4000GunRef<'t> {
+    /// Resolves `handle` to a read view when it points to a live `Em4000Gun`.
+    pub fn from_handle(scene: &'t Scene<'_>, handle: EntityHandle) -> Option<Self> {
+        let gun = handle.behavior::<Em4000Gun>(scene)?;
+        Some(Self {
+            ptr: NonNull::from(gun),
+            _token: PhantomData,
+        })
+    }
+
+    /// Live entity handle of this gun, if bound to an entity record.
+    pub fn entity_handle(self) -> Option<EntityHandle> {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        let entity = unsafe { (&*self.ptr.as_ptr()).entity_info };
+        if entity.is_null() {
+            return None;
+        }
+        // SAFETY: `entity` is non-null and lives while the behavior is alive for `'t`.
+        let handle = unsafe { (*entity).handle };
+        handle.is_some().then_some(handle)
+    }
+
+    /// Entity handle of the owning `Em4000` boss, if bound.
+    pub fn parent_handle(self) -> Option<EntityHandle> {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        let handle = unsafe { (&*self.ptr.as_ptr()).parent_em4000 };
+        handle.is_some().then_some(handle)
+    }
+
+    /// Read view of the owning `Em4000` boss, if live.
+    pub fn parent(self) -> Option<Em4000Ref<'t>> {
+        let boss = self.parent_handle()?.get_behavior::<Em4000>()?;
+        Some(Em4000Ref {
+            ptr: NonNull::from(boss),
+            _token: PhantomData,
+        })
+    }
+
+    /// Attachment bone number on the parent boss.
+    pub fn attach_bone_no(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).attach_bone_no }
+    }
+
+    /// Turret variant identifier configured on this gun.
+    pub fn gun_variant(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).gun_variant }
+    }
+
+    /// Remaining hit points on this gun turret.
+    pub fn hp(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).gun_hp }
+    }
+
+    /// Number of shots fired in the current volley on this gun.
+    pub fn shots_fired_count(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).shots_fired_count }
+    }
+
+    /// Whether aim tracking toward the player is active on this gun.
+    pub fn is_aim_tracking_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).aim_tracking_active.get() }
+    }
+
+    /// Whether the target is currently inside this gun's firing cone.
+    pub fn is_target_in_firing_cone(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).target_in_firing_cone.get() }
+    }
+
+    /// Firing range radius configured on this gun.
+    pub fn firing_range_radius(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).firing_range_radius }
+    }
+
+    /// Whether forced firing is active on this gun.
+    pub fn is_force_fire_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).force_fire_active.get() }
+    }
+
+    /// Remaining attack cooldown timer on this gun.
+    pub fn attack_cooldown_timer(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `Em4000Gun` for `'t`.
+        unsafe { (&*self.ptr.as_ptr()).attack_cooldown_timer }
+    }
+
+    /// Non-zero entity handles of sub-entities bound to this gun.
+    pub fn sub_handles(self) -> impl Iterator<Item = EntityHandle> + 't {
+        // SAFETY: the token keeps the sub-handle array unchanged for `'t`.
+        let handles: &'t [EntityHandle; 4] = unsafe { &(*self.ptr.as_ptr()).sub_handles };
+        handles.iter().copied().filter(|handle| handle.is_some())
     }
 }
 

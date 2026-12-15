@@ -9,7 +9,10 @@
 use crate::bindings::Fw::RaycastHit;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
-use crate::bindings::funcgen::Funcs::raycast_geometry;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    cEsp_RaycastSegmentPos, cEsp_RaycastSegmentPosNormal, raycast_geometry,
+};
 
 #[derive(Clone, Copy)]
 pub enum RaycastLayer {
@@ -23,13 +26,53 @@ impl RaycastHit {
     /// True when this hit is meaningful — game checks `flags & 0x80 == 0`
     /// (bit 7 marks "ignore / back-face / too close").
     pub fn is_valid(&self) -> bool {
-        let byte: u8 = self.flags_0x38;
+        let byte: u8 = self.surface_flags;
         byte & 0x80 == 0
     }
 
     /// Hit position
     pub fn position(&self) -> cVec3 {
         cVec3::new(self.pos.x, self.pos.y, self.pos.z)
+    }
+
+    /// Surface normal at the hit point.
+    pub fn normal(&self) -> cVec3 {
+        self.normal.into()
+    }
+
+    /// Distance along the ray from origin to the hit point.
+    pub fn hit_distance(&self) -> f32 {
+        self.hit_distance
+    }
+
+    /// Raw collision hit flag bitmask recorded on this hit.
+    pub fn hit_flags(&self) -> u32 {
+        self.hit_flags_0
+    }
+
+    /// Raw surface flag byte recorded on this hit.
+    pub fn surface_flags(&self) -> u8 {
+        self.surface_flags
+    }
+
+    /// Lower 32-bit surface identifier recorded on this hit.
+    pub fn surface_id_lo(&self) -> i32 {
+        self.surface_id_lo
+    }
+
+    /// Surface identifier recorded on this hit.
+    pub fn surface_id(&self) -> i32 {
+        self.surface_id
+    }
+
+    /// Surface attribute byte recorded on this hit.
+    pub fn surface_attribute(&self) -> u8 {
+        self.surface_attribute
+    }
+
+    /// Surface attribute byte recorded on this hit.
+    pub fn surface_attribute_byte(&self) -> u8 {
+        self.surface_attribute
     }
 }
 
@@ -52,4 +95,35 @@ pub fn ground_below(at: cVec3, above: f32, below: f32) -> Option<f32> {
     let mut from = cVec4::new(at.x, at.y + above, at.z, 1.0);
     let mut to = cVec4::new(at.x, at.y - below, at.z, 1.0);
     raycast(&mut from, &mut to, RaycastLayer::Static).map(|hit| hit.position().y)
+}
+
+/// Casts an effect collision ray from `start` to `end`, returning the hit position or `None` on miss or non-finite input.
+#[allow(deprecated)]
+pub fn raycast_effect_segment(mut start: cVec3, mut end: cVec3) -> Option<cVec3> {
+    if !(start.is_finite() && end.is_finite()) {
+        return None;
+    }
+    let mut hit_pos = cVec4::zero();
+    // SAFETY: `start`, `end`, and `hit_pos` are valid local vectors for the raycast call.
+    let hit = unsafe { cEsp_RaycastSegmentPos(&mut hit_pos, &mut start, &mut end) }.get();
+    hit.then(|| hit_pos.into())
+}
+
+/// Casts an effect collision ray from `start` to `end`, returning `(hit_position, hit_normal)` or `None` on miss or non-finite input.
+#[allow(deprecated)]
+pub fn raycast_effect_segment_with_normal(
+    mut start: cVec3,
+    mut end: cVec3,
+) -> Option<(cVec3, cVec3)> {
+    if !(start.is_finite() && end.is_finite()) {
+        return None;
+    }
+    let mut hit_pos = cVec4::zero();
+    let mut hit_normal = cVec4::zero();
+    // SAFETY: all four vectors are valid locals for the raycast call.
+    let hit = unsafe {
+        cEsp_RaycastSegmentPosNormal(&mut hit_pos, &mut hit_normal, &mut start, &mut end)
+    }
+    .get();
+    hit.then(|| (hit_pos.into(), hit_normal.into()))
 }

@@ -28,7 +28,7 @@ where
         let vtable = &mut *slots.get::<VTableBehavior>();
         let free: FreeFn = free::<B>;
         let spawn: SpawnFn = on_spawn::<B>;
-        vtable.vFree = free as *mut ();
+        vtable.vFree = free;
         vtable.vOnSpawn = transmute::<SpawnFn, vAwake>(spawn);
         vtable.vPreUpdate = pre_update::<B>;
         vtable.vUpdate = update::<B>;
@@ -45,7 +45,7 @@ where
             let _ = catch_unwind(AssertUnwindSafe(|| behavior.on_free()));
             let _ = catch_unwind(AssertUnwindSafe(|| B::drop_fields(behavior)));
         }
-        let base_free: FreeFn = transmute(base_vtable::<B>().vFree);
+        let base_free = base_vtable::<B>().vFree;
         base_free(this, flags)
     }
 }

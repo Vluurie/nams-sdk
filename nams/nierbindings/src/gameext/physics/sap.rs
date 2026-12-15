@@ -22,7 +22,10 @@ use crate::{
     bindings::{
         Hw::{SAP_CollisionManager, cVec3},
         Math::cVec4,
-        cModel::{Behavior::Entity, Entity::EntityHandle, SAPAxis, SAPEndpoint, SAPNode, cObjHit},
+        cModel::{
+            Behavior::Entity, Entity::EntityHandle, HitPrimType, SAPAxis, SAPEndpoint, SAPNode,
+            cHitPrim, cObjHit,
+        },
         funcgen::Funcs::{
             SAPAxis_InsertEndpoints, cHitPrim_RecalcWorldPositions,
             cObjHit_InitCapsule, cObjHit_DoCollision, cObjHit_ctor, cObjHit_dtor,
@@ -30,6 +33,60 @@ use crate::{
     },
     game_globals,
 };
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::cObjHit_IsCollisionActive;
+
+impl cHitPrim {
+    /// Geometric primitive shape kind of this hit volume.
+    pub fn prim_type(&self) -> HitPrimType {
+        self.type_
+    }
+
+    /// Local-space start position of this hit primitive.
+    pub fn local_start(&self) -> cVec3 {
+        self.start_pos.into()
+    }
+
+    /// Local-space end position of this hit primitive.
+    pub fn local_end(&self) -> cVec3 {
+        self.end_pos.into()
+    }
+
+    /// World-space start position of this hit primitive.
+    pub fn world_start(&self) -> cVec3 {
+        self.world_start.into()
+    }
+
+    /// World-space end position of this hit primitive.
+    pub fn world_end(&self) -> cVec3 {
+        self.world_end.into()
+    }
+
+    /// World-space current position of this hit primitive.
+    pub fn world_current(&self) -> cVec3 {
+        self.world_current.into()
+    }
+
+    /// World-space origin position of this hit primitive.
+    pub fn world_origin(&self) -> cVec3 {
+        self.world_origin.into()
+    }
+
+    /// Collision radius of this hit primitive.
+    pub fn radius(&self) -> f32 {
+        self.radius
+    }
+
+    /// Entity handle this hit primitive is attached to, or `None` when detached.
+    pub fn attached_entity(&self) -> Option<EntityHandle> {
+        self.attached_entity.is_some().then_some(self.attached_entity)
+    }
+
+    /// Skeleton bone index this hit primitive follows, or `None` when unbound.
+    pub fn bone_index(&self) -> Option<i32> {
+        (self.bone_index >= 0).then_some(self.bone_index)
+    }
+}
 
 impl SAPNode {
     /// The collision object this node tracks, if the node still owns one.
@@ -163,6 +220,13 @@ impl cObjHit {
         unsafe { cObjHit_DoCollision(self, other).get() }
     }
 
+    /// Whether collision detection is currently active on this hit object.
+    #[allow(deprecated)]
+    pub fn is_collision_active(&self) -> bool {
+        // SAFETY: `self` is a live `cObjHit` and the callee only reads its active flag.
+        unsafe { cObjHit_IsCollisionActive((&raw const *self).cast_mut()) }.get()
+    }
+
     /// Squared world-space distance from this object's `world_start` to a point.
     pub fn squared_distance_to(&mut self, point: &mut cVec3) -> f32 {
         let start: &cVec3 = self.base.world_start.as_ref();
@@ -272,7 +336,7 @@ impl cObjHit {
             id: self as *const cObjHit as usize,
             center: [ws.x, ws.y, ws.z],
             end: [we.x, we.y, we.z],
-            radius: self.scale_0x80,
+            radius: self.radius,
             x_interval: [self.ep_x_min.vaue, self.ep_x_max.vaue],
             attack_type: self.attack_type,
             hit_flags: self.hit_flags,

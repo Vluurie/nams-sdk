@@ -14,10 +14,13 @@ use bindings_enums::enums::cModel::Behavior::EntityFlags;
 use crate::{
     VTClass,
     bindings::{
+        BOOL,
+        Hw::cVec3,
+        Math::cVec4,
         cModel::{
             Behavior::{Entity, cObj},
-            BehaviorEx::ExLockOn,
-            Entity::{EntityHandle, EntityManagerEntry},
+            BehaviorEx::{ExLockOn, ExWeaponInfo},
+            Entity::{BoneLookAtController, EntityHandle, EntityManagerEntry},
         },
         funcgen::Funcs::{
             EntityHandle_GetExLockOn, EntityHandle_GetHandlePtr, EntityHandle_RequestHpGauge,
@@ -25,6 +28,11 @@ use crate::{
         },
     },
     entity_list_ptr, game_globals,
+};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    BoneLookAtController_ClearLookAt, BoneLookAtController_SetLookLimits,
+    BoneLookAtController_SetLookLimitsAsymmetric, EntityHandle_GetExWeaponInfo,
 };
 
 use crate::gameext::cobjext::IscObjChild;
@@ -40,6 +48,14 @@ impl EntityHandle {
     #[inline]
     pub fn get_ex_lockon<'a>(mut self) -> Option<&'a mut ExLockOn> {
         unsafe { EntityHandle_GetExLockOn(&mut self).as_mut() }
+    }
+
+    /// Weapon info extension of the entity this handle points to, or `None` when absent.
+    #[allow(deprecated)]
+    #[inline]
+    pub fn get_ex_weapon_info<'a>(mut self) -> Option<&'a mut ExWeaponInfo> {
+        // SAFETY: `EntityHandle_GetExWeaponInfo` validates the handle, behavior, and extension type id before returning a pointer.
+        unsafe { EntityHandle_GetExWeaponInfo(&mut self).as_mut() }
     }
 
     /// Resolves this handle to a shared reference to its `T` behavior, if alive and matching RTTI.
@@ -286,7 +302,7 @@ impl EntityHandle {
     /// Shows the HP gauge above this entity. It hides once no request came for a while, so call
     /// it every frame it should stay. `with_warning` only matters for entities with a boss gauge.
     pub fn request_hp_gauge(mut self, with_warning: bool) {
-        unsafe { EntityHandle_RequestHpGauge(&mut self, u32::from(with_warning)) }
+        unsafe { EntityHandle_RequestHpGauge(&mut self, BOOL::from(with_warning)) }
     }
 
     /// Whether the handle is empty, its raw value 0.
@@ -306,5 +322,129 @@ impl Default for EntityHandle {
     #[inline]
     fn default() -> Self {
         new()
+    }
+}
+
+impl BoneLookAtController {
+    /// Owner entity handle driven by this look-at controller, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.entHandle.is_some().then_some(self.entHandle)
+    }
+
+    /// Primary head bone index driven by this controller.
+    pub fn head_bone_id(&self) -> i32 {
+        self.head_bone_id
+    }
+
+    /// Secondary neck bone index driven by this controller.
+    pub fn neck_bone_id(&self) -> i32 {
+        self.neck_bone_id
+    }
+
+    /// Base euler angle offset applied by this look-at controller.
+    pub fn base_euler_offset(&self) -> cVec3 {
+        self.base_euler_offset
+    }
+
+    /// Current interpolated look angles of this controller in radians.
+    pub fn current_look_angles(&self) -> cVec3 {
+        self.current_look_angles
+    }
+
+    /// Configured minimum and maximum pitch limits in radians.
+    pub fn pitch_limits(&self) -> (f32, f32) {
+        (self.min_pitch_rad, self.max_pitch_rad)
+    }
+
+    /// Configured minimum and maximum yaw limits in radians.
+    pub fn yaw_limits(&self) -> (f32, f32) {
+        (self.min_yaw_rad, self.max_yaw_rad)
+    }
+
+    /// Angular interpolation rate used when steering toward a look target.
+    pub fn lerp_rate(&self) -> f32 {
+        self.lerp_rate
+    }
+
+    /// Maximum angular speed per tick in radians.
+    pub fn max_angular_speed(&self) -> f32 {
+        self.max_angular_speed
+    }
+
+    /// Resets look-at angles to zero and clears the active bone rotation override on the owning skeleton.
+    #[allow(deprecated)]
+    pub fn clear_look_at(&mut self) {
+        // SAFETY: `self` is a live `BoneLookAtController` and the callee null-checks the resolved owner behavior.
+        unsafe { BoneLookAtController_ClearLookAt(self) };
+    }
+
+    /// Sets symmetric yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs.
+    #[allow(deprecated)]
+    pub fn set_look_limits(
+        &mut self,
+        base_euler_offset: cVec3,
+        max_yaw_rad: f32,
+        max_pitch_rad: f32,
+        reset_current: bool,
+    ) {
+        if !(base_euler_offset.is_finite() && max_yaw_rad.is_finite() && max_pitch_rad.is_finite())
+        {
+            return;
+        }
+        let mut offset = cVec4::new(
+            base_euler_offset.x,
+            base_euler_offset.y,
+            base_euler_offset.z,
+            1.0,
+        );
+        // SAFETY: `self` is a live `BoneLookAtController` and `offset` is a valid local vector copied by the callee.
+        unsafe {
+            BoneLookAtController_SetLookLimits(
+                self,
+                &mut offset,
+                max_yaw_rad,
+                max_pitch_rad,
+                BOOL::from(reset_current),
+            )
+        };
+    }
+
+    /// Sets independent min/max yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs.
+    #[allow(deprecated)]
+    pub fn set_look_limits_asymmetric(
+        &mut self,
+        base_euler_offset: cVec3,
+        max_yaw_rad: f32,
+        max_pitch_rad: f32,
+        min_yaw_rad: f32,
+        min_pitch_rad: f32,
+        reset_current: bool,
+    ) {
+        if !(base_euler_offset.is_finite()
+            && max_yaw_rad.is_finite()
+            && max_pitch_rad.is_finite()
+            && min_yaw_rad.is_finite()
+            && min_pitch_rad.is_finite())
+        {
+            return;
+        }
+        let mut offset = cVec4::new(
+            base_euler_offset.x,
+            base_euler_offset.y,
+            base_euler_offset.z,
+            1.0,
+        );
+        // SAFETY: `self` is a live `BoneLookAtController` and `offset` is a valid local vector copied by the callee.
+        unsafe {
+            BoneLookAtController_SetLookLimitsAsymmetric(
+                self,
+                &mut offset,
+                max_yaw_rad,
+                max_pitch_rad,
+                min_yaw_rad,
+                min_pitch_rad,
+                BOOL::from(reset_current),
+            )
+        };
     }
 }

@@ -897,6 +897,12 @@ impl cVec3 {
         self.x == 0.0 && self.y == 0.0 && self.z == 0.0
     }
 
+    /// True when x, y and z are all finite numbers.
+    #[inline(always)]
+    pub fn is_finite(&self) -> bool {
+        self.x.is_finite() && self.y.is_finite() && self.z.is_finite()
+    }
+
     #[inline(always)]
     pub fn cross(mut self, mut other: cVec3) -> cVec3 {
         let mut result = cVec3::ZERO;
@@ -1046,6 +1052,12 @@ impl cVec4 {
         res.z = z;
         res.w = w;
         res
+    }
+
+    /// True when x, y, z and w are all finite numbers.
+    #[inline(always)]
+    pub fn is_finite(&self) -> bool {
+        self.x.is_finite() && self.y.is_finite() && self.z.is_finite() && self.w.is_finite()
     }
 
     #[allow(deprecated)]

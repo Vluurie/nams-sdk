@@ -14,6 +14,10 @@ Source: [game_state.rs](../../../../nams/nierbindings/src/gameext/runtime/game_s
 | `fn scene_state() -> MainSceneState` | The scene manager's main state: `STATE_LOADINGSCREEN` while the scene's loading step runs, `STATE_PLAY` while the scene is ticked, then `STATE_FADEOUT_AND_SUSPEND`, `STATE_3` and `CLEANUP` while it is faded out and torn down. |
 | `fn is_loading() -> bool` | True while `scene_state` is `STATE_LOADINGSCREEN`. |
 | `fn is_playing() -> bool` | True while `scene_state` is `STATE_PLAY`; false during a loading screen, the fade-out and the cleanup. |
+| `fn is_scene_ticking() -> bool` | Whether the scene update tick is currently running. |
+| `fn scene_delta_time() -> f32` | Delta time in seconds recorded by the scene manager for the current frame. |
+| `fn scene_fade_color() -> u32` | Packed fade color stored on the scene manager. |
+| `fn scene_fade_id() -> i32` | Identifier of the active scene fade, or a negative sentinel when none is active. |
 | `fn in_cutscene() -> bool` | True while the `STA_EVENT` or the `STA_SOFT_EVENT` state flag is set. |
 | `fn GameFlagSets::has_state_flags(&self, flags: STA_FLAGS_BITS_0) -> bool` | Whether every flag of `flags` is set among the first state flags. |
 | `fn GameFlagSets::set_state_flags(&mut self, flags: STA_FLAGS_BITS_0, enabled: bool)` | Sets every flag of `flags` among the first state flags when `enabled`, clears them otherwise; the other flags stay as they are. |
@@ -150,6 +154,7 @@ Source: [stringext.rs](../../../../nams/nierbindings/src/gameext/runtime/stringe
 | --- | --- |
 | `const ANSI_TO_UTF8_BUFFER_SIZE` |  |
 | `trait AnsiToUtf8` |  |
+| `trait CWcharArrayExt` | Extension methods for bounded UTF-16 `wchar_t` buffers. |
 
 ## `nierbindings::gameext::runtime::sys`
 
@@ -200,7 +205,7 @@ Source: [threads.rs](../../../../nams/nierbindings/src/gameext/runtime/threads.r
 | `unsafe fn Window::with<R>(f: impl for<'a> FnOnce(&mut Window<'a>) -> R) -> R` | Calls `f` with the token. Safety: The caller is the main loop pumping the window messages. |
 | `struct Update` | Main loop, update job: input, then the tasks. `Draw` runs alongside. |
 | `unsafe fn Update::with<R>(f: impl for<'a> FnOnce(&mut Update<'a>) -> R) -> R` | Calls `f` with the token. Safety: The caller is the main loop inside the update job, outside any task. No other `Update` or `Scene` token is in use on any thread: an outer one may only exist when it is lent as `&mut` to the call that reaches this `with` and nothing obtained through it is held across that call. Pass the outer token down instead of nesting where the code allows it. |
-| `struct Scene` | A task thread (scene task among them) outside its parallel phases. `Draw` runs alongside. Tasks run one at a time, so while this token lives no other task does; it is the only token that may change UIs, which tasks alone build, re-parse and free. |
+| `struct Scene` | A task thread (scene task among them) outside its parallel phases. `Draw` runs alongside. Tasks run one at a time, so while this token lives no other task does; it is the only token that may change UIs, which tasks alone build, re-parse and free. The scene task runs across 3 OS worker threads (not pinned to one OS thread), so never store cross-callback or re-entrancy state in `thread_local!`; use atomics or `ArcSwap` instead. |
 | `unsafe fn Scene::with<R>(f: impl for<'a> FnOnce(&mut Scene<'a>) -> R) -> R` | Calls `f` with the token. Safety: The caller is a task thread outside its parallel phases, so no other task runs while the token lives. No other `Update` or `Scene` token is in use on any thread: an outer one may only exist when it is lent as `&mut` to the call that reaches this `with` and nothing obtained through it is held across that call. Pass the outer token down instead of nesting where the code allows it. |
 | `struct Lane` | A gameplay worker inside a phase the scene task started. |
 | `unsafe fn Lane::with<R>(f: impl for<'a> FnOnce(&mut Lane<'a>) -> R) -> R` | Calls `f` with the token. Safety: The caller is a gameplay worker inside a phase the scene task started. |

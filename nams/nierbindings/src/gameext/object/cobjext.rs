@@ -14,13 +14,15 @@ use crate::bindings::cModel::cModelWork::cMesh2InfoFlag;
 use crate::bindings::funcgen::Funcs::{
     cObj_ApplyObjectParams, cObj_GetScaledFrametime, cObj_lerp_turn_towards,
 };
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::cObj_SetAnimBlendPoint;
 use crate::bindings::funcgen::Funcs::{cObj_ClearLayoutUserSlotBits, eObj_IsBgd};
 use crate::gameext::entityhandleext;
 use crate::hooks::class_order_of_vtable;
 use crate::{
     VTClass,
     bindings::{
-        app::Enums::eObj,
+        app::{EntityLayout, Enums::eObj},
         cModel::{
             Behavior::{Entity, cObj},
             Entity::EntityHandle,
@@ -122,6 +124,16 @@ impl cObj {
     /// Applies a parsed `ObjectParam.bxm` blob to this object.
     pub fn apply_object_params(&mut self, object_param_bxm: *mut ()) {
         unsafe { cObj_ApplyObjectParams(self, object_param_bxm) };
+    }
+
+    /// Sets the 3D animation blend-space coordinates on blend slot `slot`, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_anim_blend_point(&mut self, slot: u32, blend_x: f32, blend_y: f32, blend_z: f32) {
+        if !(blend_x.is_finite() && blend_y.is_finite() && blend_z.is_finite()) {
+            return;
+        }
+        // SAFETY: `self` is a live `cObj` and the callee null-checks entity info and animation binding.
+        unsafe { cObj_SetAnimBlendPoint(self, slot, blend_x, blend_y, blend_z) };
     }
 
     /// Whether the model may be shown, decided from the object's state flags alone.
@@ -315,7 +327,7 @@ impl cObj {
     /// animation manager is already freed, so it must not be updated again.
     #[inline]
     pub fn is_terminated(&self) -> bool {
-        self.flag & 2 != 0
+        self.flag_0x5c4 & 2 != 0
     }
 
     ///Gets the [EntityHandle] of the [cObj]
@@ -364,6 +376,13 @@ impl cObj {
             (Some(dat), Some(dtt)) => Some((dat, dtt)),
             _ => None,
         }
+    }
+
+    /// The `EntityLayout` that spawned this object when it came from a layout (`scene_state_id >= 0x80`).
+    pub fn entity_layout(&self) -> Option<&EntityLayout> {
+        (self.scene_state_id >= 0x80)
+            .then(|| EntityLayout::from_id(self.scene_state_id))
+            .flatten()
     }
 }
 

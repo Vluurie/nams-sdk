@@ -1148,17 +1148,20 @@ pub mod app {
         });
         crate :: c_enum ! (LimitAction : u32 {
             Attack = 0x1u32,
-            AttackDash = 0x3u32,
-            AttackJump = 0x9u32,
-            AttackSprint = 0x5u32,
-            AttackSprintDash = 0x7u32,
             Dash = 0x2u32,
-            DashJump = 0x10u32,
+            Gun = 0x10u32,
             Jump = 0x8u32,
             None = 0x0u32,
+            Self_Destruct = 0x40u32,
+            Skill = 0x20u32,
             Sprint = 0x4u32,
-            SprintDash = 0x6u32,
+            Walk = 0x80u32,
         });
+        #[allow(non_upper_case_globals)]
+        impl LimitAction {
+            #[deprecated(note = "renamed to Gun")]
+            pub const DashJump: Self = Self::Gun;
+        }
         crate :: c_enum ! (PlayerNameSetState : u32 {
             EnteringName = 0x1u32,
             on_opening_the_name_entry_screen = 0x0u32,
@@ -1500,53 +1503,149 @@ pub mod cModel {
                 });
             }
             pub mod BehaviorBullet {
-                crate :: c_enum ! (BulletTypeMaybe : u32 {
-                    TYPE_0_ESP_WEAPON_DUMMY_MAYBE = 0x0u32,
-                    TYPE_0x10 = 0x10u32,
-                    TYPE_0x11 = 0x11u32,
-                    TYPE_0x12 = 0x12u32,
-                    TYPE_0x13 = 0x13u32,
-                    TYPE_0x14 = 0x14u32,
-                    TYPE_0x15 = 0x15u32,
-                    TYPE_0x16_WEAPON_ET0001 = 0x16u32,
-                    TYPE_0x17 = 0x17u32,
-                    TYPE_0x18 = 0x18u32,
-                    TYPE_0x19 = 0x19u32,
-                    TYPE_0x1a = 0x1au32,
-                    TYPE_0x1b = 0x1bu32,
-                    TYPE_0x1c = 0x1cu32,
-                    TYPE_0x1d = 0x1du32,
-                    TYPE_0x1e = 0x1eu32,
-                    TYPE_0x1f = 0x1fu32,
-                    TYPE_0x20 = 0x20u32,
-                    TYPE_0x21 = 0x21u32,
-                    TYPE_0x22 = 0x22u32,
-                    TYPE_0x23 = 0x23u32,
-                    TYPE_0x24 = 0x24u32,
-                    TYPE_0x25 = 0x25u32,
-                    TYPE_0x26 = 0x26u32,
-                    TYPE_0x27 = 0x27u32,
-                    TYPE_0x28 = 0x28u32,
-                    TYPE_0x29 = 0x29u32,
-                    TYPE_0x2a = 0x2au32,
-                    TYPE_0x2b = 0x2bu32,
-                    # [doc = "spear pod program things propably"] TYPE_0x2c = 0x2cu32,
-                    TYPE_0xa = 0xau32,
-                    TYPE_0xb = 0xbu32,
-                    TYPE_0xc = 0xcu32,
-                    TYPE_0xd = 0xdu32,
-                    TYPE_0xe = 0xeu32,
-                    TYPE_0xf = 0xfu32,
-                    TYPE_1 = 0x1u32,
-                    TYPE_2 = 0x2u32,
-                    TYPE_3 = 0x3u32,
-                    TYPE_4 = 0x4u32,
-                    TYPE_5 = 0x5u32,
-                    TYPE_6 = 0x6u32,
-                    TYPE_7 = 0x7u32,
-                    TYPE_8 = 0x8u32,
-                    TYPE_9 = 0x9u32,
+                crate :: c_enum ! (BulletType : u32 {
+                    ANCHOR_DUMMY = 0x28u32,
+                    ATTACHED_EFFECT = 0x13u32,
+                    BEZIER_CURVE_PATH = 0x19u32,
+                    DEBRIS_FLIGHT_AUDIO = 0x2au32,
+                    EM1100_TARGET_ORB = 0x29u32,
+                    EXPANDING_BURST_SHOT = 0x24u32,
+                    EXPLODING_RING_LASER = 0xeu32,
+                    GRAVITY_ARC_SHOT = 0x3u32,
+                    GRAVITY_VORTEX = 0x2u32,
+                    GROUND_BLADE_WAVE = 0xfu32,
+                    HACKING_BEAM = 0x27u32,
+                    HACKING_EXPLOSION = 0x12u32,
+                    HACKING_HOMING_SHOT = 0x2bu32,
+                    HACKING_LASER = 0x26u32,
+                    HACKING_SHOT = 0x25u32,
+                    HACKING_TETHER = 0x17u32,
+                    HAP_SHOOTING_LASER = 0x1cu32,
+                    LASER_BEAM = 0x15u32,
+                    LINEAR_DRIFT_SHOT = 0x9u32,
+                    LOBBED_BOMB = 0xbu32,
+                    LOCKON_STRIKE_SHOT = 0xcu32,
+                    NONE = 0x0u32,
+                    OMEN_BOMB = 0x10u32,
+                    PLAYER_ATTACK_WAVE = 0x1bu32,
+                    POD_BEAM_TETHER = 0x18u32,
+                    POD_CLUSTER_BOMB_CHILD = 0x5u32,
+                    POD_CLUSTER_BOMB_PARENT = 0x4u32,
+                    POD_MISSILE_BOMB = 0x6u32,
+                    POD_PROGRAM_EM_BOMB = 0x1fu32,
+                    POD_PROGRAM_FLASH_BOMB = 0x20u32,
+                    POD_PROGRAM_GRAVITY = 0x22u32,
+                    POD_PROGRAM_SLOW = 0x1du32,
+                    POD_PROGRAM_SMOKE_BOMB = 0x21u32,
+                    POD_PROGRAM_TARGET_BOMB = 0x1eu32,
+                    POD_PROGRAM_WIRE = 0x23u32,
+                    POD_PROXIMITY_MINE = 0x7u32,
+                    POD_SPEAR_GROUND_TETHER = 0x2cu32,
+                    PULSE_SHOCKWAVE = 0x8u32,
+                    RING_LASER = 0xdu32,
+                    SONIC_BOOM_SHOCKWAVE = 0x11u32,
+                    STANDARD_SHOT = 0x1u32,
+                    TARGETED_MORTAR_SHOT = 0xau32,
+                    TAUNT_WAVE_PROJECTILE = 0x1au32,
+                    TIMED_BEAM_EFFECT = 0x14u32,
+                    WEAPON_BEAM_TETHER = 0x16u32,
                 });
+                #[allow(non_upper_case_globals)]
+                impl BulletType {
+                    #[deprecated(note = "renamed to ANCHOR_DUMMY")]
+                    pub const TYPE_0x28: Self = Self::ANCHOR_DUMMY;
+                    #[deprecated(note = "renamed to ATTACHED_EFFECT")]
+                    pub const TYPE_0x13: Self = Self::ATTACHED_EFFECT;
+                    #[deprecated(note = "renamed to BEZIER_CURVE_PATH")]
+                    pub const TYPE_0x19: Self = Self::BEZIER_CURVE_PATH;
+                    #[deprecated(note = "renamed to DEBRIS_FLIGHT_AUDIO")]
+                    pub const TYPE_0x2a: Self = Self::DEBRIS_FLIGHT_AUDIO;
+                    #[deprecated(note = "renamed to EM1100_TARGET_ORB")]
+                    pub const TYPE_0x29: Self = Self::EM1100_TARGET_ORB;
+                    #[deprecated(note = "renamed to EXPANDING_BURST_SHOT")]
+                    pub const TYPE_0x24: Self = Self::EXPANDING_BURST_SHOT;
+                    #[deprecated(note = "renamed to EXPLODING_RING_LASER")]
+                    pub const TYPE_0xe: Self = Self::EXPLODING_RING_LASER;
+                    #[deprecated(note = "renamed to GRAVITY_ARC_SHOT")]
+                    pub const TYPE_3: Self = Self::GRAVITY_ARC_SHOT;
+                    #[deprecated(note = "renamed to GRAVITY_VORTEX")]
+                    pub const TYPE_2: Self = Self::GRAVITY_VORTEX;
+                    #[deprecated(note = "renamed to GROUND_BLADE_WAVE")]
+                    pub const TYPE_0xf: Self = Self::GROUND_BLADE_WAVE;
+                    #[deprecated(note = "renamed to HACKING_BEAM")]
+                    pub const TYPE_0x27: Self = Self::HACKING_BEAM;
+                    #[deprecated(note = "renamed to HACKING_EXPLOSION")]
+                    pub const TYPE_0x12: Self = Self::HACKING_EXPLOSION;
+                    #[deprecated(note = "renamed to HACKING_HOMING_SHOT")]
+                    pub const TYPE_0x2b: Self = Self::HACKING_HOMING_SHOT;
+                    #[deprecated(note = "renamed to HACKING_LASER")]
+                    pub const TYPE_0x26: Self = Self::HACKING_LASER;
+                    #[deprecated(note = "renamed to HACKING_SHOT")]
+                    pub const TYPE_0x25: Self = Self::HACKING_SHOT;
+                    #[deprecated(note = "renamed to HACKING_TETHER")]
+                    pub const TYPE_0x17: Self = Self::HACKING_TETHER;
+                    #[deprecated(note = "renamed to HAP_SHOOTING_LASER")]
+                    pub const TYPE_0x1c: Self = Self::HAP_SHOOTING_LASER;
+                    #[deprecated(note = "renamed to LASER_BEAM")]
+                    pub const TYPE_0x15: Self = Self::LASER_BEAM;
+                    #[deprecated(note = "renamed to LINEAR_DRIFT_SHOT")]
+                    pub const TYPE_9: Self = Self::LINEAR_DRIFT_SHOT;
+                    #[deprecated(note = "renamed to LOBBED_BOMB")]
+                    pub const TYPE_0xb: Self = Self::LOBBED_BOMB;
+                    #[deprecated(note = "renamed to LOCKON_STRIKE_SHOT")]
+                    pub const TYPE_0xc: Self = Self::LOCKON_STRIKE_SHOT;
+                    #[deprecated(note = "renamed to NONE")]
+                    pub const TYPE_0_ESP_WEAPON_DUMMY_MAYBE: Self = Self::NONE;
+                    #[deprecated(note = "renamed to OMEN_BOMB")]
+                    pub const TYPE_0x10: Self = Self::OMEN_BOMB;
+                    #[deprecated(note = "renamed to PLAYER_ATTACK_WAVE")]
+                    pub const TYPE_0x1b: Self = Self::PLAYER_ATTACK_WAVE;
+                    #[deprecated(note = "renamed to POD_BEAM_TETHER")]
+                    pub const TYPE_0x18: Self = Self::POD_BEAM_TETHER;
+                    #[deprecated(note = "renamed to POD_CLUSTER_BOMB_CHILD")]
+                    pub const TYPE_5: Self = Self::POD_CLUSTER_BOMB_CHILD;
+                    #[deprecated(note = "renamed to POD_CLUSTER_BOMB_PARENT")]
+                    pub const TYPE_4: Self = Self::POD_CLUSTER_BOMB_PARENT;
+                    #[deprecated(note = "renamed to POD_MISSILE_BOMB")]
+                    pub const TYPE_6: Self = Self::POD_MISSILE_BOMB;
+                    #[deprecated(note = "renamed to POD_PROGRAM_EM_BOMB")]
+                    pub const TYPE_0x1f: Self = Self::POD_PROGRAM_EM_BOMB;
+                    #[deprecated(note = "renamed to POD_PROGRAM_FLASH_BOMB")]
+                    pub const TYPE_0x20: Self = Self::POD_PROGRAM_FLASH_BOMB;
+                    #[deprecated(note = "renamed to POD_PROGRAM_GRAVITY")]
+                    pub const TYPE_0x22: Self = Self::POD_PROGRAM_GRAVITY;
+                    #[deprecated(note = "renamed to POD_PROGRAM_SLOW")]
+                    pub const TYPE_0x1d: Self = Self::POD_PROGRAM_SLOW;
+                    #[deprecated(note = "renamed to POD_PROGRAM_SMOKE_BOMB")]
+                    pub const TYPE_0x21: Self = Self::POD_PROGRAM_SMOKE_BOMB;
+                    #[deprecated(note = "renamed to POD_PROGRAM_TARGET_BOMB")]
+                    pub const TYPE_0x1e: Self = Self::POD_PROGRAM_TARGET_BOMB;
+                    #[deprecated(note = "renamed to POD_PROGRAM_WIRE")]
+                    pub const TYPE_0x23: Self = Self::POD_PROGRAM_WIRE;
+                    #[deprecated(note = "renamed to POD_PROXIMITY_MINE")]
+                    pub const TYPE_7: Self = Self::POD_PROXIMITY_MINE;
+                    #[deprecated(note = "renamed to POD_SPEAR_GROUND_TETHER")]
+                    pub const TYPE_0x2c: Self = Self::POD_SPEAR_GROUND_TETHER;
+                    #[deprecated(note = "renamed to PULSE_SHOCKWAVE")]
+                    pub const TYPE_8: Self = Self::PULSE_SHOCKWAVE;
+                    #[deprecated(note = "renamed to RING_LASER")]
+                    pub const TYPE_0xd: Self = Self::RING_LASER;
+                    #[deprecated(note = "renamed to SONIC_BOOM_SHOCKWAVE")]
+                    pub const TYPE_0x11: Self = Self::SONIC_BOOM_SHOCKWAVE;
+                    #[deprecated(note = "renamed to STANDARD_SHOT")]
+                    pub const TYPE_1: Self = Self::STANDARD_SHOT;
+                    #[deprecated(note = "renamed to TARGETED_MORTAR_SHOT")]
+                    pub const TYPE_0xa: Self = Self::TARGETED_MORTAR_SHOT;
+                    #[deprecated(note = "renamed to TAUNT_WAVE_PROJECTILE")]
+                    pub const TYPE_0x1a: Self = Self::TAUNT_WAVE_PROJECTILE;
+                    #[deprecated(note = "renamed to TIMED_BEAM_EFFECT")]
+                    pub const TYPE_0x14: Self = Self::TIMED_BEAM_EFFECT;
+                    #[deprecated(note = "renamed to WEAPON_BEAM_TETHER")]
+                    pub const TYPE_0x16_WEAPON_ET0001: Self = Self::WEAPON_BEAM_TETHER;
+                }
+                #[allow(non_camel_case_types)]
+                #[deprecated(note = "renamed to BulletType")]
+                pub type BulletTypeMaybe = BulletType;
             }
             pub mod Pl0000 {
                 crate :: c_enum ! (LockonState : u32 {
@@ -1621,6 +1720,41 @@ pub mod cModel {
                 TalkStateNPC = 0x3u32,
                 WarpStateNPC = 0xdu32,
             });
+            crate :: c_enum ! (NpcBodyAnimationState : u32 {
+                Dash = 0x7u32,
+                DashStop = 0x8u32,
+                EscapeEnd_Front = 0xbu32,
+                EscapeLoop_Front = 0xau32,
+                EscapeStart_Front = 0x9u32,
+                EscapeToDash_Front = 0xcu32,
+                Idle = 0x1u32,
+                JumpEnd_Dash = 0x18u32,
+                JumpEnd_Idle = 0x16u32,
+                JumpEnd_Run = 0x17u32,
+                JumpLoop_Dash = 0x15u32,
+                JumpLoop_Idle = 0x13u32,
+                JumpLoop_Run = 0x14u32,
+                JumpStart_Dash = 0xfu32,
+                JumpStart_Idle = 0xdu32,
+                JumpStart_Run = 0xeu32,
+                JumpUp_Dash = 0x12u32,
+                JumpUp_Idle = 0x10u32,
+                JumpUp_Run = 0x11u32,
+                None = 0x0u32,
+                RunLoop = 0x4u32,
+                RunStart = 0x3u32,
+                RunStop = 0x6u32,
+                RunStop_Early = 0x5u32,
+                Walk = 0x2u32,
+            });
+        }
+        pub mod EmBase {
+            crate :: c_enum ! (NoticeAreaFlags : u32 {
+                FIRE = 0x2u32,
+                GRAVITY = 0x4u32,
+                NONE = 0x0u32,
+                SLOW = 0x1u32,
+            });
         }
         pub mod Funnel {
             crate :: c_enum ! (FishingState : u32 {
@@ -1631,14 +1765,6 @@ pub mod cModel {
                 Pod_Dip_Under_Water = 0x15u32,
                 Ready_To_Throw = 0x1u32,
                 Water_Neutral = 0x7u32,
-            });
-        }
-        pub mod EmBase {
-            crate :: c_enum ! (NoticeAreaFlags : u32 {
-                FIRE = 0x2u32,
-                GRAVITY = 0x4u32,
-                NONE = 0x0u32,
-                SLOW = 0x1u32,
             });
         }
         pub mod Obj {
@@ -1812,13 +1938,6 @@ pub mod cModel {
                 MOVE_ONLY = 0x1u32,
             });
         }
-        crate :: c_enum ! (AntiAliasTypeMaybe : u32 {
-            MSAA_2 = 0x2u32,
-            MSAA_4 = 0x1u32,
-            MSAA_8 = 0x0u32,
-            Off = 0x4u32,
-            SMAA = 0x3u32,
-        });
         crate :: c_enum ! (DXGI_FORMAT : u32 {
             DXGI_FORMAT_420_OPAQUE = 0x6au32,
             DXGI_FORMAT_A4B4G4R4_UNORM = 0xbfu32,
@@ -1883,6 +2002,108 @@ pub mod cModel {
         });
     }
     pub mod BehaviorEx {
+        crate :: c_enum ! (ExAtkComboFlags0 : u32 {
+            AIRFLOAT = 0x10000u32,
+            BACKJUMP = 0x1u32,
+            CHG_TARGET = 0x2u32,
+            END = 0x20000000u32,
+            FALL = 0x1000u32,
+            FLOATUP = 0x80u32,
+            FREEFALL = 0x20u32,
+            HIT_M = 0x200u32,
+            JUMPKICK = 0x4000u32,
+            JUMPUP = 0x40000u32,
+            JUMPUPCNT = 0x20000u32,
+            JUMPUPKICK = 0x2000u32,
+            LANDING_END = 0x40u32,
+            LAND_M = 0x800u32,
+            LAND_SEQ_M = 0x400u32,
+            LOOP = 0x200000u32,
+            MOT_WAIT = 0x80000u32,
+            NOKILL_EFF = 0x8u32,
+            None = 0x0u32,
+            OFF_M = 0x10000000u32,
+            OFF_SEQ_M = 0x8000000u32,
+            ON_M = 0x80000000u32,
+            RAPID_ADD = 0x400000u32,
+            RAPID_FAST = 0x4000000u32,
+            RAPID_M = 0x2000000u32,
+            RAPID_ONCE_M = 0x1000000u32,
+            RAPID_TIME = 0x100000u32,
+            SCRHIT_M = 0x100u32,
+            SLOWFALL = 0x10u32,
+            TIME = 0x40000000u32,
+            TRIG_M = 0x800000u32,
+        });
+        crate :: c_enum ! (ExAtkComboFlags1 : u32 {
+            ATKWAIT_KEEP = 0x2u32,
+            BLEND_6 = 0x1000000u32,
+            BLEND_9 = 0x2000000u32,
+            BLEND_D = 0x4000000u32,
+            BLEND_U = 0x8000000u32,
+            CMD_ANIM = 0x800000u32,
+            COMBO_STOP = 0x40000u32,
+            DIR_ANIM_D = 0x200000u32,
+            DIR_ANIM_L = 0x80000u32,
+            DIR_ANIM_R = 0x100000u32,
+            DIR_ANIM_U = 0x400000u32,
+            EFF_CON = 0x20000000u32,
+            EFF_LOOP = 0x4000u32,
+            EFF_MOT = 0x20000u32,
+            ESCAPE = 0x8u32,
+            ESC_CON = 0x10000000u32,
+            ESC_HL_CLEAR = 0x1u32,
+            ESC_WITCH = 0x4u32,
+            HIT_EFF = 0x200u32,
+            JOYDIR = 0x2000u32,
+            JOYDIR_SLOW = 0x100u32,
+            LOCKKEEP = 0x8000u32,
+            MOVE = 0x1000u32,
+            MOVE_CERTAINLY = 0x20u32,
+            NEAR2_M = 0x400u32,
+            NEAR_M = 0x800u32,
+            NOHIT_CLEAR = 0x10000u32,
+            NO_ATK_CLEAR = 0x40u32,
+            NO_DAMAGE = 0x80u32,
+            None = 0x0u32,
+            OFF_DASH = 0x10u32,
+            OFF_FALL = 0x40000000u32,
+            TARGET_LONG = 0x80000000u32,
+        });
+        crate :: c_enum ! (ExAtkComboFlags2 : u32 {
+            AFTER_WP_ANIM = 0x8u32,
+            AFTER_WP_ANIM_S = 0x4u32,
+            ANYINPUT_M = 0x8000u32,
+            BATTING_M = 0x2u32,
+            BTLWAIT2 = 0x100000u32,
+            CALL_SE = 0x40000000u32,
+            CAMFAR = 0x20000000u32,
+            CAM_INTER = 0x4000u32,
+            CHARGE = 0x100u32,
+            CHASE = 0x1000u32,
+            CHS_BLEND_UD = 0x400u32,
+            CHS_Y_B = 0x800u32,
+            EFF_CLEAR = 0x80000000u32,
+            EFF_NO_LOOP = 0x10000000u32,
+            EM_LOOP = 0x4000000u32,
+            GUN = 0x200u32,
+            HOMING = 0x80000u32,
+            LOCK_AS_LAND = 0x20000u32,
+            NO_ADJ_F = 0x1u32,
+            NO_BTLWAIT = 0x200000u32,
+            NO_SEARCH = 0x800000u32,
+            None = 0x0u32,
+            OFFSET = 0x10u32,
+            OFF_WEP_L = 0x20u32,
+            ON_NO_HIT_BR = 0x8000000u32,
+            PARTS_KEEP = 0x40000u32,
+            ROTX0 = 0x2000u32,
+            SOFT_CHASE = 0x10000u32,
+            SUB = 0x40u32,
+            WAIT_I0 = 0x80u32,
+            WP_ANIM = 0x2000000u32,
+            WP_OFF = 0x400000u32,
+        });
         crate :: c_enum ! (ExLockOnMode : u32 {
             DisabledMaybe = 0x2u32,
             Enemy = 0x0u32,
@@ -2009,22 +2230,71 @@ pub mod cModel {
         TRAIT_5 = 0x10u32,
     });
     crate :: c_enum ! (DmgWkDamageType : u32 {
-        TYPE_0x11 = 0x11u32,
-        TYPE_0x13 = 0x13u32,
-        TYPE_0x14 = 0x14u32,
-        TYPE_0x16 = 0x16u32,
-        # [doc = "plays the anim100rand"] TYPE_0x18 = 0x18u32,
+        BIG = 0x9u32,
+        BIGBLOW = 0x10u32,
+        BIG_D = 0xbu32,
+        BIG_L = 0xdu32,
+        BIG_R = 0xcu32,
+        BIG_U = 0xau32,
+        BLOW = 0xeu32,
+        BOUND = 0x17u32,
+        BOUNDBLOW = 0x11u32,
+        GUN = 0x18u32,
+        NO_M = 0x1u32,
+        NO_R = 0x0u32,
+        PRESS = 0x16u32,
+        QUAKE = 0x1du32,
+        RAPID = 0x2u32,
+        SMALL = 0x3u32,
+        SMALL_D = 0x5u32,
+        SMALL_L = 0x7u32,
+        SMALL_P = 0x8u32,
+        SMALL_R = 0x6u32,
+        SMALL_U = 0x4u32,
+        S_BLOW = 0x12u32,
+        TUGS = 0x1cu32,
         # [doc = "plays the anim100rand"] TYPE_0x19 = 0x19u32,
         # [doc = "plays the anim100rand"] TYPE_0x1a = 0x1au32,
         TYPE_0x1e = 0x1eu32,
         TYPE_0x1f = 0x1fu32,
-        TYPE_10 = 0xau32,
-        TYPE_2 = 0x2u32,
-        TYPE_9 = 0x9u32,
-        TYPE_b = 0xbu32,
-        TYPE_c = 0xcu32,
-        TYPE_d = 0xdu32,
-        TYPE_e = 0xeu32,
+        UPPER = 0x13u32,
+        UPPERS = 0x14u32,
+    });
+    #[allow(non_upper_case_globals)]
+    impl DmgWkDamageType {
+        #[deprecated(note = "renamed to BIG")]
+        pub const TYPE_9: Self = Self::BIG;
+        #[deprecated(note = "renamed to BIG_D")]
+        pub const TYPE_b: Self = Self::BIG_D;
+        #[deprecated(note = "renamed to BIG_L")]
+        pub const TYPE_d: Self = Self::BIG_L;
+        #[deprecated(note = "renamed to BIG_R")]
+        pub const TYPE_c: Self = Self::BIG_R;
+        #[deprecated(note = "renamed to BIG_U")]
+        pub const TYPE_10: Self = Self::BIG_U;
+        #[deprecated(note = "renamed to BLOW")]
+        pub const TYPE_e: Self = Self::BLOW;
+        #[deprecated(note = "renamed to BOUNDBLOW")]
+        pub const TYPE_0x11: Self = Self::BOUNDBLOW;
+        #[deprecated(note = "renamed to GUN")]
+        pub const TYPE_0x18: Self = Self::GUN;
+        #[deprecated(note = "renamed to PRESS")]
+        pub const TYPE_0x16: Self = Self::PRESS;
+        #[deprecated(note = "renamed to RAPID")]
+        pub const TYPE_2: Self = Self::RAPID;
+        #[deprecated(note = "renamed to UPPER")]
+        pub const TYPE_0x13: Self = Self::UPPER;
+        #[deprecated(note = "renamed to UPPERS")]
+        pub const TYPE_0x14: Self = Self::UPPERS;
+    }
+    crate :: c_enum ! (HitPrimType : u32 {
+        AABB = 0x6u32,
+        CAPSULE = 0x5u32,
+        PLANE = 0x2u32,
+        POINT = 0x0u32,
+        SEGMENT = 0x1u32,
+        SPHERE = 0x3u32,
+        TRIANGLE = 0x4u32,
     });
     crate :: c_enum ! (HitboxShape : u32 {
         Box = 0x2u32,
@@ -2516,7 +2786,10 @@ pub mod UI {
         SliderClose = 0x7u32,
     });
     crate :: c_enum ! (ShopMenuMode : u32 {
+        AchievementBuy = 0x5u32,
         Buy = 0x2u32,
+        ChipFuse = 0x8u32,
+        MaintenanceBuy = 0x7u32,
         Sell = 0x4u32,
         TopMenu = 0x1u32,
         UpgradePod = 0x6u32,
@@ -4964,6 +5237,16 @@ pub mod Animation {
             None = 0x0u8,
             Show = 0x1u8,
         });
+        crate :: c_enum ! (SeqTrackMask : u32 {
+            Attack = 0x10u32,
+            Effect = 0x1u32,
+            Flags = 0x4u32,
+            Mesh = 0x40u32,
+            None = 0x0u32,
+            Se = 0x2u32,
+            Speed = 0x8u32,
+            Vib = 0x20u32,
+        });
     }
     crate :: c_enum ! (AnimationManagerPlaybackFlags : u32 {
         NoRootMotion = 0x1u32,
@@ -5067,6 +5350,16 @@ pub mod Managers {
                     PrimAtPolygonHigh = 0x11u8,
                     PrimAtSphere = 0x0u8,
                 });
+                crate :: c_enum ! (PrimAtType : u32 {
+                    CYLINDER = 0x1u32,
+                    CYLINDER_HIGH = 0x4u32,
+                    HEXAHEDRON = 0x2u32,
+                    HEXAHEDRON_8POINT = 0x10u32,
+                    HEXAHEDRON_HIGH = 0x5u32,
+                    POINT_LIST = 0x3u32,
+                    POLYGON_HIGH = 0x11u32,
+                    SPHERE = 0x0u32,
+                });
             }
         }
         pub mod Binary {
@@ -5160,6 +5453,7 @@ pub mod Fw {
 pub mod criware {
     pub mod cri_base_internal {
         crate :: c_enum ! (CRIUTF_FTYPE : u32 { });
+        crate :: c_enum ! (CriUtfHeapType : u32 { });
     }
     pub mod crifs_internal {
         crate :: c_enum ! (CpkCoreMiErrorTag : u32 { });

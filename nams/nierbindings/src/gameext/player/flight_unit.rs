@@ -2,16 +2,19 @@
 
 use crate::bindings::BOOL;
 use crate::bindings::Hw::{SaveData::EPod, cVec3};
+use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, BehaviorFlightUnit, Pl0000::Pl0000};
 use crate::bindings::cModel::Behavior::Funnel::BehaviorPodLaser;
+use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::lib::StaticArrays::FlightMissile;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     BehaviorFlightUnit_ResetPitchBank, BehaviorFlightUnit_ResetRollBank,
     BehaviorFlightUnit_SetPodShow, BehaviorFlightUnit_SetRider,
     BehaviorFlightUnit_changeBodyColorBlackToWhite, BehaviorFlightUnit_offMissilePod,
     BehaviorFlightUnit_setBodyColorBlack, BehaviorFlightUnit_setBodyColorWhite,
-    Pl0000_IsFlightSuitAnimDone, Pl0000_SetFlightModeFighter, Pl0000_SetFlightModeRobot,
-    Pl0000_SpawnFlightUnitBullet, Pl0000_SpawnFlightUnitBurstMissile,
+    Pl0000_ApplyKnockbackFromPosition, Pl0000_IsFlightSuitAnimDone, Pl0000_SetFlightModeFighter,
+    Pl0000_SetFlightModeRobot, Pl0000_SpawnFlightUnitBullet, Pl0000_SpawnFlightUnitBurstMissile,
     Pl0000_SpawnFlightUnitMissile, Pl0000_offFlightUnitMissilePod,
 };
 
@@ -201,6 +204,18 @@ impl Pl0000 {
         // SAFETY: `self` is a live `Pl0000`; the call does nothing without a flight unit.
         unsafe { Pl0000_offFlightUnitMissilePod(self) }
     }
+
+    /// Pushes the active flight unit away from `origin` with strength `force`; returns false when an input is not finite and does nothing without a flight unit.
+    #[allow(deprecated)]
+    pub fn apply_flight_knockback_from(&mut self, origin: cVec3, force: f32) -> bool {
+        if !(origin.is_finite() && force.is_finite()) {
+            return false;
+        }
+        let mut pos = cVec4::new(origin.x, origin.y, origin.z, 1.0);
+        // SAFETY: `self` is a live `Pl0000` and `pos` is a local vector; the callee returns early without a flight unit.
+        unsafe { Pl0000_ApplyKnockbackFromPosition(self, &mut pos, force) };
+        true
+    }
 }
 
 impl BehaviorFlightUnit {
@@ -345,5 +360,71 @@ impl BehaviorFlightUnit {
     /// Whether the rider is placed on the unit's attach bone each tick; false while the unit follows the rider or the snap is switched off.
     pub fn rider_snapped(&self) -> bool {
         !self.follows_rider.get() && !self.no_rider_snap.get()
+    }
+
+    /// Whether this flight unit uses the 9S configuration variant.
+    pub fn is_9s_variant(&self) -> bool {
+        self.is9S.get()
+    }
+
+    /// Whether the flight unit's weapons are disabled.
+    pub fn weapons_disabled(&self) -> bool {
+        self.no_wep.get()
+    }
+
+    /// Enables or disables the flight unit's weapons.
+    pub fn set_weapons_disabled(&mut self, disabled: bool) {
+        self.no_wep = BOOL::from(disabled);
+    }
+
+    /// Whether the flight unit is parked on the ground without active flight.
+    pub fn is_parked_on_ground(&self) -> bool {
+        self.is_parked_on_ground.get()
+    }
+
+    /// Whether a rider is actively piloting the flight unit.
+    pub fn has_active_rider(&self) -> bool {
+        self.has_active_rider.get()
+    }
+
+    /// Whether the flight unit is currently grounded.
+    pub fn is_grounded(&self) -> bool {
+        self.is_grounded.get()
+    }
+
+    /// Whether the flight unit was in fighter form on the previous update.
+    pub fn was_in_fighter_mode(&self) -> bool {
+        self.was_in_fighter_mode.get()
+    }
+
+    /// World position and surface normal of the latest collision hit, or `None` when none occurred.
+    pub fn collision_hit(&self) -> Option<(cVec3, cVec3)> {
+        self.ex_col_hit_detected
+            .get()
+            .then_some((self.ex_col_hit_pos, self.ex_col_hit_normal))
+    }
+}
+
+impl FlightMissile {
+    /// Locked target entity handle for this flight missile slot, or `None` when unset.
+    pub fn target_handle(&self) -> Option<EntityHandle> {
+        self.target_handle.is_some().then_some(self.target_handle)
+    }
+
+    /// Lock-on slot index paired with this flight missile target.
+    pub fn lock_slot(&self) -> u32 {
+        self.lock_slot
+    }
+}
+
+impl Pl0000 {
+    /// Active primary flight-unit lock-on missile slots.
+    pub fn flight_missile_locks_primary(&self) -> &[FlightMissile] {
+        self.flight_missles_arr_5_1.as_slice()
+    }
+
+    /// Active secondary flight-unit lock-on missile slots.
+    pub fn flight_missile_locks_secondary(&self) -> &[FlightMissile] {
+        self.flight_missles_arr_5_2.as_slice()
     }
 }

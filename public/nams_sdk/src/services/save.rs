@@ -1,35 +1,48 @@
+use std::ptr::null;
+
 use nierbindings::abi::Abi;
 
-/// A plugin's own data in a save slot.
+use super::read_ffi_bytes;
+
+/// Error returned when switching the active save profile fails.
+#[repr(u32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Abi)]
+pub enum SaveProfileError {
+    /// Profile name must be 1..=32 ASCII letters, digits, `-`, or `_`.
+    InvalidName = 1,
+    /// Save I/O is currently in progress.
+    Busy = 2,
+    /// Save profiles can only be switched at startup or while idle on the title screen.
+    NotOnTitleScreen = 3,
+    /// Resolved profile save path exceeds the native 259-byte ANSI limit.
+    PathTooLong = 4,
+    /// Failed to create or access the profile directory on disk.
+    IoError = 5,
+    /// Host does not support save profiles.
+    Unsupported = 6,
+}
+
+impl SaveProfileError {
+    fn from_code(code: u32) -> Result<(), Self> {
+        match code {
+            0 => Ok(()),
+            1 => Err(Self::InvalidName),
+            2 => Err(Self::Busy),
+            3 => Err(Self::NotOnTitleScreen),
+            4 => Err(Self::PathTooLong),
+            5 => Err(Self::IoError),
+            _ => Err(Self::Unsupported),
+        }
+    }
+}
+
+/// A plugin's own data in a save slot and isolated save profile control.
 ///
-/// NAMS keeps a file next to every save slot; each plugin stores its records there as named
-/// sections, so they travel with the slot and survive the game's own save format. Write in
-/// [`InitOptions::set_on_save_write`](crate::InitOptions::set_on_save_write), read in
-/// [`InitOptions::set_on_save_loaded`](crate::InitOptions::set_on_save_loaded); both hand you the
-/// slot. Prefix section names with your plugin name. A section is read back only in the version
-/// it was written with, so bump the version when the layout changes.
-///
-/// ```no_run
-/// # use std::sync::atomic::{AtomicU32, Ordering};
-/// use nams_sdk::services::host_services;
-///
-/// const SECTION: &str = "dream.clarity";
-/// # static CLARITY: AtomicU32 = AtomicU32::new(0);
-/// # fn clarity() -> u32 { CLARITY.load(Ordering::Relaxed) }
-/// # fn set_clarity(value: u32) { CLARITY.store(value, Ordering::Relaxed); }
-///
-/// fn on_save_write(slot: i32) {
-///     host_services().save.write(slot, SECTION, 1, &clarity().to_le_bytes());
-/// }
-///
-/// fn on_save_loaded(slot: i32) {
-///     if let Some(bytes) = host_services().save.read(slot, SECTION, 1)
-///         && let Ok(raw) = <[u8; 4]>::try_from(bytes.as_slice())
-///     {
-///         set_clarity(u32::from_le_bytes(raw));
-///     }
-/// }
-/// ```
+/// NAMS keeps a sidecar file next to every save slot; each plugin stores its records there as named
+/// sections. Write in [`InitOptions::set_on_save_write`](crate::InitOptions::set_on_save_write),
+/// read in [`InitOptions::set_on_save_loaded`](crate::InitOptions::set_on_save_loaded); both hand
+/// you the slot. Prefix section names with your plugin name. A section is read back only in the
+/// version it was written with, so bump the version when the layout changes.
 #[repr(C)]
 #[derive(Clone, Abi)]
 pub struct SaveApi {
@@ -55,6 +68,10 @@ pub struct SaveApi {
     ) -> usize,
     #[doc(hidden)]
     pub delete: extern "C" fn(slot: i32, name: *const u8, name_len: usize) -> bool,
+    #[doc(hidden)]
+    pub set_profile: extern "C" fn(name: *const u8, name_len: usize) -> u32,
+    #[doc(hidden)]
+    pub current_profile: extern "C" fn(buf: *mut u8, cap: usize) -> usize,
 }
 
 impl SaveApi {
@@ -63,39 +80,32 @@ impl SaveApi {
         (self.write)(slot, name.as_ptr(), name.len(), version, bytes.as_ptr(), bytes.len())
     }
 
-    /// The section `name` of `slot` as written with `version`, None when the slot has none.
+    /// The section `name` of `slot` as written with `version`, `None` when the slot has none.
     pub fn read(&self, slot: i32, name: &str, version: u16) -> Option<Vec<u8>> {
-        let mut len =
-            (self.read)(slot, name.as_ptr(), name.len(), version, std::ptr::null_mut(), 0);
-        loop {
-            if len == usize::MAX {
-                return None;
-            }
-            if len == 0 {
-                return Some(Vec::new());
-            }
-            let mut bytes = vec![0u8; len];
-            let actual = (self.read)(
-                slot,
-                name.as_ptr(),
-                name.len(),
-                version,
-                bytes.as_mut_ptr(),
-                bytes.len(),
-            );
-            if actual == usize::MAX {
-                return None;
-            }
-            if actual <= bytes.len() {
-                bytes.truncate(actual);
-                return Some(bytes);
-            }
-            len = actual;
-        }
+        read_ffi_bytes(|buf, cap| {
+            (self.read)(slot, name.as_ptr(), name.len(), version, buf, cap)
+        })
     }
 
     /// Deletes the section `name` from `slot`. Returns `true` when a section was removed.
     pub fn delete(&self, slot: i32, name: &str) -> bool {
         (self.delete)(slot, name.as_ptr(), name.len())
+    }
+
+    /// Switches to an isolated save profile (`Some(name)`) or back to the default save set (`None`).
+    /// Callable at startup or while idle on the title screen; redirects save files and sidecars and
+    /// refreshes title/load slot headers.
+    pub fn set_profile(&self, name: Option<&str>) -> Result<(), SaveProfileError> {
+        let code = match name {
+            Some(name) => (self.set_profile)(name.as_ptr(), name.len()),
+            None => (self.set_profile)(null(), 0),
+        };
+        SaveProfileError::from_code(code)
+    }
+
+    /// Name of the active isolated save profile, or `None` when using the default save set.
+    pub fn current_profile(&self) -> Option<String> {
+        let bytes = read_ffi_bytes(|buf, cap| (self.current_profile)(buf, cap))?;
+        String::from_utf8(bytes).ok()
     }
 }

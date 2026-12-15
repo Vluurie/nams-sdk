@@ -15,23 +15,8 @@ pub enum RenderTaskError {
     Rejected(u32),
 }
 
-/// Work handed to NAMS to run on one of its two threads.
-///
-/// The main thread runs the update; a task queued with `add_task` runs at the start of the next
-/// frame, before any plugin callback of that frame. The render thread presents the frame; a task
-/// queued with `add_render_task` runs during presentation on either D3D11 or D3D12 and receives
-/// a [`BackBufferView`] valid during the call.
-/// Both queues are drained whether or not the plugin registered a frame or render callback.
-///
-/// ```no_run
-/// use nams_sdk::services::host_services;
-///
-/// fn from_a_worker_thread(hp: i32) {
-///     host_services().tasks.add_task(move || {
-///         // runs on the game thread next frame
-///     });
-/// }
-/// ```
+/// Queues one-shot closures from any thread to run on the scene task or presentation thread.
+/// Both queues drain even when the plugin registers no frame or render callbacks.
 #[repr(C)]
 #[derive(Clone, Abi)]
 pub struct TaskApi {
@@ -85,17 +70,8 @@ extern "C" fn run_render_task<F: FnOnce(&BackBufferView)>(
     }));
 }
 
-extern "C" fn drop_render_task<F>(context: *mut c_void) {
-    let _ = catch_unwind(AssertUnwindSafe(|| {
-        if context.is_null() {
-            return;
-        }
-        drop(unsafe { Box::from_raw(context.cast::<F>()) });
-    }));
-}
-
 impl TaskApi {
-    /// Runs `task` once on the main thread at the start of the next frame.
+    /// Runs `task` once on the scene task at the start of the next frame, before `set_pre_update`.
     pub fn add_task<F: FnOnce() + Send + 'static>(&self, task: F) {
         let context = Box::into_raw(Box::new(task)).cast::<c_void>();
         if !(self.add_task)(run_task::<F>, drop_task::<F>, context) {
@@ -103,18 +79,17 @@ impl TaskApi {
         }
     }
 
-    /// Runs `task` once on the render thread during presentation (D3D11 or D3D12) with the
-    /// active frame's [`BackBufferView`].
+    /// Runs `task` once on the presentation thread with the active frame's [`BackBufferView`].
     pub fn add_render_task<F: FnOnce(&BackBufferView) + Send + 'static>(
         &self,
         task: F,
     ) -> Result<(), RenderTaskError> {
         let context = Box::into_raw(Box::new(task)).cast::<c_void>();
-        let status = (self.add_render_task)(run_render_task::<F>, drop_render_task::<F>, context);
+        let status = (self.add_render_task)(run_render_task::<F>, drop_task::<F>, context);
         if status == 0 {
             return Ok(());
         }
-        drop_render_task::<F>(context);
+        drop_task::<F>(context);
         Err(match status {
             1 => RenderTaskError::UnsupportedBackend,
             2 => RenderTaskError::Unavailable,
@@ -128,6 +103,8 @@ impl TaskApi {
 #[cfg(test)]
 mod tests {
     use std::ffi::c_void;
+    use std::mem::size_of;
+    use std::ptr::from_ref;
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -140,7 +117,7 @@ mod tests {
         let services = host_services();
         assert_eq!(
             offered_service(services, ServiceId::TASKS, 1),
-            std::ptr::from_ref(services.tasks).cast()
+            from_ref(services.tasks).cast()
         );
         assert!(offered_service(services, ServiceId::TASKS, 2).is_null());
     }
@@ -181,7 +158,7 @@ mod tests {
     #[test]
     fn rejected_main_task_drops_capture_without_running_it() {
         let api = TaskApi {
-            size: std::mem::size_of::<TaskApi>() as u32,
+            size: size_of::<TaskApi>() as u32,
             add_task: main_task,
             add_render_task: reject,
         };
@@ -197,7 +174,7 @@ mod tests {
     #[test]
     fn rejected_render_task_drops_capture_without_running_it() {
         let api = TaskApi {
-            size: std::mem::size_of::<TaskApi>() as u32,
+            size: size_of::<TaskApi>() as u32,
             add_task: main_task,
             add_render_task: reject,
         };
@@ -216,7 +193,7 @@ mod tests {
     #[test]
     fn accepted_render_task_can_release_capture_before_submit_returns() {
         let api = TaskApi {
-            size: std::mem::size_of::<TaskApi>() as u32,
+            size: size_of::<TaskApi>() as u32,
             add_task: main_task,
             add_render_task: accept_then_cancel,
         };

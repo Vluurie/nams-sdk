@@ -158,6 +158,21 @@ impl EntityLayout {
         self.scene_id
     }
 
+    /// Layout alias string when present and non-empty.
+    pub fn alias_str(&self) -> Option<String> {
+        (!self.alias.inner.is_null())
+            .then(|| self.alias.to_string())
+            .filter(|s| !s.is_empty())
+    }
+
+    /// Owning HAP action id when the layout belongs to a mixin attached to an action.
+    pub fn owner_action_id(&self) -> Option<u32> {
+        // SAFETY: a layout lives inside its mixin, and the mixin inside its action's list.
+        let mixin = unsafe { self.mixin.as_ref() }?;
+        let owner = unsafe { mixin.m_list.as_ref() }.and_then(|list| unsafe { list.owner.as_ref() })?;
+        Some(owner.id)
+    }
+
     /// How far the layout's object has got through being loaded.
     #[allow(deprecated)]
     pub fn state(&self) -> LayoutState {
@@ -198,10 +213,7 @@ impl<'t> HapSystem<'t> {
 
     /// The action that sets `layout`, when that action is in an active list.
     pub fn active_owner(self, layout: &EntityLayout) -> Option<ActionRef<'t>> {
-        // SAFETY: a layout lives inside its mixin, and the mixin inside its action.
-        let mixin = unsafe { layout.mixin.as_ref() }?;
-        let owner = unsafe { mixin.m_list.as_ref() }.and_then(|list| unsafe { list.owner.as_ref() })?;
-        self.action(ActionHandle::new(owner.id))
+        self.action(ActionHandle::new(layout.owner_action_id()?))
     }
 }
 

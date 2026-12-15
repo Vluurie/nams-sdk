@@ -42,7 +42,7 @@ pub use binary_files::{
 pub use camera::{camera_instance, ccameragameext, frame_capture, screen};
 pub use damagesys::hit_record;
 pub use effects::{
-    effect_area, effect_light, effect_resource, effect_textures, particlesocketext,
+    effect_area, effect_light, effect_resource, effect_textures, esp_view, particlesocketext,
 };
 pub use enemy::{em4000, em_base, enemy_ai};
 pub use entity::{
@@ -52,7 +52,7 @@ pub use entity::{
 pub use file_system::{cpk_read, filemanager, obj_read_manager_ext};
 pub use hacking::{behavior_hacking, hacking_enemy};
 pub use hap::{document_archivez_ext, document_node_ext, hap_command, mixins, signal};
-pub use light_manager::runtime_lights;
+pub use light_manager::{dof, runtime_lights, shadows};
 pub use math::{crt_math, mathext, transform};
 pub use models::{lod, mesh_textures, model_manager};
 pub use object::{
@@ -74,8 +74,8 @@ pub use textures::{
 };
 pub use ui::logmess;
 pub use world::{
-    elevator, gad_area, gad_xml, high_map_controller, loaded_rooms, map, notice_area,
-    scrollmovemanagerext, set_item, world_items,
+    elevator, gad, gad_area, gad_xml, high_map_controller, loaded_rooms, map, navigation,
+    notice_area, scrollmovemanagerext, set_item, wind, world_items,
 };
 
 pub use ccameragameext::reset_camera;
@@ -85,13 +85,15 @@ pub use entities::{
 };
 pub use game_state::{
     can_read_player_data, can_render_primitives, event_mode_on, fast_travel_active, game_flags,
-    in_cutscene, input_disabled, is_dlc_installed, is_loading, is_playing, read_controller_state,
-    scene_state, set_ghost_state, test_win_focus_flags, window_close_requested,
+    in_cutscene, input_disabled, is_dlc_installed, is_loading, is_playing, is_scene_ticking,
+    read_controller_state, scene_delta_time, scene_fade_color, scene_fade_id, scene_state,
+    set_ghost_state, test_win_focus_flags, window_close_requested,
 };
 pub use phasegroups::{
     PhaseJumpMode, phase_jump, phase_jump_with_mode, phase_jump_with_settings,
 };
 pub use runtime::hashed_str::HashedStr;
+pub use runtime::stringext::CWcharArrayExt;
 pub use save::{
     GameDataMut, GameDataRef, GraphicsConfigMut, GraphicsConfigRef, SaveBodyMut, SaveBodyRef,
     SaveDataMut, SaveDataRef, SaveExtrasMut, SaveExtrasRef, SaveKeybindsMut, SaveKeybindsRef,

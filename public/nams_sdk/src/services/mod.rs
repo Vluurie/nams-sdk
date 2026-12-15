@@ -4,9 +4,11 @@ mod hap_commands;
 mod messaging;
 mod mod_menu;
 mod native_menu_settings;
+mod player_states;
 mod render;
 mod save;
 mod script;
+pub mod signals;
 mod stub;
 mod tasks;
 mod text;
@@ -24,20 +26,32 @@ pub use native_menu_settings::{
     MenuText, MenuTextEntry, NativeMenuSettingsApi, SettingsCategory, SettingsPage,
     SettingsPageDesc, SettingsRowDesc,
 };
+pub use player_states::{
+    AnimationStateEvent, AnimationStateFn, AnimationStateObserverDesc, CustomPlayerState,
+    CustomPlayerStateDesc, PlayerStateOverrideDesc, PlayerStatesApi, RawEdgeTrampoline,
+    RawObserverTrampoline, RawStateAction, RawStepTrampoline, RawTransitionTrampoline,
+    StateAction, StateEdgeFn, StateOverride, StateStepFn, StateTransition, StateTransitionFn,
+    TransitionAction, TransitionInterceptorDesc,
+};
 pub use render::{
     FrameStage, PassAt, PassPoint, RenderApi, RenderPass, RenderPassCallback, RenderPassError,
     RenderPassInfo,
 };
-pub use save::SaveApi;
+pub use save::{SaveApi, SaveProfileError};
 pub use script::{ScriptApi, ScriptFn, ScriptReturn, ScriptValue, ScriptValueKind};
+pub use signals::{
+    HAP_SIGNAL_PREFIX, HAP_SIGNAL_WILDCARD, SIGNAL_FLAG_DEFERRED, SIGNAL_FLAG_SCENE_THREAD,
+    SignalEnvelope, SignalFn, SignalHandle, SignalPayload, SignalTopic, SignalsApi, signal_hash,
+};
 pub use tasks::{RenderTaskError, TaskApi};
 pub use text::TextApi;
 pub use time::{FpsApi, FpsManager, TimeApi, TimeManager};
 pub use ui::{UiApi, UiClassDesc, UiWidgetVTable};
 
+use std::any::Any;
 use std::ffi::c_void;
 use std::mem::{offset_of, size_of};
-use std::ptr::read_unaligned;
+use std::ptr::{copy_nonoverlapping, null, null_mut, read_unaligned};
 use std::sync::OnceLock;
 
 use nierbindings::abi::Abi;
@@ -51,105 +65,137 @@ use crate::abi::{HostApi, readable};
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct ServiceId(pub u32);
 
-impl ServiceId {
-    pub const TEXT: Self = Self(1);
-    pub const CUSTOM_FST: Self = Self(2);
-    pub const EFFECTS: Self = Self(3);
-    pub const SAVE: Self = Self(4);
-    pub const MESSAGING: Self = Self(5);
-    pub const TASKS: Self = Self(6);
-    pub const RENDER: Self = Self(7);
-    pub const SCRIPT: Self = Self(8);
-    pub const UI: Self = Self(9);
-    pub const TIME: Self = Self(10);
-    pub const FPS: Self = Self(11);
-    pub const HAP_COMMANDS: Self = Self(12);
-    pub const NATIVE_MENU_SETTINGS: Self = Self(13);
-    pub const MOD_MENU: Self = Self(14);
-}
-
 #[doc(hidden)]
-pub trait Service: Sync + 'static {
+pub trait Service: Clone + Send + Sync + 'static {
     const ID: ServiceId;
     /// Bumped when the table changes other than by a function appended as `Option`.
     const VERSION: u32;
     fn stub() -> &'static Self;
 }
 
-macro_rules! service {
-    ($api:ty, $id:ident, $stub:ident) => {
-        impl Service for $api {
-            const ID: ServiceId = ServiceId::$id;
-            const VERSION: u32 = 1;
-            fn stub() -> &'static Self {
-                &stub::$stub
+macro_rules! define_services {
+    ($(
+        $(#[$doc:meta])*
+        $field:ident : $api:ty => ($id:ident = $num:expr, $ver:expr, $stub:ident),
+    )*) => {
+        impl ServiceId {
+            $(pub const $id: Self = Self($num);)*
+        }
+
+        $(
+            impl Service for $api {
+                const ID: ServiceId = ServiceId::$id;
+                const VERSION: u32 = $ver;
+                fn stub() -> &'static Self {
+                    &stub::$stub
+                }
+            }
+        )*
+
+        const SERVICE_COUNT: usize = 0 $(+ {
+            let _ = ServiceId::$id;
+            1
+        })*;
+
+        /// What NAMS offers every plugin.
+        #[repr(C)]
+        #[derive(Clone, Abi)]
+        pub struct HostServices {
+            #[doc(hidden)]
+            pub size: u32,
+            #[doc(hidden)]
+            pub version: u32,
+            #[doc(hidden)]
+            pub has_plugin_arg_fn: extern "C" fn(name: *const u8, name_len: usize) -> bool,
+            #[doc(hidden)]
+            pub get_plugin_arg_fn:
+                extern "C" fn(name: *const u8, name_len: usize, buf: *mut u8, cap: usize) -> usize,
+            #[doc(hidden)]
+            pub registry: *const RegistryApi,
+            $(
+                $(#[$doc])*
+                pub $field: &'static $api,
+            )*
+        }
+
+        fn build_host_services(
+            host: &HostApi,
+            version: u32,
+            has_plugin_arg_fn: extern "C" fn(name: *const u8, name_len: usize) -> bool,
+            get_plugin_arg_fn: extern "C" fn(name: *const u8, name_len: usize, buf: *mut u8, cap: usize) -> usize,
+            registry: *const RegistryApi,
+            patched: &mut Vec<Box<dyn Any + Send + Sync>>,
+        ) -> HostServices {
+            HostServices {
+                size: size_of::<HostServices>() as u32,
+                version,
+                has_plugin_arg_fn,
+                get_plugin_arg_fn,
+                registry,
+                $($field: service(host, patched),)*
             }
         }
+
+        /// Answers [`HostApi::get_service`] from `services`; `null` for a version NAMS does not offer.
+        #[doc(hidden)]
+        pub fn offered_service(services: &HostServices, id: ServiceId, version: u32) -> *const c_void {
+            fn table<T: Service>(table: &'static T, version: u32) -> *const c_void {
+                if version == T::VERSION {
+                    (table as *const T).cast()
+                } else {
+                    null()
+                }
+            }
+            match id {
+                $(ServiceId::$id => table(services.$field, version),)*
+                _ => null(),
+            }
+        }
+
+        static STUB_SERVICES: HostServices = HostServices {
+            size: size_of::<HostServices>() as u32,
+            version: 0,
+            has_plugin_arg_fn: no_plugin_arg,
+            get_plugin_arg_fn: no_get_plugin_arg,
+            registry: null(),
+            $($field: &stub::$stub,)*
+        };
     };
 }
 
-service!(TextApi, TEXT, TEXT);
-service!(CustomFstApi, CUSTOM_FST, CUSTOM_FST);
-service!(EffectsApi, EFFECTS, EFFECTS);
-service!(SaveApi, SAVE, SAVE);
-service!(MessagingApi, MESSAGING, MESSAGING);
-service!(TaskApi, TASKS, TASKS);
-service!(RenderApi, RENDER, RENDER);
-service!(ScriptApi, SCRIPT, SCRIPT);
-service!(UiApi, UI, UI);
-service!(TimeApi, TIME, TIME);
-service!(FpsApi, FPS, FPS);
-service!(HapCommandsApi, HAP_COMMANDS, HAP_COMMANDS);
-service!(
-    NativeMenuSettingsApi,
-    NATIVE_MENU_SETTINGS,
-    NATIVE_MENU_SETTINGS
-);
-service!(ModMenuApi, MOD_MENU, MOD_MENU);
-
-/// What NAMS offers every plugin.
-#[repr(C)]
-#[derive(Clone, Abi)]
-pub struct HostServices {
-    #[doc(hidden)]
-    pub size: u32,
-    #[doc(hidden)]
-    pub version: u32,
-    #[doc(hidden)]
-    pub has_plugin_arg_fn: extern "C" fn(name: *const u8, name_len: usize) -> bool,
-    #[doc(hidden)]
-    pub get_plugin_arg_fn:
-        extern "C" fn(name: *const u8, name_len: usize, buf: *mut u8, cap: usize) -> usize,
-    #[doc(hidden)]
-    pub registry: *const RegistryApi,
+define_services! {
     /// HUD log messages and UI strings.
-    pub text: &'static TextApi,
+    text: TextApi => (TEXT = 1, 1, TEXT),
     /// Mounted folders of loose data files.
-    pub custom_fst: &'static CustomFstApi,
+    custom_fst: CustomFstApi => (CUSTOM_FST = 2, 1, CUSTOM_FST),
     /// Effect rules and kept numbers declared by mods.
-    pub effects: &'static EffectsApi,
-    /// The plugin's own records in a save slot.
-    pub save: &'static SaveApi,
+    effects: EffectsApi => (EFFECTS = 3, 1, EFFECTS),
+    /// Per-slot plugin storage and isolated save profiles.
+    save: SaveApi => (SAVE = 4, 1, SAVE),
     /// Messages between plugins.
-    pub messaging: &'static MessagingApi,
-    /// Work to run on the game or render thread.
-    pub tasks: &'static TaskApi,
+    messaging: MessagingApi => (MESSAGING = 5, 1, MESSAGING),
+    /// Closures queued for the scene task or presentation thread.
+    tasks: TaskApi => (TASKS = 6, 1, TASKS),
     /// Commands in the frame's order table.
-    pub render: &'static RenderApi,
-    /// Ruby methods added to the game's scripting engine.
-    pub script: &'static ScriptApi,
+    render: RenderApi => (RENDER = 7, 1, RENDER),
+    /// Ruby methods added to the scripting runtime.
+    script: ScriptApi => (SCRIPT = 8, 1, SCRIPT),
     /// Custom UIs built from widgets.
-    pub ui: &'static UiApi,
+    ui: UiApi => (UI = 9, 1, UI),
     /// The time scale.
-    pub time: &'static TimeApi,
+    time: TimeApi => (TIME = 10, 1, TIME),
     /// The frame-rate limit.
-    pub fps: &'static FpsApi,
-    /// HAP commands registered on built-in receiver classes.
-    pub hap_commands: &'static HapCommandsApi,
-    /// Pages of the plugin's own settings in the options menu.
-    pub native_menu_settings: &'static NativeMenuSettingsApi,
-    /// The plugin's card in the mod menu.
-    pub mod_menu: &'static ModMenuApi,
+    fps: FpsApi => (FPS = 11, 1, FPS),
+    /// HAP commands registered on receiver classes.
+    hap_commands: HapCommandsApi => (HAP_COMMANDS = 12, 1, HAP_COMMANDS),
+    /// Pages of plugin settings in the options menu.
+    native_menu_settings: NativeMenuSettingsApi => (NATIVE_MENU_SETTINGS = 13, 1, NATIVE_MENU_SETTINGS),
+    /// Plugin cards in the mod menu.
+    mod_menu: ModMenuApi => (MOD_MENU = 14, 1, MOD_MENU),
+    /// Player animation state overrides, custom states, and state-change observers.
+    player_states: PlayerStatesApi => (PLAYER_STATES = 15, 1, PLAYER_STATES),
+    /// Typed event bus for NAMS signals, native HAP signals, and custom topics.
+    signals: SignalsApi => (SIGNALS = 16, 1, SIGNALS),
 }
 
 /// The part of the host's [`HostServices`] a plugin reads; the services come from
@@ -157,17 +203,17 @@ pub struct HostServices {
 #[doc(hidden)]
 pub const HOST_SERVICES_HEAD: usize = offset_of!(HostServices, text);
 
-static SERVICES: OnceLock<HostServices> = OnceLock::new();
+struct ServiceBundle {
+    services: HostServices,
+    _patched: Vec<Box<dyn Any + Send + Sync>>,
+}
 
-fn service<T: Service>(host: &HostApi) -> &'static T {
+static SERVICES: OnceLock<ServiceBundle> = OnceLock::new();
+
+fn service<T: Service>(host: &HostApi, patched: &mut Vec<Box<dyn Any + Send + Sync>>) -> &'static T {
     let table = (host.get_service)(T::ID, T::VERSION);
     let typed = table.cast::<T>();
-    if table.is_null()
-        || !typed.is_aligned()
-        || !readable(table, size_of::<u32>())
-        || (unsafe { read_unaligned(table.cast::<u32>()) } as usize) < size_of::<T>()
-        || !readable(table, size_of::<T>())
-    {
+    if table.is_null() || !typed.is_aligned() || !readable(table, size_of::<u32>()) {
         warn!(
             "NAMS does not offer service {} in version {}; it is switched off for this plugin",
             T::ID.0,
@@ -175,9 +221,43 @@ fn service<T: Service>(host: &HostApi) -> &'static T {
         );
         return T::stub();
     }
-    // SAFETY: `table` is aligned, readable for `size_of::<T>()` bytes, and its leading `size`
-    // field covers this layout; the host keeps service tables alive for the whole process.
-    unsafe { &*typed }
+    // SAFETY: `readable` verified the leading `u32` size field at `table`.
+    let reported = unsafe { read_unaligned(table.cast::<u32>()) } as usize;
+    if reported >= size_of::<T>() && readable(table, size_of::<T>()) {
+        // SAFETY: `table` is aligned, readable for `size_of::<T>()` bytes, and kept alive by the host.
+        return unsafe { &*typed };
+    }
+    if reported >= size_of::<usize>()
+        && reported < size_of::<T>()
+        && reported % size_of::<usize>() == 0
+        && readable(table, reported)
+    {
+        let mut owned = Box::new(T::stub().clone());
+        // SAFETY: `reported` is a pointer-aligned prefix within `size_of::<T>()` and readable at
+        // `table`; remaining tail slots stay populated with valid `T::stub()` pointers.
+        unsafe {
+            copy_nonoverlapping(table.cast::<u8>(), (&raw mut *owned).cast::<u8>(), reported);
+            (&raw mut *owned)
+                .cast::<u32>()
+                .write_unaligned(size_of::<T>() as u32);
+        }
+        patched.push(owned);
+        let ptr: *const T = patched
+            .last()
+            .and_then(|entry| entry.downcast_ref::<T>())
+            .map_or(T::stub() as *const T, |entry| &raw const *entry);
+        // SAFETY: `patched` is pre-allocated to `SERVICE_COUNT` inside `SERVICES` (`OnceLock`) and
+        // stays pinned for the process lifetime without further moves or mutation.
+        return unsafe { &*ptr };
+    }
+    warn!(
+        "NAMS service {} v{} has incompatible size {} (expected {}); it is switched off for this plugin",
+        T::ID.0,
+        T::VERSION,
+        reported,
+        size_of::<T>()
+    );
+    T::stub()
 }
 
 pub(crate) fn init(host: &HostApi) {
@@ -191,60 +271,47 @@ pub(crate) fn init(host: &HostApi) {
             (*core).registry,
         )
     };
-    SERVICES.get_or_init(|| HostServices {
-        size: size_of::<HostServices>() as u32,
-        version,
-        has_plugin_arg_fn,
-        get_plugin_arg_fn,
-        registry,
-        text: service(host),
-        custom_fst: service(host),
-        effects: service(host),
-        save: service(host),
-        messaging: service(host),
-        tasks: service(host),
-        render: service(host),
-        script: service(host),
-        ui: service(host),
-        time: service(host),
-        fps: service(host),
-        hap_commands: service(host),
-        native_menu_settings: service(host),
-        mod_menu: service(host),
-    });
-}
-
-/// Answers [`HostApi::get_service`] from `services`; `null` for a version NAMS does not offer.
-#[doc(hidden)]
-pub fn offered_service(services: &HostServices, id: ServiceId, version: u32) -> *const c_void {
-    fn table<T: Service>(table: &'static T, version: u32) -> *const c_void {
-        if version == T::VERSION {
-            (table as *const T).cast()
-        } else {
-            std::ptr::null()
+    SERVICES.get_or_init(|| {
+        let mut patched = Vec::with_capacity(SERVICE_COUNT);
+        let services = build_host_services(
+            host,
+            version,
+            has_plugin_arg_fn,
+            get_plugin_arg_fn,
+            registry,
+            &mut patched,
+        );
+        ServiceBundle {
+            services,
+            _patched: patched,
         }
-    }
-    match id {
-        ServiceId::TEXT => table(services.text, version),
-        ServiceId::CUSTOM_FST => table(services.custom_fst, version),
-        ServiceId::EFFECTS => table(services.effects, version),
-        ServiceId::SAVE => table(services.save, version),
-        ServiceId::MESSAGING => table(services.messaging, version),
-        ServiceId::TASKS => table(services.tasks, version),
-        ServiceId::RENDER => table(services.render, version),
-        ServiceId::SCRIPT => table(services.script, version),
-        ServiceId::UI => table(services.ui, version),
-        ServiceId::TIME => table(services.time, version),
-        ServiceId::FPS => table(services.fps, version),
-        ServiceId::HAP_COMMANDS => table(services.hap_commands, version),
-        ServiceId::NATIVE_MENU_SETTINGS => table(services.native_menu_settings, version),
-        ServiceId::MOD_MENU => table(services.mod_menu, version),
-        _ => std::ptr::null(),
-    }
+    });
 }
 
 unsafe impl Send for HostServices {}
 unsafe impl Sync for HostServices {}
+
+pub(crate) fn read_ffi_bytes(mut fetch: impl FnMut(*mut u8, usize) -> usize) -> Option<Vec<u8>> {
+    let mut len = fetch(null_mut(), 0);
+    loop {
+        if len == usize::MAX {
+            return None;
+        }
+        if len == 0 {
+            return Some(Vec::new());
+        }
+        let mut buf = vec![0u8; len];
+        let actual = fetch(buf.as_mut_ptr(), buf.len());
+        if actual == usize::MAX {
+            return None;
+        }
+        if actual <= buf.len() {
+            buf.truncate(actual);
+            return Some(buf);
+        }
+        len = actual;
+    }
+}
 
 impl HostServices {
     /// Whether NAMS was started with `--plugin-arg <arg>` or `--plugin-arg <arg>=<val>`.
@@ -254,27 +321,10 @@ impl HostServices {
 
     /// The string value of `--plugin-arg <arg>=<val>`, or None if not set.
     pub fn get_plugin_arg(&self, arg: &str) -> Option<String> {
-        let mut len =
-            (self.get_plugin_arg_fn)(arg.as_ptr(), arg.len(), std::ptr::null_mut(), 0);
-        loop {
-            if len == usize::MAX {
-                return None;
-            }
-            if len == 0 {
-                return Some(String::new());
-            }
-            let mut buf = vec![0u8; len];
-            let actual =
-                (self.get_plugin_arg_fn)(arg.as_ptr(), arg.len(), buf.as_mut_ptr(), buf.len());
-            if actual == usize::MAX {
-                return None;
-            }
-            if actual <= buf.len() {
-                buf.truncate(actual);
-                return String::from_utf8(buf).ok();
-            }
-            len = actual;
-        }
+        let bytes = read_ffi_bytes(|buf, cap| {
+            (self.get_plugin_arg_fn)(arg.as_ptr(), arg.len(), buf, cap)
+        })?;
+        String::from_utf8(bytes).ok()
     }
 }
 
@@ -286,31 +336,9 @@ extern "C" fn no_get_plugin_arg(_: *const u8, _: usize, _: *mut u8, _: usize) ->
     usize::MAX
 }
 
-static STUB_SERVICES: HostServices = HostServices {
-    size: size_of::<HostServices>() as u32,
-    version: 0,
-    has_plugin_arg_fn: no_plugin_arg,
-    registry: std::ptr::null(),
-    text: &stub::TEXT,
-    custom_fst: &stub::CUSTOM_FST,
-    effects: &stub::EFFECTS,
-    save: &stub::SAVE,
-    messaging: &stub::MESSAGING,
-    tasks: &stub::TASKS,
-    render: &stub::RENDER,
-    script: &stub::SCRIPT,
-    ui: &stub::UI,
-    time: &stub::TIME,
-    fps: &stub::FPS,
-    get_plugin_arg_fn: no_get_plugin_arg,
-    hap_commands: &stub::HAP_COMMANDS,
-    native_menu_settings: &stub::NATIVE_MENU_SETTINGS,
-    mod_menu: &stub::MOD_MENU,
-};
-
 /// The services NAMS handed this plugin; before `nams_plugin_entry` every call does nothing.
 pub fn host_services() -> &'static HostServices {
-    SERVICES.get().unwrap_or(&STUB_SERVICES)
+    SERVICES.get().map_or(&STUB_SERVICES, |b| &b.services)
 }
 
 /// The time scale shared by NAMS and every plugin.
@@ -325,6 +353,8 @@ pub fn fps_manager() -> &'static FpsApi {
 
 #[cfg(test)]
 mod tests {
+    use std::slice::from_raw_parts;
+
     use super::*;
 
     #[test]
@@ -341,12 +371,13 @@ mod tests {
             buf: *mut u8,
             cap: usize,
         ) -> usize {
-            let slice = unsafe { std::slice::from_raw_parts(name_ptr, name_len) };
+            // SAFETY: test passes a valid UTF-8 byte slice.
+            let slice = unsafe { from_raw_parts(name_ptr, name_len) };
             if slice == b"key" {
                 let val = b"value123";
                 if !buf.is_null() && cap >= val.len() {
                     unsafe {
-                        std::ptr::copy_nonoverlapping(val.as_ptr(), buf, val.len());
+                        copy_nonoverlapping(val.as_ptr(), buf, val.len());
                     }
                 }
                 val.len()

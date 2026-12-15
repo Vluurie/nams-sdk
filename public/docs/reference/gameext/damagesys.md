@@ -83,6 +83,39 @@ Source: [cAtHit.rs](../../../../nams/nierbindings/src/gameext/damagesys/cAtHit.r
 | `fn cAtHit::insert_sphere(&mut self, types: i32, owner: &mut cObj, pos: cVec3, radius: f32)` | Places this hit as a sphere of `radius` at `pos`, dealt by `owner`, and activates it for the current frame. |
 | `fn cAtHit::insert_in_world(&mut self, param2: i32, dealer_maybe: EntityHandle, location: &cVec3, param5: f32)` | `Self::insert_sphere` with the dealer given by handle, `param2` as `types` and `param5` as the radius; a handle that resolves to no object makes the call read through a null pointer. |
 | `fn cAtHit::set_params(&mut self, param1: u32, param2: i32, param3: i32, param4: f32, param5: i32, param6: i32)` |  |
+| `fn cAtHit::is_active(&self) -> bool` | Whether this attack body is active for collision checks. |
+| `fn cAtHit::has_hit(&self) -> bool` | Whether this attack body has registered a contact. |
+| `fn cAtHit::hit_count(&self) -> i32` | Number of contacts registered by this attack body. |
+| `fn cAtHit::hit_group_mode(&self) -> i32` | Target hurtbox group filter mode for this attack body. |
+| `fn cAtHit::shape_kind(&self) -> i32` | Geometry shape identifier of this attack body. |
+| `fn cAtHit::attack_source_flags(&self) -> u32` | Attack source category bitmask. |
+| `fn cAtHit::damage_type(&self) -> DmgWkDamageType` | Damage reaction category of this attack body. |
+| `fn cAtHit::set_damage_type(&mut self, damage_type: DmgWkDamageType)` | Sets the damage reaction category of this attack body. |
+| `fn cAtHit::damage_flags(&self) -> DamageTypeFlags` | Damage trait bitmask of this attack body. |
+| `fn cAtHit::set_damage_flags(&mut self, flags: DamageTypeFlags)` | Sets the damage trait bitmask of this attack body. |
+| `fn cAtHit::damage(&self) -> i32` | Base damage in hit points dealt by this attack body. |
+| `fn cAtHit::set_damage(&mut self, damage: i32)` | Sets the base damage in hit points dealt by this attack body. |
+| `fn cAtHit::stun_damage(&self) -> i32` | Stun gauge damage dealt by this attack body. |
+| `fn cAtHit::set_stun_damage(&mut self, stun: i32)` | Sets the stun gauge damage dealt by this attack body. |
+| `fn cAtHit::damage_scale(&self) -> f32` | Damage multiplier configured on this attack body. |
+| `fn cAtHit::set_damage_scale(&mut self, scale: f32)` | Sets the damage multiplier configured on this attack body. |
+| `fn cAtHit::critical_rate(&self) -> f32` | Critical hit rate from 0 to 1 configured on this attack body. |
+| `fn cAtHit::set_critical_rate(&mut self, rate: f32)` | Sets the critical hit rate, clamped at zero. |
+| `fn cAtHit::hitstop_frames(&self) -> i32` | Hitstop duration in frames configured on this attack body. |
+| `fn cAtHit::set_hitstop_frames(&mut self, frames: i32)` | Sets the hitstop duration in frames, clamped at zero. |
+| `fn cAtHit::weapon_id(&self) -> i32` | Weapon identifier associated with this attack body. |
+| `fn cAtHit::knockback_angle(&self) -> f32` | Knockback angle in radians configured on this attack body. |
+| `fn cAtHit::contact_point(&self) -> cVec3` | World position of the last contact recorded by this attack body. |
+| `fn cAtHit::direction(&self) -> cVec3` | Knockback direction vector of this attack body. |
+| `fn cAtHit::world_pos(&self) -> cVec3` | World origin position of this attack body. |
+| `fn cAtHit::capsule_end(&self) -> cVec3` | Secondary capsule endpoint position in world space. |
+| `fn cAtHit::damage_receiver(&self) -> EntityHandle` | Entity handle of the damage receiver targeted by this attack body. |
+| `fn cAtHit::damage_dealer(&self) -> EntityHandle` | Entity handle of the damage dealer for this attack body. |
+| `fn cAtHit::hit_priority(&self) -> i32` | Priority used when resolving simultaneous hits. |
+| `fn cAtHit::ignores_reaction_thresholds(&self) -> bool` | Whether this attack ignores reaction damage thresholds on the receiver. |
+| `fn cAtHit::set_ignores_reaction_thresholds(&mut self, ignore: bool)` | Enables or disables ignoring reaction damage thresholds on the receiver. |
+| `fn cAtHit::ignores_hurtbox_groups_3_4(&self) -> bool` | Whether this attack skips hurtbox groups 3 and 4. |
+| `fn cAtHit::set_ignores_hurtbox_groups_3_4(&mut self, ignore: bool)` | Enables or disables skipping hurtbox groups 3 and 4. |
 
 ## `nierbindings::gameext::damagesys::hit_record`
 
@@ -102,6 +135,21 @@ Source: [hit_record.rs](../../../../nams/nierbindings/src/gameext/damagesys/hit_
 | `fn HitRef::direction(self) -> cVec3` | World direction of the hit. |
 | `fn HitRef::dealer(self) -> EntityHandle` | Handle of the object that dealt the hit: the attacker, or a bullet or weapon of it. |
 | `fn HitRef::hitstop_frames(self) -> i32` | Hit stop in frames; 0 means a default chosen by damage type. |
+| `fn HitRef::has_hit(self) -> bool` | Whether this hit record holds a recorded contact. |
+| `fn HitRef::damage_type(self) -> DmgWkDamageType` | Damage reaction category of the hit. |
+| `fn HitRef::damage_flags(self) -> DamageTypeFlags` | Bitmask of damage traits carried by the hit. |
+| `fn HitRef::attack_source_type(self) -> i32` | Attack source category identifier. |
+| `fn HitRef::stun_damage(self) -> i32` | Stun gauge damage dealt by the hit. |
+| `fn HitRef::damage_multiplier(self) -> f32` | Multiplier applied to the hit damage. |
+| `fn HitRef::knockback_angle(self) -> f32` | Knockback angle in radians carried by the hit. |
+| `fn HitRef::source_entity(self) -> EntityHandle` | Handle of the originating entity behind the attack. |
+| `fn HitRef::weapon_id(self) -> i32` | Weapon identifier associated with the hit. |
+| `fn HitRef::rotation_euler(self) -> cVec3` | Euler rotation recorded at the hit contact. |
+| `fn HitRef::hit_effect_obj_id(self) -> i32` | Object identifier of the hit visual effect bank. |
+| `fn HitRef::hit_effect_id(self) -> i32` | Effect number played on hit contact. |
+| `fn HitRef::hit_attr_flags(self) -> u32` | Attribute flags carried on the hit record. |
+| `fn HitRef::hit_part_index(self) -> i32` | Index of the hit part that received the contact. |
+| `fn HitRef::ignores_reaction_thresholds(self) -> bool` | Whether this hit ignores reaction damage thresholds on the receiver. |
 | `struct HitMut` | Write view of a hit record, valid while the record is borrowed exclusively. |
 | `fn HitMut::new(hit: &'t mut cDmgHitWk) -> Self` | Wraps an exclusively borrowed hit record for changes. |
 | `fn HitMut::as_ref(&self) -> HitRef<'_>` | A read view that cannot outlive this write view. |
@@ -109,5 +157,14 @@ Source: [hit_record.rs](../../../../nams/nierbindings/src/gameext/damagesys/hit_
 | `fn HitMut::set_damage(&mut self, damage: i32)` | Sets the damage in health points before the receiver's own scaling. |
 | `fn HitMut::set_critical_rate(&mut self, rate: f32)` | Sets the critical chance, at least 0; 1 or more makes every rolled hit critical. |
 | `fn HitMut::set_hitstop_frames(&mut self, frames: i32)` | Sets the hit stop in frames, at least 0; 0 selects the default by damage type. |
+| `fn HitMut::set_damage_type(&mut self, damage_type: DmgWkDamageType)` | Sets the damage reaction category of the hit. |
+| `fn HitMut::set_damage_flags(&mut self, flags: DamageTypeFlags)` | Sets the damage trait bitmask of the hit. |
+| `fn HitMut::set_stun_damage(&mut self, stun: i32)` | Sets the stun gauge damage dealt by the hit. |
+| `fn HitMut::set_damage_multiplier(&mut self, multiplier: f32)` | Sets the multiplier applied to the hit damage. |
+| `fn HitMut::set_knockback_angle(&mut self, angle: f32)` | Sets the knockback angle in radians carried by the hit. |
+| `fn HitMut::set_contact_point(&mut self, point: cVec3)` | Sets the world position where the hit landed. |
+| `fn HitMut::set_direction(&mut self, dir: cVec3)` | Sets the world direction of the hit. |
+| `fn HitMut::set_hit_attr_flags(&mut self, flags: u32)` | Sets the attribute flags carried on the hit record. |
+| `fn HitMut::set_ignores_reaction_thresholds(&mut self, ignore: bool)` | Enables or disables ignoring reaction damage thresholds on the receiver. |
 | `fn HitMut::attack_is_active(&mut self) -> bool` | Whether the attack behind this hit is still registered in its attack list. |
 | `fn HitMut::cancel_attack_contact(&mut self)` | Clears the contact flag of the attack behind this hit while that attack is still registered. |

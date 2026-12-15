@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<uid fps="60" alignment="0x11">
+  <layer type="container" id="99" order="0">
+    <layer type="image" id="90" order="1" animate="false false false true" width="100" height="100" renderMode="1" useCrop="true" frameCount="0">
+      <extension type="blur" blurMode="2" blurUseAlpha="true" blurStrength="5"/>
+      <track channel="alpha" window="0 0.667" keys="0:0 0.2:1 0.5:1 0.667:0"/>
+    </layer>
+    <layer type="image" id="91" order="2" color="0.16 0.155 0.135" alpha="0.55" animate="false false false true" width="100" height="100" renderMode="1" useCrop="true" frameCount="0">
+      <track channel="alpha" window="0 0.667" keys="0:0 0.2:0.55 0.5:0.55 0.667:0"/>
+    </layer>
+    <layer type="container" id="97" order="3" alpha="0" animate="false false true true">
+      <track channel="scale.x" window="0 0.667" keys="0:0.95 0.2:1 0.5:1 0.667:0.95"/>
+      <track channel="scale.y" window="0 0.667" keys="0:0.95 0.2:1 0.5:1 0.667:0.95"/>
+      <track channel="alpha" window="0 0.667" keys="0:0 0.2:1 0.5:1 0.667:0"/>
+      <layer type="container" id="98" order="4" animate="true false false false">
+        <track channel="translation.x" window="0 0.68" range="0 0.001" keys="0:0 0.68:0"/>
+        <track channel="translation.y" window="0 0.68" keys="0:0 0.18:-84 0.5:-84 0.68:0"/>
+        <layer type="image" order="5" translation="-345 -145 0" color="0.22 0.21 0.18" alpha="0.45" width="700" height="310" anchorX="0" anchorY="0"/>
+        <layer type="image" order="6" translation="-350 -150 0" color="0.306 0.294 0.259" width="700" height="46" anchorX="0" anchorY="0"/>
+        <layer type="image" order="7" translation="-350 -104 0" color="0.855 0.831 0.733" width="700" height="264" anchorX="0" anchorY="0"/>
+        <layer type="image" order="8" translation="-326 -127 0" color="0.855 0.831 0.733" width="12" height="12"/>
+        <layer type="text" id="1" order="9" translation="-306 -127 0" color="0.855 0.831 0.733" position="600 38 -7 0" textScale="0.78 0.78" alignV="1" autoShrink="true"/>
+        <layer type="text" id="2" order="10" translation="-234 -72 0" color="0.306 0.294 0.259" position="480 30 -7 0" textScale="0.64 0.64" alignV="1" autoShrink="true"/>
+        <layer type="image" order="11" translation="-266 -20 0" scale="0.45 0.45 1" color="0.306 0.294 0.259" width="100" height="80" anchorX="0" textureHash="0x0dcd0e51" spriteId="0x18329442" textureName="core_main" spriteName="core_parts_02"/>
+        <layer type="container" id="40" order="12" translation="-318 -20 0">
+          <layer type="image" id="41" order="13" color="0.306 0.294 0.259" animate="true false false false" width="46" height="31" anchorX="0" textureHash="0x0dcd0e51" spriteId="0x6d5a6fbd" textureName="core_main" spriteName="core_cursor_01">
+            <track channel="translation.x" window="0 1" keys="0:0 0.5:7 1:0"/>
+          </layer>
+          <layer type="image" id="42" order="14" translation="38 -9 0" color="0.306 0.294 0.259" animate="true false false false" width="4" height="4">
+            <track channel="translation.x" window="0 1" keys="0:38 0.5:45 1:38"/>
+          </layer>
+          <layer type="image" id="43" order="15" translation="38 9 0" color="0.306 0.294 0.259" animate="true false false false" width="4" height="4">
+            <track channel="translation.x" window="0 1" keys="0:38 0.5:45 1:38"/>
+          </layer>
+        </layer>
+        <layer type="container" id="10" order="16" translation="-244 -20 0">
+          <layer type="nineGrid" order="17" translation="2 2 0" color="0 0 0" alpha="0.25" center="470 56" border="17 0" anchorX="0" textureHash="0x0dcd0e51" spriteId="0x7f346b96" textureName="core_main" spriteName="core_box_00"/>
+          <layer type="nineGrid" id="11" order="18" color="0.745 0.725 0.635" animate="false false false true" center="470 56" border="17 0" anchorX="0" textureHash="0x0dcd0e51" spriteId="0x7f346b96" textureName="core_main" spriteName="core_box_00">
+            <track channel="color.r" window="0 0.65" keys="0:0.745 0.15:0.795 0.5:0.795 0.65:0.745"/>
+            <track channel="color.g" window="0 0.65" keys="0:0.725 0.15:0.775 0.5:0.775 0.65:0.725"/>
+            <track channel="color.b" window="0 0.65" keys="0:0.635 0.15:0.685 0.5:0.685 0.65:0.635"/>
+          </layer>
+          <layer type="image" id="12" order="19" translation="10 -32 0" color="0.306 0.294 0.259" alpha="0.9" animate="false false false true" width="484" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.65" keys="0:0 0.15:0.9 0.5:0.9 0.65:0"/>
+          </layer>
+          <layer type="image" id="13" order="20" translation="10 32 0" color="0.306 0.294 0.259" alpha="0.9" animate="false false false true" width="484" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.65" keys="0:0 0.15:0.9 0.5:0.9 0.65:0"/>
+          </layer>
+        </layer>
+        <layer type="text" id="3" order="21" translation="-224 -20 0" color="0.306 0.294 0.259" position="460 42 -7 0" textScale="0.78 0.78" alignV="1" autoShrink="true"/>
+        <layer type="image" id="4" order="22" translation="56 -20 0" color="0.306 0.294 0.259" animate="false false false true" width="2.5" height="28">
+          <track channel="alpha" window="0 1" keys="0:1 0.48:1 0.52:0 0.96:0 1:1"/>
+        </layer>
+        <layer type="counter" id="5" order="23" translation="266 -20 0" scale="0.62 0.62 1" color="0.306 0.294 0.259" anchorV="1" fontId="1"/>
+        <layer type="container" id="36" order="24" translation="-234 28 0" alpha="0" animate="false false false true">
+          <track channel="alpha" window="0 0.667" keys="0:0 0.167:1 0.5:1 0.667:0"/>
+          <layer type="image" id="37" order="25" translation="14 0 0" color="0.804 0.4 0.302" width="28" height="26" textureHash="0x0dcd0e51" spriteId="0x4cdabd12" textureName="core_main" spriteName="core_error_01"/>
+          <layer type="text" id="38" order="26" translation="36 0 0" color="0.68 0.24 0.18" position="480 30 -7 0" textScale="0.64 0.64" alignV="1" autoShrink="true"/>
+        </layer>
+        <layer type="image" order="27" translation="-326 54 0" color="0.71 0.69 0.6" width="652" height="2" anchorX="0" anchorY="0"/>
+        <layer type="container" id="20" order="28" translation="-218 92 0">
+          <layer type="image" id="21" order="29" translation="-98 0 0" color="0.306 0.294 0.259" alpha="0.14" animate="false false false true" width="196" height="38" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0.14 0.167:1 0.5:1 0.667:0.14"/>
+          </layer>
+          <layer type="image" id="22" order="30" translation="-98 -22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="23" order="31" translation="-98 22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="24" order="32" translation="-82 0 0" color="0.306 0.294 0.259" animate="false false false true" width="8" height="8">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+          <layer type="text" id="25" order="33" translation="-66 0 0" color="0.306 0.294 0.259" animate="false false false true" position="156 36 -7 0" textScale="0.72 0.72" alignV="1" autoShrink="true">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+        </layer>
+        <layer type="container" id="30" order="34" translation="0 92 0">
+          <layer type="image" id="31" order="35" translation="-98 0 0" color="0.306 0.294 0.259" alpha="0.14" animate="false false false true" width="196" height="38" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0.14 0.167:1 0.5:1 0.667:0.14"/>
+          </layer>
+          <layer type="image" id="32" order="36" translation="-98 -22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="33" order="37" translation="-98 22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="34" order="38" translation="-82 0 0" color="0.306 0.294 0.259" animate="false false false true" width="8" height="8">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+          <layer type="text" id="35" order="39" translation="-66 0 0" color="0.306 0.294 0.259" animate="false false false true" position="156 36 -7 0" textScale="0.72 0.72" alignV="1" autoShrink="true">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+        </layer>
+        <layer type="container" id="14" order="40" translation="218 92 0">
+          <layer type="image" id="15" order="41" translation="-98 0 0" color="0.306 0.294 0.259" alpha="0.14" animate="false false false true" width="196" height="38" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0.14 0.167:1 0.5:1 0.667:0.14"/>
+          </layer>
+          <layer type="image" id="16" order="42" translation="-98 -22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="17" order="43" translation="-98 22 0" color="0.306 0.294 0.259" alpha="0" animate="false false false true" width="196" height="2" anchorX="0">
+            <track channel="alpha" window="0 0.667" keys="0:0 0.167:0.9 0.5:0.9 0.667:0"/>
+          </layer>
+          <layer type="image" id="18" order="44" translation="-82 0 0" color="0.306 0.294 0.259" animate="false false false true" width="8" height="8">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+          <layer type="text" id="19" order="45" translation="-66 0 0" color="0.306 0.294 0.259" animate="false false false true" position="156 36 -7 0" textScale="0.72 0.72" alignV="1" autoShrink="true">
+            <track channel="color.r" window="0 0.667" keys="0:0.306 0.167:0.855 0.5:0.855 0.667:0.306"/>
+            <track channel="color.g" window="0 0.667" keys="0:0.294 0.167:0.831 0.5:0.831 0.667:0.294"/>
+            <track channel="color.b" window="0 0.667" keys="0:0.259 0.167:0.733 0.5:0.733 0.667:0.259"/>
+          </layer>
+        </layer>
+        <layer type="text" id="6" order="46" translation="0 138 0" color="0.46 0.44 0.38" position="660 26 -7 0" textScale="0.54 0.54" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+      </layer>
+      <layer type="container" id="45" order="47" translation="0 88 0" alpha="0" animate="true false false true">
+        <track channel="translation.x" window="0 0.68" range="0 0.001" keys="0:0 0.68:0"/>
+        <track channel="translation.y" window="0 0.68" keys="0:112 0.18:88 0.5:88 0.68:112"/>
+        <track channel="alpha" window="0 0.68" keys="0:0 0.18:1 0.5:1 0.68:0"/>
+        <layer type="image" order="48" translation="-345 5 0" color="0.22 0.21 0.18" alpha="0.45" width="700" height="230" anchorX="0" anchorY="0"/>
+        <layer type="image" order="49" translation="-350 0 0" color="0.306 0.294 0.259" width="700" height="34" anchorX="0" anchorY="0"/>
+        <layer type="image" order="50" translation="-350 34 0" color="0.855 0.831 0.733" width="700" height="196" anchorX="0" anchorY="0"/>
+        <layer type="text" id="44" order="51" translation="-330 17 0" color="0.855 0.831 0.733" position="660 28 -7 0" textScale="0.58 0.58" alignV="1" autoShrink="true"/>
+        <layer type="container" id="46" order="52" translation="0 62 0">
+          <layer type="container" id="50" order="56" translation="-297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="51" order="57" translation="-231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="52" order="58" translation="-165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="53" order="59" translation="-99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="54" order="60" translation="-33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="55" order="61" translation="33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="56" order="62" translation="99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="57" order="63" translation="165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="58" order="64" translation="231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="59" order="65" translation="297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="text" order="96" translation="-297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="97" translation="-231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="98" translation="-165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="99" translation="-99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="100" translation="-33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="101" translation="33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="102" translation="99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="103" translation="165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="104" translation="231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="105" translation="297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+        </layer>
+        <layer type="container" id="47" order="53" translation="0 106 0">
+          <layer type="container" id="60" order="66" translation="-297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="61" order="67" translation="-231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="62" order="68" translation="-165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="63" order="69" translation="-99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="64" order="70" translation="-33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="65" order="71" translation="33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="66" order="72" translation="99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="67" order="73" translation="165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="68" order="74" translation="231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="69" order="75" translation="297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="text" order="106" translation="-297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="107" translation="-231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="108" translation="-165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="109" translation="-99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="110" translation="-33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="111" translation="33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="112" translation="99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="113" translation="165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="114" translation="231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="115" translation="297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+        </layer>
+        <layer type="container" id="48" order="54" translation="0 150 0">
+          <layer type="container" id="70" order="76" translation="-297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="71" order="77" translation="-231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="72" order="78" translation="-165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="73" order="79" translation="-99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="74" order="80" translation="-33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="75" order="81" translation="33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="76" order="82" translation="99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="77" order="83" translation="165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="78" order="84" translation="231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="79" order="85" translation="297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="text" order="116" translation="-297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="117" translation="-231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="118" translation="-165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="119" translation="-99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="120" translation="-33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="121" translation="33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="122" translation="99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="123" translation="165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="124" translation="231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="125" translation="297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+        </layer>
+        <layer type="container" id="49" order="55" translation="0 194 0">
+          <layer type="container" id="80" order="86" translation="-297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="81" order="87" translation="-231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="82" order="88" translation="-165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="83" order="89" translation="-99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="84" order="90" translation="-33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="85" order="91" translation="33 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="86" order="92" translation="99 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="87" order="93" translation="165 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="88" order="94" translation="231 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="container" id="89" order="95" translation="297 0 0" embeddedName="osk_key" defaultAnimation="2"/>
+          <layer type="text" order="126" translation="-297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="127" translation="-231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="128" translation="-165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="129" translation="-99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="130" translation="-33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="131" translation="33 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="132" translation="99 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="133" translation="165 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="134" translation="231 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+          <layer type="text" order="135" translation="297 0 0" color="0.306 0.294 0.259" position="58 34 -7 0" textScale="0.74 0.74" alignH="1" alignV="1" offsetAlign="1 1" autoShrink="true"/>
+        </layer>
+      </layer>
+    </layer>
+  </layer>
+  <animations>
+    <anim index="0" start="0" end="0.2" layers="90 91 97"/>
+    <anim index="1" start="0.5" end="0.667" layers="90 91 97"/>
+    <anim index="2" start="0" end="0.167" layers="36"/>
+    <anim index="3" start="0.5" end="0.667" layers="36"/>
+    <anim index="4" start="0" end="0.15" layers="11 12 13"/>
+    <anim index="5" start="0.5" end="0.65" layers="11 12 13"/>
+    <anim index="6" start="0" end="1" loop="true" layers="41 42 43"/>
+    <anim index="7" start="0" end="1" loop="true" layers="4"/>
+    <anim index="10" start="0" end="0.167" layers="21 22 23 24 25"/>
+    <anim index="11" start="0.5" end="0.667" layers="21 22 23 24 25"/>
+    <anim index="12" start="0" end="0.167" layers="31 32 33 34 35"/>
+    <anim index="13" start="0.5" end="0.667" layers="31 32 33 34 35"/>
+    <anim index="14" start="0" end="0.167" layers="15 16 17 18 19"/>
+    <anim index="15" start="0.5" end="0.667" layers="15 16 17 18 19"/>
+    <anim index="16" start="0" end="0.18" layers="98 45"/>
+    <anim index="17" start="0.5" end="0.68" layers="98 45"/>
+    <anim index="18" start="0.68" end="0.68" layers="98 45"/>
+    <anim index="20" start="0.667" end="0.667" layers="21 22 23 24 25"/>
+    <anim index="21" start="0.667" end="0.667" layers="31 32 33 34 35"/>
+    <anim index="22" start="0.667" end="0.667" layers="15 16 17 18 19"/>
+  </animations>
+</uid>

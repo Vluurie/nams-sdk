@@ -29,6 +29,7 @@ use crate::bindings::cModel::Collision::{
     CPolygonComponent, MeshMap, cCollisionDataEntry, cCollisionDataObjectManager,
     cCollisionTreeNode,
 };
+use crate::bindings::cModel::Entity::{CollisionHitResult, EntityHandle};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     ExCollision_update_bounds_from_OOB_check, cCollisionDataObjectImpl_RegisterCollision,
@@ -43,6 +44,68 @@ impl ExCollision {
     pub fn update_bounds(&mut self) {
         // SAFETY: `self` is a valid mutable `ExCollision`.
         unsafe { ExCollision_update_bounds_from_OOB_check(self) };
+    }
+}
+
+impl CollisionHitResult {
+    /// Whether this swept or raycast collision query recorded a hit.
+    pub fn has_hit(&self) -> bool {
+        self.has_hit.get()
+    }
+
+    /// World-space contact position of the collision hit.
+    pub fn hit_pos(&self) -> cVec3 {
+        self.hit_pos
+    }
+
+    /// World-space contact normal of the collision hit.
+    pub fn hit_normal(&self) -> cVec3 {
+        self.hit_normal
+    }
+
+    /// Resolved actor position after applying penetration push-out.
+    pub fn resolved_pos(&self) -> cVec3 {
+        self.resolved_pos
+    }
+
+    /// Surface normal of the struck collision triangle.
+    pub fn tri_normal(&self) -> cVec3 {
+        self.tri_normal
+    }
+
+    /// Entity handle associated with the struck collision surface, or `None` when static world geometry.
+    pub fn hit_entity(&self) -> Option<EntityHandle> {
+        self.hit_entity.is_some().then_some(self.hit_entity)
+    }
+
+    /// Scripted collision object identifier for the struck surface.
+    pub fn hit_scr_id(&self) -> i32 {
+        self.hit_scr_id
+    }
+
+    /// Collision chunk index for the struck triangle.
+    pub fn chunk_index(&self) -> u32 {
+        self.chunk_index
+    }
+
+    /// Raw surface flag bitmask of the struck collision material.
+    pub fn surface_flags(&self) -> u32 {
+        self.surface_flags
+    }
+
+    /// Surface type code of the struck collision material.
+    pub fn surface_type(&self) -> u32 {
+        self.surface_type
+    }
+
+    /// Auxiliary surface parameter of the struck collision material.
+    pub fn surface_param(&self) -> u32 {
+        self.surface_param
+    }
+
+    /// Collision surface group identifier.
+    pub fn surface_group(&self) -> u32 {
+        self.surface_group
     }
 }
 
@@ -211,13 +274,17 @@ impl cCollisionDataObjectImpl {
     /// Enables collision on this object.
     pub fn enable(&mut self) {
         // SAFETY: `self` is a valid collision data object.
-        unsafe { cCollisionDataObjectImpl_SetCollisionEnabled(&mut &raw mut *self, BOOL::TRUE) }
+        unsafe {
+            cCollisionDataObjectImpl_SetCollisionEnabled(&mut &raw mut *self, BOOL::TRUE);
+        }
     }
 
     /// Disables collision on this object.
     pub fn disable(&mut self) {
         // SAFETY: `self` is a valid collision data object.
-        unsafe { cCollisionDataObjectImpl_SetCollisionEnabled(&mut &raw mut *self, BOOL::FALSE) }
+        unsafe {
+            cCollisionDataObjectImpl_SetCollisionEnabled(&mut &raw mut *self, BOOL::FALSE);
+        }
     }
 
     /// Invokes the object's virtual raytrace slot.

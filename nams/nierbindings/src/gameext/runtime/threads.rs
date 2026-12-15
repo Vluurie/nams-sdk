@@ -50,6 +50,8 @@ token!(
     /// A task thread (scene task among them) outside its parallel phases. `Draw` runs alongside.
     /// Tasks run one at a time, so while this token lives no other task does; it is the only
     /// token that may change UIs, which tasks alone build, re-parse and free.
+    /// The scene task runs across 3 OS worker threads (not pinned to one OS thread), so never store
+    /// cross-callback or re-entrancy state in `thread_local!`; use atomics or `ArcSwap` instead.
     Scene,
     "The caller is a task thread outside its parallel phases, so no other task runs while the token lives. No other `Update` or `Scene` token is in use on any thread: an outer one may only exist when it is lent as `&mut` to the call that reaches this `with` and nothing obtained through it is held across that call. Pass the outer token down instead of nesting where the code allows it."
 );

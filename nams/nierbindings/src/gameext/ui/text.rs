@@ -75,7 +75,7 @@ pub fn is_dialog_open() -> bool {
     let g = game_globals();
     g.GLOBAL_WORK_WHITE.lifecycleState != 0
         || !g.GLOBAL_WORK_WHITE.work.is_null()
-        || g.GLOBAL_WORK_BLACK.uint_0x8 != 0
+        || g.GLOBAL_WORK_BLACK.state != 0
         || !g.GLOBAL_WORK_BLACK.c_ui_dialog.is_null()
         || !g.GLOBAL_UI_DIALOG_SYSTEM.p_next.is_null()
         || !g.g_DialogReward_sRewardVals.is_empty()
@@ -88,8 +88,8 @@ pub fn is_dialog_open() -> bool {
 pub fn is_dialog_ready_for_input() -> bool {
     let g = game_globals();
     let white_ready = matches!(g.GLOBAL_WORK_WHITE.lifecycleState, 2 | 3);
-    let black_ready = g.GLOBAL_WORK_BLACK.uint_0x8 == 2
-        || (g.GLOBAL_WORK_BLACK.uint_0x8 == 3 && g.GLOBAL_WORK_BLACK.counter_0xc != 0);
+    let black_ready = g.GLOBAL_WORK_BLACK.state == 2
+        || (g.GLOBAL_WORK_BLACK.state == 3 && g.GLOBAL_WORK_BLACK.sub_state != 0);
     white_ready || black_ready
 }
 

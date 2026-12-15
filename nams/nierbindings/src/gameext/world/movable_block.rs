@@ -25,7 +25,7 @@ impl BehaviorMovableBlock {
         let handle = self.get_handle().handle;
         handle != 0
             && character.state == AnimationState::State_0x3d
-            && character.handle_0x16410.handle == handle
+            && character.grabbed_movable_block_handle.handle == handle
     }
 
     /// Moves the block to the world position `position` at its next update and stores it in its layout state, so a respawn starts there too; false while it falls or when its layout keeps no state.
@@ -50,5 +50,30 @@ impl BehaviorMovableBlock {
             self.restore_pending = BOOL::TRUE;
         }
         stored
+    }
+
+    /// Half-extent size of this pushable block in world units.
+    pub fn half_extent(&self) -> f32 {
+        self.half_extent
+    }
+
+    /// Active horizontal push direction vector applied to this block.
+    pub fn push_direction(&self) -> cVec3 {
+        self.push_direction
+    }
+
+    /// Target landing height along the Y axis while this block falls.
+    pub fn fall_target_y(&self) -> f32 {
+        self.fall_target_y
+    }
+
+    /// Current vertical fall velocity of this block along the Y axis.
+    pub fn fall_velocity_y(&self) -> f32 {
+        self.fall_velocity_y
+    }
+
+    /// Whether the block's scraping move sound loop is currently playing.
+    pub fn is_move_sound_playing(&self) -> bool {
+        self.move_sound_playing.get()
     }
 }

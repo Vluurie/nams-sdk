@@ -7,11 +7,11 @@
 
 Three ways to build mods with this SDK:
 
-- **Rust plugins (`nams_sdk` + `nierbindings`):** full native Rust DLLs for building anything from focused gameplay tweaks to major mods, complete combat and mechanics overhauls, new game modes, networking, custom D3D11/D3D12 rendering and overlays, and in-game tools. Backed by versioned host services (`nams_sdk`) and `nierbindings::gameext` (5,400+ high-level Rust APIs across 37 modules, resolved across 2021 and 2026 builds at load time). See the [SDK reference](public/docs/reference/README.md) and [example plugin](mods/example_plugin/).
-- **Ruby scripts (no compiler):** drop a `.rb` file into `nams/scripts/` (or package `[[mod_script]]` in a mod) with live hot-reload on save. Build native in-game Mod Menu cards (`Nams.mod_menu`), hook gameplay events and `ON_*` signals, simulate or block inputs, and call all 875 registered object and command methods across 118 classes ([mruby scripts guide](public/docs/content/49_mruby_scripts.md) · [method catalog](public/docs/hap/_methods.md)).
-- **Data-only content mods (no compiler):** TOML and asset definitions for items, weapons, quests, outfits, camera settings, lighting, music, and UI overrides, with live hot-reload ([content guides](public/docs/content/README.md)).
+- **Rust plugins (`nams_sdk` + `nierbindings`):** compiled Rust DLLs backed by versioned host services and `nierbindings::gameext` (resolved across builds at load time). See the [SDK reference](public/docs/reference/README.md) and [example plugin](mods/example_plugin/).
+- **Ruby scripts (no compiler):** drop a `.rb` file into `nams/scripts/` (or package `[[mod_script]]` in a mod) with live hot-reload on save ([mruby scripts guide](public/docs/content/49_mruby_scripts.md) · [method catalog](public/docs/hap/_methods.md)).
+- **Data-only content mods (no compiler):** TOML and asset definitions with live hot-reload ([content guides](public/docs/content/README.md)).
 
-**Tools:** The **YoRHa Protocol Launcher** is a Mod Organizer 2–style desktop mod manager that uses NAMS as its virtual filesystem. It also ships the optional **YoRHa Protocol** in-game Devkit plugin (`F1` overlay or detachable window) with live inspectors, 3D visualizers, script/UI/lighting/camera editors, render profiling, and a built-in MCP server.
+**Tools:** The **YoRHa Protocol Launcher** manages mods and profiles on top of NAMS and includes the optional **YoRHa Protocol** in-game Devkit plugin (`F1`).
 
 NAMS itself is developed in a separate repository; this SDK is published from it with each release.
 
@@ -120,16 +120,7 @@ live in HAP packages (XML _groups_ and _actions_ plus Ruby scripts), documented 
 [HAP reference](public/docs/hap/README.md). Standalone mod scripts run directly on the same mruby VM
 without touching any HAP package ([mruby scripts guide](public/docs/content/49_mruby_scripts.md)).
 
-**The plugin** is a compiled Rust DLL loaded at startup, giving your mod full native control over
-the runtime through `nams_sdk` and `nierbindings`. Large mods and total overhauls are built here:
-custom gameplay systems and game modes, networking, combat and camera overhauls,
-custom D3D11/D3D12 render passes, shaders, and overlays, in-game editors and native UI, persistent
-per-slot progression, and custom object classes, player states, and HAP actions.
-
-**The tools around it.** **NAMS** (`nams.dll` or `NAMS.exe`) is the VFS and mod loader. Players install mods through the
-**YoRHa Protocol Launcher**, which manages load order and profiles on top of NAMS. For development,
-enable its optional **YoRHa Protocol** Devkit plugin (`F1` overlay or external window) to inspect
-live objects, place custom IDs in 3D, edit scripts/UI/lighting, and profile render stages.
+**The plugin** is a compiled Rust DLL loaded at startup, giving your mod full native access to `nams_sdk` and `nierbindings`.
 
 ## Choosing an approach
 
@@ -140,44 +131,16 @@ live objects, place custom IDs in 3D, edit scripts/UI/lighting, and profile rend
         ▼                        ▼                        ▼
   DATA + TOML             MRUBY MOD SCRIPTS        RUST PLUGIN (+ DATA)
   entities/ + data/       nams/scripts/*.rb        compiled Rust DLL
-  (live hot-reload)       or entities/             full native SDK & bindings
-  no compiler             (live hot-reload)
-                          no Rust compiler
-
-  camera/FOV/pitch        frame, damage &          full overhauls & new game modes
-  outfits, textures       death callbacks          networking, AI & in-game tools
-  lighting, effects       native Mod Menu UI       D3D11/D3D12 overlays & shaders
-  UI overrides            switches, sliders        native Options/Mod Menu & UI
-  items, weapons          camera, time, foes       persistent saves & plugin IPC
-  quests, audio           event signals, keys      custom classes, states & hooks
+  (hot-reload, no rustc)  (hot-reload, no rustc)   full native SDK & bindings
 ```
 
-For quick tweaks without compiling, drop a single `.rb` file into `nams/scripts/` (no `mod.toml`
-needed) or package `[[mod_script]]` entries under `entities/scripting/*.toml`. Scripts run directly
-on the built-in **mruby** VM with live hot-reload on save, native Mod Menu UI (`Nams.mod_menu`),
-input helpers, event hooks, and direct access to live objects and `ON_*` signals. See the
-[mruby scripts guide](public/docs/content/49_mruby_scripts.md).
+Pick the smallest tier that fits:
 
-The Rust SDK spans `nams_sdk` (callbacks and host services) and `nierbindings::gameext` (5,400+
-gameplay APIs; see the [SDK reference](public/docs/reference/README.md)):
+- **Data + TOML** ([content guides](public/docs/content/README.md)) for asset overrides and content definitions.
+- **mruby scripts** ([mruby scripts guide](public/docs/content/49_mruby_scripts.md)) for quick scripting, Mod Menu cards, and gameplay tweaks without compiling.
+- **Rust plugin** ([SDK reference](public/docs/reference/README.md)) for custom rendering/overlays, custom behaviors/states/HAP actions, networking, persistent saves, or low-level hooks.
 
-| Area                   | Capabilities                                                                                                                                                                                                   | Entry points                                                                                                                                                                                                     |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Input & camera**     | Hotkeys, window-message interception (`prevent_default`), per-frame device/character input edits, freecam, and backbuffer capture (or data-only `[player_camera_settings]`)                                    | `InitOptions` (`set_on_input`, `set_on_character_input`, `set_on_message`, `set_on_camera_tick`), `gameext::{input, camera}`, [camera settings](public/docs/content/48_camera_settings.md) |
-| **Menus & overlays**   | Native Options and Mod Menu controls from Rust (`native_menu_settings`, `mod_menu`) or Ruby (`Nams.mod_menu`), native UI widgets, or custom D3D11/D3D12 backbuffer overlays                                    | `host_services().{native_menu_settings, mod_menu, ui, text}`, `Nams.mod_menu`, `set_on_after_present_draw`, `gameext::ui`                                                                                        |
-| **Combat & damage**    | Modify incoming damage before HP drops (`set_on_player_damage`, `set_on_enemy_damage`), read final HP lost after hits (`set_on_damage_dealt`), react to hits/deaths, edit hit records, and control slow motion | `InitOptions` (`set_on_player_damage`, `set_on_enemy_damage`, `set_on_damage_dealt`, `set_on_hit_received`, `set_on_death`), `gameext::{damagesys, runtime::slow_motion}`                                        |
-| **Player & Pod**       | Custom player states, velocity/gravity tweaks, weapon and Pod firing controls, flight units, inventory, EXP/gold, and runtime outfit/model swaps                                                               | `gameext::{player, custom_behavior::PlayerState, inventory}`, [outfits](public/docs/content/05_outfit.md)                                                                                  |
-| **Objects & AI**       | Custom `#[derive(CustomBehavior)]` classes, async entity spawning, enemy aggro/targeting control, and custom act events                                                                                        | `gameext::{custom_behavior, entity::spawn, enemy::enemy_ai, act_event}`                                                                                                                                          |
-| **World & rendering**  | Raycasts, map/room queries, dynamic runtime lights, particle effects, custom render-order passes, and shader bytecode hooks                                                                                    | `gameext::{physics::raycast, world, light_manager::runtime_lights, effects}`, `host_services().render`, `set_on_shader_create`                                                                                   |
-| **HAP, quests & Ruby** | Hot-reloading `.rb` mod scripts, custom HAP actions (`CustomAction`), `hap_command!` and mruby extensions, live layout edits, and quest archive loading                                                         | [mruby scripts](public/docs/content/49_mruby_scripts.md), `gameext::{custom_action, hap, quest::loader, mruby}`, `host_services().{hap_commands, script}`                                  |
-| **Saves & hooks**      | Per-slot versioned plugin storage, cross-plugin messaging, and `.proxy(..)` detours on any bound function                                                                                                      | `host_services().{save, messaging}`, [Hooking a game function](#hooking-a-game-function)                                                                                                                         |
-
-**Built into the NAMS runtime:**
-
-- **Versioned ABI & multi-build resolution:** Host services negotiate by `ServiceId` + `VERSION` with layout-checked `#[derive(Abi)]` descriptors, and all 1,300+ `nierbindings` addresses resolve at load time across 2021 and 2026 patches without recompiling plugins.
-- **Elastic heaps:** Fixed-size heaps are replaced with dynamic elastic heaps (`nierbindings::gameext::hw`), so large texture and model mods work without manual memory-pool tweaks.
-- **Live hot-reload:** Ruby scripts, camera settings, textures, outfits, lighting, effects, UI overrides, and quests reload while playing ([`18_cheat_sheet.md`](public/docs/content/18_cheat_sheet.md), [`20_runtime_configuration.md`](public/docs/content/20_runtime_configuration.md)).
-- **D3D11 & D3D12 support:** Runs on both graphics backends alongside ReShade, 3DMigoto, and third-party DLL mods ([`35_third_party.md`](public/docs/content/35_third_party.md)).
+**Runtime features:** versioned ABI services with load-time multi-build address resolution, automatic elastic memory heaps, live hot-reload ([`18_cheat_sheet.md`](public/docs/content/18_cheat_sheet.md)), and D3D11/D3D12 support ([`35_third_party.md`](public/docs/content/35_third_party.md)).
 
 ## Coming from Skyrim?
 
@@ -644,127 +607,14 @@ your class's `pre_update` / `update` run):
      the tasks.add_render_task tasks, on_after_present_draw
 ```
 
-`on_camera_tick` runs each time the camera manager is ticked, before it. `on_camera_tick_after`
-runs after it, except in frames where the camera rests: while a menu shows a model or the
-equipment page is open.
+`set_pre_update` returns an `OnUpdateResult`: `Normal` ticks and renders normally; `NoRender` ticks
+without rendering and steps again immediately; `NoFrame` skips the tick and calls `pre_update` again
+(must stay bounded). When plugins disagree, `NoFrame` > `NoRender` > `Normal`.
 
-### Startup and shutdown
-
-| Setter                             | Runs / Effect                                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_dll_main(fn())`            | once, while NAMS loads the DLL, before everything else                                                                                      |
-| `set_on_init(fn(&mut PluginLoad))` | once, right after loading, before runtime memory heaps exist                                                                                |
-| `set_on_heaps_ready(fn())`         | once, after the heaps exist; the earliest point for `cHeapInfo::alloc`                                                                      |
-| `set_on_shutdown(fn())`            | once on closing, before the built-in cleanup; write files, close connections                                                                |
-| `set_max_thread_count(u8)`         | lowers the entity-update job thread count below `DEFAULT_MAX_THREAD_COUNT` (`6`); when several plugins set it, NAMS uses the smallest value |
-
-### Every frame
-
-| Setter                                                                    | Runs                                                                                                                                                                                            |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_pre_update(fn(&mut Scene) -> OnUpdateResult)`                        | every frame before the scene tick; the place to change game state. Tasks queued from other threads with `nierbindings::gameext::queue_main` run right before it                                 |
-| `set_on_input(fn(&mut Update))`                                           | every frame after keyboard, mouse and pads are read; device edits apply to the whole frame                                                                                                      |
-| `set_on_character_input(fn(&mut CharacterInput) -> CharacterInputResult)` | every frame per character before its input is processed (runs on worker threads); return flags to skip mouse, keyboard or gamepad input                                                         |
-| `set_on_before_behavior_pre_update(fn(&mut Scene))`                       | every frame on the scene task before the first update pass (`vPreUpdate`, where the player reads inputs); the frame's managers (layout spawning, act events, lock-on) already ran |
-| `set_on_after_behavior_pre_update(fn(&mut Scene))`                        | every frame on the scene task between `vPreUpdate` (inputs, auto-chips, hit detection) and `vUpdate`: inputs read, nothing moved yet                                              |
-| `set_on_post_behavior_update(fn(&mut Scene))`                             | every frame on the scene task between `vUpdate` and `vPostUpdate`; for changes the update pass would overwrite                                                                    |
-| `set_on_after_behavior_post_update(fn(&mut Scene))`                       | every frame on the scene task after `vPostUpdate` (including pod follow) and before animation managers and the camera manager; use `pod.move_to(pos)` or `set_pos` + `update_physics` here |
-| `set_on_post_scene_tick(fn(&mut Scene))`                                  | every frame after the scene tick, also in frames that are not rendered                                                                                                                          |
-| `set_on_camera_tick(fn() -> Option<CameraTickConfig>)`                    | every frame before the camera manager; return `None` to leave the camera untouched                                                                                                              |
-| `set_on_camera_tick_after(fn(&mut Scene))`                                | after the camera manager, in the frames the camera is updated (not while a menu shows a model or the equipment page is open)                                                                    |
-| `set_on_after_handle_buttons(fn(&mut CharacterController))`               | every frame during `vPreUpdate` (before auto-chips, may run on a worker thread) right after button presses are read; press or hold actions to inject inputs                                     |
-| `set_on_loading_screen_tick(fn() -> bool)`                                | during a loading screen, in the frames in which the built-in tick decided the screen can end; `false` keeps it up for this frame, e.g. until your own data finished loading                     |
-| `set_on_frame(fn(&Frame))`                                                | every frame once the update and the draw job are both done, on the main loop thread                                                                                                             |
-| `set_on_audio(fn(&Audio))`                                                | every frame on the audio thread                                                                                                                                                                 |
-
-`set_pre_update` returns an `OnUpdateResult`. `Normal` ticks the scene and ends the frame as
-usual. `NoRender` ticks the scene and runs `on_post_scene_tick`, then the next tick follows at once
-in the same frame, so this tick is never drawn. `NoFrame` skips the scene tick and calls
-`pre_update` again at once, in the same frame: return it only for a bounded number of calls, or
-the game hangs. When plugins disagree, `NoFrame` wins over `NoRender`, which wins over `Normal`;
-every plugin's `pre_update` is called either way.
-
-### Rendering
-
-| Setter                                                                     | Runs                                                                                                                                                                                                                                                                                                                                            |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_render_tick(fn(&Present))`                                         | once per present, on the main loop thread after `on_frame`; on D3D11 the immediate context is current and your `queue_render` tasks run right before it; on D3D12 there is no D3D11 context                                                                                                                                                     |
-| `set_on_after_present_draw(fn(&Present, &BackBufferView))`                 | once per present, on the main loop thread, after the overlays are drawn, on either D3D11 or D3D12, with `backend()`, `d3d11()`, `d3d12()`, and `read_rgba()`                                                                                                                                                                                    |
-| `set_on_draw(fn(&Draw))`                                                   | every frame at the end of the draw job, on its own thread, while the update runs at the same time                                                                                                                                                                                                                                               |
-| `set_on_swapchain_resize_pre(fn())` / `set_on_swapchain_resize_post(fn())` | before / after the back buffers are recreated on a window size or resolution change; release, then recreate what you built from them                                                                                                                                                                                                            |
-| `set_on_vram_exhausted(fn() -> u64)`                                       | when video memory ran out creating a render target or the swapchain; free what you can and return the bytes freed, the allocation is retried when anyone freed                                                                                                                                                                                  |
-| `set_on_shader_create(fn(&mut ShaderCreate))`                              | before a vertex, pixel, or compute shader is compiled on D3D11 or D3D12 (may run on startup or asset-loading worker threads); inspect `stage()`, `backend()`, `name()`, `bytecode()`, `checksum()`, or call `override_bytecode(&[u8])` to validate and substitute replacement bytecode (falls back automatically if device creation rejects it) |
-| `set_on_message(fn(&mut WndprocEvent))`                                    | for each window message before it is handled (not `WM_SETCURSOR`, not Alt+F4); `prevent_default(result)` swallows it: the window procedure returns `result` and later plugins do not see the message                                                                                                                                            |
-
-```rust
-use nams_sdk::prelude::*;
-
-plugin_config!("my_shader_mod", |options| {
-    options.set_on_shader_create(on_shader_create);
-});
-
-fn on_shader_create(shader: &mut ShaderCreate) {
-    if shader.stage() == ShaderStage::Pixel && shader.name() == Some("SaoMain") {
-        let _ = shader.override_bytecode(include_bytes!("my_sao_main.pso"));
-    }
-}
-```
-
-### Scene and world
-
-| Setter                                                           | Runs                                                                                                                                                                                                                                            |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_scene_state_changed(fn(MainSceneState, MainSceneState))` | on a switch between loading screen, gameplay, fade-out and scene teardown, with the previous and the new state; replaces polling the state every frame                                                                                          |
-| `set_on_scene_cleanup(fn(&mut Scene))`                           | when the scene is torn down (phase change, back to the title screen), in the scene's last step. Its entities were already destroyed during the fade-out before it: do not touch objects you kept, drop the handles and state that refer to them |
-| `set_on_subphase_changed(fn(i32, u32))`                          | on entering another phase or subphase, with the phase group and the subphase name hash                                                                                                                                                          |
-| `set_on_grid_loaded(fn(&Loader, &mut GridLoaderSlot))`           | when the textures and models of a map grid finished loading, on the loader thread                                                                                                                                                               |
-| `set_on_room_unload(fn(&mut cRoomReadInfo))`                     | when a room (one streamed map grid) was unloaded; the objects in it are gone                                                                                                                                                                    |
-| `set_on_file_read_end(fn(&FileEvent))`                           | once per load when a file finished reading, with its path, handle, type and bytes                                                                                                                                                               |
-| `set_on_file_release(fn(&FileEvent))`                            | before a loaded file's bytes are freed; pointers into them are invalid afterwards                                                                                                                                                               |
-| `set_on_file_not_found(fn(&FileEvent))`                          | when a requested file does not exist; it has no bytes                                                                                                                                                                                           |
-| `set_on_background_music(fn(&str, i32) -> bool)`                 | before a music track starts, with its name (`BGM_…`) and flags; `false` keeps it from playing                                                                                                                                                   |
-| `set_on_mruby_script_loaded(fn())`                               | after the Ruby scripting engine compiled a script and NAMS added its Ruby methods; add yours here so HAP scripts can call them                                                                                                                  |
-| `set_on_title_menu_transition_out(fn(&mut MainMenuData))`        | when the player picked the title-menu entry that leaves the menu and it switched to `STARTING_TRANSITION_OUT`; the menu goes on from the state you leave                                                                                        |
-
-### Objects
-
-| Setter                                                | Runs                                                                                                                                                                                                                                                                                                                                              |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_entity_spawned(fn(EntityHandle, eObj))`       | whenever an object is created in the world (enemy, item, prop, player), with its handle and object id; on the creating thread, which can be a job thread                                                                                                                                                                                          |
-| `set_on_before_terminate(fn(&mut cObj) -> bool)`      | when an object is about to be deleted, on the deleting thread, which can be a job thread; `true` keeps it alive                                                                                                                                                                                                                                   |
-| `set_on_hit_received(fn(&HitEvent))`                  | for every hit an object took in the previous frame, with target, cause, damage type and hit position; at the start of the next frame, before `pre_update`                                                                                                                                                                                         |
-| `set_on_damage_dealt(fn(&DamageEvent))`               | after damage applies to a player or `EmBase` enemy, reporting final `applied` HP lost (`health_before - health_after`), `requested`, `health_before`, `health_after`, `cause`, and `KILLING_BLOW` (for damage meters & kill counters); delivered at the start of the next frame. Boss parts and blocks are not `EmBase` objects and send no event |
-| `set_on_death(fn(&DeathEvent))`                       | once when an object that had health has none any more, with the cause of its last damage as the killer; at the start of a frame, before `pre_update`                                                                                                                                                                                              |
-| `set_on_enemy_damage(fn(&EnemyDamageEvent) -> i32)`   | each time an `EmBase` enemy takes damage, on the thread that applies it, with the enemy, hit metadata, and damage worked out from the base damage and the level difference, before the hit's multiplier, taunt, damage scale and shields; return the damage the hit goes on with. Several plugins are called in turn                              |
-| `set_on_player_damage(fn(&PlayerDamageEvent) -> i32)` | each time a player (`Pl0000`) is about to take damage, before health is reduced; return the damage to apply (`0` negates the hit). Several plugins are called in turn                                                                                                                                                                             |
-
-### Player
-
-| Setter                                                                       | Runs                                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_vawake_before(fn(&mut Pl0000))`                                      | when a player (`Pl0000`) spawns, before its `vAwake`                                                                                                                                                                                                                                      |
-| `set_on_vawake_after(fn(&mut Pl0000))`                                       | when a player spawns, after its `vAwake`                                                                                                                                                                                                                                                  |
-| `set_on_post_assemble_meshes(fn(&mut Pl0000, i32))`                          | after a player's meshes are built, with the player and its object id; show or hide meshes here                                                                                                                                                                                            |
-| `set_on_controlled_character_changed(fn(PlayerCharacterType))`               | whenever the player gets control of a character: on a switch between 2B, 9S and A2, after a respawn following death, and after a phase jump; with the character now controlled                                                                                                            |
-| `set_on_weapon_equipped(fn(i32))`, `set_on_weapon_unequipped(fn(i32))`       | checked at the start of every frame, before `pre_update`: when a weapon of the player's active weapon set changed (equip, weapon-set switch, character switch), when its level changed (unequip, then equip, of the same weapon), and unequip on scene cleanup; with the weapon id        |
-| `set_on_accessory_equipped(fn(u32))`, `set_on_accessory_unequipped(fn(u32))` | when the player equips or takes off an accessory (equipping the one already worn takes it off), with the accessory id, which is not the item id; only while the accessories content of NAMS is on                                                                                         |
-| `set_on_item_used(fn(EItemId))`                                              | when the player used an item from the inventory                                                                                                                                                                                                                                           |
-| `set_on_item_drop_gotten(fn(&mut cObj, u32) -> bool)`                        | when the player picks up a drop or opens a container, before the loot is handed out, with the drop and its loot table id; `true` means you handed it out                                                                                                                                  |
-| `set_on_player_exp(fn(i32, bool))`                                           | when the player gains experience, with the amount and whether it is a quest reward; before NAMS decides whether the gain is blocked                                                                                                                                                       |
-| `set_on_enemy_hijacked(fn(&mut EmBase, EntityHandle, i32))`                  | when the player hacked into an enemy and took it over, with the enemy, the player's handle and the hack type                                                                                                                                                                              |
-| `set_on_control_hack_ended(fn(&mut Pl0000))`                                 | when remote control of a hacked enemy ends and the player is back in their own body                                                                                                                                                                                                       |
-| `set_on_footstep(fn(&mut Scene, &FootstepEvent))`                            | for every step the motion of the played character or the partner made in the previous frame, and for every landing; at the start of the next frame, before `pre_update`; with the character, the foot, the kind of step (walk, run, landing), the floor's surface and the foot's position |
-
-### Saves
-
-| Setter                                                       | Runs                                                                                                                             |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `set_on_save_write(fn(i32))` / `set_on_save_loaded(fn(i32))` | right before a save slot is written / after one finished loading, with the slot index; store or read your own data for that slot |
-
-### Rules
-
-- Each setter holds one handler; calling it again replaces the previous one. Only the two
-  `set_on_vawake_*` setters add a handler per call.
+Every `InitOptions` setter is documented next to its signature in
+[public/nams_sdk/src/plugin/options/](public/nams_sdk/src/plugin/options/) and indexed in the
+[SDK reference](public/docs/reference/README.md). Each setter holds one handler (calling it again
+replaces the previous one), except `set_on_vawake_before` / `set_on_vawake_after` which append.
 
 ## Tokens: what a callback may touch
 
@@ -781,72 +631,27 @@ Window ───┤                                    ├── Frame ──┬
 Init: before the first frame             Loader: grid loader, on its own
 ```
 
-| Token        | The moment it stands for                                                          | Callbacks that hand it to you                                                                                                                    |
-| ------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PluginLoad` | NAMS is loading your plugin, before startup finishes                              | `set_on_init`                                                                                                                                    |
-| `Update`     | the main loop's update job: input is read, then the tasks run                     | `set_on_input`                                                                                                                                   |
-| `Scene`      | a task is running, and tasks run one at a time, so nothing else changes the world | `set_pre_update`, `set_on_post_behavior_update`, `set_on_post_scene_tick`, `set_on_camera_tick_after`, `set_on_scene_cleanup`, `set_on_footstep` |
-| `Frame`      | the main loop after the update and the draw job both finished                     | `set_on_frame`                                                                                                                                   |
-| `Draw`       | the draw job, on its own thread, while the update runs at the same time           | `set_on_draw`                                                                                                                                    |
-| `Audio`      | the audio thread                                                                  | `set_on_audio`                                                                                                                                   |
-| `Present`    | the main loop sorting the render lists and presenting                             | `set_on_render_tick`, `set_on_after_present_draw`                                                                                                |
-| `Loader`     | the thread that loads map grids                                                   | `set_on_grid_loaded`                                                                                                                             |
-
-What each token lets a function do:
-
-| To                          | A function asks for              | Tokens that qualify       |
-| --------------------------- | -------------------------------- | ------------------------- |
-| read or change objects      | `&impl CanTouchEntities`         | `Scene`                   |
-| read or change UIs          | `&impl CanTouchUi`               | `Scene`                   |
-| play effects                | `&impl CanPlay`                  | `Scene`, `Lane`           |
-| read the frame's input      | `&impl CanReadInput`             | `Update`, `Scene`, `Lane` |
-| change the frame's input    | `&impl CanWriteInput`            | `Update`, `Scene`         |
-| read HAP groups and actions | `&impl CanReadHap`               | `Scene`                   |
-| register HAP action classes | `&impl CanRegisterActionClasses` | `PluginLoad`, `Scene`     |
-
-A function can also ask for one token by name, as `request_partner(&mut Scene, …)` does. A custom
-HAP action's `on_execute` and `update` receive `&mut Tick<'_, '_>`, whose `tick.token()` returns
-`&mut ActionTick`; `ActionTick` qualifies for everything in the table except reading HAP and
-registering action classes.
-
-So the token in your callback's signature tells you what that callback is for. `set_pre_update`
-hands you `&mut Scene`: there you may read and change objects, UIs and input, and play effects.
-`set_on_draw` hands you `&Draw`: none of the rows above accept it.
-
-When the token does not fit, the compiler says so in these words:
-
-```text
-error: entities cannot be read or changed in `Draw<'_>`
-note: touch entities from a scene callback (`&Scene`); keep the `EntityHandle` between callbacks
-```
+See [nams/nierbindings/src/gameext/runtime/threads.rs](nams/nierbindings/src/gameext/runtime/threads.rs)
+for the exact token types and capability traits (`CanTouchEntities`, `CanTouchUi`, `CanPlay`,
+`CanReadInput`, `CanWriteInput`, `CanReadHap`, `CanRegisterActionClasses`). Each callback's signature
+states which token it hands you, and calling a function from the wrong context fails at compile time.
 
 > **Good to know**
 >
-> - Pass the token you were given on to the functions you call. Every token also has an
->   `unsafe fn with`, which makes one out of nothing; its safety text states what has to be true,
->   and a plugin callback that needs it is in the wrong place.
+> - Pass the token you were given on to the functions you call. Do not construct tokens with
+>   `unsafe fn with` inside a plugin callback.
 > - A token is only valid during the call that handed it to you. It cannot be stored.
+> - `Scene` runs one task at a time, but executes across 3 OS worker threads. Never store
+>   cross-callback or re-entrancy state in `thread_local!`; use atomics or `ArcSwap` instead.
+> - Plugin-owned background threads must never touch scene-only state directly; hand work to the
+>   scene task with `host_services().tasks.add_task(...)` and stop those threads in `set_on_shutdown`.
 
 ## Reaching objects from a callback
 
-Import plain-English aliases and lookup helpers from `nams_sdk::entities` instead of navigating
-deep `nierbindings::bindings::...` paths. Each alias is a zero-cost `pub type`, so every
-`nierbindings::gameext` method works directly on it:
-
-| What you want | `nams_sdk::entities` | Underlying class | `eObj` ID(s) | How to reach it |
-| --- | --- | --- | --- | --- |
-| Player (2B, 9S, A2) & AI buddy | `Player` (`FaceAccessory`) | `Pl0000` (`PlFaceMask`) | `pl0000`, `pl0100`, `pl0200` | `get_player()`, `ControlledBehaviorRef::get(scene)`, `player.buddy()` / `player.buddy_mut()` |
-| Companion Pod (042 / 153 / C) & laser | `Pod`, `PodLaser` | `BehaviorFunnel`, `BehaviorPodLaser` | `wp3000`, `wp3001`, `wp3002` | `player.get_pod()` / `player.get_pod_mut()` (call `pod.move_to(pos)` in `set_on_after_behavior_post_update`) |
-| Flight Unit | `FlightUnit` | `BehaviorFlightUnit` | `pl0010` | `get_all_behaviors_mut::<FlightUnit>()` |
-| Enemies & bosses | `Enemy` (`Marx`, `Engels`, `Beauvoir`, `Grun`, `Eve`, `RedGirl`, `KoshiRoshi`, `SphereBoss`, `Stubby`, ...) | `EmBase` (`Em1000`, `Em1100`, `Em3000`, `Em4000`, ...) | `em0000`.., `em1010`, `em1030`, `em1100`..`em8802` | `get_all_behaviors_mut::<Enemy>()` (downcast or filter by `enemy.objID`) |
-| Story NPCs & Emil shop | `Npc`, `EmilShop` | `NPC`, `Pl1010` | `pl1000`..`pl2030`, `pl1010` | `get_all_behaviors_mut::<Npc>()` / `get_all_behaviors_mut::<EmilShop>()` |
-| Hacking targets & enemies | `HackableTarget`, `SubTowerShield`, `HackingEnemy`, `CreditsEnemy` | `BehaviorHacking`, `Bg6001`, `HackingEnemy`, `EndRollEnemy` | `bg6000`/`bg6001`, `ba2017`/`ba2018` | `get_all_behaviors_mut::<T>()`, `nierbindings::gameext::hacking` |
-| Wildlife | `Animal`, `Boar`, `Moose`, `Bird` | `BaAnimal`, `Baa000`, `Baa010`, `Baa020` | `ema000`..`ema020` | `get_all_behaviors_mut::<Animal>()` |
-| Pickups, drops, doors, ladders, blocks, chests, camera | `WorldItem`, `DroppedItem`, `Door`, `AutoDoor`, `Ladder`, `MovableBlock`, `Chest`, `AccessPoint`, `Camera` | `BehaviorSetItem`, `BehaviorDropItem`, `BehaviorDoor`, `BehaviorAutoDoor`, `BehaviorLadder`, `BehaviorMovableBlock`, `Ba2014`, `BaAccess`, `cCameraGame` | `ba2014`..`ba2016` | `get_all_behaviors_mut::<T>()`, `world::ladders::LaddersRef`, `camera` |
-| Attached behavior extensions | `AttackExt`, `DamageExt`, `CollisionExt`, `LockOnExt`, `CatchExt`, `CommandExt` | `ExAttack`, `ExDamage`, `ExCollision`, `ExLockOn`, `ExCatch`, `ExSendCommand` | - | `behavior.behav_ext_info.get_mut::<LockOnExt>()` |
-
-For the full character, boss, machine, and class hierarchy catalog, see
-[Entity and class map](public/docs/content/resources/entity_classes.md).
+Import plain-English aliases and lookup helpers from `nams_sdk::entities` (organized by subject
+under [public/nams_sdk/src/entities/](public/nams_sdk/src/entities/); full catalog in
+[entity_classes.md](public/docs/content/resources/entity_classes.md)). Each
+alias is a zero-cost `pub type`, so every `nierbindings::gameext` method works directly on it.
 
 - `nams_sdk::entities::get_player()` returns `Option<&mut Player>` (`Pl0000`).
 - `get_all_behaviors_mut::<T>()` returns every object alive this frame as `&mut T`; the references
@@ -885,10 +690,8 @@ copies:
   object at the same time (for example resolving the same handle twice or holding `&mut` from
   `game_globals()` alongside another mutable reference to the same field) violates Rust aliasing
   rules. Finish with one mutable borrow before taking another.
-- **Callback views:** borrowed payloads passed to callbacks (`PlayerDamageEvent`,
-  `EnemyDamageEvent`, `ScriptValue`, `Message`, `FileEvent`, `BackBufferView`, `ShaderCreate`) are
-  valid only for the duration of that callback invocation. `ModInfo` (from
-  `nams_sdk::abi::mod_info()`) stays valid for the lifetime of the process.
+- **Callback views:** borrowed payloads passed to callbacks are valid only during that callback;
+  `ModInfo` (from `nams_sdk::abi::mod_info()`) stays valid for the lifetime of the process.
 
 ## Host services
 
@@ -900,7 +703,7 @@ field with safe methods; all of them can be called from `on_init` on.
 | `text`                 | HUD log messages and UI strings                                                        | none                        |
 | `custom_fst`           | folders of loose data files mounted over `data/`                                       | none                        |
 | `effects`              | the effect rules and kept numbers mods declare in TOML                                 | none                        |
-| `save`                 | the plugin's own records in a save slot                                                | the serialization interface |
+| `save`                 | plugin records in save slots and isolated save profiles                                | the serialization interface |
 | `messaging`            | messages between plugins                                                               | the messaging interface     |
 | `tasks`                | work for the main thread or the render thread                                          | the task interface          |
 | `render`               | a command in the frame's order table                                                   | none                        |
@@ -911,6 +714,8 @@ field with safe methods; all of them can be called from `on_init` on.
 | `hap_commands`         | HAP receiver methods declared with `hap_command!`                                      | native Papyrus functions    |
 | `native_menu_settings` | the plugin's own settings pages in the options menu                                    | none                        |
 | `mod_menu`             | localized cards (switches, sliders, steppers, choices, buttons) in the native Mod Menu | none                        |
+| `player_states`        | custom player animation state overrides, additions, and transition interceptors        | none                        |
+| `signals`              | typed event bus for lifecycle/progression signals, native HAP signals, and custom topics | none                      |
 
 Plugins can also query runtime host and mod info through `nams_sdk::abi`:
 `mod_info()` (`mod_id()`, `mod_version()`, `mod_dir()`, `config_dir()`, …), `nams_version()`,
@@ -989,7 +794,10 @@ NAMS keeps a file paired with every save slot (`nams\_internal\custom_save\slot_
 stores named sections in it. `write(slot, name, version, bytes)` replaces the section of that name,
 `read(slot, name, version)` returns it or `None` when the slot has no section of that name in that
 version, and `delete(slot, name)` removes it. Write in `set_on_save_write`, read in `set_on_save_loaded`; both hand you the slot. Prefix
-the name with your plugin name and bump `version` when the layout changes:
+the name with your plugin name and bump `version` when the layout changes. `set_profile(Some(name))`
+switches to an isolated save profile at startup or while idle on the title screen (and refreshes
+title/load slot headers); `set_profile(None)` returns to the default save set and
+`current_profile()` returns the active profile name:
 
 ```rust
 let save = &host_services().save;
@@ -1177,6 +985,13 @@ host_services()
 Standalone Ruby scripts can register cards into the same Mod Menu with `Nams.mod_menu` (see
 [Tutorial 1](#tutorial-1-your-first-ruby-script-and-mod-menu-card)).
 
+### `signals`: typed event bus and HAP signals
+
+`on(topic, callback)` subscribes to a typed topic from `nams_sdk::signals`, `on_hap_signal(name, callback)`
+listens for a named HAP signal, and `on_topic` / `emit_typed` / `emit_topic` support custom topics
+between plugins. Call `unsubscribe(handle)` to remove a listener; see `public/nams_sdk/src/services/signals/topics.rs`
+for built-in topics.
+
 ## Finding a game function or field
 
 `nierbindings` plays the role CommonLibSSE and the Address Library play for SKSE plugins: the
@@ -1259,7 +1074,7 @@ The `entity` kind, which registers an object with a behavior class, takes these 
 | `name`     | yes      | The object name. Its archives are `data/em/em1200.dat` and `.dtt`.                                                                                                                                                                                                                                                                                                                        |
 | `class`    | no       | The class published by a plugin. Without it the object uses the vanilla class of its template.                                                                                                                                                                                                                                                                                            |
 | `template` | no       | Base object whose construction entry is copied (class, update lane, and flags; archive files are not copied). Defaults to the `?000` object of the id's block (`em1000` for `em1200`). When `class` is set, your constructor and class name replace the template's. If no object exists at the default, NAMS logs `no vanilla object 0x… to copy for 0x21200`; set `template` explicitly. |
-| `lane`     | no       | 0 to 17. Overrides the update lane. `em1000` uses lane 5 (shared by 138 of the 239 built-in `em` objects); the player runs in lane 3. Values outside `0..=17` log `lane N is outside 0..=17`.                                                                                                                                                                                             |
+| `lane`     | no       | 0 to 17. Overrides the update lane. `em1000` uses lane 5 (the default for most built-in `em` objects); the player runs in lane 3. Values outside `0..=17` log `lane N is outside 0..=17`.                                                                                                                                                                                             |
 | `[intel]`  | no       | Adds the object's intel entry (the in-game enemy database); see [intel](public/docs/content/42_intel.md).                                                                                                                                                                                                                                                           |
 
 ## Behavior classes
@@ -1563,9 +1378,9 @@ same folder. A successful plugin load logs:
 | In the log                                                                         | Meaning                                                                                                                                                                           |
 | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `… exports no nams_plugin_entry: not a NAMS plugin`                                | The DLL was not built against `nams_sdk`; it is not a NAMS plugin.                                                                                                                |
-| `This mod needs a newer NAMS than the one installed: …`                            | The plugin was built with a newer SDK than your installed NAMS. Update NAMS or rebuild against an older SDK tag.                                                                  |
-| `This mod was built with SDK …, whose plugin interface NAMS … no longer supports.` | The plugin's interface version does not match this NAMS, or the plugin never registered with `plugin_config!`. Rebuild against the SDK matching your NAMS, with `plugin_config!`. |
-| `This mod uses N addresses unknown to this NAMS (…)`                               | The plugin references bindings this NAMS build does not know. Update NAMS or rebuild against a matching SDK.                                                                      |
+| `Outdated NAMS SDK: required SDK …, installed NAMS has SDK …`                      | The plugin was built with a newer SDK than your installed NAMS. Update NAMS or rebuild against an older SDK tag.                                                                  |
+| `Incompatible plugin interface …` / `Plugin missing registration: …`               | A host or registry table layout/version does not match (the log prints the exact component and expected vs. actual size or version), or `plugin_config!` did not run.             |
+| `Unresolved bindings: this mod requires N symbol(s) unknown to NAMS …`             | The plugin references bindings this NAMS build does not know. Update NAMS or rebuild against a matching SDK.                                                                      |
 | `[NAMS] skipping disabled mod: "my_mod"`                                           | The mod is switched off: the launcher lists it in `nams/disabled_mods.toml`.                                                                                                      |
 | Nothing from the plugin at all                                                     | Wrong `plugin =` path in `mod.toml`, or the mod is switched off (the line above).                                                                                                 |
 | The process closes right after start, with a panic message in the log              | A panic in plugin code is not caught by NAMS; it ends the process.                                                                                                                |
@@ -1601,8 +1416,8 @@ same folder. A successful plugin load logs:
 | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [`public/nams_sdk/`](public/nams_sdk)                                                               | `plugin_config!`, `InitOptions`, the host services, the loader ABI                                                                                                                                                       |
 | [`public/nams_sdk_derive/`](public/nams_sdk_derive)                                                 | procedural derive macros (`CustomBehavior`, `CustomAction`, `Abi`)                                                                                                                                                       |
-| [`nams/nierbindings/src/gameext/`](nams/nierbindings/src/gameext)                                   | high-level Rust gameplay API: 5,400+ functions across 37 modules (player, combat, AI, spawning, camera, rendering, HAP, UI, saves)                                                                                       |
-| [`nams/nierbindings/src/bindings/`](nams/nierbindings/src/bindings)                                 | generated types and 1,300+ function bindings underneath `gameext`: `structs.rs`, `funcgen.rs`, `basemodel.rs`                                                                                                            |
+| [`nams/nierbindings/src/gameext/`](nams/nierbindings/src/gameext)                                   | high-level Rust gameplay API grouped by subject (player, combat, AI, spawning, camera, rendering, HAP, UI, saves)                                                                                                        |
+| [`nams/nierbindings/src/bindings/`](nams/nierbindings/src/bindings)                                 | generated types and function bindings underneath `gameext`: `structs.rs`, `funcgen.rs`, `basemodel.rs`                                                                                                                   |
 | [`public/docs/reference/`](public/docs/reference/README.md)                                         | generated API index across `nams_sdk` and every `nierbindings::gameext` module, one page per subject                                                                                                                     |
 | [`public/docs/content/`](public/docs/content/README.md) | content guides: mod folder, items, weapons, quests, phases, layouts, intel, and Ruby scripts                                                                                                                             |
 | [`public/docs/hap/`](public/docs/hap/README.md)                                                     | HAP reference: packages, groups, actions and fields, areas, conditions, signals, and script methods                                                                                                                      |

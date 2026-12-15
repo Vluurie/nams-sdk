@@ -28,6 +28,11 @@ impl Pl0000 {
         self.kill();
         true
     }
+
+    /// Whether a corpse repair interaction has been triggered on this character.
+    pub fn corpse_repair_triggered(&self) -> bool {
+        self.corpse_repair_triggered.get()
+    }
 }
 
 /// Read view of the death sequence, valid while the scene token is borrowed.

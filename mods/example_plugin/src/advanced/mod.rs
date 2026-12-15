@@ -1,5 +1,9 @@
 pub mod act_event;
 pub mod custom_action;
 pub mod custom_behavior;
+pub mod custom_dash;
+pub mod custom_ui;
 pub mod player_state;
 pub mod ruby_and_hap;
+pub mod signals;
+pub mod text_input;

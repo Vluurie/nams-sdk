@@ -6,9 +6,12 @@ use std::ptr::NonNull;
 
 use crate::bindings::EnemyHacking::HackingEnemyManagerImplement;
 use crate::bindings::GameGlobals;
+use crate::bindings::Hw::cVec3;
 use crate::bindings::app::Enums::eObj;
-use crate::bindings::cModel::Behavior::BAB::Hacking::HackingEnemy;
+use crate::bindings::cModel::Behavior::BAB::Hacking::{HackingBomb, HackingEnemy};
 use crate::bindings::cModel::Behavior::BAB::Player::BehaviorStateFlags;
+use crate::bindings::cModel::Behavior::BehaviorHackingGround;
+use crate::bindings::cModel::Behavior::BehaviorHackingGroundFlat;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
@@ -185,6 +188,179 @@ impl<'t> HackingEnemyRef<'t> {
             && raw != OBJ_HACKING_NON_TARGET_CORE
             && raw != OBJ_HACKING_NON_TARGET_EMITTER
             && raw != OBJ_HACKING_DAMAGE_IMMUNE
+    }
+
+    /// Current target entity handle tracked by this hacking enemy, or `None` when unset.
+    pub fn target_handle(self) -> Option<EntityHandle> {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        let enemy = unsafe { &*self.ptr.as_ptr() };
+        (enemy.has_target.get() && enemy.target_handle.is_some()).then_some(enemy.target_handle)
+    }
+
+    /// Whether this hacking enemy is currently targeting the player avatar.
+    pub fn is_targeting_player(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).target_is_player }.get()
+    }
+
+    /// Whether this hacking enemy has an active self-destruct countdown.
+    pub fn is_self_destruct_active(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).self_destruct_countdown_active }.get()
+    }
+
+    /// Elapsed self-destruct countdown timer in seconds.
+    pub fn self_destruct_timer(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).self_destruct_timer }
+    }
+
+    /// Configured total self-destruct countdown duration in seconds.
+    pub fn self_destruct_duration(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).self_destruct_duration }
+    }
+
+    /// Whether this hacking enemy is actively moving.
+    pub fn is_moving(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).is_moving }.get()
+    }
+
+    /// Current movement speed of this hacking enemy.
+    pub fn move_speed(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).current_move_speed }
+    }
+
+    /// Whether this hacking enemy's weapon emitter is enabled.
+    pub fn is_gun_enabled(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).gun_enable }.get()
+    }
+
+    /// Whether this hacking enemy is currently firing bullets.
+    pub fn is_firing(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).is_firing }.get()
+    }
+
+    /// Number of destructible orange shots fired in the current volley cycle.
+    pub fn orange_shots_fired(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).orange_shots_fired }
+    }
+
+    /// Number of indestructible dark shots fired in the current volley cycle.
+    pub fn blackshots_fired(self) -> i32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).blackshots_fired }
+    }
+
+    /// Child entity handles spawned by this hacking enemy, at most 40.
+    pub fn spawned_child_handles(self) -> &'t [EntityHandle] {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).spawned_child_handles.as_slice() }
+    }
+
+    /// Whether a bomb detonation is pending on this hacking enemy.
+    pub fn is_bomb_explosion_pending(self) -> bool {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).bomb_explosion_pending }.get()
+    }
+
+    /// Remaining shield fade transition timer in seconds.
+    pub fn shield_fade_timer(self) -> f32 {
+        // SAFETY: `self.ptr` points to a live `HackingEnemy` for `'t`.
+        unsafe { (*self.ptr.as_ptr()).shield_fade_timer }
+    }
+}
+
+impl HackingBomb {
+    /// Owner entity handle that spawned this hacking bomb, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner_handle.is_some().then_some(self.owner_handle)
+    }
+
+    /// Total fuse duration configured on this hacking bomb in seconds.
+    pub fn fuse_duration(&self) -> f32 {
+        self.fuse_duration
+    }
+
+    /// Elapsed fuse timer on this hacking bomb in seconds.
+    pub fn fuse_timer(&self) -> f32 {
+        self.fuse_timer
+    }
+
+    /// Remaining despawn timer on this hacking bomb in seconds.
+    pub fn despawn_timer(&self) -> f32 {
+        self.despawn_timer
+    }
+
+    /// Blast radius of this hacking bomb in world units.
+    pub fn explosion_radius(&self) -> f32 {
+        self.explosion_radius
+    }
+
+    /// Configured damage power of this hacking bomb's explosion.
+    pub fn explosion_power(&self) -> i32 {
+        self.explosion_power
+    }
+
+    /// World-space linear velocity vector of this hacking bomb.
+    pub fn velocity(&self) -> cVec3 {
+        self.velocity
+    }
+
+    /// Angular spin speed of this hacking bomb.
+    pub fn spin_speed(&self) -> f32 {
+        self.spin_speed
+    }
+}
+
+impl BehaviorHackingGround {
+    /// Current active hazard tier level of this hacking arena ground.
+    pub fn hazard_level(&self) -> i32 {
+        self.level
+    }
+
+    /// Maximum hazard tier level configured on this hacking arena ground.
+    pub fn max_hazard_level(&self) -> i32 {
+        self.max_level
+    }
+
+    /// Active telegraph warning tier level on this hacking arena ground.
+    pub fn warning_level(&self) -> i32 {
+        self.warning_level
+    }
+
+    /// Configured telegraph warning duration in seconds.
+    pub fn sign_duration(&self) -> f32 {
+        self.signTime
+    }
+
+    /// Elapsed telegraph warning timer in seconds.
+    pub fn sign_timer(&self) -> f32 {
+        self.sign_timer
+    }
+}
+
+impl BehaviorHackingGroundFlat {
+    /// Owner entity handle bound to this flat hacking ground arena, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner_handle.is_some().then_some(self.owner_handle)
+    }
+
+    /// Number of active hazard tiles configured on this flat hacking ground, capped at the tile buffer size.
+    pub fn active_tile_count(&self) -> usize {
+        usize::try_from(self.active_tile_count)
+            .unwrap_or(0)
+            .min(self.tiles.len())
+    }
+
+    /// Active hazard tile layout mode on this flat hacking ground.
+    pub fn hazard_mode(&self) -> i32 {
+        self.hazard_mode
     }
 }
 

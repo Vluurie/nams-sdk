@@ -15,9 +15,10 @@ use crate::bindings::{
     cModel::{
         Behavior::{
             BAB::Pl0000::Pl0000,
-            EmBase::{EmBase, EmBaseManagerImplement},
+            EmBase::{EmBase, EmBaseManagerImplement, EnemySearchNav},
         },
-        Entity::EntityHandle,
+        BehaviorEx::Damage::ExDamage,
+        Entity::{BoneLookAtController, EntityHandle},
     },
     funcgen::Funcs::{
         EmBase_CanBeTaunted, EmBase_KillAfterHackOver, EmBase_OnHijacked,
@@ -34,11 +35,13 @@ use crate::bindings::cModel::CharaterController::CharacterController;
 use crate::bindings::funcgen::Funcs::{
     EmBase_GetCharacterController, EmBase_EndVoltEffect, EmBase_IsVoltEffectActive,
     EmBase_ApplyCombustEffect, EmBase_ApplyStunEffect, EmBase_CanBeStunned, EmBase_TryEnterStunState,
-    EmBase_CalculateDamage, EmBase_ClearHateTarget, EmBase_OnAccBoostHijacked, EmBase_SetMoveLockTimer,
+    EmBase_CalculateDamage, EmBase_ClearHateTarget, EmBase_OnAccBoostHijacked,
+    EmBase_ResetRecoveryCollisionPositions, EmBase_SetMoveLockTimer,
     EmBase_SetTargetHandle, EmBase_changeEnemy, EmBase_changeNPC,
     EmBase_clearDispHpBar, EmBase_setDieRtn, EmBase_update_bounds,
-    EmBase_endSleep, EmBase_offAlwaysSuperArmor, EmBase_offHackingEnable,
-    EmBase_onAlwaysSuperArmor, EmBase_onHackingEnable,
+    EmBase_endCoverBoar, EmBase_endSleep, EmBase_offAlwaysSuperArmor, EmBase_offHackingEnable,
+    EmBase_onAlwaysSuperArmor, EmBase_onHackingEnable, EmBase_setSandAppearWaitClear,
+    EmBase_startSlide,
     ApplyNodeShootingParamsToGun, IsPlayerOriginAttack, RandomRange_Init, RandomRange_Roll,
     ResetShootingGuns, SpawnShootingBullet, SpawnShootingBulletBurst, UpdateShootingGuns,
     UpdateShootingLaser, UpdateShootingLaserWeave, UpdateShootingWeaveAndFire,
@@ -596,6 +599,384 @@ impl EmBase {
         self.death_immunity_timer = seconds;
         self.death_immunity_min_health = if seconds > 0.0 { min_health } else { 0 };
     }
+
+    /// Whether this enemy is standing on the ground.
+    pub fn is_grounded(&self) -> bool {
+        self.is_grounded.get()
+    }
+
+    /// Whether this enemy is in hovering flight mode.
+    pub fn is_hovering(&self) -> bool {
+        self.is_hovering_mode.get()
+    }
+
+    /// Whether this enemy is currently in water.
+    pub fn is_in_water(&self) -> bool {
+        self.m_bInWater.get()
+    }
+
+    /// World position of the detected water surface under this enemy.
+    pub fn water_surface_pos(&self) -> cVec3 {
+        self.m_vWaterSurfacePos
+    }
+
+    /// Remaining invincibility timer in seconds.
+    pub fn muteki_timer(&self) -> f32 {
+        self.muteki_timer
+    }
+
+    /// Sets the invincibility timer in seconds, clamped at zero.
+    pub fn set_muteki_timer(&mut self, seconds: f32) {
+        self.muteki_timer = seconds.max(0.0);
+    }
+
+    /// Remaining timed super-armor duration in seconds.
+    pub fn super_armor_timer(&self) -> f32 {
+        self.super_armor_timer
+    }
+
+    /// Sets the timed super-armor duration in seconds, clamped at zero.
+    pub fn set_super_armor_timer(&mut self, seconds: f32) {
+        self.super_armor_timer = seconds.max(0.0);
+    }
+
+    /// Whether this enemy currently has super-armor active.
+    pub fn has_super_armor(&self) -> bool {
+        self.super_armor.get() || self.always_super_armor.get() || self.super_armor_timer > 0.0
+    }
+
+    /// Whether permanent super-armor is enabled on this enemy.
+    pub fn has_always_super_armor(&self) -> bool {
+        self.always_super_armor.get()
+    }
+
+    /// Whether this enemy carries an active damage-reduction shield.
+    pub fn has_damage_reduction_shield(&self) -> bool {
+        self.has_damage_reduction_shield.get()
+    }
+
+    /// Whether this enemy is intangible to hits and collision.
+    pub fn is_intangible(&self) -> bool {
+        self.is_intangible.get()
+    }
+
+    /// Enables or disables intangibility on this enemy.
+    pub fn set_intangible(&mut self, intangible: bool) {
+        self.is_intangible = BOOL::from(intangible);
+    }
+
+    /// Whether player hits against this enemy are clamped to 1 damage.
+    pub fn clamps_player_damage_to_one(&self) -> bool {
+        self.clamp_player_damage_to_one.get()
+    }
+
+    /// Enables or disables clamping player damage to 1 on this enemy.
+    pub fn set_clamp_player_damage_to_one(&mut self, clamp: bool) {
+        self.clamp_player_damage_to_one = BOOL::from(clamp);
+    }
+
+    /// Whether aggro acquisition and incoming damage are suppressed.
+    pub fn suppresses_aggro_and_damage(&self) -> bool {
+        self.suppress_aggro_and_damage.get()
+    }
+
+    /// Enables or disables suppressing aggro and incoming damage.
+    pub fn set_suppress_aggro_and_damage(&mut self, suppress: bool) {
+        self.suppress_aggro_and_damage = BOOL::from(suppress);
+    }
+
+    /// Whether normal damage calculation is disabled on this enemy.
+    pub fn is_damage_calc_disabled(&self) -> bool {
+        self.damage_calc_disabled.get()
+    }
+
+    /// Enables or disables normal damage calculation on this enemy.
+    pub fn set_damage_calc_disabled(&mut self, disabled: bool) {
+        self.damage_calc_disabled = BOOL::from(disabled);
+    }
+
+    /// Whether hacking is enabled on this enemy.
+    pub fn is_hacking_enabled(&self) -> bool {
+        self.hacking_enabled.get() && !self.no_hack.get()
+    }
+
+    /// Current aggro awareness state identifier.
+    pub fn aggro_state(&self) -> i32 {
+        self.aggro_state
+    }
+
+    /// Elapsed time in seconds since losing sight of the target.
+    pub fn lost_target_timer(&self) -> f32 {
+        self.lost_target_timer
+    }
+
+    /// Remaining primary attack cooldown timer in seconds.
+    pub fn attack_cooldown_timer(&self) -> f32 {
+        self.attack_cooldown_timer
+    }
+
+    /// Remaining secondary attack cooldown timer in seconds.
+    pub fn secondary_attack_cooldown(&self) -> f32 {
+        self.secondary_attack_cooldown
+    }
+
+    /// Assigned rank in the group attack queue.
+    pub fn attack_queue_rank(&self) -> i32 {
+        self.attack_queue_rank
+    }
+
+    /// Handle of the last entity that struck this enemy.
+    pub fn last_attacker_handle(&self) -> EntityHandle {
+        self.last_attacker_handle
+    }
+
+    /// Knockback recoil velocity applied from the last hit.
+    pub fn hit_recoil_velocity(&self) -> cVec3 {
+        self.hit_recoil_vel
+    }
+
+    /// Remaining hitstop freeze duration in frames.
+    pub fn hitstop_frames(&self) -> i32 {
+        self.hitstop_frames
+    }
+
+    /// Horizontal XZ distance to the current target in world units.
+    pub fn target_distance_xz(&self) -> f32 {
+        self.target_dist_sq_xz.max(0.0).sqrt()
+    }
+
+    /// Signed vertical height difference to the current target in world units.
+    pub fn target_height_diff(&self) -> f32 {
+        self.target_height_diff
+    }
+
+    /// Signed yaw angle in radians from this enemy's facing toward its target.
+    pub fn yaw_to_target(&self) -> f32 {
+        self.yaw_to_target
+    }
+
+    /// Embedded damage reception extension of this enemy.
+    pub fn damage_ext(&self) -> &ExDamage {
+        &self.exDamage
+    }
+
+    /// Mutable embedded damage reception extension of this enemy.
+    pub fn damage_ext_mut(&mut self) -> &mut ExDamage {
+        &mut self.exDamage
+    }
+
+    /// Resets both embedded recovery collision volumes to `pos` and clears recovery offset state; false when `pos` is not finite.
+    #[allow(deprecated)]
+    pub fn reset_recovery_collision_positions(&mut self, pos: cVec3) -> bool {
+        if !pos.is_finite() {
+            return false;
+        }
+        let mut target = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+        // SAFETY: `self` is a live `EmBase` and `target` is a local vector the callee only reads.
+        unsafe { EmBase_ResetRecoveryCollisionPositions(self, &mut target) };
+        true
+    }
+
+    /// Transitions this enemy into its active slide sub-state when currently in slide setup state.
+    #[allow(deprecated)]
+    pub fn start_slide(&mut self) {
+        // SAFETY: `self` is a live `EmBase`, exclusively borrowed for the state check and transition.
+        unsafe { EmBase_startSlide(self) };
+    }
+
+    /// Releases any boar cover handle and clears the boar cover flag on this enemy.
+    #[allow(deprecated)]
+    pub fn end_cover_boar(&mut self) {
+        // SAFETY: `self` is a live `EmBase`, exclusively borrowed for the call.
+        unsafe { EmBase_endCoverBoar(self) };
+    }
+
+    /// Clears the desert sand-appear wait flag and transitions this enemy into its emerge state.
+    #[allow(deprecated)]
+    pub fn clear_sand_appear_wait(&mut self) {
+        // SAFETY: `self` is a live `EmBase`, exclusively borrowed for the call.
+        unsafe { EmBase_setSandAppearWaitClear(self) };
+    }
+
+    /// Whether this enemy is currently under 2B/player direct control.
+    pub fn is_2b_controlled(&self) -> bool {
+        self.is_2b_controlled.get()
+    }
+
+    /// Whether this enemy is flagged as a remote-hackable hijack target.
+    pub fn is_remote_hackable_hijack_target(&self) -> bool {
+        self.is_remote_hackable_hijack_target.get()
+    }
+
+    /// Current remote hacking progress gauge value on this enemy.
+    pub fn remote_hacking_gauge(&self) -> f32 {
+        self.remote_hacking_gauge
+    }
+
+    /// Current remote hacking buildup stage on this enemy.
+    pub fn remote_hacking_stage(&self) -> i32 {
+        self.remote_hacking_stage
+    }
+
+    /// Current guard poise remaining before a guard break.
+    pub fn guard_poise(&self) -> i32 {
+        self.guard_poise
+    }
+
+    /// Maximum guard poise capacity configured on this enemy.
+    pub fn guard_poise_max(&self) -> i32 {
+        self.guard_poise_max
+    }
+
+    /// Whether this enemy leads a coordinated enemy group formation.
+    pub fn is_group_leader(&self) -> bool {
+        self.is_group_leader.get()
+    }
+
+    /// Handle of the leader of this enemy's group formation, or `None` when unset.
+    pub fn group_leader_handle(&self) -> Option<EntityHandle> {
+        self.group_leader_handle
+            .is_some()
+            .then_some(self.group_leader_handle)
+    }
+
+    /// Whether this enemy is currently sliding down a steep slope.
+    pub fn is_slope_slide_active(&self) -> bool {
+        self.slope_slide_active.get()
+    }
+
+    /// Number of consecutive damage hits received by this enemy.
+    pub fn consecutive_damage_hit_count(&self) -> i32 {
+        self.consecutive_damage_hit_count
+    }
+
+    /// Number of knockdown-contributing hits accumulated on this enemy.
+    pub fn knockdown_hit_count(&self) -> i32 {
+        self.knockdown_hit_count
+    }
+
+    /// Whether a head look-at target was requested for this enemy this update.
+    pub fn is_look_at_target_requested(&self) -> bool {
+        self.look_at_target_requested.get()
+    }
+
+    /// Whether automatic firing is permitted on this enemy without the standard firing flag.
+    pub fn allows_auto_fire_without_flag(&self) -> bool {
+        self.allow_auto_fire_without_flag.get()
+    }
+
+    /// Embedded search-navigation waypoint state of this enemy.
+    pub fn search_nav(&self) -> &EnemySearchNav {
+        &self.search_nav
+    }
+
+    /// Embedded dialogue head look-at controller of this enemy.
+    pub fn talk_head_look_at(&self) -> &BoneLookAtController {
+        &self.talk_head_look_at
+    }
+
+    /// Embedded combat head look-at controller of this enemy.
+    pub fn combat_head_look_at(&self) -> &BoneLookAtController {
+        &self.combat_head_look_at
+    }
+
+    /// Handle of the shield entity held by this enemy, or `None` when unset.
+    pub fn shield_handle(&self) -> Option<EntityHandle> {
+        self.shield_handle.is_some().then_some(self.shield_handle)
+    }
+
+    /// Handle of the EMP spine attachment on this enemy, or `None` when unset.
+    pub fn emp_spine_handle(&self) -> Option<EntityHandle> {
+        self.emp_spine_handle
+            .is_some()
+            .then_some(self.emp_spine_handle)
+    }
+
+    /// Handle of the secondary parts entity on this enemy, or `None` when unset.
+    pub fn em_parts_handle(&self) -> Option<EntityHandle> {
+        self.em_parts_handle
+            .is_some()
+            .then_some(self.em_parts_handle)
+    }
+
+    /// Handle of equipment currently attached to this enemy, or `None` when unset.
+    pub fn attached_equipment(&self) -> Option<EntityHandle> {
+        self.attached_equipment
+            .is_some()
+            .then_some(self.attached_equipment)
+    }
+
+    /// Whether this enemy currently has a shield equipped.
+    pub fn has_shield_equipped(&self) -> bool {
+        self.has_shield_equipped != 0
+    }
+
+    /// Whether this enemy is currently unarmed.
+    pub fn is_unarmed(&self) -> bool {
+        self.is_unarmed != 0
+    }
+
+    /// Whether primary weapon mesh display is suppressed on this enemy.
+    pub fn suppresses_primary_weapon_display(&self) -> bool {
+        self.suppress_primary_weapon_display.get()
+    }
+
+    /// Remaining cooldown timer before another shield hit reaction triggers.
+    pub fn shield_hit_cooldown(&self) -> f32 {
+        self.shield_hit_cooldown
+    }
+
+    /// Remaining cooldown timer before this enemy may dodge again.
+    pub fn dodge_cooldown(&self) -> f32 {
+        self.dodge_cooldown
+    }
+
+    /// Remaining cooldown timer before this enemy may re-enter a stun state.
+    pub fn stun_reenter_cooldown(&self) -> f32 {
+        self.stun_reenter_cooldown
+    }
+
+    /// Remaining timer during which gravity is suppressed on this enemy.
+    pub fn gravity_suppression_timer(&self) -> f32 {
+        self.gravity_suppression_timer
+    }
+}
+
+impl EnemySearchNav {
+    /// Owner entity handle tracked by this search navigation state, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner_handle.is_some().then_some(self.owner_handle)
+    }
+
+    /// Whether waypoint search navigation is currently active.
+    pub fn is_active(&self) -> bool {
+        self.active.get()
+    }
+
+    /// Whether direct line-of-sight exists toward the search target.
+    pub fn has_direct_los(&self) -> bool {
+        self.has_direct_los.get()
+    }
+
+    /// Final world-space target position of this search navigation query.
+    pub fn target_pos(&self) -> cVec3 {
+        self.target_pos
+    }
+
+    /// Next intermediate world-space waypoint position along the search path.
+    pub fn next_waypoint_pos(&self) -> cVec3 {
+        self.next_waypoint_pos
+    }
+
+    /// Current navigation graph node index.
+    pub fn current_node_index(&self) -> u8 {
+        self.current_node_index
+    }
+
+    /// Destination navigation graph node index.
+    pub fn target_node_index(&self) -> u8 {
+        self.target_node_index
+    }
 }
 
 /// Returns the global enemy manager, or None if not yet initialized.
@@ -631,7 +1012,7 @@ impl EmBaseManagerImplement {
     }
 
     pub fn any_hijacked_flagged(&mut self) -> bool {
-        let f = self.vt().vAnyHijackedFlagged_0x2ad24;
+        let f = self.vt().vHasRemoteHackableHijackedEnemy;
         unsafe { f(self) != 0 }
     }
 

@@ -4,33 +4,38 @@ use std::mem::{transmute, transmute_copy};
 use bindings_enums::enums::Hw::SaveData::ChipSet;
 
 use crate::bindings::BOOL;
-use crate::bindings::Hw::ItemManager;
 use crate::bindings::Hw::SaveData::{PlayerData, PlayerInventoryWithCounters};
-use crate::bindings::Hw::SceneInit_PlayerRelStruct;
+use crate::bindings::Hw::{ItemManager, PlayerItemManager, cVec3};
+use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Behavior::BAB::Player::ItemUseInfo;
 use crate::bindings::cModel::BehaviorEx::{ExExpInfo, Level_t};
+use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::funcgen::Funcs::PlayerInventoryWithCounters_AddChip;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::SetWeaponLevel;
 use crate::bindings::funcgen::Funcs::addPlayerExp;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    CanUseRecoveryItem, ExExpInfo_CalculateLevel, GetItemSlot, ItemManager_GetIdByName,
-    ItemManager_IsItemUsable, ItemManager_UseItem, Pl0000_GetExp, Pl0000_GetNextLevelExp,
-    SceneInit_PlayerRelStruct_AddItem, SceneInit_PlayerRelStruct_AddItemByName,
-    SceneInit_PlayerRelStruct_AddMoney, SceneInit_PlayerRelStruct_FindItemSlot,
-    SceneInit_PlayerRelStruct_GetItemCount, SceneInit_PlayerRelStruct_GetItemCountByName,
-    SceneInit_PlayerRelStruct_IncrementItemGetCount,
+    Achievement_has, Achievement_set, CanUseRecoveryItem, ExExpInfo_CalculateLevel, GetItemPrice,
+    GetItemSlot, ItemCompositionTable_GetUpgradePrice, ItemManager_GetIdByName,
+    ItemManager_GetItemIdType, ItemManager_GetItemSellPrice, ItemManager_IsItemUsable,
+    ItemManager_UseItem, Pl0000_GetExp, Pl0000_GetNextLevelExp,
+    PlayerInventory_UnlockChipStorageExpansion, PlayerItemManager_AddItem,
+    PlayerItemManager_AddItemByName, PlayerItemManager_AddMoney, PlayerItemManager_FindItemSlot,
+    PlayerItemManager_FindNearestFeedItem, PlayerItemManager_GetItemCount,
+    PlayerItemManager_GetItemCountByName, PlayerItemManager_HasActiveSetItem,
+    PlayerItemManager_IncrementItemGetCount, SkillTable_GetChipFusionCost, acquireItem,
 };
+use crate::gameext::threads::Scene;
 use crate::{
     bindings::{
         Hw::SaveData::{EWeapon, PluginChip},
         UI::Achievement_ALL,
         cModel::Behavior::BAB::{EItemId, Player::InventoryItem},
+        cModel::Behavior::EItemIdType,
         funcgen::Funcs::{
-            Achievement_has, Achievement_set, GetChipDefaultCapacity, GetItemHelpHash,
-            GetItemNameHash, IsPodProgramObtained,
+            GetChipDefaultCapacity, GetItemHelpHash, GetItemNameHash, IsPodProgramObtained,
         },
     },
     c_str, game_globals,
@@ -42,7 +47,7 @@ pub fn item_manager() -> &'static mut ItemManager {
 }
 
 /// The player's item manager, which points at the current save's player data.
-pub fn player_item_manager() -> &'static mut SceneInit_PlayerRelStruct {
+pub fn player_item_manager() -> &'static mut PlayerItemManager {
     &mut game_globals().g_PlayerItemManager
 }
 
@@ -58,7 +63,7 @@ impl ItemManager {
     pub fn add_item(&mut self, item: EItemId, quantity: i32) -> bool {
         // SAFETY: the player item manager is a static object; adding reads and writes only the current save.
         unsafe {
-            SceneInit_PlayerRelStruct_AddItem(
+            PlayerItemManager_AddItem(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 item,
                 quantity,
@@ -72,7 +77,7 @@ impl ItemManager {
     pub fn add_item_by_name(&mut self, name: &CStr, quantity: i32) -> bool {
         // SAFETY: the player item manager is a static object and `name` is NUL-terminated for the call.
         unsafe {
-            SceneInit_PlayerRelStruct_AddItemByName(
+            PlayerItemManager_AddItemByName(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 name.as_ptr().cast::<c_str>().cast_mut(),
                 quantity,
@@ -108,7 +113,7 @@ impl ItemManager {
     pub fn item_count(&mut self, item: EItemId) -> i32 {
         // SAFETY: the player item manager is a static object; counting only reads the current save.
         unsafe {
-            SceneInit_PlayerRelStruct_GetItemCount(
+            PlayerItemManager_GetItemCount(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 item,
             )
@@ -130,21 +135,42 @@ impl ItemManager {
     pub fn use_item_with_healing_multiplier(&mut self, item: EItemId, multiplier: f32) -> bool {
         unsafe { ItemManager_UseItem(self, item, multiplier) }.get()
     }
+
+    /// Base buy price of `item` in G before any shop rate multiplier.
+    #[allow(deprecated)]
+    pub fn buy_price(&mut self, item: EItemId) -> i32 {
+        // SAFETY: `self` is a valid `ItemManager`; passing `-1` reads the item's base price.
+        unsafe { GetItemPrice(self, item, -1) }
+    }
+
+    /// Sell price of `item` in G.
+    #[allow(deprecated)]
+    pub fn sell_price(&mut self, item: EItemId) -> i32 {
+        // SAFETY: `self` is a valid `ItemManager`; passing `-1` reads the item's sell price.
+        unsafe { ItemManager_GetItemSellPrice(self, item, -1) }
+    }
+
+    /// Category enum of `item` as classified by the item manager.
+    #[allow(deprecated)]
+    pub fn item_id_type(&mut self, item: EItemId) -> EItemIdType {
+        // SAFETY: `self` is a valid `ItemManager` and the lookup only reads item tables.
+        unsafe { ItemManager_GetItemIdType(self, item) }
+    }
 }
 
-impl SceneInit_PlayerRelStruct {
+impl PlayerItemManager {
     /// Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement.
     #[allow(deprecated)]
     pub fn add_money(&mut self, amount: i32) {
         // SAFETY: `self` is the player item manager, whose player data pointer is static and never null.
-        unsafe { SceneInit_PlayerRelStruct_AddMoney(self, amount) }
+        unsafe { PlayerItemManager_AddMoney(self, amount) }
     }
 
     /// Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects.
     #[allow(deprecated)]
     pub fn count_item_pickup(&mut self) {
         // SAFETY: `self` is the player item manager, whose player data pointer is static and never null.
-        unsafe { SceneInit_PlayerRelStruct_IncrementItemGetCount(self) }
+        unsafe { PlayerItemManager_IncrementItemGetCount(self) }
     }
 
     /// Consumable slot `slot` of the current save: 0..=255 are the main slots and 256..=455 the extra ones, the prologue corpse slots between them are not reachable, and any other index is `None`.
@@ -155,11 +181,11 @@ impl SceneInit_PlayerRelStruct {
         unsafe { GetItemSlot(slot).as_ref() }
     }
 
-    /// Index of the consumable slot that holds `item`, for [`SceneInit_PlayerRelStruct::item_slot`]; only the 456 consumable slots are searched, so weapons, chips, pod programs, archives and picture-book entries are never found.
+    /// Index of the consumable slot that holds `item`, for [`PlayerItemManager::item_slot`]; only the 456 consumable slots are searched, so weapons, chips, pod programs, archives and picture-book entries are never found.
     #[allow(deprecated)]
     pub fn find_item_slot(&mut self, item: EItemId) -> Option<usize> {
         // SAFETY: `self` is the player item manager; the search only reads the current save's slots.
-        usize::try_from(unsafe { SceneInit_PlayerRelStruct_FindItemSlot(self, item) }).ok()
+        usize::try_from(unsafe { PlayerItemManager_FindItemSlot(self, item) }).ok()
     }
 
     /// How many of the item with the data name `name` the current save holds: the quantity of a consumable, the number of chips with that id not marked for deletion, and 1 or 0 for the other kinds.
@@ -167,12 +193,69 @@ impl SceneInit_PlayerRelStruct {
     pub fn item_count_by_name(&mut self, name: &CStr) -> i32 {
         // SAFETY: `self` is the player item manager and `name` is NUL-terminated for the call.
         unsafe {
-            SceneInit_PlayerRelStruct_GetItemCountByName(
+            PlayerItemManager_GetItemCountByName(
                 self,
                 name.as_ptr().cast::<c_str>().cast_mut(),
             )
         }
     }
+
+    /// Whether `item_handle` matches an active tracked set item in this manager's list.
+    #[allow(deprecated)]
+    pub fn has_active_set_item(&self, mut item_handle: EntityHandle) -> bool {
+        // SAFETY: `self` is the player item manager and the callee acquires its internal list lock.
+        unsafe {
+            PlayerItemManager_HasActiveSetItem(
+                (&raw const *self).cast_mut(),
+                &mut item_handle,
+            )
+        }
+        .get()
+    }
+
+    /// Nearest placed feed item within range of `animal_pos` not already claimed by `animal_handle`, or `None` when none qualifies or `animal_pos` is not finite.
+    #[allow(deprecated)]
+    pub fn find_nearest_feed_item(
+        &self,
+        _scene: &Scene<'_>,
+        mut animal_handle: EntityHandle,
+        mut animal_pos: cVec3,
+    ) -> Option<NearestFeedItem> {
+        if !animal_pos.is_finite() {
+            return None;
+        }
+        let mut out_handle = EntityHandle::default();
+        let mut out_pos = cVec4::zero();
+        let mut out_dist_sq = 0.0f32;
+        // SAFETY: `self` is live, `&Scene` prevents concurrent item list teardown, and the callee locks its own mutex.
+        let found = unsafe {
+            PlayerItemManager_FindNearestFeedItem(
+                (&raw const *self).cast_mut(),
+                &mut animal_handle,
+                &mut animal_pos,
+                &mut out_handle,
+                &mut out_pos,
+                &mut out_dist_sq,
+            )
+        }
+        .get();
+        found.then(|| NearestFeedItem {
+            handle: out_handle,
+            position: out_pos.into(),
+            distance_sq: out_dist_sq,
+        })
+    }
+}
+
+/// Result returned when searching for the nearest available animal feed item.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct NearestFeedItem {
+    /// Entity handle of the matched feed item.
+    pub handle: EntityHandle,
+    /// World position of the matched feed item.
+    pub position: cVec3,
+    /// Squared world-space distance from the querying animal to the feed item.
+    pub distance_sq: f32,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -372,6 +455,7 @@ pub fn eitemid_to_achievement(item_id: i32) -> Option<Achievement_ALL> {
 }
 
 /// Unlocks the achievement `eitemid_to_achievement` maps `item_id` to and returns true; false, with nothing unlocked, for an id it does not map.
+#[allow(deprecated)]
 pub fn unlock_achievement(item_id: i32) -> bool {
     if let Some(ach) = eitemid_to_achievement(item_id) {
         unsafe { Achievement_set(ach) };
@@ -382,6 +466,7 @@ pub fn unlock_achievement(item_id: i32) -> bool {
 }
 
 /// Whether the achievement `eitemid_to_achievement` maps `item_id` to is unlocked; false for an id it does not map.
+#[allow(deprecated)]
 pub fn has_achievement(item_id: i32) -> bool {
     if let Some(ach) = eitemid_to_achievement(item_id) {
         unsafe { Achievement_has(ach) != 0 }
@@ -426,11 +511,12 @@ pub fn remove_item(id: EItemId) -> bool {
 }
 
 /// Adds `quantity` of `id` to the current save: a weapon at level 1 (an owned one keeps its level), a chip through `add_chip` with its default weight, ids 4001–4008 and 5020–5047 unlock their achievement instead, and every other id goes through `ItemManager::add_item`.
+#[allow(deprecated)]
 pub fn add_item(id: EItemId, quantity: u32) {
     let item_id: i32 = unsafe { transmute_copy(&id) };
     match id.get_item_type() {
         Some(ItemType::Item) => unsafe {
-            SceneInit_PlayerRelStruct_AddItem(
+            PlayerItemManager_AddItem(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 id,
                 quantity as i32,
@@ -446,7 +532,7 @@ pub fn add_item(id: EItemId, quantity: u32) {
             unlock_achievement(item_id);
         }
         Some(ItemType::PodProgram) => unsafe {
-            SceneInit_PlayerRelStruct_AddItem(
+            PlayerItemManager_AddItem(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 id,
                 quantity as i32,
@@ -454,14 +540,14 @@ pub fn add_item(id: EItemId, quantity: u32) {
         },
         Some(ItemType::Capacity) => {}
         None => unsafe {
-            SceneInit_PlayerRelStruct_AddItem(
+            PlayerItemManager_AddItem(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 id,
                 quantity as i32,
             );
         },
         _ => unsafe {
-            SceneInit_PlayerRelStruct_AddItem(
+            PlayerItemManager_AddItem(
                 game_globals().g_PlayerItemManager.as_ptr(),
                 id,
                 quantity as i32,
@@ -475,11 +561,11 @@ pub fn add_item(id: EItemId, quantity: u32) {
 pub fn add_chip(id: EItemId, quantity: u32, weight: Option<u32>) {
     unsafe {
         let size = match weight {
-            Some(w) => w,
+            Some(w) => w as i32,
             None => GetChipDefaultCapacity(
                 game_globals().g_PSkillInfoTable.as_ptr(),
                 transmute_copy::<_, i32>(&id),
-            ) as u32,
+            ),
         };
         PlayerInventoryWithCounters_AddChip(
             game_globals().PLAYER_INVENTORY.as_ptr(),
@@ -492,10 +578,11 @@ pub fn add_chip(id: EItemId, quantity: u32, weight: Option<u32>) {
 
 /// Returns how many of the given item the player currently holds.
 /// 0 = not owned, 1 = owned (binary categories), N = actual count (consumables/materials).
+#[allow(deprecated)]
 pub fn get_player_item_count(item_id: u32) -> i32 {
     let eid: EItemId = unsafe { transmute_copy(&item_id) };
     unsafe {
-        SceneInit_PlayerRelStruct_GetItemCount(game_globals().g_PlayerItemManager.as_ptr(), eid)
+        PlayerItemManager_GetItemCount(game_globals().g_PlayerItemManager.as_ptr(), eid)
     }
 }
 
@@ -511,10 +598,74 @@ pub fn gold() -> Option<i32> {
     }
 }
 
+/// Upgrade cost in G for upgrading `item` (weapon or pod) to `target_level`.
+#[allow(deprecated)]
+pub fn upgrade_price(item: EItemId, target_level: i32) -> i32 {
+    // SAFETY: the composition table global is static and read-only during price lookups.
+    unsafe {
+        ItemCompositionTable_GetUpgradePrice(
+            game_globals().g_ItemCompositionTable.as_ptr(),
+            item,
+            target_level,
+        )
+    }
+}
+
+/// Fusion cost in G for fusing plug-in chip `item`.
+#[allow(deprecated)]
+pub fn chip_fusion_cost(item: EItemId) -> i32 {
+    // SAFETY: the skill info table global is static and read-only during cost lookups.
+    unsafe { SkillTable_GetChipFusionCost(game_globals().g_PSkillInfoTable.as_ptr(), item) }
+}
+
+/// Unlocks the plug-in chip storage expansion represented by `item` on the current save.
+#[allow(deprecated)]
+pub fn unlock_chip_storage_expansion(item: EItemId) -> bool {
+    // SAFETY: the player data holder pointer is static and points at the active save's player data.
+    unsafe {
+        PlayerInventory_UnlockChipStorageExpansion(
+            game_globals().P_PLAYER_DATA_ALT.as_ptr(),
+            item,
+        )
+    }
+    .get()
+}
+
+/// Acquires one `item` into the current save with optional HUD notice, pickup sound, and ground-drop fallback on full inventory.
+#[allow(deprecated)]
+pub fn acquire_item(
+    item: EItemId,
+    show_notification: bool,
+    play_sound: bool,
+    allow_ground_drop: bool,
+    force_ground_drop: bool,
+) -> bool {
+    // SAFETY: `acquireItem` validates `item` and updates inventory, HUD notice queue, and drop queue.
+    unsafe {
+        acquireItem(
+            item,
+            BOOL::from(show_notification),
+            BOOL::from(play_sound),
+            BOOL::from(allow_ground_drop),
+            u32::from(force_ground_drop),
+        )
+    }
+    .get()
+}
+
+/// Sets the current save's money in G, clamped to 0..=9999999.
+pub fn set_gold(amount: i32) {
+    // SAFETY: `player_data` is either null or points to the current save's player data.
+    if let Some(data) = unsafe { game_globals().g_PlayerItemManager.player_data.as_mut() } {
+        data.money = amount.clamp(0, 9_999_999);
+    }
+}
+
 /// Adds `amount` G to the current save's money, negative to spend, clamped to 0..=9999999.
 pub fn add_gold(amount: i32) {
+    // SAFETY: `player_data` is either null or points to the current save's player data.
     if let Some(data) = unsafe { game_globals().g_PlayerItemManager.player_data.as_mut() } {
-        data.money = (data.money + amount).clamp(0, 9999999);
+        data.money = data.money.saturating_add(amount).clamp(0, 9_999_999);
     }
 }
 
@@ -804,23 +955,24 @@ impl PlayerInventoryWithCounters {
     pub fn add_chip(&mut self, id: EItemId, quantity: u32, weight: Option<u32>) {
         unsafe {
             let size = match weight {
-                Some(w) => w,
+                Some(w) => w as i32,
                 None => GetChipDefaultCapacity(
                     game_globals().g_PSkillInfoTable.as_ptr(),
                     transmute_copy::<_, i32>(&id),
-                ) as u32,
+                ),
             };
             PlayerInventoryWithCounters_AddChip(self, id, quantity as i32, size);
         }
     }
 
     /// Same as the free `add_item`, except that weapons go to the player data this inventory points at and chips are added through this inventory.
+    #[allow(deprecated)]
     #[inline(never)]
     pub fn add_item(&mut self, id: EItemId, quantity: u32) {
         let item_id: i32 = unsafe { transmute_copy(&id) };
         match id.get_item_type() {
             Some(ItemType::Item) => unsafe {
-                SceneInit_PlayerRelStruct_AddItem(
+                PlayerItemManager_AddItem(
                     game_globals().g_PlayerItemManager.as_ptr(),
                     id,
                     quantity as i32,
@@ -836,7 +988,7 @@ impl PlayerInventoryWithCounters {
                 unlock_achievement(item_id);
             }
             Some(ItemType::PodProgram) => unsafe {
-                SceneInit_PlayerRelStruct_AddItem(
+                PlayerItemManager_AddItem(
                     game_globals().g_PlayerItemManager.as_ptr(),
                     id,
                     quantity as i32,
@@ -844,14 +996,14 @@ impl PlayerInventoryWithCounters {
             },
             Some(ItemType::Capacity) => {}
             None => unsafe {
-                SceneInit_PlayerRelStruct_AddItem(
+                PlayerItemManager_AddItem(
                     game_globals().g_PlayerItemManager.as_ptr(),
                     id,
                     quantity as i32,
                 );
             },
             _ => unsafe {
-                SceneInit_PlayerRelStruct_AddItem(
+                PlayerItemManager_AddItem(
                     game_globals().g_PlayerItemManager.as_ptr(),
                     id,
                     quantity as i32,

@@ -600,6 +600,29 @@ Source: [holders.rs](../../../../nams/nierbindings/src/gameext/ui/holders.rs)
 | `fn message_controllers<'a>(_scene: &'a Scene<'_>) -> impl FusedIterator<Item = &'a cMsgCtrl> + 'a` | The message controllers of the loaded UI archives, first registered first. |
 | `fn archive_record<'a>(scene: &'a Scene<'_>, name_crc: crc) -> Option<&'a cDataContainer>` | The record of the UI archive whose name hashes to `name_crc`; registering finds an archive's record the same way. |
 
+## `nierbindings::gameext::ui::hud`
+
+Read view of the player HUD manager.
+
+Source: [hud.rs](../../../../nams/nierbindings/src/gameext/ui/hud.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct PlayerHudRef` | Read view of the player HUD manager, valid while a UI token is borrowed. |
+| `fn PlayerHudRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the player HUD manager for reading on a UI-capable thread. |
+| `fn PlayerHudRef::is_shown(self) -> bool` | Whether the player HUD is currently flagged as shown. |
+| `fn PlayerHudRef::purpose_index(self) -> i32` | Active objective indicator index tracked by the HUD. |
+| `fn PlayerHudRef::drop_item_count(self) -> i32` | Number of queued item drop notifications pending display. |
+| `fn PlayerHudRef::item_drop_delay_frames(self) -> f32` | Remaining delay in frames before adding the next item drop notification. |
+| `fn PlayerHudRef::shown_log_message_count(self) -> usize` | Number of currently visible HUD log messages. |
+| `fn PlayerHudRef::has_hp_gauge(self) -> bool` | Whether the player health gauge widget is allocated. |
+| `fn PlayerHudRef::has_ap_gauge(self) -> bool` | Whether the player AP gauge widget is allocated. |
+| `fn PlayerHudRef::has_shortcut_menu(self) -> bool` | Whether the playable quick-item shortcut menu widget is allocated. |
+| `fn PlayerHudRef::has_damage_anim(self) -> bool` | Whether the damage vignette animation widget is allocated. |
+| `fn PlayerHudRef::has_self_destruct_timer(self) -> bool` | Whether the self-destruct countdown timer widget is allocated. |
+| `fn PlayerHudRef::has_spectrum_analyzer(self) -> bool` | Whether the sound spectrum analyzer widget is allocated. |
+| `fn PlayerHudRef::has_ciws(self) -> bool` | Whether the enemy projectile warning widget is allocated. |
+
 ## `nierbindings::gameext::ui::hud_visibility`
 
 Visibility of the timed HUD elements.
@@ -997,6 +1020,7 @@ Source: [map.rs](../../../../nams/nierbindings/src/gameext/ui/map.rs)
 | `fn MinimapMut::can_show(&mut self) -> bool` | Evaluates whether the minimap can currently be shown and updates its message-window block bit. |
 | `fn MinimapMut::set_force_show(&mut self, force: bool)` | Sets or clears the force-show flag on the minimap manager. |
 | `fn MinimapMut::set_zoom_scale(&mut self, scale: f32)` | Sets the global minimap zoom scale factor. |
+| `fn MinimapMut::add_entity(&mut self, mut handle: EntityHandle) -> bool` | Registers `handle` in the minimap tracked entity list if not already present. |
 | `struct PauseMapRef` | Read-only view of the 3D pause map and map-page UI managers, scoped to the scene thread. |
 | `fn PauseMapRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the pause-map managers for read-only inspection on the scene thread. |
 | `fn PauseMapRef::state(self) -> Option<PauseMapState>` | Current state of the 3D pause-map controller, if recognized. |
@@ -1069,15 +1093,70 @@ Source: [menu_input.rs](../../../../nams/nierbindings/src/gameext/ui/menu_input.
 | `fn GameGlobals::is_mouse_left_pressed(&self) -> bool` | Whether the left mouse button went down this frame, as opposed to being held from before. |
 | `fn GameGlobals::did_mouse_move_without_click(&self) -> bool` | Whether the mouse moved this frame while the left button did not go down. |
 | `fn GameGlobals::keep_cursor_free(&mut self)` | Keeps the cursor free and shown this frame while the keyboard and mouse are in use; a menu that takes the mouse calls it every tick, else the cursor is held in the window's center. |
+| `fn GameGlobals::menu_input(&self) -> &MenuInputState` | The shared menu input state. |
+| `fn GameGlobals::menu_input_mut(&mut self) -> &mut MenuInputState` | The shared menu input state, writable. |
 | `struct MenuPress` | One direction or button of a menu in one tick. |
 | `enum MenuDevice` | The device the player used last. |
 | `struct MenuInput` | The menu input of one tick. A direction holds the pad's d-pad and left stick, the bound movement key, the arrow key, and for up and down the mouse wheel. |
 | `fn MenuInputState::read(&mut self) -> MenuInput` | The menu input of this tick, read without sounds. |
 | `fn MenuInputState::latch(&mut self, latch: MenuInputLatch)` | Blocks the directions of `latch` until they are let go, as a menu does when its selection wraps around, so a held direction does not wrap on. |
 | `fn MenuInputState::release_latches(&mut self)` | Lifts the latches whose directions are no longer held; a menu calls it first every tick. |
+| `fn MenuInputState::clear_frame_edges(&mut self)` | Clears this frame's mouse, wheel, and pointer-movement edges so underlying menus stay idle. |
 | `fn PartRef::contains_pointer(&self, pointer: (f32, f32)) -> bool` | Whether `pointer`, as `MenuInput::pointer` gives it, lies on the part's rect. |
 | `enum MenuSound` | The sounds menus play. |
 | `fn MenuSound::play(self)` | Plays the sound menus play for this event: `core_main_cursor`, `core_main_disicion` or `core_main_cancel`. |
+
+## `nierbindings::gameext::ui::menu_tabs`
+
+Read views for the pause menu skill, item, and quest tab managers.
+
+Source: [menu_tabs.rs](../../../../nams/nierbindings/src/gameext/ui/menu_tabs.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct SkillMenuRef` | Read view of the skills and plug-in chips menu tab, valid while a UI token is borrowed. |
+| `fn SkillMenuRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the skills menu manager for reading on a UI-capable thread. |
+| `fn SkillMenuRef::menu_phase(self) -> i32` | Current top-level state phase of the skills menu. |
+| `fn SkillMenuRef::selected_root_tab(self) -> i32` | Selected top-level section index within the skills menu. |
+| `fn SkillMenuRef::active_chip_set(self) -> i32` | Currently active plug-in chip set index (0..3). |
+| `fn SkillMenuRef::edited_chip_set(self) -> i32` | Plug-in chip set index currently being inspected or edited. |
+| `fn SkillMenuRef::selected_index(self) -> i32` | Selected list row index within the active skill or chip list. |
+| `fn SkillMenuRef::selected_pod_slot(self) -> i32` | Selected pod slot index in the pod programs list. |
+| `fn SkillMenuRef::selected_equipped_chip_row(self) -> i32` | Selected row index within the currently equipped chips column. |
+| `fn SkillMenuRef::owned_pod_programs(self) -> &'t [EPodProgram]` | Owned pod programs currently listed by the skills menu. |
+| `fn SkillMenuRef::filtered_chip_indices(self) -> &'t [i32]` | Inventory indices of plug-in chips matching the active category filter. |
+| `fn SkillMenuRef::equipped_chip_indices(self) -> &'t [i32]` | Inventory indices of plug-in chips equipped in the inspected chip set. |
+| `fn SkillMenuRef::max_chip_capacity(self) -> i32` | Maximum plug-in chip storage capacity shown by the menu. |
+| `fn SkillMenuRef::chip_bar_cursor_cost(self) -> i32` | Cumulative storage cost up to the chip bar cursor position. |
+| `fn SkillMenuRef::preview_chip_cost(self) -> i32` | Storage cost previewed for the highlighted chip. |
+| `fn SkillMenuRef::has_any_plugin_chip(self) -> bool` | Whether the player owns at least one plug-in chip. |
+| `fn SkillMenuRef::chip_sort_mode(self) -> i32` | Active sort mode index for the plug-in chip list. |
+| `fn SkillMenuRef::skill_item_id(self) -> EItemId` | Active pod program item identifier tracked by the menu. |
+| `fn SkillMenuRef::item_chip_id(self) -> EItemId` | Highlighted plug-in chip item identifier tracked by the menu. |
+| `struct ItemMenuRef` | Read view of the inventory items menu tab, valid while a UI token is borrowed. |
+| `fn ItemMenuRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the items menu manager for reading on a UI-capable thread. |
+| `fn ItemMenuRef::menu_phase(self) -> i32` | Current top-level state phase of the items menu. |
+| `fn ItemMenuRef::sub_state(self) -> i32` | Current sub-state within the active items menu phase. |
+| `fn ItemMenuRef::selected_category_index(self) -> i32` | Selected category tab index within the items menu. |
+| `fn ItemMenuRef::category_count(self) -> i32` | Number of item category tabs available in the items menu. |
+| `fn ItemMenuRef::list_scroll_offset(self) -> i32` | Top visible scroll offset in the item list. |
+| `fn ItemMenuRef::discard_quantity(self) -> i32` | Selected quantity in the discard confirmation selector. |
+| `fn ItemMenuRef::items(self) -> &'t [EItemId]` | Slice of item identifiers listed in the currently filtered item view. |
+| `fn ItemMenuRef::selected_index(self) -> Option<usize>` | Zero-based index of the currently highlighted item row, or `None` when out of bounds. |
+| `fn ItemMenuRef::selected_item(self) -> Option<EItemId>` | Item identifier at the currently highlighted row, or `None` when none is selected. |
+| `fn ItemMenuRef::is_scrollbar_dragging(self) -> bool` | Whether the user is currently dragging the item list scrollbar. |
+| `fn ItemMenuRef::active_dialog_id(self) -> i32` | Handle of the active confirmation dialog opened by the items menu, or negative when none. |
+| `struct QuestStatsSnapshot` | Owned snapshot of quest completion counts cached by the quest menu. |
+| `struct QuestMenuRef` | Read view of the pause menu quests tab, valid while a UI token is borrowed. |
+| `fn QuestMenuRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the quest menu manager for reading on a UI-capable thread. |
+| `fn QuestMenuRef::state(self) -> QuestMenuState` | Current interaction state of the quests menu. |
+| `fn QuestMenuRef::selected_category(self) -> QuestCategory` | Currently selected quest category tab. |
+| `fn QuestMenuRef::selected_quest_index(self) -> i32` | Currently highlighted quest index in the filtered list. |
+| `fn QuestMenuRef::list_scroll_offset(self) -> i32` | Top visible scroll offset in the quest list. |
+| `fn QuestMenuRef::active_quest_id(self) -> QuestID` | Quest identifier currently displayed in the details pane. |
+| `fn QuestMenuRef::stats(self) -> QuestStatsSnapshot` | Snapshot of quest completion counters cached by the quest menu. |
+| `fn QuestMenuRef::detail_objective(self) -> String` | Formatted objective text currently buffered for the selected quest. |
+| `fn QuestMenuRef::detail_description(self) -> String` | Formatted description text currently buffered for the selected quest. |
 
 ## `nierbindings::gameext::ui::message_windows`
 
@@ -1099,11 +1178,54 @@ Source: [message_windows.rs](../../../../nams/nierbindings/src/gameext/ui/messag
 | `fn cUIMessageWindowManager::open_windows(&self) -> Vec<MessageWindowKind>` | Every message window whose state is not closed. |
 | `fn cUIMessageWindowManager::all_idle(&self) -> bool` | Whether all blocking message windows are closed and have no pending fade or close state. |
 | `fn cUIMessageWindowManager::open_selection(&self) -> Option<OpenSelection>` | The selection that waits for an answer; `None` while no window holds one. |
+| `fn cUIMessageWindowManager::window_state(&self, kind: MessageWindowKind) -> eUIMessageWindowState` | Current display state of message window `kind`. |
+| `fn cUIMessageWindowManager::choice_count(&self, kind: MessageWindowKind) -> u32` | Number of selection choices currently offered by `kind`, or 0 when none. |
+| `fn cUIMessageWindowManager::selected_choice(&self, window: SelectionWindow) -> i32` | Zero-based selected choice index of selection `window`. |
+| `fn cUIMessageWindowManager::pod_talk_speaker(&self) -> SpeakerIndex` | Active speaker portrait index shown by the pod talk window. |
+| `fn cUIMessageWindowManager::pod_talk_fade_id(&self) -> i32` | Active fade identifier of the pod talk window. |
+| `fn cUIMessageWindowManager::has_window_work(&self, kind: MessageWindowKind) -> bool` | Whether message window `kind` currently owns an allocated UI work object. |
 | `fn cUIMessageWindow::window_kind(&self) -> Option<MessageWindowKind>` | Which message window subclass this window is. |
 | `fn cUIMessageWindow::selection_window(&self) -> Option<SelectionWindow>` | Which selection window this window is; `None` for windows that hold no selection. |
 | `fn cUIMessageWindow::takes_choice(&self) -> bool` | Whether the window waits in its selection state and its input lock has run out. |
 | `fn cUIMessageWindow::waits_advance(&self) -> bool` | Whether a non-selection message line has finished revealing and awaits advance input. |
 | `fn cUIMessageWindow::set_choice(&mut self, choice: u32) -> bool` | Puts the cursor on row `choice` of the selection, counted from its first row; `false` when the selection has no such row. The highlight on screen does not follow. |
+| `fn cUIMessageWindow::window_state(&self) -> eUIMessageWindowState` | Current display state of this message window. |
+| `fn cUIMessageWindow::glyph_count(&self) -> i32` | Number of visible glyphs parsed for the active message line. |
+| `fn cUIMessageWindow::language_index(&self) -> u32` | Language index used to format the active message line. |
+| `fn cUIMessageWindow::choice_count(&self) -> i32` | Number of choices in the active selection, or 0 when none. |
+| `fn cUIMessageWindow::choice_cursor(&self) -> i32` | Current highlighted row index inside the choice list. |
+| `fn cUIMessageWindow::selected_choice(&self) -> i32` | Zero-based selected choice index relative to the first choice row. |
+| `fn cUIMessageWindow::input_lock_remaining(&self) -> f32` | Remaining seconds before advance or selection input is accepted. |
+| `fn cUIMessageWindow::is_hold_active(&self) -> bool` | Whether a hold-to-skip or hold-to-confirm gesture is currently active. |
+| `fn cUIMessageWindow::hold_frames(&self) -> i32` | Accumulated hold frames for the current hold gesture. |
+| `fn cUIMessageWindow::hold_threshold(&self) -> i32` | Frame threshold required to complete the hold gesture. |
+| `fn cUIMessageWindow::cancel_closes_choice_window(&self) -> bool` | Whether pressing cancel closes the active choice window. |
+| `fn cUIMessageWindow::is_abort_locked(&self) -> bool` | Whether aborting or skipping this message window is currently locked. |
+| `fn cUIMessageWindow::is_blocked_by_fade(&mut self) -> bool` | Whether active screen fade animations are currently blocking this message window. |
+| `fn cUIMessageWindow::is_work_active(&mut self) -> Option<bool>` | Whether this window's UI work is allocated and has non-idle state flags; `None` for novel windows. |
+| `fn cUIMessageWindow::set_window_alpha(&mut self, alpha: f32) -> bool` | Sets the talk, playable, or center window opacity in `0.0..=1.0`; false for non-finite values or other window kinds. |
+| `fn cUIPlayableMessageWindow::has_subtitle_work(&self) -> bool` | Whether the playable subtitle widget work is currently allocated. |
+| `fn cUIPlayableMessageWindow::commu_model_ids(&self) -> [i32; 2]` | Communication character model identifiers requested for this playable message window. |
+| `fn cUIPlayableMessageWindow::commu_model_count(&self) -> u32` | Number of communication models active for this playable message window. |
+| `fn cUIPlayableMessageWindow::is_commu_request_started(&self) -> bool` | Whether a communication portrait load request has started. |
+| `fn cUIPlayableMessageWindow::commu_display_mode(&self) -> i32` | Display mode index for the communication portrait overlay. |
+| `fn cUIPodTalkWindow::window_state(&self) -> eUIMessageWindowState` | Current display state of the pod talk window. |
+| `fn cUIPodTalkWindow::speaker(&self) -> SpeakerIndex` | Speaker portrait index displayed in the pod talk window. |
+| `fn cUIPodTalkWindow::fade_id(&self) -> i32` | Active fade identifier of the pod talk window. |
+| `fn cUIPodTalkWindow::choice_count(&self) -> i32` | Number of choices offered by the pod talk window. |
+| `fn cUIPodTalkWindow::selected_choice(&self) -> i32` | Zero-based selected choice index of the pod talk window. |
+| `fn cUIPodTalkWindow::frame_time(&self) -> f32` | Elapsed frame time tracked by the pod talk window. |
+| `fn cUINovelWindow::window_state(&self) -> eUIMessageWindowState` | Current display state of the novel window. |
+| `fn cUINovelWindow::choice_count(&self) -> i32` | Number of choices offered by the novel window. |
+| `fn cUINovelWindow::selected_choice(&self) -> i32` | Zero-based selected choice index of the novel window. |
+| `fn cUINovelWindow::has_sub_window(&self) -> bool` | Whether the novel window has an active secondary sub-window widget. |
+| `fn cUINovelWindow::bg_image_load_state(&self) -> i32` | Current background image asynchronous load state. |
+| `fn cUINovelWindow::pending_bg_image_id(&self) -> i32` | Background image identifier queued for loading, or negative when none. |
+| `fn cUINovelWindow::loaded_bg_image_ids(&self) -> [i32; 2]` | Background image identifiers currently held in the two double-buffered slots. |
+| `fn cUINovelWindow::active_bg_slot(&self) -> Option<usize>` | Zero-based index of the active background slot, or `None` when no background is displayed. |
+| `fn cUINovelWindow::bg_transition_state(&self) -> i32` | Current background image cross-fade transition state. |
+| `fn cUINovelWindow::is_novel_play_mode(&self) -> bool` | Whether the novel window is running in menu novel playback mode. |
+| `fn cUINovelWindow::has_work(&self) -> bool` | Whether the novel window currently owns its active UI work widget. |
 
 ## `nierbindings::gameext::ui::options_menu`
 
@@ -1144,6 +1266,45 @@ Source: [options_menu.rs](../../../../nams/nierbindings/src/gameext/ui/options_m
 | `fn UIOptionMenuItemHead::set_label(&mut self, label: crc, msg_table: i32, extra_width: f32)` | Sets the row's name to text `label` of message table `msg_table`; `extra_width` takes that much more room from the name. |
 | `fn UIOptionMenuItemHead::set_hidden(&mut self, hidden: bool)` | Hides the row, or shows it again. |
 
+## `nierbindings::gameext::ui::shop`
+
+Read and write views for the active shop menu.
+
+Source: [shop.rs](../../../../nams/nierbindings/src/gameext/ui/shop.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct ShopMenuRef` | Read view of the shop menu, valid while a UI token is borrowed. |
+| `fn ShopMenuRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the shop menu for reading on a UI-capable thread. |
+| `fn ShopMenuRef::mode(self) -> ShopMenuMode` | Active shop interaction mode. |
+| `fn ShopMenuRef::is_item_list_active(self) -> bool` | Whether the shop item list is currently active. |
+| `fn ShopMenuRef::shop_type(self) -> i32` | Identifier of the active shop vendor type. |
+| `fn ShopMenuRef::shop_category(self) -> i32` | Active shop tab or category filter index. |
+| `fn ShopMenuRef::items(self) -> &'t [EItemId]` | Slice of item identifiers currently listed in the shop. |
+| `fn ShopMenuRef::selected_index(self) -> Option<usize>` | Zero-based index of the currently highlighted shop row, or `None` when out of bounds. |
+| `fn ShopMenuRef::selected_item(self) -> Option<EItemId>` | Item identifier at the currently highlighted shop row, or `None` when none is selected. |
+| `fn ShopMenuRef::first_visible_index(self) -> usize` | Index of the top visible row in the shop scroll list. |
+| `fn ShopMenuRef::transaction_quantity(self) -> i32` | Quantity currently chosen in the buy or sell quantity selector. |
+| `fn ShopMenuRef::is_confirm_dialog_open(self) -> bool` | Whether the transaction confirmation dialog is open. |
+| `fn ShopMenuRef::is_quantity_select_active(self) -> bool` | Whether the transaction quantity selector is active. |
+| `fn ShopMenuRef::is_confirm_pending(self) -> bool` | Whether a transaction confirmation response is pending. |
+| `fn ShopMenuRef::pod_item_ids(self) -> [EItemId; 3]` | Item identifiers for the three upgradeable pods tracked by the shop. |
+| `fn ShopMenuRef::fuse_stage(self) -> i32` | Current stage of plug-in chip fusion. |
+| `fn ShopMenuRef::fuse_base_chip_index(self) -> i32` | Inventory index of the base chip selected for fusion. |
+| `fn ShopMenuRef::fuse_material_chip_index(self) -> i32` | Inventory index of the material chip selected for fusion. |
+| `fn ShopMenuRef::price_rate_percent(self) -> i32` | Price percentage multiplier applied to items in this shop (100 is base price). |
+| `fn ShopMenuRef::shop_name(self) -> String` | Internal name of the currently active shop. |
+| `fn ShopMenuRef::discounted_price(self, item_id: EItemId) -> i32` | Discounted price in G for `item_id` in achievement or maintenance shop modes. |
+| `fn ShopMenuRef::can_transact_item(self, item_id: EItemId) -> bool` | Whether `item_id` can be bought or sold under the active shop mode and player inventory. |
+| `fn ShopMenuRef::max_affordable_buy_count(self, item_id: EItemId) -> i32` | Maximum quantity of `item_id` the player can afford and hold in the current shop mode. |
+| `fn ShopMenuRef::can_upgrade_pod(self, pod_idx: u32) -> bool` | Whether pod `pod_idx` (0..3) has the funds and materials required for its next upgrade. |
+| `fn ShopMenuRef::can_upgrade_weapon(self, weapon_id: i32) -> bool` | Whether weapon `weapon_id` has the funds and materials required for its next upgrade. |
+| `struct ShopMenuMut` | Write view of the shop menu, valid while the scene token is borrowed exclusively. |
+| `fn ShopMenuMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the shop menu for changes on the scene thread. |
+| `fn ShopMenuMut::as_ref(&self) -> ShopMenuRef<'_>` | A read view that cannot outlive this write view. |
+| `fn ShopMenuMut::set_price_rate_percent(&mut self, percent: i32)` | Sets the price percentage multiplier applied to shop items, clamped at zero. |
+| `fn ShopMenuMut::request_refresh(&mut self)` | Marks the shop item list and detail widgets to refresh on the next update. |
+
 ## `nierbindings::gameext::ui::subtitles`
 
 Source: [subtitles.rs](../../../../nams/nierbindings/src/gameext/ui/subtitles.rs)
@@ -1157,6 +1318,51 @@ Source: [subtitles.rs](../../../../nams/nierbindings/src/gameext/ui/subtitles.rs
 | `fn UIPhaseEventList::has_subtitle(&self) -> bool` | Whether a caption is currently on screen. |
 | `fn UIPhaseEventList::set_subtitle_visible(&mut self, visible: bool)` | Shows or hides the subtitle immediately, creating it if needed. |
 | `fn UIPhaseEventList::set_subtitle_visible_animated(&mut self, visible: bool)` | Shows or hides the subtitle through its fade animation. Does nothing while no caption is on screen. |
+
+## `nierbindings::gameext::ui::system_work`
+
+Read views for loading screen UI work and modal black system dialogs.
+
+Source: [system_work.rs](../../../../nams/nierbindings/src/gameext/ui/system_work.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct UiWorkManagerRef` | Read view of loading screen, saving icon, and screen overlay UI state. |
+| `fn UiWorkManagerRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the UI work manager for reading on a UI-capable thread. |
+| `fn UiWorkManagerRef::of_frame(_frame: &'t Frame<'_>) -> Self` | Borrows the UI work manager for reading after update and draw finish. |
+| `fn UiWorkManagerRef::main_state(self) -> UIWorkMainState` | Current top-level loading and transition state. |
+| `fn UiWorkManagerRef::sub_state(self) -> UIWorkSubState` | Current sub-state of the active UI work transition. |
+| `fn UiWorkManagerRef::icon_state(self) -> UIWorkIconState` | Display state of the corner loading and saving icons. |
+| `fn UiWorkManagerRef::overlay_state(self) -> UIWorkOverlayState` | Display state of the dark screen transition overlay. |
+| `fn UiWorkManagerRef::loading_screen_state(self) -> UIWorkOverlayState` | Display state of the full loading screen UI. |
+| `fn UiWorkManagerRef::is_loading_overlay_shown(self) -> bool` | Whether the loading screen overlay is flagged to show. |
+| `fn UiWorkManagerRef::is_load_screen_active(self) -> bool` | Whether the loading screen is currently active. |
+| `fn UiWorkManagerRef::is_loading_complete(self) -> bool` | Whether the loading complete signal has been raised. |
+| `fn UiWorkManagerRef::is_quick_save(self) -> bool` | Whether a quick-save indicator cycle is active. |
+| `fn UiWorkManagerRef::is_language_reload_pending(self) -> bool` | Whether a UI language reload is pending. |
+| `fn UiWorkManagerRef::force_full_loading_screen(self) -> bool` | Whether the full loading screen is forced for the active transition. |
+| `fn UiWorkManagerRef::loading_wait_duration(self) -> f32` | Configured minimum wait duration in seconds for the loading screen. |
+| `fn UiWorkManagerRef::loading_wait_timer(self) -> f32` | Elapsed wait time in seconds on the loading screen. |
+| `fn UiWorkManagerRef::loading_delay_duration(self) -> f32` | Configured delay duration in seconds before dismissing the loading overlay. |
+| `fn UiWorkManagerRef::loading_delay_timer(self) -> f32` | Elapsed delay timer in seconds before dismissing the loading overlay. |
+| `fn UiWorkManagerRef::has_loading_ui(self) -> bool` | Whether the full loading screen widget is allocated. |
+| `fn UiWorkManagerRef::has_loading_spinner(self) -> bool` | Whether the corner loading spinner widget is allocated. |
+| `fn UiWorkManagerRef::has_saving_icon(self) -> bool` | Whether the corner saving icon widget is allocated. |
+| `fn UiWorkManagerRef::has_dark_overlay(self) -> bool` | Whether the dark transition overlay widget is allocated. |
+| `struct ModalDialogRef` | Read view of the modal black system dialog, valid while a UI token is borrowed. |
+| `fn ModalDialogRef::of(_ui: &'t impl CanTouchUi) -> Self` | Borrows the modal black dialog state for reading on a UI-capable thread. |
+| `fn ModalDialogRef::is_open(self) -> bool` | Whether the modal black dialog is currently open or transitioning. |
+| `fn ModalDialogRef::is_ready_for_input(self) -> bool` | Whether the modal black dialog is ready to accept confirm or cancel input. |
+| `fn ModalDialogRef::state(self) -> u32` | Current lifecycle state of the modal black dialog. |
+| `fn ModalDialogRef::sub_state(self) -> i32` | Current sub-state within the active modal dialog lifecycle phase. |
+| `fn ModalDialogRef::dialog_mode(self) -> i32` | Presentation and button layout mode of the modal dialog. |
+| `fn ModalDialogRef::default_selection(self) -> DialogResult` | Default button choice selected when the dialog opened. |
+| `fn ModalDialogRef::current_selection(self) -> DialogResult` | Currently highlighted button choice in the modal dialog. |
+| `fn ModalDialogRef::final_answer(self) -> DialogResult` | Final confirmed answer recorded by the modal dialog. |
+| `fn ModalDialogRef::is_confirmed_yes(self) -> bool` | Whether the user confirmed the affirmative option. |
+| `fn ModalDialogRef::input_delay_remaining(self) -> f32` | Remaining input lockout delay in seconds before buttons respond. |
+| `fn ModalDialogRef::title(self) -> Option<String>` | Title text currently loaded in the modal dialog, or `None` when absent. |
+| `fn ModalDialogRef::body(self) -> Option<String>` | Body text currently loaded in the modal dialog, or `None` when absent. |
 
 ## `nierbindings::gameext::ui::text`
 

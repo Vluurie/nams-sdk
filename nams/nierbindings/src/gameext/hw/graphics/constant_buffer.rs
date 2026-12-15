@@ -58,7 +58,7 @@ pub trait ConstantBufferSlotExt: Sized {
     }
 
     fn init(&mut self, byte_size: u32) -> bool {
-        unsafe { cConstantBufferSlot_Init(null_mut(), self.as_raw().cast(), byte_size) != 0 }
+        unsafe { cConstantBufferSlot_Init(null_mut(), self.as_raw().cast(), byte_size).get() }
     }
 
     /// Zero while the slot holds no buffer.

@@ -81,7 +81,7 @@ impl PrivateVideoCardArray {
 /// The save folder, ending in a separator; `None` when it cannot be resolved.
 pub fn nier_save_dir() -> Option<CString> {
     let mut dir = [0 as c_char; 0x104];
-    if unsafe { GetNieRSavePath(dir.as_mut_ptr().cast(), 0x104) } == 0 {
+    if !unsafe { GetNieRSavePath(dir.as_mut_ptr().cast(), 0x104) }.get() {
         return None;
     }
     let bytes: Vec<u8> = dir.iter().take_while(|&&c| c != 0).map(|&c| c as u8).collect();

@@ -5,7 +5,7 @@
 //! player sees right now can be written back out in the same shape, which is how the graphic adjust
 //! editor saves a look next to a `[[graphic_adjust]]` area.
 
-use std::ptr::{copy_nonoverlapping, from_ref, null_mut};
+use std::ptr::null_mut;
 use std::slice::from_raw_parts;
 
 use crate::VTClass;
@@ -130,17 +130,15 @@ impl GadManager {
         &self.lightDataCore
     }
 
+    /// Active color correction mode index.
+    pub fn color_correction_mode(&self) -> i32 {
+        self.colorCorrectionMode
+    }
+
+    /// Active color correction mode index.
+    #[deprecated(note = "use color_correction_mode")]
     pub fn unknown_0x44(&self) -> i32 {
-        let mut bytes = [0u8; size_of::<i32>()];
-        // SAFETY: `0x44..0x48` lies inside `GadManager` between `cubemapCaptureDirection` and `float_0x48`.
-        unsafe {
-            copy_nonoverlapping(
-                from_ref(self).cast::<u8>().add(0x44),
-                bytes.as_mut_ptr(),
-                bytes.len(),
-            );
-        }
-        i32::from_ne_bytes(bytes)
+        self.colorCorrectionMode
     }
 
     pub fn find_filter_work(&mut self, filter_no: i32) -> Option<&'static mut FilterWork> {

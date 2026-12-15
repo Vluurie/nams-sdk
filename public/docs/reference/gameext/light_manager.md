@@ -392,6 +392,37 @@ Source: [room_light_work.rs](../../../../nams/nierbindings/src/gameext/light_man
 | `fn RoomLightWork::frames_remaining(&self) -> i32` | Countdown after which the slot frees itself: it drops by one at each bounced-light (Enlighten) update while the light is lit and frees the slot at 0; 0 or less never expires. |
 | `fn RoomLightWork::state(&self) -> u8` | Where the light stands with the bounced-light (Enlighten) system: 0 not in it, 1 waiting to be sent, 2 sent, 4 to be taken out. |
 | `fn RoomLightWork::set_state(&mut self, state: u8)` | Sets the standing described at `state()`; 1 has the light sent to the bounced-light system again, 4 has it taken out. |
+| `fn RoomLightWork::spot_aabb_min(&self) -> cVec3` | Minimum corner of the spotlight culling bounding box. |
+| `fn RoomLightWork::spot_aabb_max(&self) -> cVec3` | Maximum corner of the spotlight culling bounding box. |
+
+## `nierbindings::gameext::light_manager::dof`
+
+Depth-of-field parameter views.
+
+Source: [dof.rs](../../../../nams/nierbindings/src/gameext/light_manager/dof.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct DofSnapshot` | Owned copy of depth-of-field stage parameters. |
+| `struct DofRef` | Read view of depth-of-field state. |
+| `fn DofRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows depth-of-field state for reading on the scene thread. |
+| `fn DofRef::of_frame(_frame: &'t Frame<'_>) -> Self` | Borrows depth-of-field state for reading after update and draw finish. |
+| `fn DofRef::has_active_entry(self) -> bool` | Whether a room or cutscene depth-of-field entry is currently active. |
+| `fn DofRef::current(self) -> DofSnapshot` | Owned snapshot of all three stages of the active depth-of-field record. |
+| `fn DofRef::front_near_z(self) -> f32` | Primary foreground near focus distance in world units. |
+| `fn DofRef::front_far_z(self) -> f32` | Primary foreground far focus distance in world units. |
+| `fn DofRef::back_near_z(self) -> f32` | Primary background near focus distance in world units. |
+| `fn DofRef::back_far_z(self) -> f32` | Primary background far focus distance in world units. |
+| `fn DofRef::bokeh_strength(self) -> f32` | Primary bokeh blur strength. |
+| `fn DofRef::alpha_strength(self) -> f32` | Primary depth-of-field alpha blend strength. |
+| `struct DofMut` | Write view of depth-of-field parameters uploaded on the next frame tick. |
+| `fn DofMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows depth-of-field parameters for changes on the scene thread. |
+| `fn DofMut::as_ref(&self) -> DofRef<'_>` | A read view that cannot outlive this write view. |
+| `fn DofMut::set_front_range(&mut self, near_z: f32, far_z: f32)` | Sets the primary foreground near and far focus distances. |
+| `fn DofMut::set_back_range(&mut self, near_z: f32, far_z: f32)` | Sets the primary background near and far focus distances. |
+| `fn DofMut::set_bokeh_strength(&mut self, strength: f32)` | Sets the primary bokeh blur strength, clamped at zero. |
+| `fn DofMut::set_alpha_strength(&mut self, strength: f32)` | Sets the primary depth-of-field alpha strength, clamped at zero. |
+| `fn DofMut::apply(&mut self, snapshot: DofSnapshot)` | Writes all stage parameters from `snapshot` into the active depth-of-field record. |
 
 ## `nierbindings::gameext::light_manager::runtime_lights`
 
@@ -410,3 +441,57 @@ Source: [runtime_lights.rs](../../../../nams/nierbindings/src/gameext/light_mana
 | `fn set_light_direction(slot: usize, horizontal: f32, vertical: f32)` | Aims the spot light in slot `slot`: `horizontal` is its tilt away from straight down and `vertical` its heading around the vertical axis, both in degrees; 1024 or more does nothing. |
 | `fn set_light_vle_color_rate(slot: usize, r: f32, g: f32, b: f32, a: f32)` | Sets the colour (r, g, b) and strength (a) of the volumetric shaft of the light in slot `slot`; only the spot lights picked as shadow casters have a shaft, and 1024 or more does nothing. |
 | `const TOTAL_LIGHT_SLOTS` |  |
+
+## `nierbindings::gameext::light_manager::shadows`
+
+Cascade shadow parameter views.
+
+Source: [shadows.rs](../../../../nams/nierbindings/src/gameext/light_manager/shadows.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct ShadowParamSnapshot` | Owned copy of one cascade shadow parameter set. |
+| `struct ShadowsRef` | Read view of cascade shadow state safe to inspect while rendering runs. |
+| `fn ShadowsRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows cascade shadow state for reading on the scene thread. |
+| `fn ShadowsRef::of_frame(_frame: &'t Frame<'_>) -> Self` | Borrows cascade shadow state for reading after update and draw finish. |
+| `fn ShadowsRef::is_enabled(self) -> bool` | Whether cascade shadows are currently enabled. |
+| `fn ShadowsRef::current(self) -> ShadowParamSnapshot` | Snapshot of the active shadow parameters before per-frame cascade scaling. |
+| `fn ShadowsRef::render_output(self) -> ShadowParamSnapshot` | Snapshot of the shadow parameters consumed by the renderer. |
+| `fn ShadowsRef::near_clip(self) -> f32` | Near clip distance of the shadow projection. |
+| `fn ShadowsRef::far_clip(self) -> f32` | Far clip distance of the shadow projection. |
+| `fn ShadowsRef::origin(self) -> cVec3` | World origin of the shadow frustum. |
+| `fn ShadowsRef::light_dir(self) -> cVec3` | World-space light direction vector used for shadow casting. |
+| `fn ShadowsRef::blend_frames_remaining(self) -> i32` | Remaining frames in the active shadow parameter blend. |
+| `fn ShadowsRef::volume_aabb(self) -> (cVec3, cVec3)` | World-space minimum and maximum corners of the shadow volume bounds. |
+| `struct ShadowsMut` | Write view of cascade shadow parameters applied on the next frame tick. |
+| `fn ShadowsMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows cascade shadow parameters for changes on the scene thread. |
+| `fn ShadowsMut::as_ref(&self) -> ShadowsRef<'_>` | A read view that cannot outlive this write view. |
+| `fn ShadowsMut::set_shadow_cam_offset(&mut self, offset: f32)` | Sets the camera forward offset applied to the shadow frustum. |
+| `fn ShadowsMut::set_split_points(&mut self, splits: [f32; 4])` | Sets the four cascade split depths in world units. |
+| `fn ShadowsMut::set_margin_offsets(&mut self, margins: [f32; 4])` | Sets the four cascade margin offsets. |
+| `fn ShadowsMut::set_blur_strengths(&mut self, strengths: [f32; 4])` | Sets the four cascade blur strengths. |
+| `fn ShadowsMut::set_nki_shadow_base(&mut self, base: f32)` | Sets the base shadow attenuation value. |
+| `fn ShadowsMut::stop_blend(&mut self)` | Clears the remaining shadow parameter blend countdown so current parameters hold. |
+
+## `nierbindings::gameext::light_manager::view`
+
+Token-scoped read view of the light manager.
+
+Source: [view.rs](../../../../nams/nierbindings/src/gameext/light_manager/view.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct LightManagerRef` | Read view of the light manager, valid while the token is borrowed. |
+| `fn LightManagerRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the light manager for reading on the scene thread. |
+| `fn LightManagerRef::of_frame(_frame: &'t Frame<'_>) -> Self` | Borrows the light manager for reading after update and draw finish. |
+| `fn LightManagerRef::current_light_data(self) -> &'t cLightDataMinimum` | Current blended lighting profile used to shade the frame. |
+| `fn LightManagerRef::active_light_count(self) -> usize` | Number of culled active lights populated for the current frame. |
+| `fn LightManagerRef::active_lights(self) -> &'t [RoomLightWork]` | Active culled lights populated for the current frame. |
+| `fn LightManagerRef::active_light(self, index: usize) -> Option<&'t RoomLightWork>` | Active light entry `index`, or `None` when outside the active count. |
+| `fn LightManagerRef::light_slot(self, index: usize) -> Option<&'t RoomLightWork>` | Room light table slot `index` (0..1024), or `None` when out of range. |
+| `fn LightManagerRef::directional_light_dir(self, index: usize) -> Option<cVec3>` | World-space direction vector of directional light `index` (0..8), or `None` when out of range. |
+| `fn LightManagerRef::directional_light_color(self, index: usize) -> Option<cVec4>` | RGBA color of directional light `index` (0..8), or `None` when out of range. |
+| `fn LightManagerRef::is_blending(self) -> bool` | Whether a lighting profile transition blend is currently running. |
+| `fn LightManagerRef::blend_frames_remaining(self) -> f32` | Remaining frames in the active lighting transition blend. |
+| `fn LightManagerRef::blend_progress(self) -> f32` | Manual lighting blend progress value. |
+| `fn LightManagerRef::uses_spotlight_shadows(self) -> bool` | Whether spotlight shadows are currently enabled. |

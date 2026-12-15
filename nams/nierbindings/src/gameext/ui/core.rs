@@ -71,7 +71,7 @@ pub fn set_ui_noise_filter(_scene: &mut Scene<'_>, level: NoiseLevel) {
             NoiseLevel::L1 => Pl0000_setUINoiseFilterLv1(),
             NoiseLevel::L2 => Pl0000_setUINoiseFilterLv2(),
             NoiseLevel::L3 => Pl0000_setUINoiseFilterLv3(),
-            NoiseLevel::Max => Pl0000_setUINoiseFilterMax(null_mut()),
+            NoiseLevel::Max => Pl0000_setUINoiseFilterMax(),
         }
     }
 }

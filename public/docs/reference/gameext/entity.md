@@ -57,6 +57,7 @@ Source: [entityhandleext.rs](../../../../nams/nierbindings/src/gameext/entity/en
 | --- | --- |
 | `const fn new() -> EntityHandle` | Makes a empty [EntityHandle] |
 | `fn EntityHandle::get_ex_lockon<'a>(mut self) -> Option<&'a mut ExLockOn>` | The lock-on extension of the entity this handle points to, `None` when the handle resolves to nothing, the entity has no behavior or the behavior carries no lock-on extension. |
+| `fn EntityHandle::get_ex_weapon_info<'a>(mut self) -> Option<&'a mut ExWeaponInfo>` | Weapon info extension of the entity this handle points to, or `None` when absent. |
 | `fn EntityHandle::get_behavior<'a, T: IscObjChild>(self) -> Option<&'a T>` | Resolves this handle to a shared reference to its `T` behavior, if alive and matching RTTI. |
 | `fn EntityHandle::get_behavior_mut<'a, T: VTClass + IscObjChild + 'static>(self) -> Option<&'a mut T>` | Resolves this handle to a mutable reference to its `T` behavior, if alive and matching RTTI. |
 | `fn EntityHandle::behavior<T: IscObjChild>(self, _token: &impl CanTouchEntities) -> Option<&T>` | The [Behavior] this handle identifies, for as long as `token` is borrowed: several can be read side by side, and none outlives the callback that handed out the token. |
@@ -76,6 +77,18 @@ Source: [entityhandleext.rs](../../../../nams/nierbindings/src/gameext/entity/en
 | `fn EntityHandle::request_hp_gauge(mut self, with_warning: bool)` | Shows the HP gauge above this entity. It hides once no request came for a while, so call it every frame it should stay. `with_warning` only matters for entities with a boss gauge. |
 | `const fn EntityHandle::is_none(self) -> bool` | Whether the handle is empty, its raw value 0. |
 | `const fn EntityHandle::is_some(self) -> bool` | Whether the handle is not empty; its entity can still be gone, which `Self::get_entity` tells. |
+| `fn BoneLookAtController::owner_handle(&self) -> Option<EntityHandle>` | Owner entity handle driven by this look-at controller, or `None` when unset. |
+| `fn BoneLookAtController::head_bone_id(&self) -> i32` | Primary head bone index driven by this controller. |
+| `fn BoneLookAtController::neck_bone_id(&self) -> i32` | Secondary neck bone index driven by this controller. |
+| `fn BoneLookAtController::base_euler_offset(&self) -> cVec3` | Base euler angle offset applied by this look-at controller. |
+| `fn BoneLookAtController::current_look_angles(&self) -> cVec3` | Current interpolated look angles of this controller in radians. |
+| `fn BoneLookAtController::pitch_limits(&self) -> (f32, f32)` | Configured minimum and maximum pitch limits in radians. |
+| `fn BoneLookAtController::yaw_limits(&self) -> (f32, f32)` | Configured minimum and maximum yaw limits in radians. |
+| `fn BoneLookAtController::lerp_rate(&self) -> f32` | Angular interpolation rate used when steering toward a look target. |
+| `fn BoneLookAtController::max_angular_speed(&self) -> f32` | Maximum angular speed per tick in radians. |
+| `fn BoneLookAtController::clear_look_at(&mut self)` | Resets look-at angles to zero and clears the active bone rotation override on the owning skeleton. |
+| `fn BoneLookAtController::set_look_limits(&mut self, base_euler_offset: cVec3, max_yaw_rad: f32, max_pitch_rad: f32, reset_current: bool)` | Sets symmetric yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs. |
+| `fn BoneLookAtController::set_look_limits_asymmetric(&mut self, base_euler_offset: cVec3, max_yaw_rad: f32, max_pitch_rad: f32, min_yaw_rad: f32, min_pitch_rad: f32, reset_current: bool)` | Sets independent min/max yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs. |
 
 ## `nierbindings::gameext::entity::entityinfoext`
 

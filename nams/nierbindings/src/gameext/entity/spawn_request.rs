@@ -106,7 +106,7 @@ impl<'f> SpawnRequest<'f> {
         let (wta, wtp) = textures(&archive);
         // SAFETY: as for the mesh above.
         let object_params = unsafe { archive.get_game_file_parts::<undefined>("ObjectParam.bxm") };
-        params.model_data_0x30 = model_data;
+        params.model_data = model_data;
         params.p_wta = wta;
         params.p_wtp = wtp;
         params.gamefileparts = object_params.map_or(null_mut(), NonNull::as_ptr);

@@ -237,9 +237,8 @@ impl MapFilter {
     /// Suspends or unsuspends every `GraphicAdjustInfo` of this room named `name`.
     #[allow(deprecated)]
     pub fn set_filter(&mut self, name: &CStr, suspend: bool) {
-        let res = i32::from(suspend);
         // SAFETY: `self` is a valid room filter entry and `name` is NUL-terminated.
-        unsafe { SetMapFilter(self, name.as_cptr(), res) }
+        unsafe { SetMapFilter(self, name.as_cptr(), BOOL::from(suspend)) }
     }
 }
 

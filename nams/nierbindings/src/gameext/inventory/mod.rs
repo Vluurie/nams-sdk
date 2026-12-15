@@ -5,6 +5,7 @@ pub mod box_rewards;
 pub mod items;
 pub mod pluginchips;
 pub mod shop;
+pub mod weapon_table;
 
 use crate::bindings::Hw::SaveData::PlayerData;
 use crate::gameext::save::save_data;

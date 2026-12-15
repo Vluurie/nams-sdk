@@ -13,15 +13,22 @@
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     CharacterController_GetGamepadCameraBasis, CharacterController_GetSelf_DestructHeldTime,
-    CharacterController_GetTurnInput, CharacterController_IsCameraResetPressed,
-    CharacterController_IsInteractHeld, CharacterController_IsLockOnSwitchPressed,
-    CharacterController_IsPodProgramHeld, CharacterController_IsShooting,
+    CharacterController_GetTurnInput, CharacterController_IsCameraResetHeld,
+    CharacterController_IsCameraResetPressed, CharacterController_IsHeavyAttackBuffered,
+    CharacterController_IsInteractBuffered, CharacterController_IsInteractHeld,
+    CharacterController_IsJumpBuffered, CharacterController_IsLightAttackBuffered,
+    CharacterController_IsLockOnHeld, CharacterController_IsLockOnSwitchLeftPressed,
+    CharacterController_IsLockOnSwitchPressed, CharacterController_IsLockOnSwitchRightPressed,
+    CharacterController_IsPodProgramBuffered, CharacterController_IsPodProgramHeld,
+    CharacterController_IsSelf_DestructHeld, CharacterController_IsShooting,
     CharacterController_SetControlledPlayer, CharacterController_SetPressBufferFrames,
 };
 use std::mem::MaybeUninit;
 use std::ptr::{from_mut, from_ref};
 
 use crate::bindings::{
+    BOOL,
+    Hw::cVec3,
     Math::Matrix4x4f,
     cModel::{
         BasicInputs,
@@ -197,6 +204,78 @@ impl CharacterController {
         unsafe { CharacterController_GetSelf_DestructHeldTime((&raw const *self).cast_mut()) }
     }
 
+    /// Whether the interact action is currently buffered.
+    #[allow(deprecated)]
+    pub fn interact_buffered(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsInteractBuffered((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the light-attack action is currently buffered.
+    #[allow(deprecated)]
+    pub fn light_attack_buffered(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsLightAttackBuffered((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the heavy-attack action is currently buffered.
+    #[allow(deprecated)]
+    pub fn heavy_attack_buffered(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsHeavyAttackBuffered((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the jump action is currently buffered.
+    #[allow(deprecated)]
+    pub fn jump_buffered(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsJumpBuffered((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the pod-program action is currently buffered.
+    #[allow(deprecated)]
+    pub fn pod_program_buffered(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsPodProgramBuffered((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the camera-reset button is held on any enabled input device.
+    #[allow(deprecated)]
+    pub fn camera_reset_held(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsCameraResetHeld((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the lock-on button is held on any enabled input device.
+    #[allow(deprecated)]
+    pub fn lock_on_held(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsLockOnHeld((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the self-destruct button combination is currently held.
+    #[allow(deprecated)]
+    pub fn self_destruct_held(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsSelf_DestructHeld((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether lock-on target switch left was pressed this frame.
+    #[allow(deprecated)]
+    pub fn lock_on_switch_left_pressed(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsLockOnSwitchLeftPressed((&raw const *self).cast_mut()) }
+            .get()
+    }
+
+    /// Whether lock-on target switch right was pressed this frame.
+    #[allow(deprecated)]
+    pub fn lock_on_switch_right_pressed(&self) -> bool {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_IsLockOnSwitchRightPressed((&raw const *self).cast_mut()) }
+            .get()
+    }
+
     /// Sets the press buffer window in frames (at least 0) until the next input update resets it to 20.
     #[allow(deprecated)]
     pub fn set_press_buffer_frames(&mut self, frames: i32) {
@@ -245,6 +324,92 @@ impl CharacterController {
         if *slot > limit {
             *slot = limit;
         }
+    }
+
+    /// Bitmask of actions held this frame.
+    pub fn held_actions(&self) -> CCFlags {
+        self.held_actions
+    }
+
+    /// Bitmask of actions newly pressed this frame.
+    pub fn pressed_actions(&self) -> CCFlags {
+        self.pressed_actions
+    }
+
+    /// Whether every bit in `action` is held this frame.
+    pub fn is_action_held(&self, action: CCFlags) -> bool {
+        self.held_actions.contains(action)
+    }
+
+    /// Whether every bit in `action` was pressed this frame.
+    pub fn is_action_pressed(&self, action: CCFlags) -> bool {
+        self.pressed_actions.contains(action)
+    }
+
+    /// Analog movement input magnitude from 0 to 1.
+    pub fn move_magnitude(&self) -> f32 {
+        self.move_magnitude
+    }
+
+    /// World-space movement yaw angle in radians.
+    pub fn move_yaw(&self) -> f32 {
+        self.move_yaw
+    }
+
+    /// Input stick movement angle in radians.
+    pub fn move_angle(&self) -> f32 {
+        self.move_angle
+    }
+
+    /// Camera yaw angle in radians sampled for movement direction.
+    pub fn camera_yaw(&self) -> f32 {
+        self.camera_yaw
+    }
+
+    /// Whether the character is touching the ground.
+    pub fn touches_ground(&self) -> bool {
+        self.touches_ground.get()
+    }
+
+    /// Number of jumps performed since leaving the ground.
+    pub fn jump_count(&self) -> i32 {
+        self.jump_count
+    }
+
+    /// Elapsed jump timer in seconds.
+    pub fn jump_timer(&self) -> f32 {
+        self.jump_timer
+    }
+
+    /// Whether the character is currently sprinting.
+    pub fn is_sprinting(&self) -> bool {
+        self.is_sprinting.get()
+    }
+
+    /// Whether the character is currently dashing.
+    pub fn is_dashing(&self) -> bool {
+        self.is_dashing.get()
+    }
+
+    /// Character level cached on this controller.
+    pub fn level(&self) -> i32 {
+        self.level
+    }
+
+    /// Whether noclip collision bypass including ground is active.
+    pub fn is_noclip(&self) -> bool {
+        self.noclip_including_ground.get()
+    }
+
+    /// Enables or disables noclip collision bypass with a timer duration in seconds.
+    pub fn set_noclip(&mut self, enabled: bool, duration: f32) {
+        self.noclip_including_ground = BOOL::from(enabled);
+        self.noclip_timer = if enabled { duration.max(0.0) } else { 0.0 };
+    }
+
+    /// Airborne movement velocity vector.
+    pub fn air_move_velocity(&self) -> cVec3 {
+        self.air_move_velocity
     }
 }
 

@@ -25,11 +25,11 @@ fn offers_ride(enemy: &EmBase, player: &Pl0000) -> bool {
     let hijacked = enemy.is_hacked.get()
         && (!enemy.left_behind.get() || i32::from(enemy.state) >= 0xa9)
         && enemy.ride_cooldown <= 0.0
-        && enemy.entHandle_0x281c8.get_entity().is_none()
+        && enemy.mounted_rider_handle.get_entity().is_none()
         && enemy.state != 0x83
         && enemy.is_alive()
         && enemy
-            .entHandle_0x28240
+            .buddy_owner_player_handle
             .get_behavior::<Behavior>()
             .is_some_and(|target| {
                 let machine = enemy.model_transform_0x10.m_Matrix.translation();
@@ -64,7 +64,7 @@ impl EmBase {
         if !self.ridden.get() {
             return None;
         }
-        self.exCatch.controlled_entity_maybe.get_behavior::<Pl0000>()
+        self.exCatch.target_handle.get_behavior::<Pl0000>()
     }
 
     /// Seconds of game time left before this machine offers a ride again after its rider got off; 0 once over.

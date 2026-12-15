@@ -13,7 +13,7 @@ use crate::bindings::UI::{MarkerManager, PauseMapManager, UIMiniMapManager, sPos
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetMinimapZoomScale, PauseMapEffectController_SetObjectivesVisible,
+    GetMinimapZoomScale, Minimap_AddEntityHandle, PauseMapEffectController_SetObjectivesVisible,
     PauseMapManager_CanShowPauseMap, PauseMapManager_ClearWaypointAndEntity,
     PauseMapManager_IsMapIconCategoryHidden, PauseMapManager_IsMapIconEntryVisible,
     PauseMapManager_IsReadyToDrawMap, PauseMapManager_SetMapIconCategoryHidden,
@@ -755,6 +755,13 @@ impl<'t> MinimapMut<'t> {
     pub fn set_zoom_scale(&mut self, scale: f32) {
         // SAFETY: `&mut Scene` guarantees exclusive access on the scene thread.
         unsafe { SetMinimapZoomScale(scale) };
+    }
+
+    /// Registers `handle` in the minimap tracked entity list if not already present.
+    #[allow(deprecated)]
+    pub fn add_entity(&mut self, mut handle: EntityHandle) -> bool {
+        // SAFETY: `&mut Scene` guarantees exclusive scene-thread access and `handle` is a local value.
+        unsafe { Minimap_AddEntityHandle(&mut handle) }.get()
     }
 }
 

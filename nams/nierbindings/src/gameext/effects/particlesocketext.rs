@@ -157,22 +157,24 @@ impl ControllerBase {
 impl cEspBase {
     #[inline]
     pub fn vFree(&mut self, mode: u64) {
-        (unsafe { transmute::<*mut (), extern "C" fn(&mut Self, u64)>((*self.vt).vFree) })(self, mode);
+        unsafe {
+            ((*self.vt).vFree)(self, mode as u32);
+        }
     }
 
     #[inline]
     pub fn vOnDestroy(&mut self) {
-        (unsafe { transmute::<*mut (), extern "C" fn(&mut Self)>((*self.vt).vOnKill) })(self);
+        unsafe { ((*self.vt).vOnKill)(self) }
     }
 
     #[inline]
     pub fn vRender(&mut self) {
-        (unsafe { transmute::<*mut (), extern "C" fn(&mut Self)>((*self.vt).vRender) })(self);
+        unsafe { ((*self.vt).vRender)(self) }
     }
 
     #[inline]
     pub fn vTick(&mut self) {
-        (unsafe { transmute::<*mut (), extern "C" fn(&mut Self)>((*self.vt).vTick) })(self);
+        unsafe { ((*self.vt).vTick)(self) }
     }
 
     /// Leaves this effect to the esp manager to kill: it runs the kill on its next tick and frees the effect afterwards. Unlike

@@ -1,5 +1,6 @@
 use std::ffi::{CStr, CString, c_char};
 use std::mem::{MaybeUninit, size_of};
+use std::ptr::null;
 use std::sync::OnceLock;
 
 use nierbindings::abi::Abi;
@@ -14,13 +15,16 @@ use nierbindings::bindings::cModel::Entity::EntityHandle;
 use nierbindings::bindings::hap::cRoomReadInfo;
 
 use crate::events::{
-    CameraTickConfig, DamageEvent, DeathEvent, EnemyDamageEvent, FootstepEvent, HitEvent,
-    PlayerDamageEvent, PresentFrame, ShaderCreateEvent, WndprocEvent,
+    CameraTickConfig, CanDamageEvent, DamageEvent, DeathEvent, EnemyDamageEvent, ExpModifyEvent,
+    FootstepEvent, HitEvent, ItemAcquireDecision, ItemAcquireEvent, MoneyChangeEvent,
+    PlayerDamageEvent, PresentFrame, ShaderCreateEvent, ShopCanTransactEvent,
+    ShopTransactionDecision, ShopTransactionEvent, WndprocEvent,
 };
 use crate::plugin::{InitOptions, try_registration};
+use crate::services::host_services;
 
 use super::trampolines::*;
-use super::version::{SDK_CORE_VERSION, SDK_VERSION, refusal};
+use super::version::{RefusalDetail, SDK_CORE_VERSION, SDK_VERSION, refusal};
 
 /// The table a plugin returns from `nams_plugin_entry`. Every callback is optional; see the
 /// matching setter of [`InitOptions`] for when it runs.
@@ -164,6 +168,22 @@ pub struct PluginApi {
     pub on_footstep: Option<extern "C" fn(*const FootstepEvent)>,
     /// See [`InitOptions::set_on_shader_create`].
     pub on_shader_create: Option<extern "C" fn(*const ShaderCreateEvent)>,
+    /// See [`InitOptions::set_on_shop_transaction`].
+    pub on_shop_transaction:
+        Option<extern "C" fn(*const ShopTransactionEvent, *mut ShopTransactionDecision)>,
+    /// See [`InitOptions::set_on_shop_can_transact`].
+    pub on_shop_can_transact: Option<extern "C" fn(*const ShopCanTransactEvent) -> u32>,
+    /// See [`InitOptions::set_on_item_acquire`].
+    pub on_item_acquire:
+        Option<extern "C" fn(*const ItemAcquireEvent, *mut ItemAcquireDecision)>,
+    /// See [`InitOptions::set_on_money_change`].
+    pub on_money_change: Option<extern "C" fn(*const MoneyChangeEvent) -> i32>,
+    /// See [`InitOptions::set_on_exp_modify`].
+    pub on_exp_modify: Option<extern "C" fn(*const ExpModifyEvent) -> i32>,
+    /// See [`InitOptions::set_on_can_damage`].
+    pub on_can_damage: Option<extern "C" fn(*const CanDamageEvent) -> u32>,
+    /// Optional structured mismatch detail when `refusal != refusal::NONE`; null for older plugins.
+    pub refusal_detail: *const RefusalDetail,
 }
 
 unsafe impl Send for PluginApi {}
@@ -183,6 +203,7 @@ impl PluginApi {
 
 static NAME: OnceLock<CString> = OnceLock::new();
 static PLUGIN_VERSION: OnceLock<CString> = OnceLock::new();
+static REFUSAL_DETAIL: OnceLock<RefusalDetail> = OnceLock::new();
 
 fn plugin_name_cstr() -> &'static CString {
     NAME.get_or_init(|| {
@@ -198,7 +219,12 @@ fn plugin_version_cstr() -> &'static CString {
     })
 }
 
-pub(super) fn refused_plugin_api(code: u32, unresolved: usize) -> PluginApi {
+pub(super) fn refused_plugin_api(
+    code: u32,
+    unresolved: usize,
+    detail: Option<RefusalDetail>,
+) -> PluginApi {
+    // SAFETY: `PluginApi` consists solely of integers, raw pointers, and `Option<extern "C" fn>`.
     let mut api: PluginApi = unsafe { MaybeUninit::zeroed().assume_init() };
     api.size = size_of::<PluginApi>() as u32;
     api.version = SDK_CORE_VERSION;
@@ -207,10 +233,16 @@ pub(super) fn refused_plugin_api(code: u32, unresolved: usize) -> PluginApi {
     api.unresolved_bindings = u32::try_from(unresolved).unwrap_or(u32::MAX);
     api.name = plugin_name_cstr().as_ptr();
     api.plugin_version = plugin_version_cstr().as_ptr();
+    api.refusal_detail = detail
+        .map(|d| &raw const *REFUSAL_DETAIL.get_or_init(|| d))
+        .unwrap_or(null());
     api
 }
 
 pub(super) fn build_plugin_api(options: &InitOptions, unresolved: usize) -> PluginApi {
+    if let Some(handler) = options.on_animation_state {
+        host_services().player_states.on_animation_state(handler);
+    }
     let name = plugin_name_cstr();
     let plugin_version = plugin_version_cstr();
     PluginApi {
@@ -379,5 +411,25 @@ pub(super) fn build_plugin_api(options: &InitOptions, unresolved: usize) -> Plug
         on_shader_create: options
             .on_shader_create
             .map(|_| on_shader_create as extern "C" fn(*const ShaderCreateEvent)),
+        on_shop_transaction: options.on_shop_transaction.map(|_| {
+            on_shop_transaction
+                as extern "C" fn(*const ShopTransactionEvent, *mut ShopTransactionDecision)
+        }),
+        on_shop_can_transact: options
+            .on_shop_can_transact
+            .map(|_| on_shop_can_transact as extern "C" fn(*const ShopCanTransactEvent) -> u32),
+        on_item_acquire: options.on_item_acquire.map(|_| {
+            on_item_acquire as extern "C" fn(*const ItemAcquireEvent, *mut ItemAcquireDecision)
+        }),
+        on_money_change: options
+            .on_money_change
+            .map(|_| on_money_change as extern "C" fn(*const MoneyChangeEvent) -> i32),
+        on_exp_modify: options
+            .on_exp_modify
+            .map(|_| on_exp_modify as extern "C" fn(*const ExpModifyEvent) -> i32),
+        on_can_damage: options
+            .on_can_damage
+            .map(|_| on_can_damage as extern "C" fn(*const CanDamageEvent) -> u32),
+        refusal_detail: null(),
     }
 }

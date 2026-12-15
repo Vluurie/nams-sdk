@@ -18,6 +18,7 @@
 //!
 //! NAMS adds areas and looks of its own with `[[graphic_adjust]]` and a `.gad.xml` next to it.
 
+pub mod dof;
 mod light_apply_scale;
 mod light_data_minimum;
 #[allow(clippy::module_inception)]
@@ -26,6 +27,8 @@ mod light_save_work;
 mod light_xml;
 mod room_light_work;
 pub mod runtime_lights;
+pub mod shadows;
+pub mod view;
 
 pub use light_xml::*;
 

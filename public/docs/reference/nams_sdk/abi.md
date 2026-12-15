@@ -29,7 +29,7 @@ Source: [host.rs](../../../nams_sdk/src/abi/host.rs) (re-exported from `nams_sdk
 | `fn nams_version() -> &'static str` | The NAMS version string, empty before `nams_plugin_entry` ran. |
 | `fn is_plugin_loaded(name: &str) -> bool` | Whether another plugin with `name` (its `plugin_config!` name) is loaded. |
 | `fn is_mod_loaded(mod_id: &str) -> bool` | Whether a mod with `mod_id` (its `mod.toml` `id`) is loaded. |
-| `fn graphics_backend() -> GraphicsBackend` | Which graphics backend NAMS is presenting through (`D3d11` or `D3d12`). |
+| `fn graphics_backend() -> GraphicsBackend` | Active `GraphicsBackend` NAMS is presenting through. |
 
 ### `plugin_api.rs`
 
@@ -47,6 +47,8 @@ Source: [version.rs](../../../nams_sdk/src/abi/version.rs) (re-exported from `na
 | Item | What it does |
 | --- | --- |
 | `const SDK_CORE_VERSION` | NAMS and a plugin talk only when both carry the same value. Bumped only when the head of `super::HostApi`, `super::PluginApi` or `crate::services::HostServices` changes. |
+| `struct RefusalDetail` | Optional structured diagnostic attached to a refused `super::PluginApi`. |
+| `const fn RefusalDetail::new(component: &'static CStr, kind: u32, expected: u32, actual: u32) -> Self` |  |
 | `const SDK_VERSION` | The `nams_sdk` version this plugin was built with, packed by `packed_version`. |
 | `const fn packed_version(version: &str) -> u32` | Packs `major.minor.patch` as `major << 16 \| minor << 8 \| patch`. |
 | `fn version_string(packed: u32) -> String` | Formats a version packed by `packed_version` as `major.minor.patch`. |

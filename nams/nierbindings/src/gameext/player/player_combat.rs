@@ -2,13 +2,29 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use crate::CCharArrayExt;
 use crate::bindings::BOOL;
+use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
+use crate::bindings::app::Enums::LimitAction;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use crate::bindings::cModel::BehaviorEx::ExAtkCombo;
+use crate::bindings::cModel::Behavior::BAB::Player::BehaviorMode;
+use crate::bindings::cModel::Behavior::BehaviorFishingArea;
+use crate::bindings::cModel::BehaviorEx::{
+    ExAtkCombo, ExAtkComboFlags0, ExAtkComboFlags1, ExAtkComboFlags2, ExAtkComboInnerStruct,
+};
+use crate::bindings::cModel::DmgWkDamageType;
+use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    ExAtkCombo_Advance, ExAtkCombo_NextPart, ExAtkCombo_Reset, ExAtkCombo_SetComboState,
+    BehaviorFishingArea_GetCastDirection, ExAtkCombo_Advance, ExAtkCombo_NextPart,
+    ExAtkCombo_Reset, ExAtkCombo_SetComboState, Pl0000_ClearInputBuffersAndSetInteractionCooldown,
+    Pl0000_GetFishingAreaCastDirection, Pl0000_GetPodFireRay, Pl0000_HasDoneTutorialAction,
+    Pl0000_IsInHitOrKnockdownStateRange, Pl0000_IsPodShootLockedUntilRelease,
+    Pl0000_ShouldShowGunCursor, Pl0000_clearControlHacked, Pl0000_endA2Break,
+    Pl0000_endControlHackNoBomb, Pl0000_isRoboOilFull, Pl0000_offCameraShakeEff,
 };
+use crate::gameext::threads::Scene;
 
 /// Input that starts or continues an attack chain.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -121,6 +137,121 @@ impl ExAtkCombo {
         // SAFETY: `self` is a live `ExAtkCombo`.
         unsafe { ExAtkCombo_NextPart(self) }.get()
     }
+
+    /// Read view of the currently loaded move entry.
+    pub fn current_move(&self) -> ComboMoveRef<'_> {
+        ComboMoveRef {
+            inner: &self.current_move,
+        }
+    }
+}
+
+/// Read view of the active move entry inside an attack combo.
+#[derive(Clone, Copy)]
+pub struct ComboMoveRef<'t> {
+    inner: &'t ExAtkComboInnerStruct,
+}
+
+impl<'t> ComboMoveRef<'t> {
+    /// Primary animation clip name of this move, or `None` when not valid UTF-8.
+    pub fn anim_name(self) -> Option<&'t str> {
+        self.inner.true_anim_name.to_str().ok()
+    }
+
+    /// Secondary animation clip name of this move, or `None` when not valid UTF-8.
+    pub fn sub_anim_name(self) -> Option<&'t str> {
+        self.inner.sub_anim_name.to_str().ok()
+    }
+
+    /// Command animation clip name of this move, or `None` when not valid UTF-8.
+    pub fn cmd_anim_name(self) -> Option<&'t str> {
+        self.inner.cmd_anim.to_str().ok()
+    }
+
+    /// Sequence identifier associated with this move.
+    pub fn seq_no(self) -> i32 {
+        self.inner.seq_no
+    }
+
+    /// Combo table entry number of this move.
+    pub fn combo_no(self) -> i32 {
+        self.inner.combo_no
+    }
+
+    /// Attack power values for the move's three hit slots.
+    pub fn atk_power(self) -> [i32; 3] {
+        self.inner.atk_power
+    }
+
+    /// Stun power values for the move's three hit slots.
+    pub fn stun_power(self) -> [i32; 3] {
+        self.inner.stun_power
+    }
+
+    /// Damage reaction categories for the move's three hit slots.
+    pub fn damage_types(self) -> [DmgWkDamageType; 3] {
+        self.inner.damage_type
+    }
+
+    /// Hitstop durations in frames for the move's three hit slots.
+    pub fn hitstop_frames(self) -> [i32; 3] {
+        self.inner.hitstop_frames
+    }
+
+    /// First combo move behavior flag set.
+    pub fn flags_0(self) -> ExAtkComboFlags0 {
+        self.inner.flags_0
+    }
+
+    /// Second combo move behavior flag set.
+    pub fn flags_1(self) -> ExAtkComboFlags1 {
+        self.inner.flags_1
+    }
+
+    /// Third combo move behavior flag set.
+    pub fn flags_2(self) -> ExAtkComboFlags2 {
+        self.inner.flags_2
+    }
+
+    /// Animation blend duration in seconds.
+    pub fn blend_secs(self) -> f32 {
+        self.inner.blend_secs
+    }
+
+    /// Maximum active duration of the move before auto-ending.
+    pub fn time_limit(self) -> f32 {
+        self.inner.time_limit
+    }
+
+    /// Horizontal movement speed parameter of the move.
+    pub fn move_speed(self) -> f32 {
+        self.inner.move_speed
+    }
+
+    /// Upward float impulse parameter of the move.
+    pub fn float_up(self) -> f32 {
+        self.inner.float_up
+    }
+
+    /// Downward fall speed parameter of the move.
+    pub fn fall_speed(self) -> f32 {
+        self.inner.fall_speed
+    }
+
+    /// Target chase duration in frames.
+    pub fn chase_frames(self) -> f32 {
+        self.inner.chase_frames
+    }
+
+    /// Starting animation frame of the move.
+    pub fn start_frame(self) -> i32 {
+        self.inner.start_frame
+    }
+
+    /// Required tap count for rapid-input follow-ups.
+    pub fn rapid_count(self) -> i32 {
+        self.inner.rapid_count
+    }
 }
 
 impl Pl0000 {
@@ -142,5 +273,484 @@ impl Pl0000 {
     /// Weapon set switches since an air attack first started, -1 when none started since the character last touched the ground; the second switch locks light air attacks.
     pub fn air_weapon_switch_count(&self) -> i32 {
         self.air_weapon_switch_count
+    }
+
+    /// Active weapon set index (0 for set 1, 1 for set 2).
+    pub fn current_weapon_set(&self) -> i32 {
+        self.cur_weaponset
+    }
+
+    /// Previously equipped weapon set index.
+    pub fn last_weapon_set(&self) -> i32 {
+        self.last_weaponset
+    }
+
+    /// Active weapon slot index inside the five-slot weapon array.
+    pub fn current_weapon_slot(&self) -> i32 {
+        self.cur_weapon_index
+    }
+
+    /// Whether weapons are currently flagged to render on the character.
+    pub fn is_weapon_shown(&self) -> bool {
+        self.show_weapon.get()
+    }
+
+    /// Whether a weapon is held drawn in combat stance.
+    pub fn is_weapon_held_in_combat(&self) -> bool {
+        self.weapon_held_in_combat.get()
+    }
+
+    /// Whether combat mode is currently active on the character.
+    pub fn is_combat_active(&self) -> bool {
+        self.combat_active.get()
+    }
+
+    /// Remaining stick-flick window in seconds for a counter parry.
+    pub fn counter_parry_stick_timer(&self) -> f32 {
+        self.counter_parry_stick_timer
+    }
+
+    /// Remaining grace window in seconds for a counter parry.
+    pub fn counter_parry_grace_timer(&self) -> f32 {
+        self.counter_parry_grace_timer
+    }
+
+    /// Whether an attack hit parameter override is active this frame.
+    pub fn is_attack_hit_override_active(&self) -> bool {
+        self.attack_hit_override_active.get()
+    }
+
+    /// Attack power configured for the active hit parameter override.
+    pub fn attack_hit_override_power(&self) -> i32 {
+        self.attack_hit_override_power
+    }
+
+    /// Damage scale configured for the active hit parameter override.
+    pub fn attack_hit_override_scale(&self) -> f32 {
+        self.attack_hit_override_scale
+    }
+
+    /// Current animation playback speed override multiplier.
+    pub fn anim_speed_override(&self) -> f32 {
+        self.anim_speed_override
+    }
+
+    /// Remaining seconds for the animation speed override.
+    pub fn anim_speed_override_timer(&self) -> f32 {
+        self.anim_speed_override_timer
+    }
+
+    /// Applies an animation playback speed multiplier for `seconds`, clamped at zero.
+    pub fn set_anim_speed_override(&mut self, speed: f32, seconds: f32) {
+        self.anim_speed_override = speed;
+        self.anim_speed_override_timer = seconds.max(0.0);
+    }
+
+    /// Current root-motion movement scale override multiplier.
+    pub fn move_scale_override(&self) -> f32 {
+        self.move_scale_override
+    }
+
+    /// Handle of the last entity struck by this character.
+    pub fn last_hit_target(&self) -> EntityHandle {
+        self.last_hit_target_handle
+    }
+
+    /// Handle of the current melee attack lock-on target.
+    pub fn attack_lockon_target(&self) -> EntityHandle {
+        self.attack_lockon_target
+    }
+
+    /// Handle of the current automatic lock-on target.
+    pub fn auto_lockon_target(&self) -> EntityHandle {
+        self.auto_lockon_target
+    }
+
+    /// Handle of the target selected for a ground execution finisher.
+    pub fn execution_finisher_target(&self) -> EntityHandle {
+        self.execution_finisher_target
+    }
+
+    /// World position the pod is currently aiming at.
+    pub fn pod_aim_world_pos(&self) -> cVec3 {
+        self.pod_aim_world_pos
+    }
+
+    /// Handle of the entity currently targeted by pod aim.
+    pub fn pod_aim_target(&self) -> EntityHandle {
+        self.pod_aim_target_entity
+    }
+
+    /// Locked-on target handles queued for pod missile fire.
+    pub fn pod_missile_lock_targets(&self) -> &[EntityHandle] {
+        let count = usize::try_from(self.pod_missile_lock_count)
+            .unwrap_or(0)
+            .min(self.pod_missile_lock_targets.len());
+        &self.pod_missile_lock_targets[..count]
+    }
+
+    /// Target handle array recorded for the Mirage pod program.
+    pub fn mirage_slash_targets(&self) -> &[EntityHandle; 10] {
+        &self.mirage_slash_targets
+    }
+
+    /// Whether the Wire pod program tether is active.
+    pub fn is_wire_active(&self) -> bool {
+        self.wire_active.get()
+    }
+
+    /// Handle of the entity tethered by the Wire pod program.
+    pub fn wire_target(&self) -> EntityHandle {
+        self.wire_target_handle
+    }
+
+    /// High-level behavior mode of the character.
+    pub fn behavior_mode(&self) -> BehaviorMode {
+        self.behavior_mode
+    }
+
+    /// Active action restriction bitmask on the character.
+    pub fn limited_action(&self) -> LimitAction {
+        self.limited_action
+    }
+
+    /// Whether the character is in flight-unit combat mode.
+    pub fn is_in_flight_unit_mode(&self) -> bool {
+        self.m_bFlightUnitMode.get()
+    }
+
+    /// Whether the character is remotely controlling a hacked enemy.
+    pub fn is_controlling_hacked_enemy(&self) -> bool {
+        self.is_controlling_hacked_enemy.get()
+    }
+
+    /// Whether the character is currently electrocuted.
+    pub fn is_electrocuted(&self) -> bool {
+        self.is_electrocuted.get()
+    }
+
+    /// Current virus corruption severity level.
+    pub fn virus_level(&self) -> i32 {
+        self.virus_level
+    }
+
+    /// Current virus mode identifier.
+    pub fn virus_mode(&self) -> i32 {
+        self.virus_mode
+    }
+
+    /// Whether weakened movement mode is active.
+    pub fn is_weak_mode(&self) -> bool {
+        self.weak_mode.get()
+    }
+
+    /// Whether AI partner combat is disabled.
+    pub fn is_partner_combat_disabled(&self) -> bool {
+        self.partner_combat_disabled.get()
+    }
+
+    /// Enables or disables AI partner combat.
+    pub fn set_partner_combat_disabled(&mut self, disabled: bool) {
+        self.partner_combat_disabled = BOOL::from(disabled);
+    }
+
+    /// Progress of the active hacking charge gauge.
+    pub fn hacking_gauge_progress(&self) -> f32 {
+        self.hacking_gauge_progress
+    }
+
+    /// Handle of the entity currently being hacked.
+    pub fn active_hacking_target(&self) -> EntityHandle {
+        self.active_hacking_target_handle
+    }
+
+    /// Current health of the player's hacking ship.
+    pub fn hacking_ship_hp(&self) -> i32 {
+        self.hacking_ship_hp
+    }
+
+    /// Maximum health of the player's hacking ship.
+    pub fn hacking_ship_max_hp(&self) -> u32 {
+        self.hacking_ship_max_hp
+    }
+
+    /// Whether the character's visor or eyemask mesh is rendered.
+    pub fn is_eyemask_rendered(&self) -> bool {
+        self.m_bRenderEyemask.get()
+    }
+
+    /// Shows or hides the character's visor or eyemask mesh.
+    pub fn set_eyemask_rendered(&mut self, rendered: bool) {
+        self.m_bRenderEyemask = BOOL::from(rendered);
+    }
+
+    /// Equipped outfit identifier.
+    pub fn outfit_id(&self) -> u32 {
+        self.outfit_id
+    }
+
+    /// Equipped accessory identifier.
+    pub fn accessory_id(&self) -> u32 {
+        self.accessory_id
+    }
+
+    /// Whether this actor is currently flagged as the playable character.
+    pub fn is_playable_character(&self) -> bool {
+        self.is_playable_character.get()
+    }
+
+    /// Whether the character's own body is disabled while remotely controlling another entity.
+    pub fn is_remote_body_disabled(&self) -> bool {
+        self.is_remote_body_disabled.get()
+    }
+
+    /// Handle of the entity currently under remote control.
+    pub fn remote_controlled_entity(&self) -> EntityHandle {
+        self.remote_controlled_entity_handle
+    }
+
+    /// Whether the player body and equipment are force-hidden from rendering.
+    pub fn is_force_hidden(&self) -> bool {
+        self.force_hide_player_and_equipment.get()
+    }
+
+    /// Active spread scale multiplier applied to pod fire.
+    pub fn pod_fire_spread_scale(&self) -> f32 {
+        self.pod_fire_spread_scale
+    }
+
+    /// Remaining seconds for active pod aim state.
+    pub fn pod_aim_active_timer(&self) -> f32 {
+        self.pod_aim_active_timer
+    }
+
+    /// Whether the pod is actively firing at a tracked target.
+    pub fn is_pod_firing_at_target(&self) -> bool {
+        self.pod_firing_at_target.get()
+    }
+
+    /// Whether pod search-mode aiming is active.
+    pub fn is_pod_search_mode_active(&self) -> bool {
+        self.pod_search_mode_active.get()
+    }
+
+    /// Whether the pod aim raycast is currently active.
+    pub fn is_pod_fire_ray_active(&self) -> bool {
+        self.pod_fire_ray_active.get()
+    }
+
+    /// World-space muzzle origin used by pod fire.
+    pub fn pod_muzzle_pos(&self) -> cVec3 {
+        self.pod_muzzle_pos
+    }
+
+    /// World-space aim direction vector used by pod fire.
+    pub fn pod_muzzle_aim_dir(&self) -> cVec3 {
+        self.pod_muzzle_aim_dir
+    }
+
+    /// Whether flight-unit boss orbit lock mode is active.
+    pub fn is_flight_orbit_boss_active(&self) -> bool {
+        self.flight_orbit_boss_active.get()
+    }
+
+    /// Handle of the boss entity targeted by flight-unit orbit mode.
+    pub fn flight_orbit_boss(&self) -> EntityHandle {
+        self.flight_orbit_boss_handle
+    }
+
+    /// Minimum and maximum flight-unit orbit radii around the boss.
+    pub fn flight_orbit_radius_range(&self) -> (f32, f32) {
+        (self.flight_orbit_min_radius, self.flight_orbit_max_radius)
+    }
+
+    /// Whether the character is in the stagger-weak reaction state.
+    pub fn is_stagger_weak(&self) -> bool {
+        self.stagger_weak_state.get()
+    }
+
+    /// Whether top-down camera movement framing is active on the character.
+    pub fn is_top_down_camera_active(&self) -> bool {
+        self.top_down_camera_active.get()
+    }
+
+    /// World position of the active defence target tracked by the character.
+    pub fn defence_target_pos(&self) -> cVec3 {
+        self.defence_target_pos
+    }
+
+    /// Remaining secondary cooldown timer for 9S hacking attempts.
+    pub fn hacking_secondary_cooldown(&self) -> f32 {
+        self.hacking_secondary_cooldown
+    }
+
+    /// Remaining timer during which act events are suppressed on this character.
+    pub fn suppress_act_events_timer(&self) -> f32 {
+        self.suppress_act_events_timer
+    }
+
+    /// Remaining timer aligning the camera after pod fire.
+    pub fn pod_fire_camera_align_timer(&self) -> f32 {
+        self.pod_fire_camera_align_timer
+    }
+
+    /// Whether status effects currently force the character's weapons drawn.
+    pub fn weapons_forced_out_by_status(&self) -> bool {
+        self.weapons_forced_out_by_status != 0
+    }
+
+    /// World position targeted by the pod kick follow-up attack.
+    pub fn pod_kick_target_pos(&self) -> cVec3 {
+        self.pod_kick_target_pos.into()
+    }
+
+    /// Remaining seconds during which the pod kick target position remains valid.
+    pub fn pod_kick_target_timer(&self) -> f32 {
+        self.pod_kick_target_timer
+    }
+
+    /// Entity handle of the linked CIWS artillery unit, or `None` when unset.
+    pub fn ciws_artillery_handle(&self) -> Option<EntityHandle> {
+        self.ciws_artillery_handle
+            .is_some()
+            .then_some(self.ciws_artillery_handle)
+    }
+
+    /// Knockback speed applied after a failed or interrupted hacking attempt.
+    pub fn hacking_knockback_speed(&self) -> f32 {
+        self.hacking_knockback_speed
+    }
+
+    /// Entity handle of the active pod program dummy projectile, or `None` when unset.
+    pub fn pod_program_dummy_handle(&self) -> Option<EntityHandle> {
+        self.pod_program_dummy_handle
+            .is_some()
+            .then_some(self.pod_program_dummy_handle)
+    }
+
+    /// Remaining seconds during which partner AI updates are paused.
+    pub fn partner_ai_pause_timer(&self) -> f32 {
+        self.partner_ai_pause_timer
+    }
+
+    /// Maximum aim raycast distance configured for pod fire.
+    pub fn pod_aim_max_dist(&self) -> f32 {
+        self.pod_aim_max_dist
+    }
+
+    /// Remaining shot cooldown timer in frames for pod fire.
+    pub fn pod_shoot_cooldown_timer(&self) -> f32 {
+        self.pod_shoot_cooldown_timer
+    }
+
+    /// Background override lock-on target handle, or `None` when unset.
+    pub fn bg_override_lockon_target(&self) -> Option<EntityHandle> {
+        self.bg_override_lockon_target
+            .is_some()
+            .then_some(self.bg_override_lockon_target)
+    }
+
+    /// Destroys any remote-controlled hacked enemy and clears remote-hack tracking state.
+    #[allow(deprecated)]
+    pub fn clear_control_hacked(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` and `&mut Scene` permits destroying the remote-controlled entity.
+        unsafe { Pl0000_clearControlHacked(self) };
+    }
+
+    /// Ends active remote-control hacking without triggering self-destruct detonation.
+    #[allow(deprecated)]
+    pub fn end_control_hack_no_bomb(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` and `&mut Scene` permits destroying the remote-controlled entity.
+        unsafe { Pl0000_endControlHackNoBomb(self) };
+    }
+
+    /// Ends A2 berserk mode, fades out its aura effect, and restores weapon visibility.
+    #[allow(deprecated)]
+    pub fn end_a2_berserk(&mut self) {
+        // SAFETY: `self` is a live `Pl0000`, exclusively borrowed for the call.
+        unsafe { Pl0000_endA2Break(self) };
+    }
+
+    /// Whether the currently remote-controlled machine unit has a full oil bucket.
+    #[allow(deprecated)]
+    pub fn is_robo_oil_full(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its remote-hacked enemy handle and flag.
+        unsafe { Pl0000_isRoboOilFull((&raw const *self).cast_mut()) }
+    }
+
+    /// Fades out the tagged camera-shake screen effect on this character when active.
+    #[allow(deprecated)]
+    pub fn stop_camera_shake_effect(&mut self) {
+        // SAFETY: `self` is a live `Pl0000`, exclusively borrowed for the call.
+        unsafe { Pl0000_offCameraShakeEff(self) };
+    }
+
+    /// Clears buffered character controller inputs and raises the interaction cooldown to at least `duration`; false when `duration` is not finite.
+    #[allow(deprecated)]
+    pub fn clear_input_buffers_with_cooldown(&mut self, duration: f32) -> bool {
+        if !duration.is_finite() {
+            return false;
+        }
+        // SAFETY: `self` is a live `Pl0000`, exclusively borrowed for the call.
+        unsafe { Pl0000_ClearInputBuffersAndSetInteractionCooldown(self, duration) };
+        true
+    }
+
+    /// Cast direction vector of the fishing area currently bound to this character, or zero when unset.
+    #[allow(deprecated)]
+    pub fn fishing_area_cast_direction(&self) -> cVec3 {
+        let mut out = cVec4::zero();
+        // SAFETY: `self` is a live `Pl0000` and the callee only resolves its fishing area handle and writes `out`.
+        unsafe { Pl0000_GetFishingAreaCastDirection((&raw const *self).cast_mut(), &mut out) };
+        out.into()
+    }
+
+    /// Active pod fire ray `(fire_mode, origin, direction)`, or `None` when no pod fire ray is active.
+    #[allow(deprecated)]
+    pub fn pod_fire_ray(&self) -> Option<(i32, cVec3, cVec3)> {
+        let mut pos = cVec3::ZERO;
+        let mut dir = cVec3::ZERO;
+        // SAFETY: `self`, `pos`, and `dir` are valid locals; the callee only reads ray fields and writes `pos`/`dir`.
+        let mode = unsafe { Pl0000_GetPodFireRay((&raw const *self).cast_mut(), &mut pos, &mut dir) };
+        (mode >= 0).then_some((mode, pos, dir))
+    }
+
+    /// Whether every tutorial action bit in `action_bits` has been recorded on this character.
+    #[allow(deprecated)]
+    pub fn has_done_tutorial_action(&self, action_bits: u32) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only tests its tutorial action bitmask.
+        unsafe { Pl0000_HasDoneTutorialAction((&raw const *self).cast_mut(), action_bits) }.get()
+    }
+
+    /// Whether this character is currently in a hit-reaction or knockdown animation state.
+    #[allow(deprecated)]
+    pub fn is_in_hit_or_knockdown_state_range(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its current animation state.
+        unsafe { Pl0000_IsInHitOrKnockdownStateRange((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether pod shooting is locked until the fire button is released.
+    #[allow(deprecated)]
+    pub fn is_pod_shoot_locked_until_release(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its pod shooting state.
+        unsafe { Pl0000_IsPodShootLockedUntilRelease((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the ranged gun aiming cursor should be displayed for this character.
+    #[allow(deprecated)]
+    pub fn should_show_gun_cursor(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads camera and combat state flags.
+        unsafe { Pl0000_ShouldShowGunCursor((&raw const *self).cast_mut()) }.get()
+    }
+}
+
+impl BehaviorFishingArea {
+    /// World-space direction vector used when casting into this fishing area.
+    #[allow(deprecated)]
+    pub fn cast_direction(&self) -> cVec3 {
+        let mut out = cVec4::zero();
+        // SAFETY: `self` is a live `BehaviorFishingArea` and the callee only reads its shape/transform and writes `out`.
+        unsafe { BehaviorFishingArea_GetCastDirection((&raw const *self).cast_mut(), &mut out) };
+        out.into()
     }
 }

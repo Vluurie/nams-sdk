@@ -2,6 +2,20 @@
 
 _Generated from the comments in the source._
 
+## `nierbindings::gameext::progress::achievements`
+
+Achievement unlock queries, progress updates, and Steam API metadata.
+
+Source: [achievements.rs](../../../../nams/nierbindings/src/gameext/progress/achievements.rs)
+
+| Item | What it does |
+| --- | --- |
+| `fn has_achievement(_scene: &Scene<'_>, achievement: Achievement_ALL) -> bool` | Whether `achievement` is currently unlocked for the active user. |
+| `fn unlock_achievement(_scene: &mut Scene<'_>, achievement: Achievement_ALL) -> bool` | Unlocks `achievement` for the active user; returns false when locked out or unavailable. |
+| `fn increment_achievement_progress(_scene: &mut Scene<'_>, achievement: Achievement_ALL)` | Increments the earnable progress counter for `achievement` and unlocks it upon reaching its target. |
+| `fn is_secret_achievement(achievement: Achievement_ALL) -> bool` | Whether `achievement` is classified as a hidden secret trophy. |
+| `fn steam_achievement_api_name(achievement: Achievement_ALL) -> Option<&'static str>` | Static Steam API achievement name for `achievement`, or `None` when out of range. |
+
 ## `nierbindings::gameext::progress::mail`
 
 Mailbox views, mail reading, and quest reward grants.
@@ -126,6 +140,9 @@ Source: [save.rs](../../../../nams/nierbindings/src/gameext/progress/save.rs)
 | `fn reset_save_data()` | Resets the loaded save data in memory to a freshly constructed state. |
 | `fn current_slot() -> Option<SaveSlot>` | Currently active save slot, or `None` when no slot is selected. |
 | `fn request_slot_rewrite()` | Requests that the save device rewrite the loaded save to its current slot. |
+| `fn is_save_load_busy() -> bool` | Whether save or load I/O is currently in progress. |
+| `fn set_game_difficulty(_scene: &mut Scene<'_>, difficulty: Difficulty)` | Sets the active combat difficulty on the current save. |
+| `fn UnkwnSaveData1::has_progress_flag(&self, bit: usize) -> bool` | Whether a progress or ending unlock flag bit is set. |
 | `struct SaveDataRef` | Read view of the loaded save data, valid while the token is borrowed. |
 | `fn SaveDataRef::of(_token: &'t impl CanTouchEntities) -> Self` | Borrows the loaded save data for read-only inspection. |
 | `fn SaveDataRef::player(self) -> SavePlayerRef<'t>` | Read view of player progression, cosmetics, pod, and encyclopedia flags. |

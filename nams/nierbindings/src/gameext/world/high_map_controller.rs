@@ -32,8 +32,8 @@ use crate::bindings::cModel::Behavior::BehaviorScr;
 use crate::bindings::cModel::Collision::COLHdr;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    DisableMapGrid, EnableMapSystem, MapChunkLoaderIsInactive, MapGridInfoWrapper_GridIsReady,
-    MapGridRelated, RequestMapGridLoad,
+    DisableMapGrid, EnableMapSystem, IsMapGridReady, MapChunkLoaderIsInactive,
+    MapGridInfoWrapper_GridIsReady, RequestMapGridLoad,
 };
 use crate::bindings::hap::{
     GridFileInfo, GridFileState, GridState, LayoutFileHdr, MapControllerInner, MapGridInfo,
@@ -320,5 +320,5 @@ pub fn release_grid(_scene: &mut Scene<'_>, slot: usize) -> bool {
 pub fn grid_is_ready(_scene: &mut Scene<'_>, grid_id: i32) -> bool {
     game_globals().HIGHMAP_CONTROLLER.grid_ready(grid_id)
         // SAFETY: `&mut Scene` proves exclusive scene-thread access.
-        && unsafe { MapGridRelated(grid_id) }.get()
+        && unsafe { IsMapGridReady(grid_id) }.get()
 }

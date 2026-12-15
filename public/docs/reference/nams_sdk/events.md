@@ -15,6 +15,16 @@ Source: [camera.rs](../../../nams_sdk/src/events/camera.rs) (re-exported from `n
 | `const fn CameraTickConfig::new(camera_mode: CameraMode, freecam_mode: u32, freecam_dev_mode: bool) -> Self` | A camera-tick result: `camera_mode` picks the gameplay or the free camera, `freecam_mode` the free camera's sub-mode (`0` camera, `2` with the modes menu), and `freecam_dev_mode` keeps the debug camera flag `DBG_CAMERA_MODE` set while it is returned. |
 | `const fn CameraTickConfig::camera_mode(&self) -> CameraMode` | The camera this config runs; a raw value other than 1 reads as `CameraMode::Gameplay`. |
 
+### `can_damage.rs`
+
+Source: [can_damage.rs](../../../nams_sdk/src/events/can_damage.rs) (re-exported from `nams_sdk::events`)
+
+| Item | What it does |
+| --- | --- |
+| `struct CanDamageEvent` | Confirmed hitbox-vs-hurtbox overlap handed to `set_on_can_damage` before hit registration. |
+| `fn CanDamageEvent::attacker_hit(&self) -> Option<&cAtHit>` | Attacking hitbox work struct when available. |
+| `fn CanDamageEvent::defender_hurtbox(&self) -> Option<&cDmgWk>` | Defending hurtbox work struct when available. |
+
 ### `character_input.rs`
 
 Source: [character_input.rs](../../../nams_sdk/src/events/character_input.rs) (re-exported from `nams_sdk::events`)
@@ -41,6 +51,19 @@ Source: [death.rs](../../../nams_sdk/src/events/death.rs) (re-exported from `nam
 | Item | What it does |
 | --- | --- |
 | `struct DeathEvent` | An object stopped being alive: it had health last frame and has none now. Delivered once per object, on the main thread at the start of a frame, before that frame's updates. |
+
+### `economy.rs`
+
+Source: [economy.rs](../../../nams_sdk/src/events/economy.rs) (re-exported from `nams_sdk::events`)
+
+| Item | What it does |
+| --- | --- |
+| `enum MoneyChangeSource` | Source of a player currency (G) change. |
+| `const fn MoneyChangeSource::from_raw(raw: u32) -> Self` | Converts a raw source discriminant into a `MoneyChangeSource`. |
+| `struct MoneyChangeEvent` | Currency delta handed to `set_on_money_change`; returning `0` cancels the change. |
+| `const fn MoneyChangeEvent::source(&self) -> MoneyChangeSource` | Source that initiated this currency change. |
+| `struct ExpModifyEvent` | Experience gain handed to `set_on_exp_modify`; returning `<= 0` cancels the gain. |
+| `const fn ExpModifyEvent::is_quest_reward(&self) -> bool` | Whether this experience gain came from a quest reward. |
 
 ### `enemy_damage.rs`
 
@@ -84,6 +107,24 @@ Source: [hit.rs](../../../nams_sdk/src/events/hit.rs) (re-exported from `nams_sd
 | Item | What it does |
 | --- | --- |
 | `struct HitEvent` | A hit an object took: one entry of the hits its damage extension collected during a frame, before the object decided what the hit does to it. Delivered on the main thread at the start of the next frame, before that frame's updates. |
+
+### `item_acquire.rs`
+
+Source: [item_acquire.rs](../../../nams_sdk/src/events/item_acquire.rs) (re-exported from `nams_sdk::events`)
+
+| Item | What it does |
+| --- | --- |
+| `enum ItemAcquireSource` | Entry path through which an item is being added to player inventory. |
+| `const fn ItemAcquireSource::from_raw(raw: u32) -> Self` | Converts a raw source value into an `ItemAcquireSource`. |
+| `struct ItemAcquireEvent` | Item acquisition event handed to `set_on_item_acquire` before inventory is mutated. |
+| `const fn ItemAcquireEvent::source(&self) -> ItemAcquireSource` | Entry path that triggered this acquisition. |
+| `const fn ItemAcquireEvent::show_notification(&self) -> bool` | Whether an item acquisition notification was requested. |
+| `const fn ItemAcquireEvent::play_sound(&self) -> bool` | Whether a pickup sound was requested. |
+| `enum ItemAcquireResult` | Decision returned from `set_on_item_acquire`. |
+| `struct ItemAcquireDecision` | Wire representation of `ItemAcquireResult`. |
+| `const fn ItemAcquireDecision::allow() -> Self` |  |
+| `const fn ItemAcquireDecision::from_result(result: ItemAcquireResult) -> Self` |  |
+| `const fn ItemAcquireDecision::to_result(&self) -> ItemAcquireResult` |  |
 
 ### `player_damage.rs`
 
@@ -132,6 +173,27 @@ Source: [shader.rs](../../../nams_sdk/src/events/shader.rs) (re-exported from `n
 | `fn ShaderCreate::source_checksum(&self) -> Option<[u8; 16]>` | DXBC header checksum (`bytes[4..20]`) of `source_bytecode`. |
 | `fn ShaderCreate::is_overridden(&self) -> bool` | Whether this shader has already been replaced by an earlier plugin or this callback. |
 | `fn ShaderCreate::override_bytecode(&mut self, bytecode: &[u8]) -> Result<(), ShaderOverrideError>` | Validates and copies replacement bytecode into NAMS. Returns an error and leaves the shader unchanged if validation fails. |
+
+### `shop.rs`
+
+Source: [shop.rs](../../../nams_sdk/src/events/shop.rs) (re-exported from `nams_sdk::events`)
+
+| Item | What it does |
+| --- | --- |
+| `enum ShopMode` | Mode of an active shop transaction or availability check. |
+| `const fn ShopMode::from_raw(raw: u32) -> Self` | Converts a raw shop mode discriminant into a `ShopMode`. |
+| `struct ShopTransactionEvent` | Shop transaction handed to `set_on_shop_transaction` before items or money change. |
+| `const fn ShopTransactionEvent::mode(&self) -> ShopMode` | Shop mode for this transaction. |
+| `fn ShopTransactionEvent::shop_name(&self) -> &str` | Active shop identifier string (for example `"shop_RC_Item"`), or `""` when empty. |
+| `enum ShopTransactionResult` | Decision returned from `set_on_shop_transaction`. |
+| `struct ShopTransactionDecision` | Wire representation of `ShopTransactionResult`. |
+| `const fn ShopTransactionDecision::allow() -> Self` |  |
+| `const fn ShopTransactionDecision::from_result(result: ShopTransactionResult) -> Self` |  |
+| `const fn ShopTransactionDecision::to_result(&self) -> ShopTransactionResult` |  |
+| `struct ShopCanTransactEvent` | Shop item availability query handed to `set_on_shop_can_transact`. |
+| `const fn ShopCanTransactEvent::mode(&self) -> ShopMode` | Shop mode for this availability query. |
+| `const fn ShopCanTransactEvent::default_allowed(&self) -> bool` | Whether the built-in check allowed transacting this item before plugin overrides. |
+| `fn ShopCanTransactEvent::shop_name(&self) -> &str` | Active shop identifier string, or `""` when empty. |
 
 ### `update.rs`
 

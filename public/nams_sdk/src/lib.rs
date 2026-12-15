@@ -35,22 +35,36 @@
 //! Plugins target Windows x64 (`x86_64-pc-windows-msvc`).
 
 pub mod abi;
+pub mod camera;
+pub mod combat;
 pub mod entities;
 pub mod events;
+pub mod hacking;
+pub mod navigation;
+pub mod physics;
 pub mod plugin;
 pub mod prelude;
 pub mod rng;
 pub mod services;
+pub mod world;
 
 pub use arc_swap;
 #[doc(hidden)]
 pub use ctor;
 pub use events::{
-    BackBufferView, CameraMode, CameraTickConfig, CharacterInput, CharacterInputResult,
-    CharacterKind, D3d11Frame, D3d12Frame, DamageEvent, DeathEvent, EnemyDamageEvent, FileEvent,
-    FootstepEvent, FootstepFoot, FootstepKind, GraphicsBackend, HitEvent, OnUpdateResult,
-    PlayerDamageEvent, PresentFrame, ReadRgbaSink, ShaderCreate, ShaderCreateEvent,
-    ShaderOverrideError, ShaderOverrideSink, ShaderStage, WndprocEvent,
+    BackBufferView, CameraMode, CameraTickConfig, CanDamageEvent, CharacterInput,
+    CharacterInputResult, CharacterKind, D3d11Frame, D3d12Frame, DamageEvent, DeathEvent,
+    EnemyDamageEvent, ExpModifyEvent, FileEvent, FootstepEvent, FootstepFoot, FootstepKind,
+    GraphicsBackend, HitEvent, ItemAcquireDecision, ItemAcquireEvent, ItemAcquireResult,
+    ItemAcquireSource, MoneyChangeEvent, MoneyChangeSource, OnUpdateResult, PlayerDamageEvent,
+    PresentFrame, ReadRgbaSink, ShaderCreate, ShaderCreateEvent, ShaderOverrideError,
+    ShaderOverrideSink, ShaderStage, ShopCanTransactEvent, ShopMode, ShopTransactionDecision,
+    ShopTransactionEvent, ShopTransactionResult, WndprocEvent,
 };
 pub use plugin::InitOptions;
+pub use services::signals;
+pub use services::{
+    AnimationStateEvent, CustomPlayerState, SaveProfileError, SignalEnvelope, SignalHandle,
+    SignalTopic, StateAction, StateOverride, StateTransition, TransitionAction,
+};
 pub use tracing;

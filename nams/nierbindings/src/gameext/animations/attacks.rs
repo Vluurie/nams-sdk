@@ -42,7 +42,7 @@ impl SeqDataWrapper {
         let mut found: [*mut AttackSequenceMainData; MAX_ATTACK_ENTRIES] =
             [null_mut(); MAX_ATTACK_ENTRIES];
         let count = unsafe {
-            SeqDataWrapper_GetAttackSequence(self, found.as_mut_ptr(), MAX_ATTACK_ENTRIES as u32)
+            SeqDataWrapper_GetAttackSequence(self, found.as_mut_ptr(), MAX_ATTACK_ENTRIES as i32)
         };
         let count = usize::try_from(count).unwrap_or(0).min(MAX_ATTACK_ENTRIES);
         found[..count]

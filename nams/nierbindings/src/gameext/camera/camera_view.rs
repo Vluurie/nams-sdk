@@ -11,19 +11,18 @@ use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::{Matrix4x4f, cVec4};
 use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::cModel::cModelWork::Camera::{CameraMode, cCameraGame, cCameraInstance};
+use crate::bindings::cModel::cModelWork::Camera::{
+    CameraData, CameraMode, CameraState, cCameraGame, cCameraInstance,
+};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     cCameraGame_FreezeCamera, cCameraGame_RequestCameraReset, cCameraGame_RequestLookAt,
-    cCameraGame_SetAnimCamera, cCameraGame_SetViewAngleXMax, cCameraGame_TransformCameraByMatrix,
+    cCameraGame_SetAnimCamera, cCameraGame_SetViewAngleXMax, cCameraGame_SyncSpectatedUnitYaw,
+    cCameraGame_TransformCameraByMatrix,
 };
 use crate::bindings::funcgen::Funcs::{ResetCamera, cCameraGame_GetSpectatedUnit};
 use crate::game_globals;
 use crate::gameext::threads::Scene;
-
-fn finite(v: cVec3) -> bool {
-    v.x.is_finite() && v.y.is_finite() && v.z.is_finite()
-}
 
 /// Read view of the camera, valid while the scene token is borrowed.
 #[derive(Clone, Copy)]
@@ -182,6 +181,106 @@ impl<'t> CameraRef<'t> {
     pub fn target_offset_override(self) -> Option<cVec3> {
         self.camera().target_offset_override()
     }
+
+    /// Camera mode active prior to the current mode.
+    pub fn previous_mode(self) -> CameraMode {
+        self.camera().previousCameraMode
+    }
+
+    /// Sub-state of the active camera controller.
+    pub fn state(self) -> CameraState {
+        self.camera().cameraState
+    }
+
+    /// Target orbit distance configured for the current camera mode.
+    pub fn mode_distance(self) -> f32 {
+        self.camera().modeDistance
+    }
+
+    /// Target vertical field of view in radians configured for the current camera mode.
+    pub fn mode_fov(self) -> f32 {
+        self.camera().modeFov
+    }
+
+    /// Whether search-mode camera framing is active.
+    pub fn is_search_mode_active(self) -> bool {
+        self.camera().search_mode_active.get()
+    }
+
+    /// Whether a HAP camera override is currently driving the view.
+    pub fn is_hap_override_active(self) -> bool {
+        self.camera().is_hap_camera_override_active.get()
+    }
+
+    /// Whether the dialogue talk camera is active.
+    pub fn is_talk_camera_active(self) -> bool {
+        self.camera().talkCameraActive.get()
+    }
+
+    /// Entity focused by the dialogue talk camera, or `None` when inactive.
+    pub fn talk_target(self) -> Option<EntityHandle> {
+        let camera = self.camera();
+        (camera.talkCameraActive.get() && camera.talkTargetHandle.is_some())
+            .then_some(camera.talkTargetHandle)
+    }
+
+    /// Entity handle currently held as the manual lock-on camera target.
+    pub fn manual_lockon_target(self) -> EntityHandle {
+        self.camera().manual_lockon_handle
+    }
+
+    /// Entity handle currently held as the flight-unit lock-on camera target.
+    pub fn flight_lockon_target(self) -> EntityHandle {
+        self.camera().flight_lockon_target_handle
+    }
+
+    /// Whether idle camera sway is enabled.
+    pub fn sway_active(self) -> bool {
+        self.camera().sway_active.get()
+    }
+
+    /// Amplitude multiplier applied to camera sway.
+    pub fn sway_amplitude_scale(self) -> f32 {
+        self.camera().sway_amplitude_scale
+    }
+
+    /// Speed multiplier applied to camera sway.
+    pub fn sway_speed_scale(self) -> f32 {
+        self.camera().sway_speed_scale
+    }
+
+    /// Horizontal and vertical camera slide offsets in world units.
+    pub fn slide_offset(self) -> (f32, f32) {
+        let camera = self.camera();
+        (camera.flSlideOffsetX, camera.flSlideOffsetY)
+    }
+
+    /// Lateral side-shift offset currently applied to the camera.
+    pub fn side_shift_offset(self) -> f32 {
+        self.camera().sideShiftOffset
+    }
+
+    /// Whether horizontal and vertical boss camera angle limits are enabled.
+    pub fn boss_limit_active(self) -> (bool, bool) {
+        let camera = self.camera();
+        (
+            camera.bossCameraLimitXEnabled.get(),
+            camera.bossCameraLimitYEnabled.get(),
+        )
+    }
+
+    /// Whether geometry collision avoidance is currently skipped.
+    pub fn collision_avoidance_skipped(self) -> bool {
+        self.camera().skipCollisionAvoidance.get()
+    }
+
+    /// Read view of the camera's configuration parameters.
+    pub fn data(self) -> CameraDataRef<'t> {
+        CameraDataRef {
+            ptr: NonNull::from(&self.camera().cameraData),
+            _token: PhantomData,
+        }
+    }
 }
 
 /// Write view of the camera, valid while the scene token is borrowed exclusively.
@@ -230,7 +329,7 @@ impl<'t> CameraMut<'t> {
     /// Acts in the next camera update only, so call it every frame; false when a value is not finite.
     #[allow(deprecated)]
     pub fn look_at(&mut self, mut position: cVec3, max_angle: f32, rate: f32, max_step: f32) -> bool {
-        if !(finite(position) && max_angle.is_finite() && rate.is_finite() && max_step.is_finite()) {
+        if !(position.is_finite() && max_angle.is_finite() && rate.is_finite() && max_step.is_finite()) {
             return false;
         }
         // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call copies `position` into it.
@@ -275,11 +374,18 @@ impl<'t> CameraMut<'t> {
         unsafe { ResetCamera(self.ptr.as_ptr()) };
     }
 
+    /// Aligns the camera follow yaw target behind the currently spectated unit (using its enemy facing when hijacking an enemy) over a 15-frame blend.
+    #[allow(deprecated)]
+    pub fn sync_spectated_unit_yaw(&mut self) {
+        // SAFETY: `&mut Scene` guarantees exclusive access to the camera while resolving the spectated unit.
+        unsafe { cCameraGame_SyncSpectatedUnitYaw(self.ptr.as_ptr()) };
+    }
+
     /// Shows the view from `eye` to `target` (world units), rolled by `roll` radians, with a vertical field of view of `fov` radians, in the next camera update in place of its own view.
     /// Call it every frame to hold the view; false when a value is not finite, `eye` equals `target` or `fov` is not between 0 and π.
     #[allow(deprecated)]
     pub fn show_view(&mut self, mut eye: cVec3, mut target: cVec3, roll: f32, fov: f32) -> bool {
-        if !(finite(eye) && finite(target) && roll.is_finite() && 0.0 < fov && fov < PI)
+        if !(eye.is_finite() && target.is_finite() && roll.is_finite() && 0.0 < fov && fov < PI)
             || eye.distance_squared(&target) <= 0.0
         {
             return false;
@@ -317,9 +423,7 @@ impl<'t> CameraMut<'t> {
     #[allow(deprecated)]
     pub fn move_with(&mut self, mut transform: Matrix4x4f) -> bool {
         let (x, y, z, w) = (transform.x, transform.y, transform.z, transform.w);
-        let rows_finite = [x, y, z, w]
-            .iter()
-            .all(|row| finite(cVec3::from(*row)) && row.w.is_finite());
+        let rows_finite = [x, y, z, w].iter().all(cVec4::is_finite);
         let affine = x.w == 0.0 && y.w == 0.0 && z.w == 0.0 && w.w == 1.0;
         let determinant = x.x * (y.y * z.z - y.z * z.y) - x.y * (y.x * z.z - y.z * z.x)
             + x.z * (y.x * z.y - y.y * z.x);
@@ -411,5 +515,312 @@ impl<'t> CameraMut<'t> {
     /// Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass.
     pub fn request_collision_avoidance(&mut self) {
         self.camera_mut().request_collision_avoidance();
+    }
+
+    /// Configures idle camera sway activation, amplitude scale, and speed scale.
+    pub fn set_sway(&mut self, active: bool, amplitude_scale: f32, speed_scale: f32) {
+        let camera = self.camera_mut();
+        camera.sway_active = BOOL::from(active);
+        camera.sway_amplitude_scale = amplitude_scale.max(0.0);
+        camera.sway_speed_scale = speed_scale.max(0.0);
+    }
+
+    /// Enables or disables skipping geometry collision avoidance on the camera.
+    pub fn set_skip_collision_avoidance(&mut self, skip: bool) {
+        self.camera_mut().skipCollisionAvoidance = BOOL::from(skip);
+    }
+
+    /// Write view of the camera's configuration parameters.
+    pub fn data_mut(&mut self) -> CameraDataMut<'_> {
+        CameraDataMut {
+            ptr: NonNull::from(&mut self.camera_mut().cameraData),
+            _token: PhantomData,
+        }
+    }
+}
+
+/// Read view of camera distance, field of view, dialogue, and combat framing parameters.
+#[derive(Clone, Copy)]
+pub struct CameraDataRef<'t> {
+    ptr: NonNull<CameraData>,
+    _token: PhantomData<&'t ()>,
+}
+
+impl<'t> CameraDataRef<'t> {
+    fn data(self) -> &'t CameraData {
+        // SAFETY: borrowed from `CameraRef<'t>` under `&Scene`, excluding concurrent writers for `'t`.
+        unsafe { self.ptr.as_ref() }
+    }
+
+    /// Base follow distance in world units.
+    pub fn default_distance(self) -> f32 {
+        self.data().default_distance
+    }
+
+    /// Current effective follow distance in world units.
+    pub fn active_distance(self) -> f32 {
+        self.data().active_distance
+    }
+
+    /// Auto-follow yaw angle threshold in degrees.
+    pub fn auto_follow_angle_threshold_deg(self) -> f32 {
+        self.data().auto_follow_angle_threshold_deg
+    }
+
+    /// Vertical target offset height in world units.
+    pub fn target_height(self) -> f32 {
+        self.data().targetHeight
+    }
+
+    /// Interpolation rate for vertical target height changes.
+    pub fn target_height_interp_rate(self) -> f32 {
+        self.data().targetHeightInterpRate
+    }
+
+    /// Interpolation rate for follow distance changes.
+    pub fn distance_interp_rate(self) -> f32 {
+        self.data().distanceInterpRate
+    }
+
+    /// Standard vertical field of view in degrees.
+    pub fn default_fov_deg(self) -> f32 {
+        self.data().default_fov_deg
+    }
+
+    /// Narrow vertical field of view in degrees used for zoomed framing.
+    pub fn narrow_fov_deg(self) -> f32 {
+        self.data().narrow_fov_deg
+    }
+
+    /// Vertical field of view in degrees during flight-unit lock-on.
+    pub fn flight_lockon_fov_deg(self) -> f32 {
+        self.data().flight_lockon_fov_deg
+    }
+
+    /// Camera distance in world units during dialogue talk framing.
+    pub fn talk_dist(self) -> f32 {
+        self.data().talk_dist
+    }
+
+    /// Eye position interpolation factor during dialogue talk framing.
+    pub fn talk_pos_interp(self) -> f32 {
+        self.data().talk_pos_interp
+    }
+
+    /// Look-at target interpolation factor during dialogue talk framing.
+    pub fn talk_view_interp(self) -> f32 {
+        self.data().talk_view_interp
+    }
+
+    /// Target blend ratio along the path during path-based talk framing.
+    pub fn talk_path_target_rate(self) -> f32 {
+        self.data().talk_path_target_rate
+    }
+
+    /// Interpolation factor for path-based talk target framing.
+    pub fn talk_path_target_interp(self) -> f32 {
+        self.data().talk_path_target_interp
+    }
+
+    /// Vertical field of view in degrees during path-based talk framing.
+    pub fn talk_path_fov_deg(self) -> f32 {
+        self.data().talk_path_fov_deg
+    }
+
+    /// Camera distance in world units during path-based talk framing.
+    pub fn talk_path_dist(self) -> f32 {
+        self.data().talk_path_dist
+    }
+
+    /// Near enemy-count check radius in world units.
+    pub fn enemy_count_near_radius(self) -> f32 {
+        self.data().enemy_count_near_radius
+    }
+
+    /// Mid-range enemy-count check radius in world units.
+    pub fn enemy_count_mid_radius(self) -> f32 {
+        self.data().enemy_count_mid_radius
+    }
+
+    /// Far enemy-count check radius in world units.
+    pub fn enemy_count_far_radius(self) -> f32 {
+        self.data().enemy_count_far_radius
+    }
+
+    /// Camera follow distance for the near enemy-count band.
+    pub fn enemy_count_near_cam_distance(self) -> f32 {
+        self.data().enemy_count_near_cam_distance
+    }
+
+    /// Camera follow distance for the mid-range enemy-count band.
+    pub fn enemy_count_mid_cam_distance(self) -> f32 {
+        self.data().enemy_count_mid_cam_distance
+    }
+
+    /// Camera follow distance for the far enemy-count band.
+    pub fn enemy_count_far_cam_distance(self) -> f32 {
+        self.data().enemy_count_far_cam_distance
+    }
+
+    /// Combat vertical height offset for the near distance band.
+    pub fn battle_height_near(self) -> f32 {
+        self.data().battle_height_near
+    }
+
+    /// Combat vertical height offset for the middle distance band.
+    pub fn battle_height_middle(self) -> f32 {
+        self.data().battle_height_middle
+    }
+
+    /// Combat vertical height offset for the far distance band.
+    pub fn battle_height_far(self) -> f32 {
+        self.data().battle_height_far
+    }
+}
+
+/// Write view of camera distance, field of view, dialogue, and combat framing parameters.
+pub struct CameraDataMut<'t> {
+    ptr: NonNull<CameraData>,
+    _token: PhantomData<&'t mut ()>,
+}
+
+impl<'t> CameraDataMut<'t> {
+    /// A read view that cannot outlive this write view.
+    pub fn as_ref(&self) -> CameraDataRef<'_> {
+        CameraDataRef {
+            ptr: self.ptr,
+            _token: PhantomData,
+        }
+    }
+
+    fn data_mut(&mut self) -> &mut CameraData {
+        // SAFETY: borrowed exclusively from `CameraMut` under `&mut Scene` for `'t`.
+        unsafe { self.ptr.as_mut() }
+    }
+
+    /// Sets the base follow distance in world units; ignores non-finite values.
+    pub fn set_default_distance(&mut self, distance: f32) -> bool {
+        if !distance.is_finite() {
+            return false;
+        }
+        self.data_mut().default_distance = distance.max(0.0);
+        true
+    }
+
+    /// Sets the active follow distance in world units; ignores non-finite values.
+    pub fn set_active_distance(&mut self, distance: f32) -> bool {
+        if !distance.is_finite() {
+            return false;
+        }
+        self.data_mut().active_distance = distance.max(0.0);
+        true
+    }
+
+    /// Sets the standard vertical field of view in degrees; false when outside (0, 180).
+    pub fn set_default_fov_deg(&mut self, fov_deg: f32) -> bool {
+        if !(fov_deg.is_finite() && 0.0 < fov_deg && fov_deg < 180.0) {
+            return false;
+        }
+        self.data_mut().default_fov_deg = fov_deg;
+        true
+    }
+
+    /// Sets the narrow vertical field of view in degrees; false when outside (0, 180).
+    pub fn set_narrow_fov_deg(&mut self, fov_deg: f32) -> bool {
+        if !(fov_deg.is_finite() && 0.0 < fov_deg && fov_deg < 180.0) {
+            return false;
+        }
+        self.data_mut().narrow_fov_deg = fov_deg;
+        true
+    }
+
+    /// Sets the flight-unit lock-on vertical field of view in degrees; false when outside (0, 180).
+    pub fn set_flight_lockon_fov_deg(&mut self, fov_deg: f32) -> bool {
+        if !(fov_deg.is_finite() && 0.0 < fov_deg && fov_deg < 180.0) {
+            return false;
+        }
+        self.data_mut().flight_lockon_fov_deg = fov_deg;
+        true
+    }
+
+    /// Sets the dialogue talk framing distance in world units; ignores non-finite values.
+    pub fn set_talk_dist(&mut self, dist: f32) -> bool {
+        if !dist.is_finite() {
+            return false;
+        }
+        self.data_mut().talk_dist = dist.max(0.0);
+        true
+    }
+
+    /// Sets the dialogue talk eye position interpolation factor; ignores non-finite values.
+    pub fn set_talk_pos_interp(&mut self, interp: f32) -> bool {
+        if !interp.is_finite() {
+            return false;
+        }
+        self.data_mut().talk_pos_interp = interp.max(0.0);
+        true
+    }
+
+    /// Sets the dialogue talk target interpolation factor; ignores non-finite values.
+    pub fn set_talk_view_interp(&mut self, interp: f32) -> bool {
+        if !interp.is_finite() {
+            return false;
+        }
+        self.data_mut().talk_view_interp = interp.max(0.0);
+        true
+    }
+
+    /// Sets the path-based talk vertical field of view in degrees; false when outside (0, 180).
+    pub fn set_talk_path_fov_deg(&mut self, fov_deg: f32) -> bool {
+        if !(fov_deg.is_finite() && 0.0 < fov_deg && fov_deg < 180.0) {
+            return false;
+        }
+        self.data_mut().talk_path_fov_deg = fov_deg;
+        true
+    }
+
+    /// Sets the path-based talk framing distance in world units; ignores non-finite values.
+    pub fn set_talk_path_dist(&mut self, dist: f32) -> bool {
+        if !dist.is_finite() {
+            return false;
+        }
+        self.data_mut().talk_path_dist = dist.max(0.0);
+        true
+    }
+
+    /// Sets the near, mid, and far enemy-count check radii; ignores non-finite values.
+    pub fn set_enemy_count_radii(&mut self, near: f32, mid: f32, far: f32) -> bool {
+        if !(near.is_finite() && mid.is_finite() && far.is_finite()) {
+            return false;
+        }
+        let data = self.data_mut();
+        data.enemy_count_near_radius = near.max(0.0);
+        data.enemy_count_mid_radius = mid.max(0.0);
+        data.enemy_count_far_radius = far.max(0.0);
+        true
+    }
+
+    /// Sets the near, mid, and far enemy-count camera distances; ignores non-finite values.
+    pub fn set_enemy_count_cam_distances(&mut self, near: f32, mid: f32, far: f32) -> bool {
+        if !(near.is_finite() && mid.is_finite() && far.is_finite()) {
+            return false;
+        }
+        let data = self.data_mut();
+        data.enemy_count_near_cam_distance = near.max(0.0);
+        data.enemy_count_mid_cam_distance = mid.max(0.0);
+        data.enemy_count_far_cam_distance = far.max(0.0);
+        true
+    }
+
+    /// Sets the near, middle, and far combat vertical height offsets; ignores non-finite values.
+    pub fn set_battle_heights(&mut self, near: f32, middle: f32, far: f32) -> bool {
+        if !(near.is_finite() && middle.is_finite() && far.is_finite()) {
+            return false;
+        }
+        let data = self.data_mut();
+        data.battle_height_near = near;
+        data.battle_height_middle = middle;
+        data.battle_height_far = far;
+        true
     }
 }

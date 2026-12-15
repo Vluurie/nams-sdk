@@ -67,6 +67,24 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraRef::view_angles_override(self) -> Option<(f32, f32)>` | The forced pitch and yaw in radians while their timer runs; the setter takes degrees. |
 | `fn CameraRef::view_offset_add(self) -> Option<cVec3>` | The offset in world units the follow camera adds to its view offset while its timer runs. |
 | `fn CameraRef::target_offset_override(self) -> Option<cVec3>` | The follow camera's forced view offset in world units while its timer runs. |
+| `fn CameraRef::previous_mode(self) -> CameraMode` | Camera mode active prior to the current mode. |
+| `fn CameraRef::state(self) -> CameraState` | Sub-state of the active camera controller. |
+| `fn CameraRef::mode_distance(self) -> f32` | Target orbit distance configured for the current camera mode. |
+| `fn CameraRef::mode_fov(self) -> f32` | Target vertical field of view in radians configured for the current camera mode. |
+| `fn CameraRef::is_search_mode_active(self) -> bool` | Whether search-mode camera framing is active. |
+| `fn CameraRef::is_hap_override_active(self) -> bool` | Whether a HAP camera override is currently driving the view. |
+| `fn CameraRef::is_talk_camera_active(self) -> bool` | Whether the dialogue talk camera is active. |
+| `fn CameraRef::talk_target(self) -> Option<EntityHandle>` | Entity focused by the dialogue talk camera, or `None` when inactive. |
+| `fn CameraRef::manual_lockon_target(self) -> EntityHandle` | Entity handle currently held as the manual lock-on camera target. |
+| `fn CameraRef::flight_lockon_target(self) -> EntityHandle` | Entity handle currently held as the flight-unit lock-on camera target. |
+| `fn CameraRef::sway_active(self) -> bool` | Whether idle camera sway is enabled. |
+| `fn CameraRef::sway_amplitude_scale(self) -> f32` | Amplitude multiplier applied to camera sway. |
+| `fn CameraRef::sway_speed_scale(self) -> f32` | Speed multiplier applied to camera sway. |
+| `fn CameraRef::slide_offset(self) -> (f32, f32)` | Horizontal and vertical camera slide offsets in world units. |
+| `fn CameraRef::side_shift_offset(self) -> f32` | Lateral side-shift offset currently applied to the camera. |
+| `fn CameraRef::boss_limit_active(self) -> (bool, bool)` | Whether horizontal and vertical boss camera angle limits are enabled. |
+| `fn CameraRef::collision_avoidance_skipped(self) -> bool` | Whether geometry collision avoidance is currently skipped. |
+| `fn CameraRef::data(self) -> CameraDataRef<'t>` | Read view of the camera's configuration parameters. |
 | `struct CameraMut` | Write view of the camera, valid while the scene token is borrowed exclusively. |
 | `fn CameraMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the camera for changes on the scene thread. |
 | `fn CameraMut::as_ref(&self) -> CameraRef<'_>` | A read view that cannot outlive this write view. |
@@ -75,6 +93,7 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraMut::look_at(&mut self, mut position: cVec3, max_angle: f32, rate: f32, max_step: f32) -> bool` | Turns the follow camera toward `position` (world units) by `rate` of the remaining angle, at most `max_step` radians per frame, while the point lies within `max_angle` radians of the view and neither input nor a turn-behind turns the camera. Acts in the next camera update only, so call it every frame; false when a value is not finite. |
 | `fn CameraMut::turn_behind(&mut self, frames: f32, yaw_offset: f32, rate: f32, max_pitch_step: f32, max_yaw_step: f32) -> bool` | Turns the camera behind the actor it follows, plus `yaw_offset` radians, and level for `frames` frames at 60 fps, each frame by `rate` of the rest and at most `max_pitch_step` and `max_yaw_step` radians; the camera input waits meanwhile. Does nothing when the camera follows no actor; false when a value is not finite. |
 | `fn CameraMut::reset_behind(&mut self)` | Turns the camera behind the actor it follows in its next update: pitch 0, yaw that actor's yaw + π, shown the next 4 frames without easing. Does nothing when the camera follows no actor. |
+| `fn CameraMut::sync_spectated_unit_yaw(&mut self)` | Aligns the camera follow yaw target behind the currently spectated unit (using its enemy facing when hijacking an enemy) over a 15-frame blend. |
 | `fn CameraMut::show_view(&mut self, mut eye: cVec3, mut target: cVec3, roll: f32, fov: f32) -> bool` | Shows the view from `eye` to `target` (world units), rolled by `roll` radians, with a vertical field of view of `fov` radians, in the next camera update in place of its own view. Call it every frame to hold the view; false when a value is not finite, `eye` equals `target` or `fov` is not between 0 and π. |
 | `fn CameraMut::move_with(&mut self, mut transform: Matrix4x4f) -> bool` | Moves and turns the eye, target and up of the camera by `transform`, so the view keeps its place relative to an object moved by the same transform; the debug camera mode skips it. False when the matrix holds a value that is not finite, its last column is not (0, 0, 0, 1) or it cannot be inverted. |
 | `fn CameraMut::set_shake_enabled(&mut self, enabled: bool)` | Turns camera shake on or off; while off, no shake moves or tilts the view. |
@@ -93,6 +112,50 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraMut::set_view_offset_add(&mut self, offset: cVec3, seconds: f32)` | Adds `offset` in world units to the follow camera's view offset for `seconds` seconds. |
 | `fn CameraMut::set_target_offset_override(&mut self, offset: cVec3, seconds: f32)` | Sets the follow camera's view offset to `offset` for `seconds` seconds, over any added one. |
 | `fn CameraMut::request_collision_avoidance(&mut self)` | Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass. |
+| `fn CameraMut::set_sway(&mut self, active: bool, amplitude_scale: f32, speed_scale: f32)` | Configures idle camera sway activation, amplitude scale, and speed scale. |
+| `fn CameraMut::set_skip_collision_avoidance(&mut self, skip: bool)` | Enables or disables skipping geometry collision avoidance on the camera. |
+| `fn CameraMut::data_mut(&mut self) -> CameraDataMut<'_>` | Write view of the camera's configuration parameters. |
+| `struct CameraDataRef` | Read view of camera distance, field of view, dialogue, and combat framing parameters. |
+| `fn CameraDataRef::default_distance(self) -> f32` | Base follow distance in world units. |
+| `fn CameraDataRef::active_distance(self) -> f32` | Current effective follow distance in world units. |
+| `fn CameraDataRef::auto_follow_angle_threshold_deg(self) -> f32` | Auto-follow yaw angle threshold in degrees. |
+| `fn CameraDataRef::target_height(self) -> f32` | Vertical target offset height in world units. |
+| `fn CameraDataRef::target_height_interp_rate(self) -> f32` | Interpolation rate for vertical target height changes. |
+| `fn CameraDataRef::distance_interp_rate(self) -> f32` | Interpolation rate for follow distance changes. |
+| `fn CameraDataRef::default_fov_deg(self) -> f32` | Standard vertical field of view in degrees. |
+| `fn CameraDataRef::narrow_fov_deg(self) -> f32` | Narrow vertical field of view in degrees used for zoomed framing. |
+| `fn CameraDataRef::flight_lockon_fov_deg(self) -> f32` | Vertical field of view in degrees during flight-unit lock-on. |
+| `fn CameraDataRef::talk_dist(self) -> f32` | Camera distance in world units during dialogue talk framing. |
+| `fn CameraDataRef::talk_pos_interp(self) -> f32` | Eye position interpolation factor during dialogue talk framing. |
+| `fn CameraDataRef::talk_view_interp(self) -> f32` | Look-at target interpolation factor during dialogue talk framing. |
+| `fn CameraDataRef::talk_path_target_rate(self) -> f32` | Target blend ratio along the path during path-based talk framing. |
+| `fn CameraDataRef::talk_path_target_interp(self) -> f32` | Interpolation factor for path-based talk target framing. |
+| `fn CameraDataRef::talk_path_fov_deg(self) -> f32` | Vertical field of view in degrees during path-based talk framing. |
+| `fn CameraDataRef::talk_path_dist(self) -> f32` | Camera distance in world units during path-based talk framing. |
+| `fn CameraDataRef::enemy_count_near_radius(self) -> f32` | Near enemy-count check radius in world units. |
+| `fn CameraDataRef::enemy_count_mid_radius(self) -> f32` | Mid-range enemy-count check radius in world units. |
+| `fn CameraDataRef::enemy_count_far_radius(self) -> f32` | Far enemy-count check radius in world units. |
+| `fn CameraDataRef::enemy_count_near_cam_distance(self) -> f32` | Camera follow distance for the near enemy-count band. |
+| `fn CameraDataRef::enemy_count_mid_cam_distance(self) -> f32` | Camera follow distance for the mid-range enemy-count band. |
+| `fn CameraDataRef::enemy_count_far_cam_distance(self) -> f32` | Camera follow distance for the far enemy-count band. |
+| `fn CameraDataRef::battle_height_near(self) -> f32` | Combat vertical height offset for the near distance band. |
+| `fn CameraDataRef::battle_height_middle(self) -> f32` | Combat vertical height offset for the middle distance band. |
+| `fn CameraDataRef::battle_height_far(self) -> f32` | Combat vertical height offset for the far distance band. |
+| `struct CameraDataMut` | Write view of camera distance, field of view, dialogue, and combat framing parameters. |
+| `fn CameraDataMut::as_ref(&self) -> CameraDataRef<'_>` | A read view that cannot outlive this write view. |
+| `fn CameraDataMut::set_default_distance(&mut self, distance: f32) -> bool` | Sets the base follow distance in world units; ignores non-finite values. |
+| `fn CameraDataMut::set_active_distance(&mut self, distance: f32) -> bool` | Sets the active follow distance in world units; ignores non-finite values. |
+| `fn CameraDataMut::set_default_fov_deg(&mut self, fov_deg: f32) -> bool` | Sets the standard vertical field of view in degrees; false when outside (0, 180). |
+| `fn CameraDataMut::set_narrow_fov_deg(&mut self, fov_deg: f32) -> bool` | Sets the narrow vertical field of view in degrees; false when outside (0, 180). |
+| `fn CameraDataMut::set_flight_lockon_fov_deg(&mut self, fov_deg: f32) -> bool` | Sets the flight-unit lock-on vertical field of view in degrees; false when outside (0, 180). |
+| `fn CameraDataMut::set_talk_dist(&mut self, dist: f32) -> bool` | Sets the dialogue talk framing distance in world units; ignores non-finite values. |
+| `fn CameraDataMut::set_talk_pos_interp(&mut self, interp: f32) -> bool` | Sets the dialogue talk eye position interpolation factor; ignores non-finite values. |
+| `fn CameraDataMut::set_talk_view_interp(&mut self, interp: f32) -> bool` | Sets the dialogue talk target interpolation factor; ignores non-finite values. |
+| `fn CameraDataMut::set_talk_path_fov_deg(&mut self, fov_deg: f32) -> bool` | Sets the path-based talk vertical field of view in degrees; false when outside (0, 180). |
+| `fn CameraDataMut::set_talk_path_dist(&mut self, dist: f32) -> bool` | Sets the path-based talk framing distance in world units; ignores non-finite values. |
+| `fn CameraDataMut::set_enemy_count_radii(&mut self, near: f32, mid: f32, far: f32) -> bool` | Sets the near, mid, and far enemy-count check radii; ignores non-finite values. |
+| `fn CameraDataMut::set_enemy_count_cam_distances(&mut self, near: f32, mid: f32, far: f32) -> bool` | Sets the near, mid, and far enemy-count camera distances; ignores non-finite values. |
+| `fn CameraDataMut::set_battle_heights(&mut self, near: f32, middle: f32, far: f32) -> bool` | Sets the near, middle, and far combat vertical height offsets; ignores non-finite values. |
 
 ## `nierbindings::gameext::camera::ccameragameext`
 
@@ -110,12 +173,77 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn AutoLockonStruct::prevent_last_enemy_death(&mut self, em: &mut EmBase, same_enabled_type_only: bool)` | Keeps `em` alive at 1 health when no other enemy in the lock-on list is alive, enabled and not suspended. With `same_enabled_type_only` only enemies with `em`'s `enabled_type` count. Does nothing when the list's lock is not initialized. |
 | `fn AutoLockonStruct::reset_bonus_timer(&mut self)` | Sets the lock-on bonus timer back to 180. |
 | `fn AutoLockonStruct::request_disable_input_popup(&mut self, kind: i32)` | Asks for the HUD's popup that a command was refused, with its sound: what the game asks for when a stop flag (`GAME_STOP_PL_*`) refuses a press, with `kind` 1, on this list (`auto_lockon_list`). |
+| `fn AutoLockonStruct::find_nearest_entity_within_range(&self, ref_entity: &Entity, max_dist: f32) -> Option<&Entity>` | Nearest tracked lock-on entity within `max_dist` world units of `ref_entity`; `None` when uninitialized, `max_dist` is invalid, or none lies in range. |
+| `fn AutoLockonStruct::find_nearest_entity_in_local_space(&self, ref_entity: &Entity) -> Option<&Entity>` | Nearest tracked lock-on entity in the local coordinate space of `ref_entity`, or `None` when uninitialized or none matches. |
+| `fn AutoLockonStruct::is_lockon_disable_expired(&self) -> bool` | Whether the lock-on disable timer has expired on this lock-on list. |
+| `fn CameraInterpParams::fov_override(&self) -> f32` | Field-of-view override in degrees, or negative when inactive. |
+| `fn CameraInterpParams::interp_rate_override(&self) -> f32` | Interpolation rate override, or negative when inactive. |
+| `fn CameraInterpParams::follow_lead_enabled(&self) -> f32` | Follow-lead enable factor. |
+| `fn CameraInterpParams::follow_lead_scale(&self) -> f32` | Follow-lead distance scale factor. |
+| `fn CameraInterpParams::follow_lead_moving_lerp(&self) -> f32` | Follow-lead interpolation rate while moving. |
+| `fn CameraInterpParams::follow_lead_idle_lerp(&self) -> f32` | Follow-lead interpolation rate while idle. |
+| `fn CameraInterpParams::follow_offset(&self) -> cVec3` | Follow camera target offset vector. |
+| `fn CameraInterpParams::collision_base_offset(&self) -> cVec3` | Base offset vector used for camera collision sweeps. |
+| `fn CameraInterpParams::distance_override(&self) -> f32` | Orbit distance override, or negative when inactive. |
+| `fn CameraData::default_distance(&self) -> f32` | Default follow orbit distance in world units. |
+| `fn CameraData::active_distance(&self) -> f32` | Active follow orbit distance in world units. |
+| `fn CameraData::target_height(&self) -> f32` | Target look-at height offset above the followed entity. |
+| `fn CameraData::target_height_interp_rate(&self) -> f32` | Interpolation rate for follow target height changes. |
+| `fn CameraData::distance_interp_rate(&self) -> f32` | Interpolation rate for orbit distance changes. |
+| `fn CameraData::default_fov_deg(&self) -> f32` | Default vertical field of view in degrees. |
+| `fn CameraData::narrow_fov_deg(&self) -> f32` | Narrow/zoomed vertical field of view in degrees. |
+| `fn CameraData::flight_lockon_fov_deg(&self) -> f32` | Flight lock-on vertical field of view in degrees. |
+| `fn CameraData::auto_follow_angle_threshold_deg(&self) -> f32` | Auto-follow angle threshold in degrees. |
+| `fn CameraData::talk_distance(&self) -> f32` | Dialogue camera distance in world units. |
+| `fn CameraData::battle_heights(&self) -> (f32, f32, f32)` | Battle target height offsets for near, middle, and far enemy counts. |
+| `fn CameraData::battle_distances(&self) -> (f32, f32, f32)` | Battle camera distances for near, middle, and far enemy counts. |
+| `fn CameraDataBlock::is_applied(&self) -> bool` | Whether this camera data block has been applied to the active camera. |
+| `fn CameraDataBlock::data(&self) -> &CameraData` | Camera tuning parameters held in this block. |
+| `fn CameraDataBlock::data_mut(&mut self) -> &mut CameraData` | Mutable camera tuning parameters held in this block. |
+| `fn CameraParam12Values::distance(&self) -> f32` | Follow orbit distance in world units. |
+| `fn CameraParam12Values::pitch_deg(&self) -> f32` | Camera pitch angle in degrees. |
+| `fn CameraParam12Values::target_height(&self) -> f32` | Target look-at height offset in world units. |
+| `fn CameraParam12Values::fov_deg(&self) -> f32` | Vertical field of view in degrees. |
+| `fn CameraParam12Values::interp_rate(&self) -> f32` | Base camera interpolation rate. |
+| `fn CameraParam12Entry::key_crc(&self) -> u32` | CRC-32 hash of this camera parameter preset key, or `0` when empty. |
+| `fn CameraParam12Entry::values(&self) -> &CameraParam12Values` | Camera tuning values bound to this preset key. |
+| `fn CameraOffsetByNumEntry::min_enemy_count(&self) -> f32` | Minimum nearby enemy count threshold for this offset tier. |
+| `fn CameraOffsetByNumEntry::distance_offset(&self) -> f32` | Additional orbit distance applied at this tier. |
+| `fn CameraOffsetByNumEntry::height_offset(&self) -> f32` | Additional look-at height offset applied at this tier. |
+| `fn CCameraParams::entries(&self) -> &[CameraParam12Entry]` | Named per-action camera parameter entries loaded from parameter data. |
+| `fn CCameraParams::offset_by_num(&self) -> &[CameraOffsetByNumEntry]` | Enemy-count camera distance and height offset tiers. |
+| `fn CCameraParams::default_fovy(&self) -> f32` | Default vertical field of view in degrees. |
+| `fn CCameraParams::zoom_fovy(&self) -> f32` | Zoomed vertical field of view in degrees. |
+| `fn CCameraParams::talk_fovy(&self) -> f32` | Dialogue vertical field of view in degrees. |
+| `fn CCameraParams::default_height(&self) -> f32` | Default look-at height offset in world units. |
+| `fn CameraRequest::override_flags(&self) -> u32` | Bitmask of override fields populated on this camera request. |
+| `fn CameraRequest::position(&self) -> cVec3` | Requested camera eye position in world units. |
+| `fn CameraRequest::target(&self) -> cVec3` | Requested camera look-at target in world units. |
+| `fn CameraRequest::up(&self) -> cVec3` | Requested camera up vector. |
+| `fn CameraRequest::rotation(&self) -> cVec3` | Requested camera rotation angles in radians. |
+| `fn CameraRequest::distance(&self) -> f32` | Requested orbit distance in world units. |
+| `fn CameraRequest::fovy_rad(&self) -> f32` | Requested vertical field of view in radians. |
+| `fn CameraRequest::offset(&self) -> cVec3` | Requested target offset vector in world units. |
+| `fn CameraRequest::set_position(&mut self, mut pos: cVec3)` | Sets the requested eye position, ignoring non-finite vectors. |
+| `fn CameraRequest::set_target(&mut self, mut target: cVec3)` | Sets the requested look-at target, ignoring non-finite vectors. |
+| `fn CameraRequest::set_target_overwrite(&mut self, mut target: cVec3)` | Sets an overwriting look-at target, ignoring non-finite vectors. |
+| `fn CameraRequest::set_up(&mut self, mut up: cVec3)` | Sets the requested camera up vector, ignoring non-finite vectors. |
+| `fn CameraRequest::set_offset(&mut self, mut offset: cVec3)` | Sets the requested camera target offset, ignoring non-finite vectors. |
+| `fn CameraRequest::set_rotation_x(&mut self, angle_x: f32)` | Sets the requested pitch angle in radians, ignoring non-finite values. |
+| `fn CameraRequest::set_rotation_y(&mut self, angle_y: f32)` | Sets the requested yaw angle in radians, ignoring non-finite values. |
+| `fn CameraRequest::set_rotation_z(&mut self, angle_z: f32)` | Sets the requested roll angle in radians, ignoring non-finite values. |
+| `fn CameraRequest::set_distance(&mut self, distance: f32)` | Sets the requested orbit distance in world units, ignoring non-finite values. |
+| `fn CameraRequest::set_fovy_rad(&mut self, fovy_rad: f32)` | Sets the requested vertical field of view in radians, ignoring non-finite values. |
 | `fn auto_lockon_list() -> &'static mut AutoLockonStruct` | The lock-on list: the enemies and registered players the auto lock-on picks targets from. |
 | `fn camera() -> &'static mut cCameraGame` | The single global game camera, which follows one actor (see `cCameraGame::followed_actor`). |
+| `fn cCameraGame::camera_data(&self) -> &CameraData` | Active follow camera parameter table loaded for the followed entity. |
+| `fn cCameraGame::camera_data_mut(&mut self) -> &mut CameraData` | Mutable follow camera parameter table loaded for the followed entity. |
 | `fn cCameraGame::eye(&self) -> cVec3` | The eye position in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it. |
 | `fn cCameraGame::followed_actor(&self) -> Option<&'static Behavior>` | The actor this camera follows. It is an object of its own, not part of the camera. |
 | `fn cCameraGame::followed_actor_mut(&mut self) -> Option<&'static mut Behavior>` | Mutable `Self::followed_actor`. |
 | `fn cCameraGame::boss_camera_limit_active(&self) -> bool` | Whether a boss fight limits how far the camera turns: its pitch or its yaw limit is on and that limit's timer still runs. |
+| `fn cCameraGame::is_top_down_view(&self) -> bool` | Whether the camera is currently in top-down view mode. |
+| `fn cCameraGame::is_shooting_top_fixed(&self) -> bool` | Whether the camera is currently in fixed top-down shooting mode. |
 | `fn cCameraGame::look_target(&self) -> cVec3` | The look-at point in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it. |
 | `fn cCameraGame::request_collision_avoidance(&mut self)` | Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass. |
 | `fn cCameraGame::set_target(&mut self, entity: &mut Entity)` | Sets the camera target to follow `entity`. |
@@ -162,7 +290,7 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn cCameraBase::instance_mut(&mut self) -> Option<&mut cCameraInstance>` | Mutable `instance`: the camera instance with this camera's matrices, `None` when none is attached. |
 | `fn cCameraBase::field_of_view(&mut self) -> Option<f32>` | The vertical field of view of the camera instance in radians, `None` when no instance is attached. |
 | `fn cCameraBase::aspect_ratio(&mut self) -> Option<f32>` | The width-to-height aspect ratio the camera instance's projection uses, `None` when no instance is attached. |
-| `fn cCameraBase::world_to_screen(&self, world_pos: cVec3) -> cVec4` | Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1. |
+| `fn cCameraBase::world_to_screen(&self, mut world_pos: cVec3) -> cVec4` | Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1. |
 | `fn cCameraBase::is_on_screen(&self, pos: cVec3, margin: f32) -> bool` | Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side. |
 | `fn cCameraBase::is_behind(&self, pos: cVec3) -> bool` | Whether `pos` lies behind the camera plane. |
 

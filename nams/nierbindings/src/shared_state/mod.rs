@@ -1,6 +1,10 @@
 //! What every image shares with the host: the registries a plugin fills once and the queues it
 //! hands changes to. Each image holds a [`SharedState`] of its own; the host's is the one
 //! that counts, reached through the [`RegistryApi`] it hands to plugins through the sdk.
+
+#![deny(unsafe_op_in_unsafe_fn)]
+
+use std::ffi::CStr;
 use std::mem::size_of;
 use std::ptr::{null_mut, read_unaligned};
 use std::slice::from_raw_parts;
@@ -25,6 +29,24 @@ pub use ui::{ModOverride, NamedUid, RuntimeText, UiApi, UiState};
 pub use values::{Values, ValuesApi, flags};
 
 pub const REGISTRY_VERSION: u32 = 1;
+
+/// Reason [`adopt_registry`] rejected the host's [`RegistryApi`] or one of its sub-tables.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RegistryMismatchKind {
+    Version,
+    Size,
+    NullPointer,
+    MisalignedPointer,
+}
+
+/// Diagnostic identifying which registry table failed validation and why.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RegistryError {
+    pub table: &'static CStr,
+    pub kind: RegistryMismatchKind,
+    pub expected: u32,
+    pub actual: u32,
+}
 
 pub struct SharedState {
     pub values: Values,
@@ -117,14 +139,42 @@ pub(super) unsafe fn arg<'a>(ptr: *const u8, len: usize) -> Option<&'a str> {
 }
 
 pub(super) unsafe fn checked_sized_ref<'a, T>(ptr: *const T) -> Option<&'a T> {
-    if ptr.is_null() || !ptr.is_aligned() {
-        return None;
+    // SAFETY: caller upholds `checked_table_ref` readability requirements for `ptr`.
+    unsafe { checked_table_ref(ptr, c"") }.ok()
+}
+
+unsafe fn checked_table_ref<'a, T>(
+    ptr: *const T,
+    table: &'static CStr,
+) -> Result<&'a T, RegistryError> {
+    if ptr.is_null() {
+        return Err(RegistryError {
+            table,
+            kind: RegistryMismatchKind::NullPointer,
+            expected: size_of::<T>() as u32,
+            actual: 0,
+        });
     }
+    if !ptr.is_aligned() {
+        return Err(RegistryError {
+            table,
+            kind: RegistryMismatchKind::MisalignedPointer,
+            expected: size_of::<T>() as u32,
+            actual: 0,
+        });
+    }
+    // SAFETY: caller guarantees non-null aligned `ptr` has a readable leading `u32` size field.
     let reported = unsafe { read_unaligned(ptr.cast::<u32>()) } as usize;
     if reported < size_of::<T>() {
-        return None;
+        return Err(RegistryError {
+            table,
+            kind: RegistryMismatchKind::Size,
+            expected: size_of::<T>() as u32,
+            actual: reported as u32,
+        });
     }
-    Some(unsafe { &*ptr })
+    // SAFETY: `reported >= size_of::<T>()` guarantees `ptr` points to a full `T`.
+    Ok(unsafe { &*ptr })
 }
 
 /// This image's own table. The host hands it to plugins through the sdk.
@@ -132,21 +182,35 @@ pub fn registry_api() -> &'static RegistryApi {
     &REGISTRY_API
 }
 
-/// Validates and points this image at the host's table. Returns `false` when the version, size,
-/// or any sub-table pointer/size is incompatible.
-pub fn adopt_registry(api: &'static RegistryApi) -> bool {
-    if api.version != REGISTRY_VERSION || (api.size as usize) < size_of::<RegistryApi>() {
-        return false;
+/// Validates and points this image at the host's table. Returns the failing table and mismatch
+/// details when the version, size, or any sub-table pointer/size is incompatible.
+pub fn adopt_registry(api: &'static RegistryApi) -> Result<(), RegistryError> {
+    if api.version != REGISTRY_VERSION {
+        return Err(RegistryError {
+            table: c"RegistryApi",
+            kind: RegistryMismatchKind::Version,
+            expected: REGISTRY_VERSION,
+            actual: api.version,
+        });
     }
-    let (Some(values), Some(behaviors), Some(act_events), Some(effects), Some(ui)) = (
-        unsafe { checked_sized_ref(api.values) },
-        unsafe { checked_sized_ref(api.behaviors) },
-        unsafe { checked_sized_ref(api.act_events) },
-        unsafe { checked_sized_ref(api.effects) },
-        unsafe { checked_sized_ref(api.ui) },
-    ) else {
-        return false;
-    };
+    if (api.size as usize) < size_of::<RegistryApi>() {
+        return Err(RegistryError {
+            table: c"RegistryApi",
+            kind: RegistryMismatchKind::Size,
+            expected: size_of::<RegistryApi>() as u32,
+            actual: api.size,
+        });
+    }
+    // SAFETY: `api` is a validated `'static` host `RegistryApi` table.
+    let values = unsafe { checked_table_ref(api.values, c"RegistryApi.values")? };
+    // SAFETY: `api` is a validated `'static` host `RegistryApi` table.
+    let behaviors = unsafe { checked_table_ref(api.behaviors, c"RegistryApi.behaviors")? };
+    // SAFETY: `api` is a validated `'static` host `RegistryApi` table.
+    let act_events = unsafe { checked_table_ref(api.act_events, c"RegistryApi.act_events")? };
+    // SAFETY: `api` is a validated `'static` host `RegistryApi` table.
+    let effects = unsafe { checked_table_ref(api.effects, c"RegistryApi.effects")? };
+    // SAFETY: `api` is a validated `'static` host `RegistryApi` table.
+    let ui = unsafe { checked_table_ref(api.ui, c"RegistryApi.ui")? };
     let resolved = Arc::new(ResolvedRegistry {
         values,
         behaviors,
@@ -161,7 +225,7 @@ pub fn adopt_registry(api: &'static RegistryApi) -> bool {
         Some(Arc::new(list))
     });
     ADOPTED_PTR.store(ptr, Ordering::Release);
-    true
+    Ok(())
 }
 
 /// The adopted table, or this image's own until one is adopted.

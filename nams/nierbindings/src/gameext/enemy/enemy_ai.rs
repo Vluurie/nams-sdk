@@ -6,6 +6,7 @@ use crate::HasVTable;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Behavior::EmBase::EmBase;
+use crate::bindings::cModel::Behavior::StateMachine::StateMachineContextEnemy;
 use crate::bindings::cModel::Behavior::cObj;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
@@ -110,4 +111,46 @@ pub fn notice_enemies_in_radius(_scene: &mut Scene<'_>, mut pos: cVec3, radius: 
             radius.max(0.0),
         )
     };
+}
+
+impl StateMachineContextEnemy {
+    /// Current AI animation playback state code.
+    pub fn anim_play_state(&self) -> i32 {
+        self.anim_play_state
+    }
+
+    /// Current AI animation sequence step index.
+    pub fn anim_step_index(&self) -> i32 {
+        self.anim_step_index
+    }
+
+    /// Active AI animation category type code.
+    pub fn anim_type(&self) -> i32 {
+        self.anim_type
+    }
+
+    /// Whether an AI state-machine animation is currently playing.
+    pub fn is_anim_playing(&self) -> bool {
+        self.anim_playing.get()
+    }
+
+    /// Whether the current AI animation started on this update.
+    pub fn is_anim_just_started(&self) -> bool {
+        self.anim_just_started.get()
+    }
+
+    /// Maximum hover fuel capacity for flying enemies.
+    pub fn hover_fuel_max(&self) -> f32 {
+        self.hover_fuel_max
+    }
+
+    /// Remaining hover fuel for flying enemies.
+    pub fn hover_fuel(&self) -> f32 {
+        self.hover_fuel
+    }
+
+    /// Elapsed time of the current AI state-machine animation.
+    pub fn anim_elapsed_time(&self) -> f32 {
+        self.anim_elapsed_time
+    }
 }

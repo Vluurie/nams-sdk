@@ -5,7 +5,9 @@ use std::marker::PhantomData;
 use std::ptr::NonNull;
 
 use crate::bindings::Hw::LoopElevatorManager;
+use crate::bindings::cModel::Behavior::BehaviorBa::{Ba0011, Ba0210, BehaviorTowerElevator};
 use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::hap::Puid;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     LoopElevatorManager_Lock, LoopElevatorManager_PressInsideSwitchFloor0,
@@ -262,5 +264,86 @@ impl<'t> LoopElevatorMut<'t> {
     pub fn start_tower_ascent(&mut self) {
         // SAFETY: `&mut Scene` guarantees exclusive scene-task access to the live manager.
         unsafe { LoopElevatorManager_StartTowerAscent(self.inner.ptr.as_ptr()) };
+    }
+}
+
+impl BehaviorTowerElevator {
+    /// Persistent route identifier followed by this tower elevator.
+    pub fn route_puid(&self) -> &Puid {
+        &self.route_puid
+    }
+
+    /// Whether the elevator visual effect is enabled.
+    pub fn is_effect_enabled(&self) -> bool {
+        self.effect_enabled.get()
+    }
+}
+
+impl Ba0011 {
+    /// Current route traversal state index of this roller coaster.
+    pub fn route_state(&self) -> i32 {
+        self.route_state
+    }
+
+    /// Whether this roller coaster is currently in motion.
+    pub fn is_moving(&self) -> bool {
+        self.is_moving.get()
+    }
+
+    /// Travel speed of this roller coaster along its track route.
+    pub fn move_speed(&self) -> f32 {
+        self.move_speed
+    }
+
+    /// Persistent route identifier followed by this roller coaster.
+    pub fn route_puid(&self) -> &Puid {
+        &self.route_puid
+    }
+
+    /// Whether this roller coaster has been started.
+    pub fn is_started(&self) -> bool {
+        self.is_started.get()
+    }
+
+    /// Whether this roller coaster is currently in stop mode.
+    pub fn is_stop_mode(&self) -> bool {
+        self.is_stop_mode.get()
+    }
+}
+
+impl Ba0210 {
+    /// Whether this elevator is locked against activation.
+    pub fn is_locked(&self) -> bool {
+        self.is_locked.get() || self.locked.get()
+    }
+
+    /// Floor index currently occupied by this elevator cab.
+    pub fn current_floor(&self) -> i32 {
+        self.current_floor
+    }
+
+    /// Target floor index selected for this elevator cab.
+    pub fn target_floor(&self) -> i32 {
+        self.target_floor
+    }
+
+    /// Whether the player is currently standing inside this elevator cab.
+    pub fn is_player_inside_cab(&self) -> bool {
+        self.player_inside_cab.get()
+    }
+
+    /// Whether this elevator's unlocked state has been saved.
+    pub fn is_opened_saved(&self) -> bool {
+        self.is_opened_saved.get()
+    }
+
+    /// Configured delay duration before this elevator begins moving.
+    pub fn move_delay_duration(&self) -> f32 {
+        self.move_delay_duration
+    }
+
+    /// Remaining delay timer before this elevator begins moving.
+    pub fn move_delay_timer(&self) -> f32 {
+        self.move_delay_timer
     }
 }

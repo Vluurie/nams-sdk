@@ -19,6 +19,7 @@
 //! entity, and replaces the debug free camera with its own.
 
 use std::ptr::from_ref;
+use std::slice::from_raw_parts;
 
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
@@ -28,16 +29,24 @@ use crate::bindings::cModel::Behavior::EmBase::EmBase;
 use crate::bindings::cModel::Behavior::{Behavior, Entity};
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::cModelWork::Camera::{
-    AutoLockonStruct, UsedInCharacterController, cCameraApp, cCameraBase, cCameraGame,
-    cCameraInstance, cCameraShakeAxis,
+    AutoLockonStruct, CCameraParams, CameraData, CameraDataBlock, CameraInterpParams,
+    CameraOffsetByNumEntry, CameraParam12Entry, CameraParam12Values, CameraRequest,
+    UsedInCharacterController, cCameraApp, cCameraBase, cCameraGame, cCameraInstance,
+    cCameraShakeAxis,
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    AutoLockonList_ResetBonusTimer, AutoLockonStruct_RequestDisableInputPopup,
+    AutoLockonList_ResetBonusTimer, AutoLockonStruct_FindNearestEntityInLocalSpace,
+    AutoLockonStruct_FindNearestEntityWithinRange, AutoLockonStruct_IsLockonDisableExpired,
+    AutoLockonStruct_RequestDisableInputPopup, CameraRequest_SetDistance, CameraRequest_SetFovy,
+    CameraRequest_SetOffset, CameraRequest_SetPosition, CameraRequest_SetRotationX,
+    CameraRequest_SetRotationY, CameraRequest_SetRotationZ, CameraRequest_SetTarget,
+    CameraRequest_SetTargetOverwrite, CameraRequest_SetUpVector,
     Fw_cCameraTransform_GetAspectRatio, GetHorizontalCamRotationSpeed, GetVerticalCamRotationSpeed,
-    PreventLastEnemyDeath, cCameraGame_IsBossCameraLimitActive, cCameraGame_SetBaseMatrixOverride,
-    cCameraGame_SetDistanceOverride, cCameraGame_SetFovOverride, cCameraGame_SetInterpSpeedOverride,
-    cCameraGame_SetOffset, cCameraGame_SetPathCameraInterpRate, cCameraGame_SetPositionOverride,
+    PreventLastEnemyDeath, cCameraGame_IsBossCameraLimitActive, cCameraGame_IsShootingTopFixed,
+    cCameraGame_IsTopDownView, cCameraGame_SetBaseMatrixOverride, cCameraGame_SetDistanceOverride,
+    cCameraGame_SetFovOverride, cCameraGame_SetInterpSpeedOverride, cCameraGame_SetOffset,
+    cCameraGame_SetPathCameraInterpRate, cCameraGame_SetPositionOverride,
     cCameraGame_SetSpectateTarget, cCameraGame_SetTargetOffsetOverride,
     cCameraGame_SetTargetOverride, cCameraGame_SetUpOverride, cCameraGame_SetViewAngleXMin,
     cCameraGame_SetViewAnglesOverride, cCameraInstance_GetFOV,
@@ -119,6 +128,419 @@ impl AutoLockonStruct {
     pub fn request_disable_input_popup(&mut self, kind: i32) {
         unsafe { AutoLockonStruct_RequestDisableInputPopup(self, kind) }
     }
+
+    /// Nearest tracked lock-on entity within `max_dist` world units of `ref_entity`; `None` when uninitialized, `max_dist` is invalid, or none lies in range.
+    #[allow(deprecated)]
+    pub fn find_nearest_entity_within_range(
+        &self,
+        ref_entity: &Entity,
+        max_dist: f32,
+    ) -> Option<&Entity> {
+        if !(max_dist.is_finite() && max_dist >= 0.0) {
+            return None;
+        }
+        // SAFETY: `self` and `ref_entity` are live and the callee locks its list mutex while searching read-only.
+        unsafe {
+            AutoLockonStruct_FindNearestEntityWithinRange(
+                (&raw const *self).cast_mut(),
+                (&raw const *ref_entity).cast_mut(),
+                max_dist,
+            )
+            .as_ref()
+        }
+    }
+
+    /// Nearest tracked lock-on entity in the local coordinate space of `ref_entity`, or `None` when uninitialized or none matches.
+    #[allow(deprecated)]
+    pub fn find_nearest_entity_in_local_space(&self, ref_entity: &Entity) -> Option<&Entity> {
+        // SAFETY: `self` and `ref_entity` are live and the callee locks its list mutex while searching read-only.
+        unsafe {
+            AutoLockonStruct_FindNearestEntityInLocalSpace(
+                (&raw const *self).cast_mut(),
+                (&raw const *ref_entity).cast_mut(),
+            )
+            .as_ref()
+        }
+    }
+
+    /// Whether the lock-on disable timer has expired on this lock-on list.
+    #[allow(deprecated)]
+    pub fn is_lockon_disable_expired(&self) -> bool {
+        // SAFETY: `self` is a live `AutoLockonStruct` and the callee locks its mutex to check the disable timer.
+        unsafe { AutoLockonStruct_IsLockonDisableExpired((&raw const *self).cast_mut()) }.get()
+    }
+}
+
+impl CameraInterpParams {
+    /// Field-of-view override in degrees, or negative when inactive.
+    pub fn fov_override(&self) -> f32 {
+        self.fov_override
+    }
+
+    /// Interpolation rate override, or negative when inactive.
+    pub fn interp_rate_override(&self) -> f32 {
+        self.interp_rate_override
+    }
+
+    /// Follow-lead enable factor.
+    pub fn follow_lead_enabled(&self) -> f32 {
+        self.follow_lead_enabled
+    }
+
+    /// Follow-lead distance scale factor.
+    pub fn follow_lead_scale(&self) -> f32 {
+        self.follow_lead_scale
+    }
+
+    /// Follow-lead interpolation rate while moving.
+    pub fn follow_lead_moving_lerp(&self) -> f32 {
+        self.follow_lead_moving_lerp
+    }
+
+    /// Follow-lead interpolation rate while idle.
+    pub fn follow_lead_idle_lerp(&self) -> f32 {
+        self.follow_lead_idle_lerp
+    }
+
+    /// Follow camera target offset vector.
+    pub fn follow_offset(&self) -> cVec3 {
+        self.follow_offset
+    }
+
+    /// Base offset vector used for camera collision sweeps.
+    pub fn collision_base_offset(&self) -> cVec3 {
+        self.collision_base_offset
+    }
+
+    /// Orbit distance override, or negative when inactive.
+    pub fn distance_override(&self) -> f32 {
+        self.distance_override
+    }
+}
+
+impl CameraData {
+    /// Default follow orbit distance in world units.
+    pub fn default_distance(&self) -> f32 {
+        self.default_distance
+    }
+
+    /// Active follow orbit distance in world units.
+    pub fn active_distance(&self) -> f32 {
+        self.active_distance
+    }
+
+    /// Target look-at height offset above the followed entity.
+    pub fn target_height(&self) -> f32 {
+        self.targetHeight
+    }
+
+    /// Interpolation rate for follow target height changes.
+    pub fn target_height_interp_rate(&self) -> f32 {
+        self.targetHeightInterpRate
+    }
+
+    /// Interpolation rate for orbit distance changes.
+    pub fn distance_interp_rate(&self) -> f32 {
+        self.distanceInterpRate
+    }
+
+    /// Default vertical field of view in degrees.
+    pub fn default_fov_deg(&self) -> f32 {
+        self.default_fov_deg
+    }
+
+    /// Narrow/zoomed vertical field of view in degrees.
+    pub fn narrow_fov_deg(&self) -> f32 {
+        self.narrow_fov_deg
+    }
+
+    /// Flight lock-on vertical field of view in degrees.
+    pub fn flight_lockon_fov_deg(&self) -> f32 {
+        self.flight_lockon_fov_deg
+    }
+
+    /// Auto-follow angle threshold in degrees.
+    pub fn auto_follow_angle_threshold_deg(&self) -> f32 {
+        self.auto_follow_angle_threshold_deg
+    }
+
+    /// Dialogue camera distance in world units.
+    pub fn talk_distance(&self) -> f32 {
+        self.talk_dist
+    }
+
+    /// Battle target height offsets for near, middle, and far enemy counts.
+    pub fn battle_heights(&self) -> (f32, f32, f32) {
+        (
+            self.battle_height_near,
+            self.battle_height_middle,
+            self.battle_height_far,
+        )
+    }
+
+    /// Battle camera distances for near, middle, and far enemy counts.
+    pub fn battle_distances(&self) -> (f32, f32, f32) {
+        (
+            self.enemy_count_near_cam_distance,
+            self.enemy_count_mid_cam_distance,
+            self.enemy_count_far_cam_distance,
+        )
+    }
+}
+
+impl CameraDataBlock {
+    /// Whether this camera data block has been applied to the active camera.
+    pub fn is_applied(&self) -> bool {
+        self.is_applied.get()
+    }
+
+    /// Camera tuning parameters held in this block.
+    pub fn data(&self) -> &CameraData {
+        &self.data
+    }
+
+    /// Mutable camera tuning parameters held in this block.
+    pub fn data_mut(&mut self) -> &mut CameraData {
+        &mut self.data
+    }
+}
+
+impl CameraParam12Values {
+    /// Follow orbit distance in world units.
+    pub fn distance(&self) -> f32 {
+        self.distance
+    }
+
+    /// Camera pitch angle in degrees.
+    pub fn pitch_deg(&self) -> f32 {
+        self.pitch_deg
+    }
+
+    /// Target look-at height offset in world units.
+    pub fn target_height(&self) -> f32 {
+        self.target_height
+    }
+
+    /// Vertical field of view in degrees.
+    pub fn fov_deg(&self) -> f32 {
+        self.fov_deg
+    }
+
+    /// Base camera interpolation rate.
+    pub fn interp_rate(&self) -> f32 {
+        self.interp_rate
+    }
+}
+
+impl CameraParam12Entry {
+    /// CRC-32 hash of this camera parameter preset key, or `0` when empty.
+    pub fn key_crc(&self) -> u32 {
+        self.key.get_crc()
+    }
+
+    /// Camera tuning values bound to this preset key.
+    pub fn values(&self) -> &CameraParam12Values {
+        &self.values
+    }
+}
+
+impl CameraOffsetByNumEntry {
+    /// Minimum nearby enemy count threshold for this offset tier.
+    pub fn min_enemy_count(&self) -> f32 {
+        self.min_enemy_count
+    }
+
+    /// Additional orbit distance applied at this tier.
+    pub fn distance_offset(&self) -> f32 {
+        self.distance_offset
+    }
+
+    /// Additional look-at height offset applied at this tier.
+    pub fn height_offset(&self) -> f32 {
+        self.height_offset
+    }
+}
+
+impl CCameraParams {
+    /// Named per-action camera parameter entries loaded from parameter data.
+    pub fn entries(&self) -> &[CameraParam12Entry] {
+        if self.entries_data.is_null() || self.entries_count == 0 {
+            return &[];
+        }
+        // SAFETY: `entries_data` points to `entries_count` initialized `CameraParam12Entry` values.
+        unsafe { from_raw_parts(self.entries_data, self.entries_count as usize) }
+    }
+
+    /// Enemy-count camera distance and height offset tiers.
+    pub fn offset_by_num(&self) -> &[CameraOffsetByNumEntry] {
+        if self.offset_by_num_data.is_null() || self.offset_by_num_count == 0 {
+            return &[];
+        }
+        // SAFETY: `offset_by_num_data` points to `offset_by_num_count` initialized entries.
+        unsafe { from_raw_parts(self.offset_by_num_data, self.offset_by_num_count as usize) }
+    }
+
+    /// Default vertical field of view in degrees.
+    pub fn default_fovy(&self) -> f32 {
+        self.default_fovy
+    }
+
+    /// Zoomed vertical field of view in degrees.
+    pub fn zoom_fovy(&self) -> f32 {
+        self.zoom_fovy
+    }
+
+    /// Dialogue vertical field of view in degrees.
+    pub fn talk_fovy(&self) -> f32 {
+        self.talk_fovy
+    }
+
+    /// Default look-at height offset in world units.
+    pub fn default_height(&self) -> f32 {
+        self.default_height
+    }
+}
+
+impl CameraRequest {
+    /// Bitmask of override fields populated on this camera request.
+    pub fn override_flags(&self) -> u32 {
+        self.override_flags
+    }
+
+    /// Requested camera eye position in world units.
+    pub fn position(&self) -> cVec3 {
+        self.position
+    }
+
+    /// Requested camera look-at target in world units.
+    pub fn target(&self) -> cVec3 {
+        self.target
+    }
+
+    /// Requested camera up vector.
+    pub fn up(&self) -> cVec3 {
+        self.up
+    }
+
+    /// Requested camera rotation angles in radians.
+    pub fn rotation(&self) -> cVec3 {
+        self.rotation
+    }
+
+    /// Requested orbit distance in world units.
+    pub fn distance(&self) -> f32 {
+        self.distance
+    }
+
+    /// Requested vertical field of view in radians.
+    pub fn fovy_rad(&self) -> f32 {
+        self.fovy_rad
+    }
+
+    /// Requested target offset vector in world units.
+    pub fn offset(&self) -> cVec3 {
+        self.offset
+    }
+
+    /// Sets the requested eye position, ignoring non-finite vectors.
+    #[allow(deprecated)]
+    pub fn set_position(&mut self, mut pos: cVec3) {
+        if !pos.is_finite() {
+            return;
+        }
+        // SAFETY: `self` and `pos` are valid locals for the request setter.
+        unsafe { CameraRequest_SetPosition(self, &mut pos) };
+    }
+
+    /// Sets the requested look-at target, ignoring non-finite vectors.
+    #[allow(deprecated)]
+    pub fn set_target(&mut self, mut target: cVec3) {
+        if !target.is_finite() {
+            return;
+        }
+        // SAFETY: `self` and `target` are valid locals for the request setter.
+        unsafe { CameraRequest_SetTarget(self, &mut target) };
+    }
+
+    /// Sets an overwriting look-at target, ignoring non-finite vectors.
+    #[allow(deprecated)]
+    pub fn set_target_overwrite(&mut self, mut target: cVec3) {
+        if !target.is_finite() {
+            return;
+        }
+        // SAFETY: `self` and `target` are valid locals for the request setter.
+        unsafe { CameraRequest_SetTargetOverwrite(self, &mut target) };
+    }
+
+    /// Sets the requested camera up vector, ignoring non-finite vectors.
+    #[allow(deprecated)]
+    pub fn set_up(&mut self, mut up: cVec3) {
+        if !up.is_finite() {
+            return;
+        }
+        // SAFETY: `self` and `up` are valid locals for the request setter.
+        unsafe { CameraRequest_SetUpVector(self, &mut up) };
+    }
+
+    /// Sets the requested camera target offset, ignoring non-finite vectors.
+    #[allow(deprecated)]
+    pub fn set_offset(&mut self, mut offset: cVec3) {
+        if !offset.is_finite() {
+            return;
+        }
+        // SAFETY: `self` and `offset` are valid locals for the request setter.
+        unsafe { CameraRequest_SetOffset(self, &mut offset) };
+    }
+
+    /// Sets the requested pitch angle in radians, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_rotation_x(&mut self, angle_x: f32) {
+        if !angle_x.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a valid mutable `CameraRequest`.
+        unsafe { CameraRequest_SetRotationX(self, angle_x) };
+    }
+
+    /// Sets the requested yaw angle in radians, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_rotation_y(&mut self, angle_y: f32) {
+        if !angle_y.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a valid mutable `CameraRequest`.
+        unsafe { CameraRequest_SetRotationY(self, angle_y) };
+    }
+
+    /// Sets the requested roll angle in radians, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_rotation_z(&mut self, angle_z: f32) {
+        if !angle_z.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a valid mutable `CameraRequest`.
+        unsafe { CameraRequest_SetRotationZ(self, angle_z) };
+    }
+
+    /// Sets the requested orbit distance in world units, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_distance(&mut self, distance: f32) {
+        if !distance.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a valid mutable `CameraRequest`.
+        unsafe { CameraRequest_SetDistance(self, distance) };
+    }
+
+    /// Sets the requested vertical field of view in radians, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_fovy_rad(&mut self, fovy_rad: f32) {
+        if !fovy_rad.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a valid mutable `CameraRequest`.
+        unsafe { CameraRequest_SetFovy(self, fovy_rad) };
+    }
 }
 
 /// The lock-on list: the enemies and registered players the auto lock-on picks targets from.
@@ -132,6 +554,16 @@ pub fn camera() -> &'static mut cCameraGame {
 }
 
 impl cCameraGame {
+    /// Active follow camera parameter table loaded for the followed entity.
+    pub fn camera_data(&self) -> &CameraData {
+        &self.cameraData
+    }
+
+    /// Mutable follow camera parameter table loaded for the followed entity.
+    pub fn camera_data_mut(&mut self) -> &mut CameraData {
+        &mut self.cameraData
+    }
+
     /// The eye position in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it.
     pub fn eye(&self) -> cVec3 {
         self.base.ptu_data.m_vPosition
@@ -152,6 +584,20 @@ impl cCameraGame {
     #[allow(deprecated)]
     pub fn boss_camera_limit_active(&self) -> bool {
         unsafe { cCameraGame_IsBossCameraLimitActive((&raw const *self).cast_mut()) != 0 }
+    }
+
+    /// Whether the camera is currently in top-down view mode.
+    #[allow(deprecated)]
+    pub fn is_top_down_view(&self) -> bool {
+        // SAFETY: `self` is a live `cCameraGame` and the query only reads its mode fields.
+        unsafe { cCameraGame_IsTopDownView((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Whether the camera is currently in fixed top-down shooting mode.
+    #[allow(deprecated)]
+    pub fn is_shooting_top_fixed(&self) -> bool {
+        // SAFETY: `self` is a live `cCameraGame` and the query only reads its mode fields.
+        unsafe { cCameraGame_IsShootingTopFixed((&raw const *self).cast_mut()) }.get()
     }
 
     /// The look-at point in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it.
@@ -473,14 +919,14 @@ impl cCameraBase {
     }
 
     /// Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1.
-    pub fn world_to_screen(&self, world_pos: cVec3) -> cVec4 {
+    pub fn world_to_screen(&self, mut world_pos: cVec3) -> cVec4 {
         let mut out = Default::default();
-        // SAFETY: `self` and `world_pos` are valid; `cVec3` and `cVec4` share `repr(C, align(16))` layout.
+        // SAFETY: `self`, `out`, and `world_pos` are valid locals for the projection call.
         unsafe {
             Fw_cCameraBase_739500_project_3d_space_to_screen(
                 from_ref(self).cast_mut(),
                 &mut out,
-                from_ref(&world_pos).cast::<cVec4>().cast_mut(),
+                &mut world_pos,
             );
         }
         out

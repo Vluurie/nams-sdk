@@ -2,9 +2,10 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::cModel::cDmgHitWk;
+use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cDmgHitWk};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{cDmgHitWk_ClearAtHitHitFlag, cDmgHitWk_GetAtHitIfActive};
 
@@ -75,6 +76,81 @@ impl<'t> HitRef<'t> {
     pub fn hitstop_frames(self) -> i32 {
         self.hit.hitstop_frames
     }
+
+    /// Whether this hit record holds a recorded contact.
+    pub fn has_hit(self) -> bool {
+        self.hit.has_hit.get()
+    }
+
+    /// Damage reaction category of the hit.
+    pub fn damage_type(self) -> DmgWkDamageType {
+        self.hit.damage_type
+    }
+
+    /// Bitmask of damage traits carried by the hit.
+    pub fn damage_flags(self) -> DamageTypeFlags {
+        self.hit.damage_flags
+    }
+
+    /// Attack source category identifier.
+    pub fn attack_source_type(self) -> i32 {
+        self.hit.attack_source_type
+    }
+
+    /// Stun gauge damage dealt by the hit.
+    pub fn stun_damage(self) -> i32 {
+        self.hit.stun_damage
+    }
+
+    /// Multiplier applied to the hit damage.
+    pub fn damage_multiplier(self) -> f32 {
+        self.hit.hit_damage_multiplier
+    }
+
+    /// Knockback angle in radians carried by the hit.
+    pub fn knockback_angle(self) -> f32 {
+        self.hit.knockback_angle
+    }
+
+    /// Handle of the originating entity behind the attack.
+    pub fn source_entity(self) -> EntityHandle {
+        self.hit.source_entity
+    }
+
+    /// Weapon identifier associated with the hit.
+    pub fn weapon_id(self) -> i32 {
+        self.hit.weapon_id
+    }
+
+    /// Euler rotation recorded at the hit contact.
+    pub fn rotation_euler(self) -> cVec3 {
+        self.hit.rotation_euler
+    }
+
+    /// Object identifier of the hit visual effect bank.
+    pub fn hit_effect_obj_id(self) -> i32 {
+        self.hit.hit_effect_obj_id
+    }
+
+    /// Effect number played on hit contact.
+    pub fn hit_effect_id(self) -> i32 {
+        self.hit.hit_effect_id
+    }
+
+    /// Attribute flags carried on the hit record.
+    pub fn hit_attr_flags(self) -> u32 {
+        self.hit.hit_attr_flags
+    }
+
+    /// Index of the hit part that received the contact.
+    pub fn hit_part_index(self) -> i32 {
+        self.hit.hit_part_index
+    }
+
+    /// Whether this hit ignores reaction damage thresholds on the receiver.
+    pub fn ignores_reaction_thresholds(self) -> bool {
+        self.hit.ignore_reaction_thresholds.get()
+    }
 }
 
 impl<'t> From<&'t cDmgHitWk> for HitRef<'t> {
@@ -129,6 +205,51 @@ impl<'t> HitMut<'t> {
     /// Sets the hit stop in frames, at least 0; 0 selects the default by damage type.
     pub fn set_hitstop_frames(&mut self, frames: i32) {
         self.hit.hitstop_frames = frames.max(0);
+    }
+
+    /// Sets the damage reaction category of the hit.
+    pub fn set_damage_type(&mut self, damage_type: DmgWkDamageType) {
+        self.hit.damage_type = damage_type;
+    }
+
+    /// Sets the damage trait bitmask of the hit.
+    pub fn set_damage_flags(&mut self, flags: DamageTypeFlags) {
+        self.hit.damage_flags = flags;
+    }
+
+    /// Sets the stun gauge damage dealt by the hit.
+    pub fn set_stun_damage(&mut self, stun: i32) {
+        self.hit.stun_damage = stun;
+    }
+
+    /// Sets the multiplier applied to the hit damage.
+    pub fn set_damage_multiplier(&mut self, multiplier: f32) {
+        self.hit.hit_damage_multiplier = multiplier;
+    }
+
+    /// Sets the knockback angle in radians carried by the hit.
+    pub fn set_knockback_angle(&mut self, angle: f32) {
+        self.hit.knockback_angle = angle;
+    }
+
+    /// Sets the world position where the hit landed.
+    pub fn set_contact_point(&mut self, point: cVec3) {
+        self.hit.contact_point = point;
+    }
+
+    /// Sets the world direction of the hit.
+    pub fn set_direction(&mut self, dir: cVec3) {
+        self.hit.dir = dir;
+    }
+
+    /// Sets the attribute flags carried on the hit record.
+    pub fn set_hit_attr_flags(&mut self, flags: u32) {
+        self.hit.hit_attr_flags = flags;
+    }
+
+    /// Enables or disables ignoring reaction damage thresholds on the receiver.
+    pub fn set_ignores_reaction_thresholds(&mut self, ignore: bool) {
+        self.hit.ignore_reaction_thresholds = BOOL::from(ignore);
     }
 
     /// Whether the attack behind this hit is still registered in its attack list.

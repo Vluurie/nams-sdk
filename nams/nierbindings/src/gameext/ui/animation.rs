@@ -327,7 +327,7 @@ impl cUICtrl {
     /// Enable or disable a child part by its index
     pub fn set_child_enabled(&mut self, child_index: u32, enabled: bool) {
         unsafe {
-            cUICtrl_SetChildEnabled(self, child_index, i32::from(enabled));
+            cUICtrl_SetChildEnabled(self, child_index as i32, BOOL::from(enabled));
         }
     }
 }

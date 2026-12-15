@@ -1,8 +1,11 @@
+use std::ffi::CStr;
 use std::mem::zeroed;
 
+use crate::CStrPtr;
 use crate::bindings::BOOL;
 use crate::bindings::app::QuestId;
 use crate::bindings::app::QuestManager::{QuestCategory, QuestID, QuestStateValue, QuestStats};
+use crate::bindings::cModel::Behavior::BAB::EItemId;
 use crate::bindings::funcgen::Funcs::{
     GetQuestStatistics, IsQuestComplete, IsQuestCompletedByString, QuestManager_clearQuestItem,
     QuestManager_getQuestClearRatePrecice, QuestManager_getQuestClearRateRounded,
@@ -18,9 +21,9 @@ pub fn is_complete(quest_id: u32, check_savedata: bool) -> bool {
 }
 
 /// Whether a quest with the given suffix string is completed.
-pub fn is_completed_by_string(quest_id_suffix: u64) -> bool {
+pub fn is_completed_by_string(quest_id_suffix: &CStr) -> bool {
     // SAFETY: `IsQuestCompletedByString` checks global scene state for the suffix key.
-    unsafe { IsQuestCompletedByString(quest_id_suffix) }
+    unsafe { IsQuestCompletedByString(quest_id_suffix.as_cptr()) }
 }
 
 /// Whether a quest can transition into `quest_state`.
@@ -50,7 +53,7 @@ pub fn stage_conditions_met(quest_id: u32, stage: i32) -> bool {
 /// Whether any active quest still needs the given item.
 pub fn item_required_by_active_quest(item_id: u32) -> bool {
     // SAFETY: `isItemRequiredByActiveQuest` reads active quests and stage conditions.
-    unsafe { isItemRequiredByActiveQuest(item_id).get() }
+    unsafe { isItemRequiredByActiveQuest(EItemId::new_unchecked(item_id)).get() }
 }
 
 /// Clear rate for a category, rounded to a whole percent.
@@ -84,7 +87,9 @@ pub fn request_state(quest_id: QuestID) -> bool {
 /// Remove a quest stage's required items from the player inventory.
 pub fn clear_stage_items(quest_id: u32, stage: i32) {
     // SAFETY: `QuestManager_clearQuestItem` removes the stage's required items from inventory.
-    unsafe { QuestManager_clearQuestItem(quest_id, stage) }
+    unsafe {
+        QuestManager_clearQuestItem(quest_id, stage);
+    }
 }
 
 /// Build a [`QuestID`] from its raw numeric id.

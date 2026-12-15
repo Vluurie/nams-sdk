@@ -1,0 +1,6110 @@
+{
+  "parts": [
+    {
+      "name": "input_box",
+      "layer_id": 10
+    },
+    {
+      "name": "cursor",
+      "layer_id": 40
+    },
+    {
+      "name": "caret",
+      "layer_id": 4
+    },
+    {
+      "name": "error",
+      "layer_id": 36
+    },
+    {
+      "name": "btn_confirm",
+      "layer_id": 20
+    },
+    {
+      "name": "btn_cancel",
+      "layer_id": 30
+    },
+    {
+      "name": "btn_osk",
+      "layer_id": 14
+    },
+    {
+      "name": "osk_panel",
+      "layer_id": 45
+    },
+    {
+      "name": "osk_row_0",
+      "layer_id": 46
+    },
+    {
+      "name": "osk_row_1",
+      "layer_id": 47
+    },
+    {
+      "name": "osk_row_2",
+      "layer_id": 48
+    },
+    {
+      "name": "osk_row_3",
+      "layer_id": 49
+    },
+    {
+      "name": "k0",
+      "layer_id": 50
+    },
+    {
+      "name": "k1",
+      "layer_id": 51
+    },
+    {
+      "name": "k2",
+      "layer_id": 52
+    },
+    {
+      "name": "k3",
+      "layer_id": 53
+    },
+    {
+      "name": "k4",
+      "layer_id": 54
+    },
+    {
+      "name": "k5",
+      "layer_id": 55
+    },
+    {
+      "name": "k6",
+      "layer_id": 56
+    },
+    {
+      "name": "k7",
+      "layer_id": 57
+    },
+    {
+      "name": "k8",
+      "layer_id": 58
+    },
+    {
+      "name": "k9",
+      "layer_id": 59
+    },
+    {
+      "name": "k10",
+      "layer_id": 60
+    },
+    {
+      "name": "k11",
+      "layer_id": 61
+    },
+    {
+      "name": "k12",
+      "layer_id": 62
+    },
+    {
+      "name": "k13",
+      "layer_id": 63
+    },
+    {
+      "name": "k14",
+      "layer_id": 64
+    },
+    {
+      "name": "k15",
+      "layer_id": 65
+    },
+    {
+      "name": "k16",
+      "layer_id": 66
+    },
+    {
+      "name": "k17",
+      "layer_id": 67
+    },
+    {
+      "name": "k18",
+      "layer_id": 68
+    },
+    {
+      "name": "k19",
+      "layer_id": 69
+    },
+    {
+      "name": "k20",
+      "layer_id": 70
+    },
+    {
+      "name": "k21",
+      "layer_id": 71
+    },
+    {
+      "name": "k22",
+      "layer_id": 72
+    },
+    {
+      "name": "k23",
+      "layer_id": 73
+    },
+    {
+      "name": "k24",
+      "layer_id": 74
+    },
+    {
+      "name": "k25",
+      "layer_id": 75
+    },
+    {
+      "name": "k26",
+      "layer_id": 76
+    },
+    {
+      "name": "k27",
+      "layer_id": 77
+    },
+    {
+      "name": "k28",
+      "layer_id": 78
+    },
+    {
+      "name": "k29",
+      "layer_id": 79
+    },
+    {
+      "name": "k30",
+      "layer_id": 80
+    },
+    {
+      "name": "k31",
+      "layer_id": 81
+    },
+    {
+      "name": "k32",
+      "layer_id": 82
+    },
+    {
+      "name": "k33",
+      "layer_id": 83
+    },
+    {
+      "name": "k34",
+      "layer_id": 84
+    },
+    {
+      "name": "k35",
+      "layer_id": 85
+    },
+    {
+      "name": "k36",
+      "layer_id": 86
+    },
+    {
+      "name": "k37",
+      "layer_id": 87
+    },
+    {
+      "name": "k38",
+      "layer_id": 88
+    },
+    {
+      "name": "k39",
+      "layer_id": 89
+    }
+  ],
+  "animations": [
+    {
+      "name": "open",
+      "index": 0
+    },
+    {
+      "name": "close",
+      "index": 1
+    },
+    {
+      "name": "error_show",
+      "index": 2
+    },
+    {
+      "name": "error_hide",
+      "index": 3
+    },
+    {
+      "name": "field_focus",
+      "index": 4
+    },
+    {
+      "name": "field_unfocus",
+      "index": 5
+    },
+    {
+      "name": "cursor_bob",
+      "index": 6
+    },
+    {
+      "name": "caret_blink",
+      "index": 7
+    },
+    {
+      "name": "confirm_focus",
+      "index": 10
+    },
+    {
+      "name": "confirm_unfocus",
+      "index": 11
+    },
+    {
+      "name": "cancel_focus",
+      "index": 12
+    },
+    {
+      "name": "cancel_unfocus",
+      "index": 13
+    },
+    {
+      "name": "osk_btn_focus",
+      "index": 14
+    },
+    {
+      "name": "osk_btn_unfocus",
+      "index": 15
+    },
+    {
+      "name": "osk_open",
+      "index": 16
+    },
+    {
+      "name": "osk_close",
+      "index": 17
+    },
+    {
+      "name": "osk_closed",
+      "index": 18
+    },
+    {
+      "name": "confirm_idle",
+      "index": 20
+    },
+    {
+      "name": "cancel_idle",
+      "index": 21
+    },
+    {
+      "name": "osk_btn_idle",
+      "index": 22
+    },
+    {
+      "name": "k0_focus",
+      "index": 0,
+      "on": "k0"
+    },
+    {
+      "name": "k0_unfocus",
+      "index": 1,
+      "on": "k0"
+    },
+    {
+      "name": "k0_idle",
+      "index": 2,
+      "on": "k0"
+    },
+    {
+      "name": "k1_focus",
+      "index": 0,
+      "on": "k1"
+    },
+    {
+      "name": "k1_unfocus",
+      "index": 1,
+      "on": "k1"
+    },
+    {
+      "name": "k1_idle",
+      "index": 2,
+      "on": "k1"
+    },
+    {
+      "name": "k2_focus",
+      "index": 0,
+      "on": "k2"
+    },
+    {
+      "name": "k2_unfocus",
+      "index": 1,
+      "on": "k2"
+    },
+    {
+      "name": "k2_idle",
+      "index": 2,
+      "on": "k2"
+    },
+    {
+      "name": "k3_focus",
+      "index": 0,
+      "on": "k3"
+    },
+    {
+      "name": "k3_unfocus",
+      "index": 1,
+      "on": "k3"
+    },
+    {
+      "name": "k3_idle",
+      "index": 2,
+      "on": "k3"
+    },
+    {
+      "name": "k4_focus",
+      "index": 0,
+      "on": "k4"
+    },
+    {
+      "name": "k4_unfocus",
+      "index": 1,
+      "on": "k4"
+    },
+    {
+      "name": "k4_idle",
+      "index": 2,
+      "on": "k4"
+    },
+    {
+      "name": "k5_focus",
+      "index": 0,
+      "on": "k5"
+    },
+    {
+      "name": "k5_unfocus",
+      "index": 1,
+      "on": "k5"
+    },
+    {
+      "name": "k5_idle",
+      "index": 2,
+      "on": "k5"
+    },
+    {
+      "name": "k6_focus",
+      "index": 0,
+      "on": "k6"
+    },
+    {
+      "name": "k6_unfocus",
+      "index": 1,
+      "on": "k6"
+    },
+    {
+      "name": "k6_idle",
+      "index": 2,
+      "on": "k6"
+    },
+    {
+      "name": "k7_focus",
+      "index": 0,
+      "on": "k7"
+    },
+    {
+      "name": "k7_unfocus",
+      "index": 1,
+      "on": "k7"
+    },
+    {
+      "name": "k7_idle",
+      "index": 2,
+      "on": "k7"
+    },
+    {
+      "name": "k8_focus",
+      "index": 0,
+      "on": "k8"
+    },
+    {
+      "name": "k8_unfocus",
+      "index": 1,
+      "on": "k8"
+    },
+    {
+      "name": "k8_idle",
+      "index": 2,
+      "on": "k8"
+    },
+    {
+      "name": "k9_focus",
+      "index": 0,
+      "on": "k9"
+    },
+    {
+      "name": "k9_unfocus",
+      "index": 1,
+      "on": "k9"
+    },
+    {
+      "name": "k9_idle",
+      "index": 2,
+      "on": "k9"
+    },
+    {
+      "name": "k10_focus",
+      "index": 0,
+      "on": "k10"
+    },
+    {
+      "name": "k10_unfocus",
+      "index": 1,
+      "on": "k10"
+    },
+    {
+      "name": "k10_idle",
+      "index": 2,
+      "on": "k10"
+    },
+    {
+      "name": "k11_focus",
+      "index": 0,
+      "on": "k11"
+    },
+    {
+      "name": "k11_unfocus",
+      "index": 1,
+      "on": "k11"
+    },
+    {
+      "name": "k11_idle",
+      "index": 2,
+      "on": "k11"
+    },
+    {
+      "name": "k12_focus",
+      "index": 0,
+      "on": "k12"
+    },
+    {
+      "name": "k12_unfocus",
+      "index": 1,
+      "on": "k12"
+    },
+    {
+      "name": "k12_idle",
+      "index": 2,
+      "on": "k12"
+    },
+    {
+      "name": "k13_focus",
+      "index": 0,
+      "on": "k13"
+    },
+    {
+      "name": "k13_unfocus",
+      "index": 1,
+      "on": "k13"
+    },
+    {
+      "name": "k13_idle",
+      "index": 2,
+      "on": "k13"
+    },
+    {
+      "name": "k14_focus",
+      "index": 0,
+      "on": "k14"
+    },
+    {
+      "name": "k14_unfocus",
+      "index": 1,
+      "on": "k14"
+    },
+    {
+      "name": "k14_idle",
+      "index": 2,
+      "on": "k14"
+    },
+    {
+      "name": "k15_focus",
+      "index": 0,
+      "on": "k15"
+    },
+    {
+      "name": "k15_unfocus",
+      "index": 1,
+      "on": "k15"
+    },
+    {
+      "name": "k15_idle",
+      "index": 2,
+      "on": "k15"
+    },
+    {
+      "name": "k16_focus",
+      "index": 0,
+      "on": "k16"
+    },
+    {
+      "name": "k16_unfocus",
+      "index": 1,
+      "on": "k16"
+    },
+    {
+      "name": "k16_idle",
+      "index": 2,
+      "on": "k16"
+    },
+    {
+      "name": "k17_focus",
+      "index": 0,
+      "on": "k17"
+    },
+    {
+      "name": "k17_unfocus",
+      "index": 1,
+      "on": "k17"
+    },
+    {
+      "name": "k17_idle",
+      "index": 2,
+      "on": "k17"
+    },
+    {
+      "name": "k18_focus",
+      "index": 0,
+      "on": "k18"
+    },
+    {
+      "name": "k18_unfocus",
+      "index": 1,
+      "on": "k18"
+    },
+    {
+      "name": "k18_idle",
+      "index": 2,
+      "on": "k18"
+    },
+    {
+      "name": "k19_focus",
+      "index": 0,
+      "on": "k19"
+    },
+    {
+      "name": "k19_unfocus",
+      "index": 1,
+      "on": "k19"
+    },
+    {
+      "name": "k19_idle",
+      "index": 2,
+      "on": "k19"
+    },
+    {
+      "name": "k20_focus",
+      "index": 0,
+      "on": "k20"
+    },
+    {
+      "name": "k20_unfocus",
+      "index": 1,
+      "on": "k20"
+    },
+    {
+      "name": "k20_idle",
+      "index": 2,
+      "on": "k20"
+    },
+    {
+      "name": "k21_focus",
+      "index": 0,
+      "on": "k21"
+    },
+    {
+      "name": "k21_unfocus",
+      "index": 1,
+      "on": "k21"
+    },
+    {
+      "name": "k21_idle",
+      "index": 2,
+      "on": "k21"
+    },
+    {
+      "name": "k22_focus",
+      "index": 0,
+      "on": "k22"
+    },
+    {
+      "name": "k22_unfocus",
+      "index": 1,
+      "on": "k22"
+    },
+    {
+      "name": "k22_idle",
+      "index": 2,
+      "on": "k22"
+    },
+    {
+      "name": "k23_focus",
+      "index": 0,
+      "on": "k23"
+    },
+    {
+      "name": "k23_unfocus",
+      "index": 1,
+      "on": "k23"
+    },
+    {
+      "name": "k23_idle",
+      "index": 2,
+      "on": "k23"
+    },
+    {
+      "name": "k24_focus",
+      "index": 0,
+      "on": "k24"
+    },
+    {
+      "name": "k24_unfocus",
+      "index": 1,
+      "on": "k24"
+    },
+    {
+      "name": "k24_idle",
+      "index": 2,
+      "on": "k24"
+    },
+    {
+      "name": "k25_focus",
+      "index": 0,
+      "on": "k25"
+    },
+    {
+      "name": "k25_unfocus",
+      "index": 1,
+      "on": "k25"
+    },
+    {
+      "name": "k25_idle",
+      "index": 2,
+      "on": "k25"
+    },
+    {
+      "name": "k26_focus",
+      "index": 0,
+      "on": "k26"
+    },
+    {
+      "name": "k26_unfocus",
+      "index": 1,
+      "on": "k26"
+    },
+    {
+      "name": "k26_idle",
+      "index": 2,
+      "on": "k26"
+    },
+    {
+      "name": "k27_focus",
+      "index": 0,
+      "on": "k27"
+    },
+    {
+      "name": "k27_unfocus",
+      "index": 1,
+      "on": "k27"
+    },
+    {
+      "name": "k27_idle",
+      "index": 2,
+      "on": "k27"
+    },
+    {
+      "name": "k28_focus",
+      "index": 0,
+      "on": "k28"
+    },
+    {
+      "name": "k28_unfocus",
+      "index": 1,
+      "on": "k28"
+    },
+    {
+      "name": "k28_idle",
+      "index": 2,
+      "on": "k28"
+    },
+    {
+      "name": "k29_focus",
+      "index": 0,
+      "on": "k29"
+    },
+    {
+      "name": "k29_unfocus",
+      "index": 1,
+      "on": "k29"
+    },
+    {
+      "name": "k29_idle",
+      "index": 2,
+      "on": "k29"
+    },
+    {
+      "name": "k30_focus",
+      "index": 0,
+      "on": "k30"
+    },
+    {
+      "name": "k30_unfocus",
+      "index": 1,
+      "on": "k30"
+    },
+    {
+      "name": "k30_idle",
+      "index": 2,
+      "on": "k30"
+    },
+    {
+      "name": "k31_focus",
+      "index": 0,
+      "on": "k31"
+    },
+    {
+      "name": "k31_unfocus",
+      "index": 1,
+      "on": "k31"
+    },
+    {
+      "name": "k31_idle",
+      "index": 2,
+      "on": "k31"
+    },
+    {
+      "name": "k32_focus",
+      "index": 0,
+      "on": "k32"
+    },
+    {
+      "name": "k32_unfocus",
+      "index": 1,
+      "on": "k32"
+    },
+    {
+      "name": "k32_idle",
+      "index": 2,
+      "on": "k32"
+    },
+    {
+      "name": "k33_focus",
+      "index": 0,
+      "on": "k33"
+    },
+    {
+      "name": "k33_unfocus",
+      "index": 1,
+      "on": "k33"
+    },
+    {
+      "name": "k33_idle",
+      "index": 2,
+      "on": "k33"
+    },
+    {
+      "name": "k34_focus",
+      "index": 0,
+      "on": "k34"
+    },
+    {
+      "name": "k34_unfocus",
+      "index": 1,
+      "on": "k34"
+    },
+    {
+      "name": "k34_idle",
+      "index": 2,
+      "on": "k34"
+    },
+    {
+      "name": "k35_focus",
+      "index": 0,
+      "on": "k35"
+    },
+    {
+      "name": "k35_unfocus",
+      "index": 1,
+      "on": "k35"
+    },
+    {
+      "name": "k35_idle",
+      "index": 2,
+      "on": "k35"
+    },
+    {
+      "name": "k36_focus",
+      "index": 0,
+      "on": "k36"
+    },
+    {
+      "name": "k36_unfocus",
+      "index": 1,
+      "on": "k36"
+    },
+    {
+      "name": "k36_idle",
+      "index": 2,
+      "on": "k36"
+    },
+    {
+      "name": "k37_focus",
+      "index": 0,
+      "on": "k37"
+    },
+    {
+      "name": "k37_unfocus",
+      "index": 1,
+      "on": "k37"
+    },
+    {
+      "name": "k37_idle",
+      "index": 2,
+      "on": "k37"
+    },
+    {
+      "name": "k38_focus",
+      "index": 0,
+      "on": "k38"
+    },
+    {
+      "name": "k38_unfocus",
+      "index": 1,
+      "on": "k38"
+    },
+    {
+      "name": "k38_idle",
+      "index": 2,
+      "on": "k38"
+    },
+    {
+      "name": "k39_focus",
+      "index": 0,
+      "on": "k39"
+    },
+    {
+      "name": "k39_unfocus",
+      "index": 1,
+      "on": "k39"
+    },
+    {
+      "name": "k39_idle",
+      "index": 2,
+      "on": "k39"
+    }
+  ],
+  "values": [
+    {
+      "name": "has_error",
+      "kind": "yes_no"
+    },
+    {
+      "name": "gamepad_osk",
+      "kind": "yes_no"
+    }
+  ],
+  "start": "opening",
+  "states": [
+    {
+      "name": "opening",
+      "enter": [
+        {
+          "play": {
+            "animation": "osk_closed"
+          }
+        },
+        {
+          "play": {
+            "animation": "confirm_idle"
+          }
+        },
+        {
+          "play": {
+            "animation": "cancel_idle"
+          }
+        },
+        {
+          "play": {
+            "animation": "osk_btn_idle"
+          }
+        },
+        {
+          "play": {
+            "animation": "open"
+          }
+        },
+        {
+          "loop": {
+            "animation": "cursor_bob"
+          }
+        },
+        {
+          "loop": {
+            "animation": "caret_blink"
+          }
+        },
+        {
+          "play": {
+            "animation": "field_focus"
+          }
+        },
+        {
+          "hide": {
+            "part": "error"
+          }
+        },
+        {
+          "hide": {
+            "part": "osk_panel"
+          }
+        },
+        {
+          "sound": {
+            "command": "core_back_menu_in"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "ended": {
+              "animation": "open"
+            }
+          },
+          "go": "editing"
+        }
+      ]
+    },
+    {
+      "name": "editing",
+      "enter": [
+        {
+          "show": {
+            "part": "cursor"
+          }
+        },
+        {
+          "show": {
+            "part": "caret"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "is": {
+              "value": "gamepad_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_focus"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "is": {
+              "value": "has_error"
+            }
+          },
+          "go": "editing_error"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_unfocus"
+              }
+            },
+            {
+              "hide": {
+                "part": "caret"
+              }
+            },
+            {
+              "hide": {
+                "part": "cursor"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_unfocus"
+              }
+            },
+            {
+              "hide": {
+                "part": "caret"
+              }
+            },
+            {
+              "hide": {
+                "part": "cursor"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_unfocus"
+              }
+            },
+            {
+              "hide": {
+                "part": "caret"
+              }
+            },
+            {
+              "hide": {
+                "part": "cursor"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_cancel"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_unfocus"
+              }
+            },
+            {
+              "hide": {
+                "part": "caret"
+              }
+            },
+            {
+              "hide": {
+                "part": "cursor"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_osk_btn"
+        }
+      ]
+    },
+    {
+      "name": "editing_error",
+      "enter": [
+        {
+          "show": {
+            "part": "cursor"
+          }
+        },
+        {
+          "show": {
+            "part": "caret"
+          }
+        },
+        {
+          "show": {
+            "part": "error"
+          }
+        },
+        {
+          "play": {
+            "animation": "error_show"
+          }
+        },
+        {
+          "sound": {
+            "command": "core_main_cancel"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "is_not": {
+              "value": "has_error"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "error_hide"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "validation_failed"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "validation_failed"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_unfocus"
+              }
+            },
+            {
+              "hide": {
+                "part": "caret"
+              }
+            },
+            {
+              "hide": {
+                "part": "cursor"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        }
+      ]
+    },
+    {
+      "name": "focus_confirm",
+      "enter": [
+        {
+          "play": {
+            "animation": "confirm_focus"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_focus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "right"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_cancel"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "left"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_osk_btn"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_cancel"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_osk_btn"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "confirm_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        }
+      ]
+    },
+    {
+      "name": "focus_cancel",
+      "enter": [
+        {
+          "play": {
+            "animation": "cancel_focus"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_focus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "confirm"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "left"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "right"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_osk_btn"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_osk_btn"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "cancel_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        }
+      ]
+    },
+    {
+      "name": "focus_osk_btn",
+      "enter": [
+        {
+          "play": {
+            "animation": "osk_btn_focus"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            }
+          ],
+          "go": "osk_opening"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "left"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_cancel"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "right"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_confirm"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "focus_cancel"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "input_box"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "play": {
+                "animation": "field_focus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "editing"
+        }
+      ]
+    },
+    {
+      "name": "osk_opening",
+      "enter": [
+        {
+          "show": {
+            "part": "osk_panel"
+          }
+        },
+        {
+          "show": {
+            "part": "cursor"
+          }
+        },
+        {
+          "show": {
+            "part": "caret"
+          }
+        },
+        {
+          "play": {
+            "animation": "osk_open"
+          }
+        },
+        {
+          "send": {
+            "name": "osk_opened"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "ended": {
+              "animation": "osk_open"
+            }
+          },
+          "go": "osk_row_1"
+        }
+      ]
+    },
+    {
+      "name": "osk_row_0",
+      "list": {
+        "items": [
+          {
+            "part": "k0",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k0_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k0_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_1"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k1",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k1_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k1_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_2"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k2",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k2_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k2_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_3"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k3",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k3_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k3_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_4"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k4",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k4_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k4_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_5"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k5",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k5_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k5_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_6"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k6",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k6_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k6_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_7"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k7",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k7_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k7_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_8"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k8",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k8_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k8_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_9"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k9",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k9_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k9_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_0"
+                }
+              }
+            ]
+          }
+        ],
+        "axis": "horizontal",
+        "moved": [
+          {
+            "sound": {
+              "command": "core_main_cursor"
+            }
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_3"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_1"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "prev_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_prev_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "next_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_next_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_1"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            }
+          ],
+          "go": "osk_row_1"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_2"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            }
+          ],
+          "go": "osk_row_2"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_3"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k0_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k1_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k2_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k3_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k4_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k5_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k6_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k7_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k8_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k9_idle"
+              }
+            }
+          ],
+          "go": "osk_row_3"
+        }
+      ]
+    },
+    {
+      "name": "osk_row_1",
+      "list": {
+        "items": [
+          {
+            "part": "k10",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k10_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k10_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_q"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k11",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k11_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k11_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_w"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k12",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k12_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k12_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_e"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k13",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k13_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k13_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_r"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k14",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k14_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k14_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_t"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k15",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k15_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k15_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_y"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k16",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k16_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k16_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_u"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k17",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k17_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k17_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_i"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k18",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k18_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k18_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_o"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k19",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k19_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k19_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_p"
+                }
+              }
+            ]
+          }
+        ],
+        "axis": "horizontal",
+        "moved": [
+          {
+            "sound": {
+              "command": "core_main_cursor"
+            }
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_0"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_2"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "prev_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_prev_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "next_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_next_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_0"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            }
+          ],
+          "go": "osk_row_0"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_2"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            }
+          ],
+          "go": "osk_row_2"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_3"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k10_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k11_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k12_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k13_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k14_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k15_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k16_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k17_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k18_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k19_idle"
+              }
+            }
+          ],
+          "go": "osk_row_3"
+        }
+      ]
+    },
+    {
+      "name": "osk_row_2",
+      "list": {
+        "items": [
+          {
+            "part": "k20",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k20_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k20_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_a"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k21",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k21_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k21_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_s"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k22",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k22_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k22_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_d"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k23",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k23_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k23_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_f"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k24",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k24_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k24_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_g"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k25",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k25_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k25_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_h"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k26",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k26_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k26_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_j"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k27",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k27_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k27_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_k"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k28",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k28_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k28_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_l"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k29",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k29_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k29_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_-"
+                }
+              }
+            ]
+          }
+        ],
+        "axis": "horizontal",
+        "moved": [
+          {
+            "sound": {
+              "command": "core_main_cursor"
+            }
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_1"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_3"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "prev_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_prev_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "next_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_next_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_0"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            }
+          ],
+          "go": "osk_row_0"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_1"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            }
+          ],
+          "go": "osk_row_1"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_3"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k20_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k21_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k22_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k23_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k24_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k25_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k26_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k27_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k28_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k29_idle"
+              }
+            }
+          ],
+          "go": "osk_row_3"
+        }
+      ]
+    },
+    {
+      "name": "osk_row_3",
+      "list": {
+        "items": [
+          {
+            "part": "k30",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k30_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k30_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_Aa"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k31",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k31_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k31_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_z"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k32",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k32_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k32_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_x"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k33",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k33_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k33_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_c"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k34",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k34_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k34_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_v"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k35",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k35_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k35_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_b"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k36",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k36_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k36_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_n"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k37",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k37_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k37_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_m"
+                }
+              }
+            ]
+          },
+          {
+            "part": "k38",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k38_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k38_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_."
+                }
+              }
+            ]
+          },
+          {
+            "part": "k39",
+            "focus": [
+              {
+                "play": {
+                  "animation": "k39_focus"
+                }
+              }
+            ],
+            "unfocus": [
+              {
+                "play": {
+                  "animation": "k39_unfocus"
+                }
+              }
+            ],
+            "confirm": [
+              {
+                "sound": {
+                  "command": "core_main_disicion"
+                }
+              },
+              {
+                "send": {
+                  "name": "key_:"
+                }
+              }
+            ]
+          }
+        ],
+        "axis": "horizontal",
+        "moved": [
+          {
+            "sound": {
+              "command": "core_main_cursor"
+            }
+          }
+        ]
+      },
+      "rules": [
+        {
+          "when": {
+            "click": {
+              "part": "btn_osk"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_confirm"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_disicion"
+              }
+            },
+            {
+              "send": {
+                "name": "submit"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "click": {
+              "part": "btn_cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "send": {
+                "name": "cancel"
+              }
+            }
+          ],
+          "go": "closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "cancel"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_btn_unfocus"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cancel"
+              }
+            },
+            {
+              "play": {
+                "animation": "osk_close"
+              }
+            }
+          ],
+          "go": "osk_closing"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "up"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_2"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "down"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            },
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            }
+          ],
+          "go": "osk_row_0"
+        },
+        {
+          "when": {
+            "press": {
+              "key": "prev_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_prev_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "press": {
+              "key": "next_page"
+            }
+          },
+          "do": [
+            {
+              "sound": {
+                "command": "core_main_cursor"
+              }
+            },
+            {
+              "send": {
+                "name": "osk_next_page"
+              }
+            }
+          ]
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_0"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            }
+          ],
+          "go": "osk_row_0"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_1"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            }
+          ],
+          "go": "osk_row_1"
+        },
+        {
+          "when": {
+            "hover": {
+              "part": "osk_row_2"
+            }
+          },
+          "do": [
+            {
+              "play": {
+                "animation": "k30_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k31_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k32_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k33_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k34_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k35_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k36_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k37_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k38_idle"
+              }
+            },
+            {
+              "play": {
+                "animation": "k39_idle"
+              }
+            }
+          ],
+          "go": "osk_row_2"
+        }
+      ]
+    },
+    {
+      "name": "osk_closing",
+      "rules": [
+        {
+          "when": {
+            "ended": {
+              "animation": "osk_close"
+            }
+          },
+          "do": [
+            {
+              "hide": {
+                "part": "osk_panel"
+              }
+            }
+          ],
+          "go": "editing"
+        }
+      ]
+    },
+    {
+      "name": "closing",
+      "enter": [
+        {
+          "hide": {
+            "part": "caret"
+          }
+        },
+        {
+          "hide": {
+            "part": "cursor"
+          }
+        },
+        {
+          "play": {
+            "animation": "close"
+          }
+        },
+        {
+          "sound": {
+            "command": "core_back_menu_out"
+          }
+        }
+      ],
+      "rules": [
+        {
+          "when": {
+            "ended": {
+              "animation": "close"
+            }
+          },
+          "do": [
+            "close"
+          ]
+        }
+      ]
+    }
+  ]
+}

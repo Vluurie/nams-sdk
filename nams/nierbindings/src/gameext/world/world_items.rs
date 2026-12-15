@@ -4,7 +4,10 @@
 
 use std::mem::zeroed;
 
+use crate::HasVTable;
 use crate::bindings::BOOL;
+use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
 use crate::bindings::UI::RewardData;
 use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, EItemId};
 use crate::bindings::cModel::Behavior::BehaviorItem::{
@@ -13,7 +16,9 @@ use crate::bindings::cModel::Behavior::BehaviorItem::{
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorSetItem_EnterPickedUpState, ResolveEnemyDropReward, SpawnDropItem,
+    BehaviorDrop_vActivateDrop, BehaviorSetItem_EnterPickedUpState,
+    DropDataManager_GetActiveDropCount, DropDataManager_HasActiveDropWithinRadius,
+    DropDataManager_ResetPickupCount, ResolveEnemyDropReward, SpawnDropItem,
 };
 use crate::gameext::playerext::played_character;
 use crate::gameext::threads::Scene;
@@ -67,12 +72,34 @@ impl BehaviorDropItem {
     pub fn was_picked_up(&self) -> bool {
         self.picked_up.get()
     }
+
+    /// Whether the glowing drop particle effect is suppressed for this item.
+    pub fn is_drop_effect_suppressed(&self) -> bool {
+        self.suppress_drop_effect.get()
+    }
+
+    /// Sets whether the glowing drop particle effect is suppressed for this item.
+    pub fn set_drop_effect_suppressed(&mut self, suppressed: bool) {
+        self.suppress_drop_effect = BOOL::from(suppressed);
+    }
 }
 
 impl BehaviorItem {
     /// Handle of the object this item was dropped from, kept from the moment the drop was spawned; empty for an item that was not spawned as a drop.
     pub fn source(&self) -> EntityHandle {
         self.source_handle
+    }
+
+    /// Whether the played character is currently within this item's magnet attraction range.
+    pub fn is_in_attract_range(&mut self) -> bool {
+        // SAFETY: `self` is a live `BehaviorItem` subclass whose vtable slot checks for a null played character.
+        unsafe { (self.vt().vIsInAttractRange)(self) }.get()
+    }
+
+    /// Whether the played character is currently within this item's pickup collection range.
+    pub fn is_in_pickup_range(&mut self) -> bool {
+        // SAFETY: `self` is a live `BehaviorItem` subclass whose vtable slot checks for a null played character.
+        unsafe { (self.vt().vIsInPickupRange)(self) }.get()
     }
 }
 
@@ -85,6 +112,23 @@ impl BehaviorDrop {
     /// Sets the seconds of game time until the drop fades out, at least 0.
     pub fn set_vanish_time_left(&mut self, seconds: f32) {
         self.vanish_timer = seconds.max(0.0);
+    }
+
+    /// Activates the drop's idle state, visibility, pickup particle effect, and gravity registration.
+    #[allow(deprecated)]
+    pub fn activate(&mut self) {
+        // SAFETY: `self` is a live `BehaviorDrop`, exclusively borrowed for the call.
+        unsafe { BehaviorDrop_vActivateDrop(self) };
+    }
+
+    /// Current linear velocity vector of this bouncing world drop.
+    pub fn velocity(&self) -> cVec3 {
+        self.velocity
+    }
+
+    /// Number of ground bounces completed by this world drop.
+    pub fn bounce_count(&self) -> i32 {
+        self.bounce_count
     }
 }
 
@@ -127,4 +171,30 @@ pub fn roll_enemy_drops(_scene: &Scene<'_>, enemy: &mut BehaviorAppBase) -> Opti
 pub fn spawn_drop_item(_scene: &mut Scene<'_>, item: EItemId, source: &mut BehaviorAppBase) -> bool {
     // SAFETY: `&mut Scene` allows creating entities and `source` is live for the call.
     unsafe { SpawnDropItem(item, source) }.get()
+}
+
+/// Number of active world item drops currently registered with the drop manager.
+#[allow(deprecated)]
+pub fn active_drop_count(_scene: &Scene<'_>) -> usize {
+    // SAFETY: `&Scene` excludes concurrent scene teardown while the callee locks its own drop mutex.
+    let count = unsafe { DropDataManager_GetActiveDropCount() };
+    usize::try_from(count).unwrap_or(usize::MAX)
+}
+
+/// Whether any active world item drop lies strictly within `radius` world units of `pos`; false when inputs are non-finite or non-positive.
+#[allow(deprecated)]
+pub fn has_active_drop_within_radius(_scene: &Scene<'_>, pos: cVec3, radius: f32) -> bool {
+    if !(pos.is_finite() && radius.is_finite() && radius > 0.0) {
+        return false;
+    }
+    let mut center = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+    // SAFETY: `&Scene` prevents concurrent drop entity destruction while the callee locks its drop mutex.
+    unsafe { DropDataManager_HasActiveDropWithinRadius(&mut center, radius) }.get()
+}
+
+/// Resets the drop manager's accumulated item pickup counter to zero.
+#[allow(deprecated)]
+pub fn reset_drop_pickup_count(_scene: &mut Scene<'_>) {
+    // SAFETY: `&mut Scene` guarantees exclusive scene access while the callee locks its drop mutex.
+    unsafe { DropDataManager_ResetPickupCount() };
 }

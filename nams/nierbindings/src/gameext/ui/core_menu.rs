@@ -421,13 +421,15 @@ impl ButtonHelpBar {
 impl cUICtrl {
     /// The part numbered `index`, 1 to 99, in the controller's layout; `None` while the controller is not loaded or when no part has that number.
     pub fn part_by_index(&mut self, index: u32) -> Option<&mut cUIParts> {
-        unsafe { cUICtrl_GetPartByIndex(self, index).as_mut() }
+        unsafe { cUICtrl_GetPartByIndex(self, index as i32).as_mut() }
     }
 
     /// Links the controller of the container part at `layer_id` into `child`.
     #[allow(deprecated)]
     pub fn link_embedded_ctrl(&mut self, layer_id: u32, child: &mut cUICtrl) {
-        unsafe { cUICtrl_GetLinkedCtrlImpl(self, layer_id, child) }
+        unsafe {
+            cUICtrl_GetLinkedCtrlImpl(self, layer_id as i32, child);
+        }
     }
 
     /// Moves part `layer_id` right behind its sibling `after`, the order a stacking parent uses.

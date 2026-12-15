@@ -1,18 +1,23 @@
 //! HAP fast travel points and jumps.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+use std::ffi::CString;
+use std::ptr::null_mut;
+
 use crate::bindings::Fw::MainSceneState;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    IsFastTravelLocationUnlocked, SetSomeSaveFlagConditionally,
     hap_FastTravel_ResolveTravelPointTransform, hap_FastTravel_transporterIsEnabled,
     hap_FastTravel_travel,
 };
 use crate::bindings::hap::hap_action_state;
 use crate::bindings::lib::Game::STA_FLAGS_BITS_0;
-use crate::game_globals;
 use crate::gameext::HashedStr;
 use crate::gameext::threads::{CanReadHap, Scene};
+use crate::{c_str, game_globals};
 
 use super::action::ActionHandle;
 use super::system::HapSystem;
@@ -99,7 +104,7 @@ pub fn travel_points(hap: &impl CanReadHap) -> Vec<TravelPointInfo> {
 /// Whether a fast-travel jump is currently queued or in progress.
 pub fn is_fast_traveling() -> bool {
     let globals = game_globals();
-    if globals.SCENE_MANAGER.scene_state_0x8 != MainSceneState::STATE_PLAY {
+    if globals.SCENE_MANAGER.scene_state != MainSceneState::STATE_PLAY {
         return true;
     }
     if globals
@@ -151,4 +156,25 @@ pub fn fast_travel(_scene: &mut Scene<'_>, codename: &str) -> Result<(), FastTra
     } else {
         Err(FastTravelError::Busy)
     }
+}
+
+/// Whether the access point `codename` is marked unlocked in the current save.
+#[allow(deprecated)]
+pub fn is_fast_travel_unlocked(codename: &str) -> bool {
+    let Ok(name) = CString::new(codename) else {
+        return false;
+    };
+    // SAFETY: `name` is NUL-terminated and the callee ignores its first argument while reading save flags.
+    unsafe { IsFastTravelLocationUnlocked(null_mut(), name.as_ptr().cast::<c_str>().cast_mut()) }
+        .get()
+}
+
+/// Marks the access point `codename` as unlocked in the current save when known.
+#[allow(deprecated)]
+pub fn unlock_fast_travel(_scene: &mut Scene<'_>, codename: &str) {
+    let Ok(name) = CString::new(codename) else {
+        return;
+    };
+    // SAFETY: `&mut Scene` serializes save-flag writes and `name` is NUL-terminated.
+    unsafe { SetSomeSaveFlagConditionally(null_mut(), name.as_ptr().cast::<c_str>().cast_mut()) };
 }

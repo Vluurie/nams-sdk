@@ -24,7 +24,7 @@ pub fn game_flags() -> &'static mut GameFlagSets {
 
 /// The scene manager's main state: `STATE_LOADINGSCREEN` while the scene's loading step runs, `STATE_PLAY` while the scene is ticked, then `STATE_FADEOUT_AND_SUSPEND`, `STATE_3` and `CLEANUP` while it is faded out and torn down.
 pub fn scene_state() -> MainSceneState {
-    game_globals().SCENE_MANAGER.scene_state_0x8
+    game_globals().SCENE_MANAGER.scene_state
 }
 
 /// True while `scene_state` is `STATE_LOADINGSCREEN`.
@@ -35,6 +35,26 @@ pub fn is_loading() -> bool {
 /// True while `scene_state` is `STATE_PLAY`; false during a loading screen, the fade-out and the cleanup.
 pub fn is_playing() -> bool {
     scene_state() == MainSceneState::STATE_PLAY
+}
+
+/// Whether the scene update tick is currently running.
+pub fn is_scene_ticking() -> bool {
+    game_globals().SCENE_MANAGER.is_scene_ticking.get()
+}
+
+/// Delta time in seconds recorded by the scene manager for the current frame.
+pub fn scene_delta_time() -> f32 {
+    game_globals().SCENE_MANAGER.delta_time_sec
+}
+
+/// Packed fade color stored on the scene manager.
+pub fn scene_fade_color() -> u32 {
+    game_globals().SCENE_MANAGER.fade_color
+}
+
+/// Identifier of the active scene fade, or a negative sentinel when none is active.
+pub fn scene_fade_id() -> i32 {
+    game_globals().SCENE_MANAGER.cur_fade_id
 }
 
 /// True while the `STA_EVENT` or the `STA_SOFT_EVENT` state flag is set.
@@ -92,7 +112,7 @@ impl GameFlagSets {
 /// loading phases (0xFXX) — except the debug room (0xFA0/START).
 pub fn can_read_player_data() -> bool {
     let globals = game_globals();
-    let scene_state = globals.SCENE_MANAGER.scene_state_0x8;
+    let scene_state = globals.SCENE_MANAGER.scene_state;
     if scene_state != MainSceneState::STATE_PLAY {
         return false;
     }
@@ -110,7 +130,7 @@ pub fn can_render_primitives() -> bool {
     let phase_group = globals.currentGlobalePhase.phaseGroup;
     let subphase = &globals.currentGlobalePhase.subPhase;
     let sta_flags = globals.g_GameFlagSets.STA_FLAGS_0;
-    let is_loading = globals.SCENE_MANAGER.scene_state_0x8 == MainSceneState::STATE_LOADINGSCREEN;
+    let is_loading = globals.SCENE_MANAGER.scene_state == MainSceneState::STATE_LOADINGSCREEN;
     let is_menu_blocking = *globals.g_Menu_State_Open && *globals.curMainMenuTab != MainMenuTab::Map;
 
     let is_debug_room = phase_group == 0xFA0 && subphase.to_string() == "START";
@@ -130,7 +150,7 @@ pub fn input_disabled() -> bool {
 /// active.
 pub fn hud_shown() -> bool {
     let globals = game_globals();
-    globals.SCENE_MANAGER.scene_state_0x8 == MainSceneState::STATE_PLAY
+    globals.SCENE_MANAGER.scene_state == MainSceneState::STATE_PLAY
         && !*globals.g_UIUpdatePaused
         && globals.g_UIFadeState.isActive == 0
 }

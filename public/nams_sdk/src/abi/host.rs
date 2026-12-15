@@ -3,7 +3,7 @@ use std::ffi::{CStr, c_char, c_void};
 use std::hint::spin_loop;
 use std::mem::{MaybeUninit, offset_of, size_of};
 use std::path::Path;
-use std::ptr::{copy_nonoverlapping, read_unaligned};
+use std::ptr::{copy_nonoverlapping, null, read_unaligned};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 
@@ -29,10 +29,10 @@ pub struct HostApi {
     pub sdk_version: u32,
     pub install_hook: HookInstaller,
     pub services: *const HostServices,
-    /// The address of the game symbol behind a binding ID, 0 for an ID NAMS does not know. The
+    /// The address of the binary symbol behind a binding ID, 0 for an ID NAMS does not know. The
     /// plugin's bindings carry IDs until `nams_plugin_entry` has asked this for every one.
     pub resolve_address: extern "C" fn(u64) -> usize,
-    /// The base of the game globals in this process.
+    /// The image base of the target binary globals in this process.
     pub game_base: usize,
     /// The `mod.toml` of the mod this plugin belongs to, null for a plugin NAMS ships itself.
     pub mod_info: *const ModInfo,
@@ -47,6 +47,9 @@ pub struct HostApi {
     /// Active graphics backend NAMS is using (`GraphicsBackend` discriminant as `u32`).
     pub graphics_backend: extern "C" fn() -> u32,
 }
+
+/// Minimum [`HostApi`] prefix required to start a plugin (up through `get_service`).
+pub(super) const HOST_API_MIN_SIZE: usize = offset_of!(HostApi, nams_version);
 
 unsafe impl Send for HostApi {}
 unsafe impl Sync for HostApi {}
@@ -160,9 +163,68 @@ const MOD_INFO_WRITING: u8 = 1;
 const MOD_INFO_READY: u8 = 2;
 const MOD_INFO_NONE: u8 = 3;
 
-static HOST: OnceLock<&'static HostApi> = OnceLock::new();
+static HOST: OnceLock<HostApi> = OnceLock::new();
 static MOD_INFO: ModInfoSlot = ModInfoSlot(UnsafeCell::new(MaybeUninit::zeroed()));
 static MOD_INFO_STATE: AtomicU8 = AtomicU8::new(MOD_INFO_UNINIT);
+
+unsafe extern "C" fn stub_install_hook(_: usize, _: usize, _: usize, _: usize, _: usize) -> usize {
+    0
+}
+
+extern "C" fn stub_resolve_address(_: u64) -> usize {
+    0
+}
+
+extern "C" fn stub_get_service(_: ServiceId, _: u32) -> *const c_void {
+    null()
+}
+
+extern "C" fn stub_is_loaded(_: *const u8, _: usize) -> bool {
+    false
+}
+
+extern "C" fn stub_graphics_backend() -> u32 {
+    GraphicsBackend::Unknown as u32
+}
+
+fn stub_host_api() -> HostApi {
+    HostApi {
+        size: size_of::<HostApi>() as u32,
+        version: 0,
+        sdk_version: 0,
+        install_hook: stub_install_hook,
+        services: null(),
+        resolve_address: stub_resolve_address,
+        game_base: 0,
+        mod_info: null(),
+        get_service: stub_get_service,
+        nams_version: null(),
+        is_plugin_loaded: stub_is_loaded,
+        is_mod_loaded: stub_is_loaded,
+        graphics_backend: stub_graphics_backend,
+    }
+}
+
+/// Copies the host's [`HostApi`] prefix onto a stub-populated local table so optional tail helpers
+/// degrade safely on older hosts.
+///
+/// # Safety
+/// `raw` must be aligned, readable for `copy_len` bytes, and `copy_len` must be a pointer-aligned
+/// size `>= HOST_API_MIN_SIZE` and `<= size_of::<HostApi>()`.
+pub(super) unsafe fn adopt_host_api(raw: *const HostApi, copy_len: usize) -> &'static HostApi {
+    let host = HOST.get_or_init(|| {
+        let mut copy = stub_host_api();
+        // SAFETY: `raw` is readable for `copy_len <= size_of::<HostApi>()` bytes on a pointer boundary,
+        // so copied fields are valid and any uncopied tail fields keep valid stub pointers.
+        unsafe {
+            copy_nonoverlapping(raw.cast::<u8>(), (&raw mut copy).cast::<u8>(), copy_len);
+        }
+        copy.size = size_of::<HostApi>() as u32;
+        copy
+    });
+    init_mod_info(host.mod_info);
+    host
+}
 
 fn init_mod_info(raw: *const ModInfo) {
     if MOD_INFO_STATE
@@ -184,7 +246,8 @@ fn init_mod_info(raw: *const ModInfo) {
     // SAFETY: `readable` verified at least 4 bytes at `raw`.
     let reported = unsafe { read_unaligned(raw.cast::<u32>()) } as usize;
     let copy_len = reported.min(size_of::<ModInfo>());
-    if reported < min_size || !readable(raw.cast(), copy_len) {
+    if reported < min_size || reported % size_of::<usize>() != 0 || !readable(raw.cast(), copy_len)
+    {
         MOD_INFO_STATE.store(MOD_INFO_NONE, Ordering::Release);
         return;
     }
@@ -195,11 +258,6 @@ fn init_mod_info(raw: *const ModInfo) {
         (*MOD_INFO.0.get()).write(copy.assume_init());
     }
     MOD_INFO_STATE.store(MOD_INFO_READY, Ordering::Release);
-}
-
-pub(super) fn set_host(host: &'static HostApi) {
-    let _ = HOST.set(host);
-    init_mod_info(host.mod_info);
 }
 
 /// The manifest of the mod this plugin belongs to, `None` for a plugin NAMS ships itself or
@@ -246,7 +304,7 @@ pub fn is_mod_loaded(mod_id: &str) -> bool {
     (host.is_mod_loaded)(mod_id.as_ptr(), mod_id.len())
 }
 
-/// Which graphics backend NAMS is presenting through (`D3d11` or `D3d12`).
+/// Active [`GraphicsBackend`] NAMS is presenting through.
 pub fn graphics_backend() -> GraphicsBackend {
     let Some(host) = HOST.get() else {
         return GraphicsBackend::Unknown;

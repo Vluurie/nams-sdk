@@ -9,7 +9,7 @@
 
 use std::{
     ffi::CString,
-    mem::{transmute, zeroed},
+    mem::zeroed,
     ptr::{from_mut, from_ref, null_mut},
 };
 
@@ -70,7 +70,8 @@ use crate::gameext::chactercontroller_ext::InputBuffer;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     EquipAccessory, ExDamage_GetDmgHitWkByIndex, Pl0000_AggregatePassiveSkillBonus,
-    Pl0000_ClearSelf_DestructWeakness, Pl0000_CureAllStatuses, Pl0000_CureAudioAbnormalities,
+    Pl0000_ClearItemBuffsAndVfx, Pl0000_ClearSelf_DestructWeakness, Pl0000_CureAllStatuses,
+    Pl0000_CureAudioAbnormalities,
     Pl0000_CureControl, Pl0000_CureMosaicBlind, Pl0000_GetActiveMeleeAttackMultiplier,
     Pl0000_GetActiveRangedAttackMultiplier, Pl0000_GetAttackMultiplier, Pl0000_GetBaseAttack,
     Pl0000_GetChipLevel, Pl0000_GetFlightUnit, Pl0000_GetLockonProximityAnimSpeed,
@@ -437,6 +438,113 @@ impl Pl0000 {
     /// Remaining seconds of the auto-chips buff.
     pub fn auto_chips_buff_remaining(&self) -> f32 {
         self.auto_chips_buff_timer
+    }
+
+    /// Destroys all active item buff effects and clears all twelve item buff durations and timers.
+    #[allow(deprecated)]
+    pub fn clear_item_buffs(&mut self) {
+        // SAFETY: `self` is a live `Pl0000`, exclusively borrowed for clearing its buff sockets and timers.
+        unsafe { Pl0000_ClearItemBuffsAndVfx(self) };
+    }
+
+    /// Length in seconds the melee attack buff was last set to.
+    pub fn melee_attack_buff_duration(&self) -> f32 {
+        self.melee_attack_multiplier_duration
+    }
+
+    /// Remaining seconds of the melee attack buff.
+    pub fn melee_attack_buff_remaining(&self) -> f32 {
+        self.melee_attack_multiplier_timer
+    }
+
+    /// Length in seconds the ranged attack buff was last set to.
+    pub fn ranged_attack_buff_duration(&self) -> f32 {
+        self.ranged_attack_multiplier_duration
+    }
+
+    /// Remaining seconds of the ranged attack buff.
+    pub fn ranged_attack_buff_remaining(&self) -> f32 {
+        self.ranged_attack_multiplier_timer
+    }
+
+    /// Length in seconds the melee defense buff was last set to.
+    pub fn melee_defense_buff_duration(&self) -> f32 {
+        self.melee_damage_taken_reduction_duration
+    }
+
+    /// Remaining seconds of the melee defense buff.
+    pub fn melee_defense_buff_remaining(&self) -> f32 {
+        self.melee_damage_taken_reduction_timer
+    }
+
+    /// Length in seconds the ranged defense buff was last set to.
+    pub fn ranged_defense_buff_duration(&self) -> f32 {
+        self.ranged_damage_taken_reduction_duration
+    }
+
+    /// Remaining seconds of the ranged defense buff.
+    pub fn ranged_defense_buff_remaining(&self) -> f32 {
+        self.ranged_damage_taken_reduction_timer
+    }
+
+    /// Length in seconds the pod cooldown reduction buff was last set to.
+    pub fn cooldown_reduction_duration(&self) -> f32 {
+        self.cooldown_reduction_duration
+    }
+
+    /// Remaining seconds of the pod cooldown reduction buff.
+    pub fn cooldown_reduction_remaining(&self) -> f32 {
+        self.cooldown_reduction_timer
+    }
+
+    /// Length in seconds the stagger immunity buff was last set to.
+    pub fn stagger_immunity_duration(&self) -> f32 {
+        self.stagger_immunity_duration
+    }
+
+    /// Remaining seconds of the stagger immunity buff.
+    pub fn stagger_immunity_remaining(&self) -> f32 {
+        self.stagger_immunity_timer
+    }
+
+    /// Length in seconds the movement speed buff was last set to.
+    pub fn movement_speed_buff_duration(&self) -> f32 {
+        self.movement_speed_multiplier_duration
+    }
+
+    /// Remaining seconds of the movement speed buff.
+    pub fn movement_speed_buff_remaining(&self) -> f32 {
+        self.movement_speed_multiplier_timer
+    }
+
+    /// Length in seconds the gold multiplier buff was last set to.
+    pub fn gold_buff_duration(&self) -> f32 {
+        self.gold_multiplier_duration
+    }
+
+    /// Remaining seconds of the gold multiplier buff.
+    pub fn gold_buff_remaining(&self) -> f32 {
+        self.gold_multiplier_timer
+    }
+
+    /// Length in seconds the E-Drug buff was last set to.
+    pub fn e_drug_duration(&self) -> f32 {
+        self.e_drug_duration
+    }
+
+    /// Remaining seconds of the E-Drug buff.
+    pub fn e_drug_remaining(&self) -> f32 {
+        self.e_drug_timer
+    }
+
+    /// Length in seconds the electricity immunity buff was last set to.
+    pub fn electric_immunity_duration(&self) -> f32 {
+        self.electric_immunity_duration
+    }
+
+    /// Remaining seconds of the electricity immunity buff.
+    pub fn electric_immunity_remaining(&self) -> f32 {
+        self.electric_immunity_timer
     }
 
     /// Ends the visual (ids 1 to 5 and 20 to 26), control (13 to 19) and sound (10 to 12 and 31 to 33) status abnormalities and the music distortions, and plays the cure effect unless a buff or cure effect played in the last 10 frames.
@@ -953,27 +1061,63 @@ impl Pl0000 {
         &mut self.BehaviorAppBase
     }
 
-    /// Current sub_state of the behavior state machine.
+    /// Current sub-state step of the movement state machine.
     #[inline]
     pub fn sub_state(&self) -> u32 {
-        self.BehaviorAppBase.Behavior.sub_state
+        self.sub_state
+    }
+
+    /// Sets the sub-state step of the movement state machine.
+    #[inline]
+    pub fn set_sub_state(&mut self, sub_state: u32) {
+        self.sub_state = sub_state;
     }
 
     /// Advances sub_state by 1.
     #[inline]
     pub fn advance_sub_state(&mut self) {
-        self.BehaviorAppBase.Behavior.sub_state += 1;
+        self.sub_state += 1;
     }
 
-    /// Current lockon state.
+    /// Secondary sub-state parameter of the movement state machine.
+    #[inline]
+    pub fn sub_sub_state(&self) -> i32 {
+        self.sub_sub_state_0x678
+    }
+
+    /// Sets the secondary sub-state parameter of the movement state machine.
+    #[inline]
+    pub fn set_sub_sub_state(&mut self, value: i32) {
+        self.sub_sub_state_0x678 = value;
+    }
+
+    /// Active primary sequence flag bitmask combined across playing clips.
+    #[inline]
+    pub fn seq_flags_0(&self) -> u32 {
+        self.seq_flags_0
+    }
+
+    /// Active secondary sequence flag bitmask combined across playing clips.
+    #[inline]
+    pub fn seq_flags_1(&self) -> u32 {
+        self.seq_flags_1
+    }
+
+    /// Controls whether returning to neutral preserves the active weapon stance.
+    #[inline]
+    pub fn set_keep_weapon_stance_on_neutral(&mut self, keep: bool) {
+        self.keep_weapon_stance_on_neutral = u32::from(keep);
+    }
+
+    /// Current state variant parameter.
     #[inline]
     pub fn state_variant(&self) -> u32 {
-        self.BehaviorAppBase.Behavior.state_variant
+        self.state_variant
     }
 
     #[inline]
     pub fn set_state_variant(&mut self, variant: u32) {
-        self.BehaviorAppBase.Behavior.state_variant = variant;
+        self.state_variant = variant;
     }
 
     /// Returns whether this player has an active lock-on target.
@@ -1068,8 +1212,9 @@ impl Pl0000 {
 
     /// Stores `location` as the turn target and puts the character into `AnimationState::TurnToTargetState`.
     pub fn set_turn_target(&mut self, location: &cVec3) {
+        let mut target = *location;
         unsafe {
-            Pl0000_setTurnTarget(self, transmute::<&cVec3, u64>(location));
+            Pl0000_setTurnTarget(self, &mut target);
         }
     }
 
@@ -1266,10 +1411,10 @@ impl Pl0000 {
         unsafe { Pl0000_sync_to_hack_target(self) };
     }
 
-    /// Re-rolls `randomized_0x12a78` from `random_min` / `random_max`
+    /// Re-rolls `remote_control_noise_interval` from `random_min` / `random_max`
     pub fn reroll_random_parameter(&mut self) {
         let rand = unsafe { GetMicrosoftUnixRand() } as i32;
-        self.randomized_0x12a78 =
+        self.remote_control_noise_interval =
             (self.random_max - self.random_min) * (rand % 0x65) as f32 * 0.01 + self.random_min;
     }
 
@@ -1318,7 +1463,7 @@ impl Pl0000 {
 
     /// Enables or disables the character's pod; a disabled pod starts no pod program, and the character's awake sets the flag again, disabled for A2 unless one scene state is set.
     pub const fn set_pod_enabled(&mut self, enabled: bool) {
-        self.pod_disabled = !enabled as _;
+        self.pod_disabled = if enabled { BOOL::FALSE } else { BOOL::TRUE };
     }
 
     /// Sets which of the character's four pod slots is the current pod, the one [`Self::get_pod`] returns; only the index changes.
@@ -1331,7 +1476,7 @@ impl Pl0000 {
     }
 
     pub const fn set_attack_lockon_old_follow(&mut self, handle: EntityHandle) {
-        self.attack_lockon_old_follow_0x1ae8 = handle;
+        self.attack_lockon_target = handle;
     }
 
     pub const fn set_anim_propulsion_scale(&mut self, value: f32) {
@@ -1385,7 +1530,7 @@ impl Pl0000 {
         let Some(pod) = self.get_pod() else {
             return false;
         };
-        pod.particle_socket_0x3e00.is_active()
+        pod.flashlight_fx_socket.is_active()
             && pod.in_forward_cone(pos, angle_deg, range, near_radius)
     }
 

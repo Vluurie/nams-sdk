@@ -9,7 +9,9 @@ use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{cModel, cWetObjectManager};
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::cWetObjectManager_SetWetLevel;
+use crate::bindings::funcgen::Funcs::{
+    cWetObjectManager_SetWetLevel, cWetObjectManager_UnregisterEntity,
+};
 use crate::game_globals;
 use crate::gameext::threads::Scene;
 
@@ -101,5 +103,12 @@ impl<'t> WetObjectsMut<'t> {
         }
         // SAFETY: `&mut Scene` keeps the lanes out, `slot` is 0 or 1, the manager locks itself.
         unsafe { cWetObjectManager_SetWetLevel(self.ptr.as_ptr(), level as i8, slot as i32) }.get()
+    }
+
+    /// Removes `entity` from the wet object manager's tracked entity slots.
+    #[allow(deprecated)]
+    pub fn unregister(&mut self, entity: &mut Entity) {
+        // SAFETY: `&mut Scene` prevents concurrent scene updates and the callee acquires the manager lock.
+        unsafe { cWetObjectManager_UnregisterEntity(self.ptr.as_ptr(), entity) };
     }
 }

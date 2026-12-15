@@ -11,7 +11,7 @@ impl cLightManager {
     /// Whether a light with volumetric scattering is lit.
     #[allow(deprecated)]
     pub fn volumetric_light_active() -> bool {
-        unsafe { HasActiveVolumetricLight() != 0 }
+        unsafe { HasActiveVolumetricLight().get() }
     }
 
     /// The light data the frame is drawn with, for editing; a running blend keeps adding its steps to it and copies the target in whole when it ends.

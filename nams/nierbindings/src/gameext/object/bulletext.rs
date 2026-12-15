@@ -5,9 +5,11 @@
 
 use std::mem::transmute;
 
+use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
-use crate::bindings::cModel::Behavior::BAB::BehaviorBullet::BehaviorBullet;
-use crate::bindings::cModel::Behavior::Entity;
+use crate::bindings::cModel::Behavior::BAB::BehaviorBullet::{BehaviorBullet, BulletType};
+use crate::bindings::cModel::Behavior::{Behavior, Entity};
+use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     BehaviorBullet_SetHomingPosition, BehaviorBullet_SetHomingTarget,
@@ -100,14 +102,24 @@ impl BehaviorBullet {
         }
     }
 
-    /// World position the bullet homes on while it tracks no lock-on target; for `BulletTypeMaybe::TYPE_0xa`, `TYPE_0xb` and `TYPE_0xc` bullets also the point it flies to.
+    /// World position the bullet homes on while it tracks no lock-on target; for `TARGETED_MORTAR_SHOT`, `LOBBED_BOMB` and `LOCKON_STRIKE_SHOT` bullets also the point it flies to.
     pub fn target_position(&self) -> cVec3 {
         self.target_position
     }
 
-    /// Sets the world position the bullet homes on while it tracks no lock-on target; for `BulletTypeMaybe::TYPE_0xa`, `TYPE_0xb` and `TYPE_0xc` bullets also the point it flies to.
+    /// Sets the world position the bullet homes on while it tracks no lock-on target; for `TARGETED_MORTAR_SHOT`, `LOBBED_BOMB` and `LOCKON_STRIKE_SHOT` bullets also the point it flies to.
     pub fn set_target_position(&mut self, position: cVec3) {
         self.target_position = position;
+    }
+
+    /// Projectile behavior variant driving this bullet's update dispatch.
+    pub fn bullet_type(&self) -> BulletType {
+        self.bullet_type
+    }
+
+    /// World position recorded when this bullet began its trajectory or current phase.
+    pub fn initial_position(&self) -> cVec3 {
+        self.initial_position
     }
 
     /// Remaining homing time in ticks at time scale 1.0; the bullet steers only while it is above zero.
@@ -140,22 +152,22 @@ impl BehaviorBullet {
         self.homing_delay = ticks.max(0.0);
     }
 
-    /// Fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to 1.0.
+    /// Fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `HACKING_HOMING_SHOT` bullets raise it every update up to 1.0.
     pub fn homing_turn_rate(&self) -> f32 {
         self.homing_turn_rate
     }
 
-    /// Sets the fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to 1.0.
+    /// Sets the fraction (0 to 1) of the angle to the aim point the bullet turns per flight step, not scaled by the time scale; `HACKING_HOMING_SHOT` bullets raise it every update up to 1.0.
     pub fn set_homing_turn_rate(&mut self, rate: f32) {
         self.homing_turn_rate = rate;
     }
 
-    /// Largest turn in radians the bullet makes per flight step while homing; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to pi.
+    /// Largest turn in radians the bullet makes per flight step while homing; `BulletType::TYPE_0x2b` bullets raise it every update up to pi.
     pub fn homing_max_turn_angle(&self) -> f32 {
         self.homing_max_turn_angle
     }
 
-    /// Sets the largest turn in radians the bullet makes per flight step while homing; `BulletTypeMaybe::TYPE_0x2b` bullets raise it every update up to pi.
+    /// Sets the largest turn in radians the bullet makes per flight step while homing; `BulletType::TYPE_0x2b` bullets raise it every update up to pi.
     pub fn set_homing_max_turn_angle(&mut self, radians: f32) {
         self.homing_max_turn_angle = radians;
     }
@@ -170,13 +182,200 @@ impl BehaviorBullet {
         self.homing_stop_distance = distance;
     }
 
-    /// Multiplier on the bullet's per-tick movement, 1.0 at normal speed; `BulletTypeMaybe::TYPE_0x2b` bullets move without reading it.
+    /// Multiplier on the bullet's per-tick movement, 1.0 at normal speed; `BulletType::TYPE_0x2b` bullets move without reading it.
     pub fn speed_scale(&self) -> f32 {
         self.speed_scale
     }
 
-    /// Sets the multiplier on the bullet's per-tick movement; `BulletTypeMaybe::TYPE_0x2b` bullets move without reading it.
+    /// Sets the multiplier on the bullet's per-tick movement; `BulletType::TYPE_0x2b` bullets move without reading it.
     pub fn set_speed_scale(&mut self, scale: f32) {
         self.speed_scale = scale;
+    }
+
+    /// Handle of the entity that fired this bullet.
+    pub fn shooter_handle(&self) -> EntityHandle {
+        self.handle_shooter
+    }
+
+    /// Handle of the homing target entity tracked by this bullet.
+    pub fn homing_target_handle(&self) -> EntityHandle {
+        self.homing_target
+    }
+
+    /// Live behavior of the homing target tracked by this bullet, or `None` when unset or gone.
+    pub fn homing_target_behavior(&self) -> Option<&Behavior> {
+        self.homing_target.get_behavior::<Behavior>()
+    }
+
+    /// Handle of the first entity struck by this bullet.
+    pub fn first_hit_entity(&self) -> EntityHandle {
+        self.first_hit_entity
+    }
+
+    /// Handle of the parent bullet that spawned this child projectile.
+    pub fn parent_bullet_handle(&self) -> EntityHandle {
+        self.parent_bullet_handle
+    }
+
+    /// Base damage in hit points dealt by this bullet.
+    pub fn damage(&self) -> i32 {
+        self.damage
+    }
+
+    /// Sets the base damage in hit points dealt by this bullet.
+    pub fn set_damage(&mut self, damage: i32) {
+        self.damage = damage;
+    }
+
+    /// Damage scale multiplier of this bullet.
+    pub fn damage_scale(&self) -> f32 {
+        self.damage_scale
+    }
+
+    /// Sets the damage scale multiplier of this bullet.
+    pub fn set_damage_scale(&mut self, scale: f32) {
+        self.damage_scale = scale;
+    }
+
+    /// Stun gauge damage dealt by this bullet.
+    pub fn stun_damage(&self) -> i32 {
+        self.stun_damage
+    }
+
+    /// Sets the stun gauge damage dealt by this bullet.
+    pub fn set_stun_damage(&mut self, stun: i32) {
+        self.stun_damage = stun;
+    }
+
+    /// Collision hit radius of this bullet in world units.
+    pub fn hit_radius(&self) -> f32 {
+        self.hit_radius
+    }
+
+    /// Sets the collision hit radius in world units, clamped at zero.
+    pub fn set_hit_radius(&mut self, radius: f32) {
+        self.hit_radius = radius.max(0.0);
+    }
+
+    /// Explosion blast radius of this bullet in world units.
+    pub fn explosion_radius(&self) -> f32 {
+        self.explosion_radius
+    }
+
+    /// Sets the explosion blast radius in world units, clamped at zero.
+    pub fn set_explosion_radius(&mut self, radius: f32) {
+        self.explosion_radius = radius.max(0.0);
+    }
+
+    /// Knockback impulse parameter carried by this bullet.
+    pub fn knockback_param(&self) -> f32 {
+        self.hit_knockback_param
+    }
+
+    /// World-space velocity vector of this bullet.
+    pub fn world_velocity(&self) -> cVec3 {
+        self.world_velocity
+    }
+
+    /// Sets the world-space velocity vector of this bullet.
+    pub fn set_world_velocity(&mut self, velocity: cVec3) {
+        self.world_velocity = velocity;
+    }
+
+    /// Elapsed flight time of this bullet in seconds.
+    pub fn elapsed_time(&self) -> f32 {
+        self.elapsed_time
+    }
+
+    /// Remaining despawn delay timer in seconds.
+    pub fn despawn_delay_timer(&self) -> f32 {
+        self.despawn_delay_timer
+    }
+
+    /// Sets the despawn delay timer in seconds, clamped at zero.
+    pub fn set_despawn_delay_timer(&mut self, seconds: f32) {
+        self.despawn_delay_timer = seconds.max(0.0);
+    }
+
+    /// Whether this bullet's attack hitbox is active.
+    pub fn is_hitbox_active(&self) -> bool {
+        self.hitbox_active.get()
+    }
+
+    /// Whether this bullet's attack hitbox is explicitly disabled.
+    pub fn is_hitbox_disabled(&self) -> bool {
+        self.hitbox_disabled.get()
+    }
+
+    /// Disables or re-enables this bullet's attack hitbox.
+    pub fn set_hitbox_disabled(&mut self, disabled: bool) {
+        self.hitbox_disabled = BOOL::from(disabled);
+    }
+
+    /// Health points of a destructible bullet or energy orb.
+    pub fn bullet_hp(&self) -> i32 {
+        self.bullet_hp
+    }
+
+    /// Sets the health points of a destructible bullet or energy orb.
+    pub fn set_bullet_hp(&mut self, hp: i32) {
+        self.bullet_hp = hp;
+    }
+
+    /// Whether this bullet pierces targets instead of stopping on contact.
+    pub fn pierces_on_hit(&self) -> bool {
+        self.pierce_on_hit.get()
+    }
+
+    /// Enables or disables piercing through targets on contact.
+    pub fn set_pierce_on_hit(&mut self, pierce: bool) {
+        self.pierce_on_hit = BOOL::from(pierce);
+    }
+
+    /// Remaining ricochet bounce count.
+    pub fn ricochet_count(&self) -> i32 {
+        self.ricochet_count
+    }
+
+    /// Sets the remaining ricochet bounce count, clamped at zero.
+    pub fn set_ricochet_count(&mut self, count: i32) {
+        self.ricochet_count = count.max(0);
+    }
+
+    /// Whether impact sound effects are suppressed for this bullet.
+    pub fn suppresses_impact_sound(&self) -> bool {
+        self.suppress_impact_sound.get()
+    }
+
+    /// Enables or disables suppressing impact sound effects.
+    pub fn set_suppress_impact_sound(&mut self, suppress: bool) {
+        self.suppress_impact_sound = BOOL::from(suppress);
+    }
+
+    /// Whether this bullet recorded a terrain or world collision hit.
+    pub fn has_collision_hit(&self) -> bool {
+        self.has_collision_hit.get()
+    }
+
+    /// Whether speed damping is active on this bullet.
+    pub fn speed_damp_enabled(&self) -> bool {
+        self.speed_damp_enabled.get()
+    }
+
+    /// Configures speed damping with `enabled`, `rate`, and target `factor`.
+    pub fn set_speed_damp(&mut self, enabled: bool, rate: f32, factor: f32) {
+        self.speed_damp_enabled = BOOL::from(enabled);
+        self.speed_damp_rate = rate;
+        self.speed_damp_factor = factor;
+    }
+
+    /// Whether offscreen culling is enabled for this bullet.
+    pub fn offscreen_cull_enabled(&self) -> bool {
+        self.offscreen_cull_enabled.get()
+    }
+
+    /// Enables or disables offscreen culling for this bullet.
+    pub fn set_offscreen_cull_enabled(&mut self, enabled: bool) {
+        self.offscreen_cull_enabled = BOOL::from(enabled);
     }
 }

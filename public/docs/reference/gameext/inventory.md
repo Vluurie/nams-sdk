@@ -51,7 +51,7 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | Item | What it does |
 | --- | --- |
 | `fn item_manager() -> &'static mut ItemManager` | The global item manager, which holds the definition of every item: consumables, weapons, pod programs, chips, archives, chip storage upgrades, picture-book entries and achievements. |
-| `fn player_item_manager() -> &'static mut SceneInit_PlayerRelStruct` | The player's item manager, which points at the current save's player data. |
+| `fn player_item_manager() -> &'static mut PlayerItemManager` | The player's item manager, which points at the current save's player data. |
 | `fn ItemManager::can_use_recovery_item(&mut self, item: EItemId) -> bool` | True when using `item` has an effect on the controlled character: always for items other than `item_rec_S`/`M`/`L`/`All`, `item_recAll` and `item_recSt_Drk`/`Hrg`/`Ctrl`/`All`; for the first five while health is not at maximum or no character is controlled; for the status ones while the character has an abnormality of their group (1–5 `Drk`, 6–8 `Hrg`, 13–19 `Ctrl`, any of them `item_recSt_All` and `item_recAll`); always false in phase group 0x400 and while state flag 0x40000 is set. |
 | `fn ItemManager::add_item(&mut self, item: EItemId, quantity: i32) -> bool` | Adds `quantity` of `item` to the current save; a negative `quantity` removes only consumables, clearing the slot below 1 with the `ON_GET_ITEM` signal and `true`, an unheld consumable gives `false`, going over the max count clamps the slot and gives `false` with no signal, weapons, pod programs, archives and picture books ignore `quantity` and are only added, and chips with `quantity` 0 or less add nothing but still signal and give `true`. |
 | `fn ItemManager::add_item_by_name(&mut self, name: &CStr, quantity: i32) -> bool` | Adds `quantity` of the item with the data name `name` to the current save; a negative `quantity` removes only consumables. |
@@ -62,11 +62,17 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn ItemManager::has_item(&mut self, item: EItemId) -> bool` | True when the current save holds at least one `item`: a consumable in a slot, a chip not flagged as pending deletion, or an owned weapon, pod program, archive or picture-book entry. |
 | `fn ItemManager::use_item(&mut self, item: EItemId) -> bool` | Uses one `item` on the controlled character as the item menu does, at full heal strength; see `use_item_with_healing_multiplier`. |
 | `fn ItemManager::use_item_with_healing_multiplier(&mut self, item: EItemId, multiplier: f32) -> bool` | Uses one `item` on the controlled character as the item menu does, the heal of `item_rec_S`/`M`/`L`/`All` scaled by `multiplier` (share of maximum health × `multiplier`): recovery and buff items take effect, count as used and lose one, wearable items are put on or taken off; false when the item cannot be used, no character is controlled, or an active session rule blocks item use. |
-| `fn SceneInit_PlayerRelStruct::add_money(&mut self, amount: i32)` | Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement. |
-| `fn SceneInit_PlayerRelStruct::count_item_pickup(&mut self)` | Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects. |
-| `fn SceneInit_PlayerRelStruct::item_slot(&self, slot: usize) -> Option<&InventoryItem>` | Consumable slot `slot` of the current save: 0..=255 are the main slots and 256..=455 the extra ones, the prologue corpse slots between them are not reachable, and any other index is `None`. |
-| `fn SceneInit_PlayerRelStruct::find_item_slot(&mut self, item: EItemId) -> Option<usize>` | Index of the consumable slot that holds `item`, for `SceneInit_PlayerRelStruct::item_slot`; only the 456 consumable slots are searched, so weapons, chips, pod programs, archives and picture-book entries are never found. |
-| `fn SceneInit_PlayerRelStruct::item_count_by_name(&mut self, name: &CStr) -> i32` | How many of the item with the data name `name` the current save holds: the quantity of a consumable, the number of chips with that id not marked for deletion, and 1 or 0 for the other kinds. |
+| `fn ItemManager::buy_price(&mut self, item: EItemId) -> i32` | Base buy price of `item` in G before any shop rate multiplier. |
+| `fn ItemManager::sell_price(&mut self, item: EItemId) -> i32` | Sell price of `item` in G. |
+| `fn ItemManager::item_id_type(&mut self, item: EItemId) -> EItemIdType` | Category enum of `item` as classified by the item manager. |
+| `fn PlayerItemManager::add_money(&mut self, amount: i32)` | Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement. |
+| `fn PlayerItemManager::count_item_pickup(&mut self)` | Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects. |
+| `fn PlayerItemManager::item_slot(&self, slot: usize) -> Option<&InventoryItem>` | Consumable slot `slot` of the current save: 0..=255 are the main slots and 256..=455 the extra ones, the prologue corpse slots between them are not reachable, and any other index is `None`. |
+| `fn PlayerItemManager::find_item_slot(&mut self, item: EItemId) -> Option<usize>` | Index of the consumable slot that holds `item`, for `PlayerItemManager::item_slot`; only the 456 consumable slots are searched, so weapons, chips, pod programs, archives and picture-book entries are never found. |
+| `fn PlayerItemManager::item_count_by_name(&mut self, name: &CStr) -> i32` | How many of the item with the data name `name` the current save holds: the quantity of a consumable, the number of chips with that id not marked for deletion, and 1 or 0 for the other kinds. |
+| `fn PlayerItemManager::has_active_set_item(&self, mut item_handle: EntityHandle) -> bool` | Whether `item_handle` matches an active tracked set item in this manager's list. |
+| `fn PlayerItemManager::find_nearest_feed_item(&self, _scene: &Scene<'_>, mut animal_handle: EntityHandle, mut animal_pos: cVec3) -> Option<NearestFeedItem>` | Nearest placed feed item within range of `animal_pos` not already claimed by `animal_handle`, or `None` when none qualifies or `animal_pos` is not finite. |
+| `struct NearestFeedItem` | Result returned when searching for the nearest available animal feed item. |
 | `enum ItemType` |  |
 | `fn EItemId::name_hash(self) -> u32` | Localization hash of this item's display name. |
 | `fn EItemId::help_hash(self) -> u32` | Localization hash of this item's help/description text. |
@@ -88,6 +94,11 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn add_chip(id: EItemId, quantity: u32, weight: Option<u32>)` | Adds a chip to the player's inventory. If `weight` is `None`, the chip's default max capacity is used. |
 | `fn get_player_item_count(item_id: u32) -> i32` | Returns how many of the given item the player currently holds. 0 = not owned, 1 = owned (binary categories), N = actual count (consumables/materials). |
 | `fn gold() -> Option<i32>` | Money in G in the current save; never `None`, the save pointer it reads is set statically. |
+| `fn upgrade_price(item: EItemId, target_level: i32) -> i32` | Upgrade cost in G for upgrading `item` (weapon or pod) to `target_level`. |
+| `fn chip_fusion_cost(item: EItemId) -> i32` | Fusion cost in G for fusing plug-in chip `item`. |
+| `fn unlock_chip_storage_expansion(item: EItemId) -> bool` | Unlocks the plug-in chip storage expansion represented by `item` on the current save. |
+| `fn acquire_item(item: EItemId, show_notification: bool, play_sound: bool, allow_ground_drop: bool, force_ground_drop: bool) -> bool` | Acquires one `item` into the current save with optional HUD notice, pickup sound, and ground-drop fallback on full inventory. |
+| `fn set_gold(amount: i32)` | Sets the current save's money in G, clamped to 0..=9999999. |
 | `fn add_gold(amount: i32)` | Adds `amount` G to the current save's money, negative to spend, clamped to 0..=9999999. |
 | `fn add_exp(amount: i32)` | Adds `amount` experience points to the current save the way a defeated enemy does, capped at 9,999,999, and shows the number over the controlled character; nothing is added for `amount <= 0`, with no controlled character, or while experience is blocked (accessory 19 worn or a NAMS effect rule). |
 | `fn Pl0000::exp(&mut self) -> i32` | Experience points this character's level is computed from: its own value for pl0300, pl0400, pl0500 and pl0600, the current save's for every other character; setting a level or adding experience writes only the save's value. |
@@ -141,3 +152,40 @@ Source: [shop.rs](../../../../nams/nierbindings/src/gameext/inventory/shop.rs)
 | Item | What it does |
 | --- | --- |
 | `fn shop_items(_scene: &mut Scene<'_>, shop: &CStr, state: &CStr) -> Option<Vec<EItemId>>` | Items the shop named `shop` sells in its state `state` (such as `Shop/2`), read from the shop table without the shop screen, with the items content mods add to that shop, the current shop and its list put back afterwards; a state the shop does not list reads as its first; `None` when the shop is not in the table (also for a shop only content mods define), the table is not loaded or `shop` is 32 bytes or longer. |
+
+## `nierbindings::gameext::inventory::weapon_table`
+
+Read views for the loaded weapon info and passive skill tables.
+
+Source: [weapon_table.rs](../../../../nams/nierbindings/src/gameext/inventory/weapon_table.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum WeaponCategory` | Weapon category stored in the weapon info table. |
+| `struct WeaponEntryRef` | Read view of a single loaded weapon definition. |
+| `fn WeaponEntryRef::unique_id(self) -> i32` | Unique weapon item identifier. |
+| `fn WeaponEntryRef::obj_id(self) -> eObj` | Model object identifier for this weapon. |
+| `fn WeaponEntryRef::category(self) -> WeaponCategory` | Weapon category classification. |
+| `fn WeaponEntryRef::name(self) -> Option<&'t str>` | Internal weapon name string, or `None` when not valid UTF-8. |
+| `fn WeaponEntryRef::level(self, index: usize) -> Option<&'t WeaponLevelInfo>` | Upgrade level metadata at `index` (0..5), or `None` when out of range. |
+| `fn WeaponEntryRef::level_attack(self, index: usize) -> Option<i32>` | Base attack power at upgrade level `index` (0..5), or `None` when out of range. |
+| `fn WeaponEntryRef::level_increase(self, index: usize) -> Option<i32>` | Attack spread increase at upgrade level `index` (0..5), or `None` when out of range. |
+| `fn WeaponEntryRef::level_label(self, index: usize) -> Option<&'t str>` | Label string for upgrade level `index` (0..5), or `None` when out of range or invalid UTF-8. |
+| `fn WeaponEntryRef::special1(self) -> i32` | First passive weapon ability identifier. |
+| `fn WeaponEntryRef::special2(self) -> i32` | Second passive weapon ability identifier. |
+| `struct WeaponTableRef` | Read view of the loaded weapon definition table. |
+| `fn WeaponTableRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the loaded weapon table for reading on the scene thread. |
+| `fn WeaponTableRef::len(self) -> usize` | Number of loaded weapon entries. |
+| `fn WeaponTableRef::is_empty(self) -> bool` | Whether the weapon table holds no entries. |
+| `fn WeaponTableRef::get(self, index: usize) -> Option<WeaponEntryRef<'t>>` | Weapon entry at `index`, or `None` when out of range. |
+| `fn WeaponTableRef::find_by_id(self, unique_id: i32) -> Option<WeaponEntryRef<'t>>` | Finds the first weapon entry matching `unique_id`. |
+| `fn WeaponTableRef::find_by_obj(self, obj_id: eObj) -> Option<WeaponEntryRef<'t>>` | Finds the first weapon entry matching model object `obj_id`. |
+| `fn WeaponTableRef::iter(self) -> impl Iterator<Item = WeaponEntryRef<'t>>` | Iterates over all loaded weapon entries. |
+| `struct SkillEntrySnapshot` | Owned copy of one passive skill table entry mapping an item to a chip and level. |
+| `struct SkillTableRef` | Read view of the loaded passive skill chip definition table. |
+| `fn SkillTableRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the loaded passive skill table for reading on the scene thread. |
+| `fn SkillTableRef::len(self) -> usize` | Number of loaded passive skill entries. |
+| `fn SkillTableRef::is_empty(self) -> bool` | Whether the passive skill table holds no entries. |
+| `fn SkillTableRef::get(self, index: usize) -> Option<SkillEntrySnapshot>` | Passive skill entry at `index`, or `None` when out of range. |
+| `fn SkillTableRef::find_by_item(self, item_id: EItemId) -> Option<SkillEntrySnapshot>` | Finds the passive skill entry matching inventory `item_id`. |
+| `fn SkillTableRef::iter(self) -> impl Iterator<Item = SkillEntrySnapshot>` | Iterates over all loaded passive skill entries. |

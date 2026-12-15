@@ -15,6 +15,7 @@ use std::{
 
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    BehaviorAppBase_ClearPathRequest, BehaviorAppBase_ClearRouteRequest,
     BehaviorAppBase_InitHealth, BehaviorAppBase_SetHealth, BehaviorAppBase_SetMaxHealth,
     BehaviorAppBase_setLevel, BehaviorAppBase_vHeal, BehaviorAppBase_vHurt,
 };
@@ -24,11 +25,20 @@ use crate::{
     bindings::{
         BOOL,
         Hw::{SoundSourceType, cVec3},
-        cModel::Behavior::{
-            BAB::BehaviorAppBase, BehaviorInstance, BehaviorInstanceInstance, ParticleTargetInfo,
-            SoundEventFlags,
+        UI::IconType,
+        app::Enums::AnimationState,
+        cModel::{
+            Behavior::{
+                BAB::{BehaviorAppBase, WAIT_FLAGS},
+                BehaviorBg::BehaviorStgBg,
+                BehaviorInstance, BehaviorInstanceInstance, BehaviorTowerControl,
+                EmBase::NoticeAreaFlags,
+                ParticleTargetInfo, SoundEventFlags,
+            },
+            Entity::EntityHandle,
         },
         func_ptr::Behavior_vGetDowncastList,
+        lib::StaticArrays::EmParts,
     },
     c_str,
 };
@@ -144,27 +154,110 @@ impl BehaviorInstance {
 
     /// The placed instances of this behavior's model for changes, as many as its instance count; empty while no instance array is allocated.
     pub fn get_instances_mut(&mut self) -> &mut [BehaviorInstanceInstance] {
-        if self.instanes.is_null() {
+        if self.instances.is_null() {
             return &mut [];
         }
         unsafe {
             std::slice::from_raw_parts_mut(
-                transmute_copy(&self.instanes),
-                self.int_0x830_instances_count_real as _,
+                transmute_copy(&self.instances),
+                self.instance_count as _,
             )
         }
     }
     /// The placed instances of this behavior's model, as many as its instance count; empty while no instance array is allocated.
     pub fn get_instances(&self) -> &[BehaviorInstanceInstance] {
-        if self.instanes.is_null() {
+        if self.instances.is_null() {
             return &[];
         }
         unsafe {
             std::slice::from_raw_parts(
-                transmute_copy(&self.instanes),
-                self.int_0x830_instances_count_real as _,
+                transmute_copy(&self.instances),
+                self.instance_count as _,
             )
         }
+    }
+
+    /// Target fade alpha of this instanced prop group.
+    pub fn fade_alpha(&self) -> f32 {
+        self.fade_alpha
+    }
+
+    /// Last fade alpha applied to this instanced prop group.
+    pub fn applied_fade_alpha(&self) -> f32 {
+        self.applied_fade_alpha
+    }
+
+    /// Current camera-proximity fade alpha of this instanced prop group.
+    pub fn current_camera_alpha(&self) -> f32 {
+        self.current_camera_alpha
+    }
+
+    /// Room identifier associated with this instanced prop group.
+    pub fn room_id(&self) -> i32 {
+        self.m_RoomId
+    }
+}
+
+impl BehaviorTowerControl {
+    /// Linked tower elevator entity handle, or `None` when unset.
+    pub fn elevator_handle(&self) -> Option<EntityHandle> {
+        self.elevator_handle
+            .is_some()
+            .then_some(self.elevator_handle)
+    }
+
+    /// Non-zero entity handles controlled by this tower controller.
+    pub fn linked_handles(&self) -> impl Iterator<Item = EntityHandle> + '_ {
+        self.handles
+            .iter()
+            .copied()
+            .filter(|handle| handle.is_some())
+    }
+}
+
+impl BehaviorStgBg {
+    /// Local attachment offset relative to the parent entity.
+    pub fn attach_local_offset(&self) -> cVec3 {
+        self.attach_local_offset
+    }
+
+    /// Parent entity handle this stage background attaches to, or `None` when unset.
+    pub fn parent_entity_handle(&self) -> Option<EntityHandle> {
+        self.parent_entity_handle
+            .is_some()
+            .then_some(self.parent_entity_handle)
+    }
+
+    /// Whether this stage background's effect socket is currently active.
+    pub fn is_stage_fx_active(&self) -> bool {
+        self.stage_fx_active.get()
+    }
+}
+
+impl EmParts {
+    /// Owning entity handle this part attaches to, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner_handle.is_some().then_some(self.owner_handle)
+    }
+
+    /// Whether single-bone attachment to the owner is enabled.
+    pub fn is_single_bone_attach_enabled(&self) -> bool {
+        self.single_bone_attach_enabled.get()
+    }
+
+    /// Bone id on the owner to which this part attaches.
+    pub fn attach_owner_bone_id(&self) -> i32 {
+        self.attach_owner_bone_id
+    }
+
+    /// Bone id on this part aligned to the owner attachment bone.
+    pub fn attach_self_bone_id(&self) -> i32 {
+        self.attach_self_bone_id
+    }
+
+    /// Whether animation manager ticking is enabled on this part.
+    pub fn is_tick_anim_enabled(&self) -> bool {
+        self.tick_anim_enabled.get()
     }
 }
 
@@ -172,6 +265,98 @@ impl BehaviorAppBase {
     /// Clears or sets the actor's talk-disabled flag; the actor's init sets it, so talking starts disabled.
     pub fn set_talk_enabled(&mut self, enabled: bool) {
         self.talk_disabled = BOOL::from(!enabled);
+    }
+
+    /// Whether talking interaction is currently disabled on this actor.
+    pub fn is_talk_disabled(&self) -> bool {
+        self.talk_disabled.get()
+    }
+
+    /// Whether this actor is currently in a talking dialogue state.
+    pub fn is_talking(&self) -> bool {
+        self.is_talking.get()
+    }
+
+    /// Animation playback speed multiplier of this actor.
+    pub fn anim_speed_rate(&self) -> f32 {
+        self.anim_speed_rate
+    }
+
+    /// Sets the animation playback speed multiplier of this actor, clamped at zero.
+    pub fn set_anim_speed_rate(&mut self, rate: f32) {
+        self.anim_speed_rate = rate.max(0.0);
+    }
+
+    /// Current push impulse direction vector.
+    pub fn push_direction(&self) -> cVec3 {
+        self.push_direction
+    }
+
+    /// Current push impulse speed magnitude.
+    pub fn push_speed(&self) -> f32 {
+        self.push_speed
+    }
+
+    /// Damping factor reducing the push speed each frame.
+    pub fn push_damping(&self) -> f32 {
+        self.push_damping
+    }
+
+    /// Applies an external push velocity along `direction` with `speed` and per-frame `damping`.
+    pub fn set_push(&mut self, direction: cVec3, speed: f32, damping: f32) {
+        self.push_direction = direction;
+        self.push_speed = speed;
+        self.push_damping = damping;
+    }
+
+    /// Overhead icon category displayed for this actor.
+    pub fn icon_type(&self) -> IconType {
+        self.iconType
+    }
+
+    /// Overhead icon display priority for this actor.
+    pub fn icon_priority(&self) -> i32 {
+        self.icon_priority
+    }
+
+    /// Whether a scripted path movement is currently running on this actor.
+    pub fn is_path_in_progress(&self) -> bool {
+        self.bPathInProgress.get()
+    }
+
+    /// Movement speed used while following a scripted route.
+    pub fn route_move_speed(&self) -> f32 {
+        self.route_move_speed
+    }
+
+    /// Notice area bitflags currently overlapping this actor.
+    pub fn notice_area_flags(&self) -> NoticeAreaFlags {
+        self.notice_area_flags
+    }
+
+    /// Active wait state flags on this actor.
+    pub fn wait_flags(&self) -> WAIT_FLAGS {
+        self.wait_flags
+    }
+
+    /// Collision surface attribute of the floor beneath this actor.
+    pub fn floor_collision_attribute(&self) -> u32 {
+        self.floor_collision_attribute
+    }
+
+    /// Whether this actor's lock-on target point is within screen bounds.
+    pub fn is_lockon_in_screen(&self) -> bool {
+        self.lockon_is_in_screen.get()
+    }
+
+    /// Previous animation state before the latest state transition.
+    pub fn prev_anim_state(&self) -> AnimationState {
+        self.prev_anim_state
+    }
+
+    /// Current substate counter inside the active animation state.
+    pub fn substate(&self) -> u32 {
+        self.substate
     }
 
     /// The same check as [`Self::is_player_controlled`]: true for a `Pl0000` the player drives, false for every enemy class.
@@ -212,7 +397,7 @@ impl BehaviorAppBase {
 
     pub fn vfunc_0x3e0(&mut self) {
         let f = self.vt().fp_0x3e0;
-        unsafe { transmute::<*mut (), unsafe extern "C" fn(*mut Self)>(f)(self) }
+        unsafe { f(self) }
     }
 
     #[inline(always)]
@@ -236,5 +421,19 @@ impl BehaviorAppBase {
         unsafe {
             transmute::<Behavior_vGetDowncastList, extern "C" fn(&mut Self) -> *mut i64>(f)(self)
         }
+    }
+
+    /// Clears any active waypoint path request and resets path tracking counters on this actor.
+    #[allow(deprecated)]
+    pub fn clear_path_request(&mut self) {
+        // SAFETY: `self` is a live `BehaviorAppBase`, exclusively borrowed for the call.
+        unsafe { BehaviorAppBase_ClearPathRequest(self) };
+    }
+
+    /// Clears any active route-follow request flag on this actor.
+    #[allow(deprecated)]
+    pub fn clear_route_request(&mut self) {
+        // SAFETY: `self` is a live `BehaviorAppBase`, exclusively borrowed for the call.
+        unsafe { BehaviorAppBase_ClearRouteRequest(self) };
     }
 }

@@ -2,10 +2,15 @@
 
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::Pl0000_SteerAirVelocity;
+use crate::bindings::funcgen::Funcs::{
+    Pl0000_GetPartnerNavAnchorPos, Pl0000_IsFootprintSuppressedState,
+    Pl0000_RecoverAndResetPosition, Pl0000_SetArtilleryHandleAndTimer,
+    Pl0000_SetLeaderPlayerHandle, Pl0000_SteerAirVelocity,
+};
 
 impl Pl0000 {
     /// Velocity in world units per 60 fps frame at time scale 1, gravity-aligned with y up; the physics step moves the player by it each update.
@@ -91,5 +96,155 @@ impl Pl0000 {
                 BOOL::from(fast_blend),
             )
         };
+    }
+
+    /// Whether the single air dash has already been spent since leaving the ground.
+    pub fn air_dash_used(&self) -> bool {
+        self.air_dash_used.get()
+    }
+
+    /// Sets whether the air dash has already been spent.
+    pub fn set_air_dash_used(&mut self, used: bool) {
+        self.air_dash_used = BOOL::from(used);
+    }
+
+    /// Direction index of the active dash.
+    pub fn dash_direction(&self) -> i32 {
+        self.dash_direction
+    }
+
+    /// Whether pod gliding is currently blocked.
+    pub fn is_pod_glide_blocked(&self) -> bool {
+        self.pod_glide_blocked.get()
+    }
+
+    /// Allows or blocks pod gliding.
+    pub fn set_pod_glide_blocked(&mut self, blocked: bool) {
+        self.pod_glide_blocked = BOOL::from(blocked);
+    }
+
+    /// Whether the character is standing on a steep slope.
+    pub fn is_on_steep_slope(&self) -> bool {
+        self.is_on_steep_slope.get()
+    }
+
+    /// Whether a horizontal wall collision occurred this update.
+    pub fn has_horizontal_wall_hit(&self) -> bool {
+        self.has_horizontal_wall_hit.get()
+    }
+
+    /// Surface normal of the last horizontal wall collision.
+    pub fn wall_hit_normal(&self) -> cVec3 {
+        self.wall_hit_normal
+    }
+
+    /// World position of the last horizontal wall collision contact.
+    pub fn wall_hit_pos(&self) -> cVec3 {
+        self.wall_hit_pos
+    }
+
+    /// World-space target position tracked by the character's head look-at controller.
+    pub fn head_look_at_target(&self) -> cVec3 {
+        self.head_look_at_target
+    }
+
+    /// Velocity offset applied during a flight-unit boost impulse.
+    pub fn flight_boost_vel_offset(&self) -> cVec3 {
+        self.flight_boost_vel_offset
+    }
+
+    /// World anchor position tracked while in behind-the-back free shooting mode.
+    pub fn behind_free_shooting_anchor_pos(&self) -> cVec3 {
+        self.behind_free_shooting_anchor_pos
+    }
+
+    /// Normalized progress along the active shooting-section bezier path.
+    pub fn shmup_bezier_progress(&self) -> f32 {
+        self.shmup_bezier_progress
+    }
+
+    /// Aim yaw angle in radians during shooting sections.
+    pub fn shmup_aim_yaw(&self) -> f32 {
+        self.shmup_aim_yaw
+    }
+
+    /// Knockback velocity vector applied during shooting sections.
+    pub fn shmup_knockback_vel(&self) -> cVec3 {
+        self.shmup_knockback_vel
+    }
+
+    /// Handle of the active shooting-section boss entity, or `None` when unset.
+    pub fn shmup_boss_handle(&self) -> Option<EntityHandle> {
+        self.shmup_em4000_boss_handle
+            .is_some()
+            .then_some(self.shmup_em4000_boss_handle)
+    }
+
+    /// Surface normal of the current ground contact.
+    pub fn ground_contact_normal(&self) -> cVec3 {
+        self.ground_contact_normal
+    }
+
+    /// World position of the character's most recent grounded contact.
+    pub fn latest_ground_pos(&self) -> cVec3 {
+        self.latest_ground_pos
+    }
+
+    /// Accumulated timer in seconds spent falling out of bounds toward void respawn.
+    pub fn void_fall_respawn_timer(&self) -> f32 {
+        self.void_fall_respawn_timer
+    }
+
+    /// Current sprint speed parameter.
+    pub fn sprint_speed(&self) -> f32 {
+        self.m_flSprintSpeed
+    }
+
+    /// Sets the sprint speed parameter, clamped at zero.
+    pub fn set_sprint_speed(&mut self, speed: f32) {
+        self.m_flSprintSpeed = speed.max(0.0);
+    }
+
+    /// Whether the character's current state suppresses recording trail footprints.
+    #[allow(deprecated)]
+    pub fn is_footprint_suppressed(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its movement state field.
+        unsafe { Pl0000_IsFootprintSuppressedState((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Recovers the character to ground near `pos`, relocating weapons and pod, applying non-lethal fall damage, and granting brief invulnerability; false when `pos` is not finite.
+    #[allow(deprecated)]
+    pub fn recover_and_reset_position(&mut self, pos: cVec3) -> bool {
+        if !pos.is_finite() {
+            return false;
+        }
+        let mut target = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+        // SAFETY: `self` is a live `Pl0000` and `target` is a local vector the callee only reads.
+        unsafe { Pl0000_RecoverAndResetPosition(self, &mut target) };
+        true
+    }
+
+    /// World position of this character's partner navigation anchor when active, or `None` when inactive.
+    #[allow(deprecated)]
+    pub fn partner_nav_anchor_pos(&self) -> Option<cVec3> {
+        let mut out = cVec4::zero();
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its anchor flag/vector and writes `out`.
+        let active =
+            unsafe { Pl0000_GetPartnerNavAnchorPos((&raw const *self).cast_mut(), &mut out) }.get();
+        active.then(|| out.into())
+    }
+
+    /// Sets the leader player handle followed by this character.
+    #[allow(deprecated)]
+    pub fn set_leader_player_handle(&mut self, mut handle: EntityHandle) {
+        // SAFETY: `self` is a live `Pl0000` and `handle` is a local copy the callee only reads.
+        unsafe { Pl0000_SetLeaderPlayerHandle(self, &mut handle) };
+    }
+
+    /// Assigns the nearby artillery handle and refreshes its reach timer to 0.2 seconds.
+    #[allow(deprecated)]
+    pub fn set_artillery_handle(&mut self, mut handle: EntityHandle) {
+        // SAFETY: `self` is a live `Pl0000` and `handle` is a local copy the callee only reads.
+        unsafe { Pl0000_SetArtilleryHandleAndTimer(self, &mut handle) };
     }
 }

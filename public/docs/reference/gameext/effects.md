@@ -454,6 +454,55 @@ Source: [effect_textures.rs](../../../../nams/nierbindings/src/gameext/effects/e
 | `fn EffectTextureView::image(&self, image: u32) -> Option<ID3D11Texture2D>` | Image `image` of the texture's bank as a reference of its own to its Direct3D 11 texture, which stays valid after the effect unloads; `None` past the last image or while it is not uploaded. |
 | `fn EffectTextureView::preview_source(&self, image: u32) -> Option<TextureSource>` | A preview source for image `image` of the texture's bank, as `cTexture::preview_source` gives it; `None` past the last image or when there is none. |
 
+## `nierbindings::gameext::effects::esp_view`
+
+Borrowed read and write views for active particle effects.
+
+Source: [esp_view.rs](../../../../nams/nierbindings/src/gameext/effects/esp_view.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct EspRef` | Read view of a live particle or emitter instance. |
+| `fn EspRef::new(esp: &'t cEspBase) -> Self` | Wraps a borrowed effect instance for reading. |
+| `fn EspRef::effect_no(self) -> i32` | Effect number within its bank container. |
+| `fn EspRef::container(self) -> &'t EffectContainerId` | Bank container identifier that spawned this effect. |
+| `fn EspRef::serial(self) -> i32` | Monotonic serial number assigned to this effect instance. |
+| `fn EspRef::tag(self) -> i32` | Optional tag identifier assigned to this effect instance. |
+| `fn EspRef::parts_no(self) -> i16` | Attached bone part identifier, or negative when unattached. |
+| `fn EspRef::age(self) -> f32` | Elapsed age in ticks. |
+| `fn EspRef::life(self) -> f32` | Configured lifetime in ticks. |
+| `fn EspRef::scale(self) -> f32` | Uniform scale multiplier of this effect. |
+| `fn EspRef::position(self) -> cVec3` | Local or base position vector of this effect. |
+| `fn EspRef::computed_position(self) -> cVec3` | Final computed world-space position of this effect. |
+| `fn EspRef::velocity(self) -> cVec3` | Current linear velocity vector of this effect. |
+| `fn EspRef::acceleration(self) -> cVec3` | Current linear acceleration vector of this effect. |
+| `fn EspRef::rotation(self) -> cVec3` | Euler rotation angles in radians. |
+| `fn EspRef::rotation_speed(self) -> cVec3` | Angular rotation speed in radians per tick. |
+| `fn EspRef::color(self) -> cVec4` | Active RGBA color of this effect. |
+| `fn EspRef::base_color(self) -> cVec4` | Base RGBA color before color animation and scaling. |
+| `fn EspRef::color_scale(self) -> cVec4` | RGBA color multiplier applied to this effect. |
+| `fn EspRef::alpha_factor(self) -> f32` | Alpha attenuation factor from 0 to 1. |
+| `fn EspRef::fade_remaining(self) -> f32` | Remaining fade-out duration in ticks. |
+| `fn EspRef::fade_length(self) -> f32` | Total configured fade-out length in ticks. |
+| `fn EspRef::state_flags(self) -> EspStateFlags` | State flag bitmask of this effect. |
+| `fn EspRef::runtime_flags(self) -> EspRuntimeFlags` | Runtime flag bitmask of this effect. |
+| `fn EspRef::emit_flags(self) -> EspEmitFlags` | Emission flag bitmask of this effect. |
+| `fn EspRef::is_emitter(self) -> bool` | Whether this instance is an emitter node. |
+| `fn EspRef::is_marked_killed(self) -> bool` | Whether this instance is marked to be killed on the next effect tick. |
+| `struct EspMut` | Write view of an exclusively borrowed particle or emitter instance. |
+| `fn EspMut::new(esp: &'t mut cEspBase) -> Self` | Wraps an exclusively borrowed effect instance for changes. |
+| `fn EspMut::as_ref(&self) -> EspRef<'_>` | A read view that cannot outlive this write view. |
+| `fn EspMut::set_position(&mut self, pos: cVec3)` | Sets the local or base position vector of this effect. |
+| `fn EspMut::set_velocity(&mut self, velocity: cVec3)` | Sets the linear velocity vector of this effect. |
+| `fn EspMut::set_acceleration(&mut self, acceleration: cVec3)` | Sets the linear acceleration vector of this effect. |
+| `fn EspMut::set_rotation(&mut self, rotation: cVec3)` | Sets the euler rotation angles in radians. |
+| `fn EspMut::set_scale(&mut self, scale: f32)` | Sets the uniform scale multiplier, clamped at zero. |
+| `fn EspMut::set_color(&mut self, color: cVec4)` | Sets the active RGBA color. |
+| `fn EspMut::set_color_scale(&mut self, color_scale: cVec4)` | Sets the RGBA color multiplier. |
+| `fn EspMut::set_alpha_factor(&mut self, alpha: f32)` | Sets the alpha attenuation factor, clamped to 0..=1. |
+| `fn EspMut::set_life(&mut self, life: f32)` | Sets the configured lifetime in ticks, clamped at zero. |
+| `fn EspMut::mark_killed(&mut self)` | Marks this effect to be killed cleanly on the next effect tick. |
+
 ## `nierbindings::gameext::effects::particlesocketext`
 
 Particle sockets: what holds a running effect.

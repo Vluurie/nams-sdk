@@ -7,8 +7,10 @@ use crate::bindings::app::Enums::AnimationState;
 use crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorDoor;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorAutoDoor_SetHeldOpen, BehaviorAutoDoor_SetLocked, BehaviorDoor_Close,
-    BehaviorDoor_Open, BehaviorDoor_SetClosed, BehaviorDoor_SetOpened, BehaviorDoor_isOpen,
+    BehaviorAutoDoor_SetHeldOpen, BehaviorAutoDoor_SetLocked,
+    BehaviorAutoDoor_vSetKeylockMeshVisible, BehaviorDoor_Close,
+    BehaviorDoor_IsPlayedCharOutsideArea, BehaviorDoor_Open, BehaviorDoor_SetClosed,
+    BehaviorDoor_SetOpened, BehaviorDoor_isOpen,
 };
 use crate::bindings::hap::BehaviorAutoDoor;
 
@@ -94,6 +96,13 @@ impl BehaviorDoor {
     pub fn set_locked(&mut self, locked: bool) {
         self.locked = BOOL::from(locked);
     }
+
+    /// Whether no character is played or the played character is outside this door's activation area.
+    #[allow(deprecated)]
+    pub fn is_played_character_outside_area(&self) -> bool {
+        // SAFETY: `self` is a live door and the callee only reads door area bounds and the played character position.
+        unsafe { BehaviorDoor_IsPlayedCharOutsideArea((&raw const *self).cast_mut()) }.get()
+    }
 }
 
 impl BehaviorAutoDoor {
@@ -132,5 +141,12 @@ impl BehaviorAutoDoor {
     pub fn set_held_open(&mut self, held_open: bool) {
         // SAFETY: `self` is a live automatic door, exclusively borrowed for the call.
         unsafe { BehaviorAutoDoor_SetHeldOpen(self, held_open) };
+    }
+
+    /// Shows or hides the keylock indicator mesh on supported automatic doors.
+    #[allow(deprecated)]
+    pub fn set_keylock_mesh_visible(&mut self, visible: bool) {
+        // SAFETY: `self` is a live automatic door and the callee validates model id and mesh bounds before writing.
+        unsafe { BehaviorAutoDoor_vSetKeylockMeshVisible(self, i32::from(visible)) };
     }
 }

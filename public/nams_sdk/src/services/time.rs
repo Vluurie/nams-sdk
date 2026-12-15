@@ -118,7 +118,7 @@ impl Default for FpsManager {
 
 /// The time scale, as NAMS runs it.
 #[repr(C)]
-#[derive(Abi)]
+#[derive(Clone, Abi)]
 pub struct TimeApi {
     #[doc(hidden)]
     pub size: u32,
@@ -152,7 +152,7 @@ impl TimeApi {
 
 /// The frame-rate limit, as NAMS runs it.
 #[repr(C)]
-#[derive(Abi)]
+#[derive(Clone, Abi)]
 pub struct FpsApi {
     #[doc(hidden)]
     pub size: u32,
