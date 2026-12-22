@@ -9,13 +9,17 @@
 
 use std::mem::size_of;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::ptr::{null_mut, read_unaligned};
+use std::ptr::{from_ref, null_mut, read_unaligned};
 
 use crate::abi::Abi;
 use crate::bindings::Hw::{ActEvent, ActEventManager, ActEventType, cVec3};
 use crate::bindings::cModel::Behavior::{Behavior, Entity};
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::funcgen::Funcs::ActEventManager_PushEvent;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    ActEventManager_IgnoreCategories, ActEventManager_IsCategoryIgnored, ActEventManager_PushEvent,
+    ActEventManager_PushEventAt,
+};
 use crate::bindings::lib::Game::STA_FLAGS_BITS_0;
 use crate::game_globals;
 use crate::shared_state::registry;
@@ -117,6 +121,45 @@ impl ActEventManager {
     #[allow(deprecated)]
     pub fn push_event(&mut self, event_type: ActEventType, source: &mut Entity) {
         unsafe { ActEventManager_PushEvent(self, event_type, source, null_mut()) }
+    }
+
+    /// Queues `event_type` from `source` at world `position` and `rotation` with `event_param`.
+    #[allow(deprecated)]
+    pub fn push_event_at(
+        &mut self,
+        event_type: ActEventType,
+        source: &mut Entity,
+        mut position: cVec3,
+        mut rotation: cVec3,
+        event_param: u32,
+    ) {
+        unsafe {
+            ActEventManager_PushEventAt(
+                self,
+                event_type,
+                source,
+                &mut position,
+                &mut rotation,
+                event_param,
+            );
+        }
+    }
+
+    /// Marks the act-event categories given by `category_bits` as ignored for the current frame.
+    #[allow(deprecated)]
+    pub fn ignore_categories(&mut self, category_bits: u32) {
+        // SAFETY: `self` is a live `ActEventManager` and the callee locks its internal mutex.
+        unsafe { ActEventManager_IgnoreCategories(self, category_bits) };
+    }
+
+    /// Whether act-event `category` (`0..32`) is ignored or all categories are suppressed.
+    #[allow(deprecated)]
+    pub fn is_category_ignored(&self, category: u32) -> bool {
+        if category >= 32 {
+            return self.suppressed != 0;
+        }
+        // SAFETY: `category < 32` keeps the bitmask read within `ignored_categories` and the callee only reads it.
+        unsafe { ActEventManager_IsCategoryIgnored(from_ref(self).cast_mut(), category) != 0 }
     }
 
     /// The events queued since the last tick, in queue order.

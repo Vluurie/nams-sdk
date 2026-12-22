@@ -3,13 +3,18 @@
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
 use std::marker::PhantomData;
-use std::ptr::{self, NonNull};
+use std::ptr::{self, NonNull, from_ref};
 
+use nams_sdk_derive::with_unchecked;
+
+use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{cModel, cWetObjectManager};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    cWetObjectManager_IsInsideSoundZone, cWetObjectManager_QueryWaterVolume,
+    cWetObjectManager_RegisterWetEntity, cWetObjectManager_RegisterWetZoneEntity,
     cWetObjectManager_SetWetLevel, cWetObjectManager_UnregisterEntity,
 };
 use crate::game_globals;
@@ -28,6 +33,45 @@ impl cModel {
     }
 }
 
+impl cWetObjectManager {
+    /// Queries whether `world_pos` lies inside a water volume without a scene token.
+    ///
+    /// # Safety
+    /// Caller must run on the scene thread or a gameplay lane where water volume lists are not mutated concurrently.
+    #[doc(hidden)]
+    #[allow(deprecated)]
+    pub unsafe fn query_water_volume_unchecked(&self, mut world_pos: cVec3) -> Option<(i32, cVec3)> {
+        if !world_pos.is_finite() {
+            return None;
+        }
+        let mut surface_pos = cVec3::ZERO;
+        // SAFETY: `self` is a live `cWetObjectManager` and both vectors are valid locals.
+        let kind = unsafe {
+            cWetObjectManager_QueryWaterVolume(
+                from_ref(self).cast_mut(),
+                &mut world_pos,
+                &mut surface_pos,
+            )
+        };
+        (kind != 0).then_some((kind, surface_pos))
+    }
+
+    /// Whether `world_pos` lies inside any tracked wet sound zone volume without a scene token.
+    ///
+    /// # Safety
+    /// Caller must run on the scene thread or a gameplay lane where sound zone lists are not mutated concurrently.
+    #[doc(hidden)]
+    #[allow(deprecated)]
+    pub unsafe fn is_inside_sound_zone_unchecked(&self, mut world_pos: cVec3) -> bool {
+        if !world_pos.is_finite() {
+            return false;
+        }
+        // SAFETY: `self` is a live `cWetObjectManager` and `world_pos` is a valid local vector.
+        unsafe { cWetObjectManager_IsInsideSoundZone(from_ref(self).cast_mut(), &mut world_pos) }
+            .get()
+    }
+}
+
 /// Read view of the wet object manager, valid while the scene token is borrowed.
 #[derive(Clone, Copy)]
 pub struct WetObjectsRef<'t> {
@@ -37,6 +81,7 @@ pub struct WetObjectsRef<'t> {
 
 impl<'t> WetObjectsRef<'t> {
     /// Borrows the wet object manager for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&*game_globals().cWetObjectManager),
@@ -63,6 +108,18 @@ impl<'t> WetObjectsRef<'t> {
         let target = handle.get_entity()?;
         (0..WET_SLOT_COUNT).find(|&slot| self.entity(slot).is_some_and(|e| ptr::eq(e, target)))
     }
+
+    /// Queries whether `world_pos` lies inside a water volume, returning `(volume_kind, surface_pos)` or `None` when outside water.
+    pub fn query_water_volume(self, world_pos: cVec3) -> Option<(i32, cVec3)> {
+        // SAFETY: `&Scene` keeps concurrent water-volume mutations out.
+        unsafe { self.mgr().query_water_volume_unchecked(world_pos) }
+    }
+
+    /// Whether `world_pos` lies inside any tracked wet sound zone volume.
+    pub fn is_inside_sound_zone(self, world_pos: cVec3) -> bool {
+        // SAFETY: `&Scene` keeps concurrent sound-zone mutations out.
+        unsafe { self.mgr().is_inside_sound_zone_unchecked(world_pos) }
+    }
 }
 
 /// Write view of the wet object manager, valid while the scene token is borrowed exclusively.
@@ -73,6 +130,7 @@ pub struct WetObjectsMut<'t> {
 
 impl<'t> WetObjectsMut<'t> {
     /// Borrows the wet object manager for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&mut *game_globals().cWetObjectManager),
@@ -110,5 +168,19 @@ impl<'t> WetObjectsMut<'t> {
     pub fn unregister(&mut self, entity: &mut Entity) {
         // SAFETY: `&mut Scene` prevents concurrent scene updates and the callee acquires the manager lock.
         unsafe { cWetObjectManager_UnregisterEntity(self.ptr.as_ptr(), entity) };
+    }
+
+    /// Registers `entity` in the wet object manager's tracked wet entity list.
+    #[allow(deprecated)]
+    pub fn register_wet_entity(&mut self, entity: &mut Entity) {
+        // SAFETY: `&mut Scene` prevents concurrent scene updates and the callee acquires the manager lock.
+        unsafe { cWetObjectManager_RegisterWetEntity(self.ptr.as_ptr(), entity) };
+    }
+
+    /// Registers `entity` as a wet zone volume in the wet object manager.
+    #[allow(deprecated)]
+    pub fn register_wet_zone_entity(&mut self, entity: &mut Entity) {
+        // SAFETY: `&mut Scene` prevents concurrent scene updates and the callee acquires the manager lock.
+        unsafe { cWetObjectManager_RegisterWetZoneEntity(self.ptr.as_ptr(), entity) };
     }
 }

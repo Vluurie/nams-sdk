@@ -82,11 +82,17 @@ impl MetaParamValue<'_> {
     pub fn archive_input(self, name: &[u8]) -> Result<Document, MetaParamError> {
         check_text(name)?;
         self.check_authored()?;
-        let mut fields = vec![leaf("name", Value::Text(name.to_vec())), leaf("code", Value::U32(self.code()))];
+        let mut fields = vec![
+            leaf("name", Value::Text(name.to_vec())),
+            leaf("code", Value::U32(self.code())),
+        ];
         if let Some(scalar) = self.scalar() {
             fields.push(leaf("body", scalar));
         } else if let Some((depth, puid)) = self.reference() {
-            let mut children = vec![leaf("code", Value::U32(puid.code)), leaf("id", Value::U32(puid.id))];
+            let mut children = vec![
+                leaf("code", Value::U32(puid.code)),
+                leaf("id", Value::U32(puid.id)),
+            ];
             for _ in 0..depth {
                 children = vec![branch("id", children)];
             }
@@ -95,9 +101,12 @@ impl MetaParamValue<'_> {
             }
             fields.push(branch("body", children));
         }
-        Ok(Document { elements: vec![branch("param", vec![
-            leaf("count", Value::U64(1)), branch("value", fields),
-        ])] })
+        Ok(Document {
+            elements: vec![branch(
+                "param",
+                vec![leaf("count", Value::U64(1)), branch("value", fields)],
+            )],
+        })
     }
 
     fn check_authored(self) -> Result<(), MetaParamError> {
@@ -130,7 +139,9 @@ impl fmt::Display for MetaParamError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::ExpectedPlacement => f.write_str("expected a layout placement"),
-            Self::ExpectedGeneratorItems => f.write_str("expected an EnemyGenerator action with a counted items list"),
+            Self::ExpectedGeneratorItems => {
+                f.write_str("expected an EnemyGenerator action with a counted items list")
+            }
             Self::InvalidBlock => f.write_str("expected a param block with a matching count"),
             Self::InvalidEntry => f.write_str("expected a named parameter entry with a type code"),
             Self::InvalidBody(code) => write!(f, "invalid body for parameter code {code:#010x}"),
@@ -148,19 +159,34 @@ impl fmt::Display for MetaParamError {
 impl std::error::Error for MetaParamError {}
 
 fn leaf(name: &str, value: Value) -> Element {
-    Element { name: name.into(), values: vec![value], ..Element::default() }
+    Element {
+        name: name.into(),
+        values: vec![value],
+        ..Element::default()
+    }
 }
 
 fn branch(name: &str, children: Vec<Element>) -> Element {
-    Element { name: name.into(), children, ..Element::default() }
+    Element {
+        name: name.into(),
+        children,
+        ..Element::default()
+    }
 }
 
 fn matrix_parts(value: i32) -> Element {
-    Element { type_id: u32::from(TypeId::Int), ..leaf("nParts", Value::I32(value)) }
+    Element {
+        type_id: u32::from(TypeId::Int),
+        ..leaf("nParts", Value::I32(value))
+    }
 }
 
 fn check_text(bytes: &[u8]) -> Result<(), MetaParamError> {
-    if bytes.contains(&0) { Err(MetaParamError::InvalidText) } else { Ok(()) }
+    if bytes.contains(&0) {
+        Err(MetaParamError::InvalidText)
+    } else {
+        Ok(())
+    }
 }
 
 fn scalar(element: &Element) -> Option<&Value> {
@@ -172,19 +198,30 @@ fn scalar(element: &Element) -> Option<&Value> {
 
 fn read_puid(mut element: &Element, depth: usize) -> Option<ParamPuid> {
     for _ in 0..depth {
-        let [id] = element.children.as_slice() else { return None };
+        let [id] = element.children.as_slice() else {
+            return None;
+        };
         if !element.values.is_empty() || id.name != "id" {
             return None;
         }
         element = id;
     }
-    let [code, id] = element.children.as_slice() else { return None };
+    let [code, id] = element.children.as_slice() else {
+        return None;
+    };
     if !element.values.is_empty() || code.name != "code" || id.name != "id" {
         return None;
     }
-    let Value::U32(code) = scalar(code)? else { return None };
-    let Value::U32(id) = scalar(id)? else { return None };
-    Some(ParamPuid { code: *code, id: *id })
+    let Value::U32(code) = scalar(code)? else {
+        return None;
+    };
+    let Value::U32(id) = scalar(id)? else {
+        return None;
+    };
+    Some(ParamPuid {
+        code: *code,
+        id: *id,
+    })
 }
 
 fn read_matrix(body: &Element) -> Option<MetaParamValue<'_>> {
@@ -195,12 +232,17 @@ fn read_matrix(body: &Element) -> Option<MetaParamValue<'_>> {
     let n_parts = match rest {
         [] => -1,
         [parts] if parts.name == "nParts" => {
-            let Value::I32(value) = scalar(parts)? else { return None };
+            let Value::I32(value) = scalar(parts)? else {
+                return None;
+            };
             *value
         }
         _ => return None,
     };
-    Some(MetaParamValue::MatrixPuid { target: read_puid(id, 1)?, n_parts })
+    Some(MetaParamValue::MatrixPuid {
+        target: read_puid(id, 1)?,
+        n_parts,
+    })
 }
 
 fn decode(code: u32, body: &Element) -> Result<MetaParamValue<'_>, MetaParamError> {
@@ -233,19 +275,34 @@ pub struct MetaParamRef<'a> {
 
 impl<'a> MetaParamRef<'a> {
     fn read(block: &'a Element, entry: &'a Element) -> Result<Self, MetaParamError> {
-        let [name, code, rest @ ..] = entry.children.as_slice() else { return Err(MetaParamError::InvalidEntry) };
-        if entry.name != "value" || !entry.values.is_empty() || name.name != "name" || code.name != "code" {
+        let [name, code, rest @ ..] = entry.children.as_slice() else {
+            return Err(MetaParamError::InvalidEntry);
+        };
+        if entry.name != "value"
+            || !entry.values.is_empty()
+            || name.name != "name"
+            || code.name != "code"
+        {
             return Err(MetaParamError::InvalidEntry);
         }
-        let Some(Value::Text(name)) = scalar(name) else { return Err(MetaParamError::InvalidEntry) };
-        let Some(Value::U32(code)) = scalar(code) else { return Err(MetaParamError::InvalidEntry) };
+        let Some(Value::Text(name)) = scalar(name) else {
+            return Err(MetaParamError::InvalidEntry);
+        };
+        let Some(Value::U32(code)) = scalar(code) else {
+            return Err(MetaParamError::InvalidEntry);
+        };
         check_text(name)?;
         let value = match (*code, rest) {
             (0, []) => MetaParamValue::Empty,
             (_, [body]) if body.name == "body" => decode(*code, body)?,
             _ => return Err(MetaParamError::InvalidBody(*code)),
         };
-        Ok(Self { name, value, entry, block })
+        Ok(Self {
+            name,
+            value,
+            entry,
+            block,
+        })
     }
 
     /// The full body tree, including fields of unfamiliar registered types.
@@ -272,7 +329,8 @@ pub struct MetaParamEntry {
 }
 
 fn placement(element: &Element) -> Result<(), MetaParamError> {
-    if element.name == "value" && element.children.iter().any(|e| e.name == "id")
+    if element.name == "value"
+        && element.children.iter().any(|e| e.name == "id")
         && element.children.iter().any(|e| e.name == "objId")
     {
         Ok(())
@@ -281,26 +339,52 @@ fn placement(element: &Element) -> Result<(), MetaParamError> {
     }
 }
 
-fn generator_item_position(action: &Element, index: usize) -> Result<(usize, usize), MetaParamError> {
-    let code = action.children.iter().find(|field| field.name == "code").and_then(scalar);
+fn generator_item_position(
+    action: &Element,
+    index: usize,
+) -> Result<(usize, usize), MetaParamError> {
+    let code = action
+        .children
+        .iter()
+        .find(|field| field.name == "code")
+        .and_then(scalar);
     if action.name != "action" || code != Some(&Value::U32(crc32("EnemyGenerator"))) {
         return Err(MetaParamError::ExpectedGeneratorItems);
     }
-    let mut lists = action.children.iter().enumerate().filter(|(_, field)| field.name == "items");
+    let mut lists = action
+        .children
+        .iter()
+        .enumerate()
+        .filter(|(_, field)| field.name == "items");
     let (list_index, items) = lists.next().ok_or(MetaParamError::ExpectedGeneratorItems)?;
-    if lists.next().is_some() { return Err(MetaParamError::ExpectedGeneratorItems) }
-    let first = items.as_ref().list_count_index().ok_or(MetaParamError::ExpectedGeneratorItems)? + 1;
-    if index >= items.children.len() - first { return Err(MetaParamError::IndexOutOfBounds) }
+    if lists.next().is_some() {
+        return Err(MetaParamError::ExpectedGeneratorItems);
+    }
+    let first = items
+        .as_ref()
+        .list_count_index()
+        .ok_or(MetaParamError::ExpectedGeneratorItems)?
+        + 1;
+    if index >= items.children.len() - first {
+        return Err(MetaParamError::IndexOutOfBounds);
+    }
     Ok((list_index, first + index))
 }
 
 fn block_index(fields: &[Element]) -> Result<Option<usize>, MetaParamError> {
-    let mut found = fields.iter().enumerate().filter(|(_, field)| field.name == "param");
-    let Some((index, block)) = found.next() else { return Ok(None) };
+    let mut found = fields
+        .iter()
+        .enumerate()
+        .filter(|(_, field)| field.name == "param");
+    let Some((index, block)) = found.next() else {
+        return Ok(None);
+    };
     if found.next().is_some() || !block.values.is_empty() {
         return Err(MetaParamError::InvalidBlock);
     }
-    let Some((count, entries)) = block.children.split_first() else { return Err(MetaParamError::InvalidBlock) };
+    let Some((count, entries)) = block.children.split_first() else {
+        return Err(MetaParamError::InvalidBlock);
+    };
     if count.name != "count" || scalar(count) != Some(&Value::U64(entries.len() as u64)) {
         return Err(MetaParamError::InvalidBlock);
     }
@@ -318,7 +402,9 @@ pub struct MetaParamsRef<'a> {
 
 impl<'a> MetaParamsRef<'a> {
     fn from_fields(fields: &'a [Element]) -> Result<Self, MetaParamError> {
-        Ok(Self { block: block_index(fields)?.map(|i| &fields[i]) })
+        Ok(Self {
+            block: block_index(fields)?.map(|i| &fields[i]),
+        })
     }
 
     /// The number of named entries.
@@ -332,19 +418,28 @@ impl<'a> MetaParamsRef<'a> {
     }
 
     /// Reads each entry in archive order, including repeated names.
-    pub fn entries(self) -> impl ExactSizeIterator<Item = Result<MetaParamRef<'a>, MetaParamError>> + DoubleEndedIterator {
+    pub fn entries(
+        self,
+    ) -> impl ExactSizeIterator<Item = Result<MetaParamRef<'a>, MetaParamError>> + DoubleEndedIterator
+    {
         (0..self.len()).map(move |index| self.get(index))
     }
 
     /// Copies an explicitly present block with all its archive element types.
     pub fn to_owned(self) -> Option<MetaParamBlock> {
-        Some(MetaParamBlock { document: Document { elements: vec![self.block?.clone()] } })
+        Some(MetaParamBlock {
+            document: Document {
+                elements: vec![self.block?.clone()],
+            },
+        })
     }
 
     /// Reads the parameter at its index in archive order.
     pub fn get(self, index: usize) -> Result<MetaParamRef<'a>, MetaParamError> {
         let block = self.block.ok_or(MetaParamError::IndexOutOfBounds)?;
-        let entry = block.children[1..].get(index).ok_or(MetaParamError::IndexOutOfBounds)?;
+        let entry = block.children[1..]
+            .get(index)
+            .ok_or(MetaParamError::IndexOutOfBounds)?;
         MetaParamRef::read(block, entry)
     }
 }
@@ -357,17 +452,24 @@ pub struct MetaParamsMut<'a> {
 
 impl<'a> MetaParamsMut<'a> {
     fn from_fields(fields: &'a mut Vec<Element>) -> Result<Self, MetaParamError> {
-        Ok(Self { block: block_index(fields)?, fields })
+        Ok(Self {
+            block: block_index(fields)?,
+            fields,
+        })
     }
 
     /// Borrows the current entries for reading.
     pub fn as_ref(&self) -> MetaParamsRef<'_> {
-        MetaParamsRef { block: self.block.map(|i| &self.fields[i]) }
+        MetaParamsRef {
+            block: self.block.map(|i| &self.fields[i]),
+        }
     }
 
     fn entry_mut(&mut self, index: usize) -> Result<&mut Element, MetaParamError> {
         let at = self.block.ok_or(MetaParamError::IndexOutOfBounds)?;
-        self.fields[at].children[1..].get_mut(index).ok_or(MetaParamError::IndexOutOfBounds)
+        self.fields[at].children[1..]
+            .get_mut(index)
+            .ok_or(MetaParamError::IndexOutOfBounds)
     }
 
     /// Changes a name while preserving its type, body and position.
@@ -378,7 +480,11 @@ impl<'a> MetaParamsMut<'a> {
     }
 
     /// Changes an existing body of the same type.
-    pub fn set_value(&mut self, index: usize, value: MetaParamValue<'_>) -> Result<(), MetaParamError> {
+    pub fn set_value(
+        &mut self,
+        index: usize,
+        value: MetaParamValue<'_>,
+    ) -> Result<(), MetaParamError> {
         value.check_authored()?;
         if self.as_ref().get(index)?.value.code() != value.code() {
             return Err(MetaParamError::WrongType);
@@ -417,14 +523,20 @@ impl<'a> MetaParamsMut<'a> {
             return Err(MetaParamError::IndexOutOfBounds);
         }
         if let Some(at) = self.block {
-            return self.fields[at].as_mut().insert_list_entry(index, entry.entry.clone())
+            return self.fields[at]
+                .as_mut()
+                .insert_list_entry(index, entry.entry.clone())
                 .map_err(|_| MetaParamError::InvalidBlock);
         }
         let mut count = leaf("count", Value::U64(1));
         count.type_id = entry.count_type;
         let mut block = branch("param", vec![count, entry.entry.clone()]);
         block.type_id = entry.block_type;
-        let at = self.fields.iter().position(|field| field.name == "delay").unwrap_or(self.fields.len());
+        let at = self
+            .fields
+            .iter()
+            .position(|field| field.name == "delay")
+            .unwrap_or(self.fields.len());
         self.fields.insert(at, block);
         self.block = Some(at);
         Ok(())
@@ -433,7 +545,11 @@ impl<'a> MetaParamsMut<'a> {
     /// Removes one entry and updates the count.
     pub fn remove(&mut self, index: usize) -> Result<(), MetaParamError> {
         let at = self.block.ok_or(MetaParamError::IndexOutOfBounds)?;
-        self.fields[at].as_mut().remove_list_entry(index).map(|_| ()).map_err(|_| MetaParamError::IndexOutOfBounds)
+        self.fields[at]
+            .as_mut()
+            .remove_list_entry(index)
+            .map(|_| ())
+            .map_err(|_| MetaParamError::IndexOutOfBounds)
     }
 }
 
@@ -459,7 +575,10 @@ impl ElementMut<'_> {
     }
 
     /// Edits the parameters of the indexed item in this EnemyGenerator action.
-    pub fn generator_item_params_mut(&mut self, index: usize) -> Result<MetaParamsMut<'_>, MetaParamError> {
+    pub fn generator_item_params_mut(
+        &mut self,
+        index: usize,
+    ) -> Result<MetaParamsMut<'_>, MetaParamError> {
         let (list, item) = generator_item_position(self.element, index)?;
         MetaParamsMut::from_fields(&mut self.element.children[list].children[item].children)
     }
@@ -487,12 +606,17 @@ impl MetaParamBlock {
 
     /// Reads the entries of this block.
     pub fn as_ref(&self) -> MetaParamsRef<'_> {
-        MetaParamsRef { block: Some(&self.document.elements[0]) }
+        MetaParamsRef {
+            block: Some(&self.document.elements[0]),
+        }
     }
 
     /// Edits the entries of this block.
     pub fn as_mut(&mut self) -> MetaParamsMut<'_> {
-        MetaParamsMut { fields: &mut self.document.elements, block: Some(0) }
+        MetaParamsMut {
+            fields: &mut self.document.elements,
+            block: Some(0),
+        }
     }
 
     /// Checks that every unfamiliar body already occurs in a block written by the native archive.
@@ -503,7 +627,9 @@ impl MetaParamBlock {
                 let mut found = false;
                 for original in source.as_ref().entries() {
                     let original = original?;
-                    if original.value.code() == code && original.entry.children.get(2) == item.entry.children.get(2) {
+                    if original.value.code() == code
+                        && original.entry.children.get(2) == item.entry.children.get(2)
+                    {
                         found = true;
                         break;
                     }

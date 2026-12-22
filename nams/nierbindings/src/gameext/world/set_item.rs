@@ -1,12 +1,12 @@
 use crate::HasVTable;
 use crate::bindings::cModel::Behavior::BehaviorItem::{BehaviorDropItem, BehaviorSetItem};
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{BehaviorSetItem_OnPickup, BehaviorSetItem_pick};
+use crate::bindings::funcgen::Funcs::{BehaviorSetItem_pick, BehaviorSetItem_vOnPickup};
 
 impl BehaviorSetItem {
     #[allow(deprecated)]
     pub fn on_pickup(&mut self) {
-        unsafe { BehaviorSetItem_OnPickup(self) };
+        unsafe { BehaviorSetItem_vOnPickup(self) };
     }
 
     /// Starts the player pickup flow for this set item.

@@ -1,8 +1,10 @@
 //! HAP fast travel points and jumps.
 #![deny(unsafe_op_in_unsafe_fn)]
 
-use std::ffi::CString;
-use std::ptr::null_mut;
+use std::ffi::{CStr, CString};
+use std::ptr::{from_ref, null_mut};
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::Fw::MainSceneState;
 use crate::bindings::Hw::cVec3;
@@ -13,11 +15,11 @@ use crate::bindings::funcgen::Funcs::{
     hap_FastTravel_ResolveTravelPointTransform, hap_FastTravel_transporterIsEnabled,
     hap_FastTravel_travel,
 };
-use crate::bindings::hap::hap_action_state;
+use crate::bindings::hap::{HashedString, hap_action_state};
 use crate::bindings::lib::Game::STA_FLAGS_BITS_0;
 use crate::gameext::HashedStr;
 use crate::gameext::threads::{CanReadHap, Scene};
-use crate::{c_str, game_globals};
+use crate::{CStrPtr, c_str, game_globals};
 
 use super::action::ActionHandle;
 use super::system::HapSystem;
@@ -128,6 +130,7 @@ pub enum FastTravelError {
 }
 
 /// Starts a fast-travel jump to the named access point `codename`.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn fast_travel(_scene: &mut Scene<'_>, codename: &str) -> Result<(), FastTravelError> {
     if codename.is_empty() {
@@ -170,6 +173,7 @@ pub fn is_fast_travel_unlocked(codename: &str) -> bool {
 }
 
 /// Marks the access point `codename` as unlocked in the current save when known.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn unlock_fast_travel(_scene: &mut Scene<'_>, codename: &str) {
     let Ok(name) = CString::new(codename) else {
@@ -177,4 +181,26 @@ pub fn unlock_fast_travel(_scene: &mut Scene<'_>, codename: &str) {
     };
     // SAFETY: `&mut Scene` serializes save-flag writes and `name` is NUL-terminated.
     unsafe { SetSomeSaveFlagConditionally(null_mut(), name.as_ptr().cast::<c_str>().cast_mut()) };
+}
+
+/// Starts a fast-travel jump directly to the access point identified by `key`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn travel_to_hashed_key(_scene: &mut Scene<'_>, key: &HashedString) -> bool {
+    let ft = game_globals().g_StateObject_FastTravel.as_ptr();
+    // SAFETY: `&mut Scene` or caller guarantees exclusive access to the fast-travel state object, and `key` is a valid `HashedString`.
+    unsafe { hap_FastTravel_travel(ft, from_ref(key).cast_mut()) }
+}
+
+/// Sets the save flag named by `flag_name` conditionally on the scene thread.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn set_save_flag_conditionally(_scene: &mut Scene<'_>, flag_name: &CStr) {
+    // SAFETY: `&mut Scene` or caller serializes save-flag writes and `flag_name` is NUL-terminated.
+    unsafe {
+        SetSomeSaveFlagConditionally(
+            game_globals().g_PauseMapManager.as_ptr(),
+            flag_name.as_cptr(),
+        )
+    };
 }

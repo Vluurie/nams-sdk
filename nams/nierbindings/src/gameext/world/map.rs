@@ -23,16 +23,29 @@
 //! player_pos = [-1135.71, -35.0, -459.29, 0.0]
 //! ```
 
-#![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 use std::cmp::Ordering;
 use std::fmt::{Debug, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 
+use nams_sdk_derive::with_unchecked;
+
+use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    AllLightSources_checkFlashLightState, CheckTriggers_FindHitDisabledArea,
+    MaybeCheckTriggerTouched, PositionIsInReadyHighresGrid, hap_NoAnimalArea_get_by_animal_pos,
+    hap_RecoveryArea_get_on_hit_by_pos, hap_RecoveryState_start_fade,
+};
+use crate::bindings::hap::{Action, NoAnimalArea, RecoveryArea, RecoveryState};
+use crate::game_globals;
 use crate::gameext::cmodelext::get_grid_nr;
 use crate::gameext::entity::layout::LayoutSlotRef;
-use crate::gameext::threads::Scene;
+use crate::gameext::threads::{CanPlay, Scene};
 
 const HEX_Q_ORIGIN: i32 = 12;
 const HEX_R_ORIGIN: i32 = 17;
@@ -136,6 +149,95 @@ const _: () = assert!(decimal_literal_to_hex(13) == 0x13);
 /// Whether a grid carries layout data (`wd2` and `wd4` have none).
 pub const fn grid_has_layout(grid_nr: i32) -> bool {
     !matches!(grid_nr & 0xf0000, 0x20000 | 0x40000)
+}
+
+/// Whether `pos` lies inside a ready high-resolution map grid (or streaming is not fully enabled).
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn is_position_in_ready_highres_grid(_token: &impl CanPlay, mut pos: cVec3) -> bool {
+    if !pos.is_finite() {
+        return false;
+    }
+    // SAFETY: `pos` is a local read-only vector and caller upholds the thread invariant.
+    unsafe { PositionIsInReadyHighresGrid(&mut pos) }.get()
+}
+
+/// Whether `pos` lies inside an active flashlight trigger volume.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn is_in_flashlight_zone(_token: &impl CanPlay, mut pos: cVec3) -> bool {
+    if !pos.is_finite() {
+        return false;
+    }
+    // SAFETY: `pos` is a local read-only vector and caller upholds the thread invariant.
+    unsafe { AllLightSources_checkFlashLightState(game_globals().LIGHT_SOURCES_LIST.as_ptr(), &mut pos) }
+        .get()
+}
+
+/// Finds the closest point on an active path trigger curve near `pos`, returning `None` when none overlaps or `pos` is not finite.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn find_closest_point_on_active_path_curve(
+    _token: &impl CanPlay,
+    pos: cVec3,
+    check_active: bool,
+    check_area: bool,
+) -> Option<cVec3> {
+    if !pos.is_finite() {
+        return None;
+    }
+    let mut out = cVec3::ZERO;
+    let mut query = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+    // SAFETY: `out` and `query` are valid locals and caller upholds the thread invariant.
+    let hit = unsafe {
+        MaybeCheckTriggerTouched(&mut out, &mut query, BOOL::from(check_active), BOOL::from(check_area))
+    };
+    hit.then_some(out)
+}
+
+/// Returns the active hit-disabled area action overlapping `pos`, or `None` when outside any disabled area.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn find_hit_disabled_area<'t>(_token: &'t impl CanPlay, mut pos: cVec3) -> Option<&'t Action> {
+    if !pos.is_finite() {
+        return None;
+    }
+    // SAFETY: `pos` is a valid local and the returned action pointer is checked for null.
+    unsafe { CheckTriggers_FindHitDisabledArea(&mut pos).as_ref() }
+}
+
+/// Returns the active recovery area overlapping `pos`, or `None` when outside any recovery area.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn find_recovery_area<'t>(_token: &'t impl CanPlay, pos: cVec3) -> Option<&'t RecoveryArea> {
+    if !pos.is_finite() {
+        return None;
+    }
+    let mut query = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+    // SAFETY: `query` is a valid local and the returned recovery area pointer is checked for null.
+    unsafe { hap_RecoveryArea_get_on_hit_by_pos(&mut query).as_ref() }
+}
+
+/// Returns the active no-animal area overlapping `pos`, or `None` when outside any no-animal area.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn find_no_animal_area<'t>(_token: &'t impl CanPlay, pos: cVec3) -> Option<&'t NoAnimalArea> {
+    if !pos.is_finite() {
+        return None;
+    }
+    let mut query = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+    // SAFETY: `query` is a valid local and the returned no-animal area pointer is checked for null.
+    unsafe { hap_NoAnimalArea_get_by_animal_pos(&mut query).as_ref() }
+}
+
+impl RecoveryState {
+    /// Starts the fade-out recovery transition on this recovery state.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn start_fade(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `RecoveryState` and caller upholds the thread invariant.
+        unsafe { hap_RecoveryState_start_fade(self) };
+    }
 }
 
 impl GridTile {

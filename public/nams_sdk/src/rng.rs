@@ -1,16 +1,13 @@
-//! Shared 32-bit LCG random helpers backed by an atomic state word (`Acquire`/`AcqRel`)
-//! synchronized on the active update tick.
+//! Shared 32-bit random number helpers.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use nierbindings::game_globals;
-
-/// Advances the shared 32-bit LCG state word via atomic compare-and-swap (`Acquire`/`AcqRel`),
-/// synchronized on the active update tick, and returns the new state.
+/// Advances the shared random state and returns the new 32-bit value.
 pub fn next_rng() -> u32 {
-    let ptr = game_globals().MAIN_RNG_LCG_STATE.as_ptr();
-    assert!(!ptr.is_null() && ptr.is_aligned(), "MAIN_RNG_LCG_STATE is not resolved");
-    // SAFETY: `MAIN_RNG_LCG_STATE` is a valid, 4-byte-aligned `u32` global for the process lifetime.
+    #[allow(deprecated)]
+    let ptr = nierbindings::lcg::state_cell();
+    assert!(!ptr.is_null() && ptr.is_aligned(), "the LCG state is not resolved");
+    // SAFETY: the LCG state is a valid, 4-byte-aligned `u32` global for the process lifetime.
     let state = unsafe { AtomicU32::from_ptr(ptr) };
     let mut current = state.load(Ordering::Acquire);
     loop {

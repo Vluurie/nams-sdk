@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use nierbindings::abi::Abi;
+use nierbindings::gameext::threads::Scene;
 
 use crate::events::{BackBufferView, PresentFrame};
 
@@ -77,6 +78,14 @@ impl TaskApi {
         if !(self.add_task)(run_task::<F>, drop_task::<F>, context) {
             drop_task::<F>(context);
         }
+    }
+
+    /// Runs `task` once on the scene task at the start of the next frame with a `&mut Scene` token, before `set_pre_update`.
+    pub fn add_scene_task<F: FnOnce(&mut Scene<'_>) + Send + 'static>(&self, task: F) {
+        self.add_task(move || {
+            // SAFETY: `TaskApi::add_task` drains exclusively on the scene task before `set_pre_update`.
+            unsafe { Scene::with(task) };
+        });
     }
 
     /// Runs `task` once on the presentation thread with the active frame's [`BackBufferView`].

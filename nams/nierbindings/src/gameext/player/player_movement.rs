@@ -1,41 +1,47 @@
 //! Velocity, gravity and ground contact of a playable character.
 
+use std::ffi::CString;
+use std::ptr::null_mut;
+
+use crate::CStrPtr;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
+use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Pl0000_GetPartnerNavAnchorPos, Pl0000_IsFootprintSuppressedState,
+    Pl0000_CheckIsFalling, Pl0000_GetPartnerNavAnchorPos, Pl0000_IsFootprintSuppressedState,
     Pl0000_RecoverAndResetPosition, Pl0000_SetArtilleryHandleAndTimer,
-    Pl0000_SetLeaderPlayerHandle, Pl0000_SteerAirVelocity,
+    Pl0000_SetElevatorRideTarget, Pl0000_SetLeaderPlayerHandle, Pl0000_StartEnterTransporter,
+    Pl0000_StartLeaveTransporter, Pl0000_SteerAirVelocity,
 };
 
 impl Pl0000 {
     /// Velocity in world units per 60 fps frame at time scale 1, gravity-aligned with y up; the physics step moves the player by it each update.
     pub fn velocity(&self) -> cVec3 {
-        self.controller.velocity
+        self.velocity
     }
 
     /// Sets the velocity in world units per 60 fps frame at time scale 1, gravity-aligned with y up; movement states also write it, so the running one can overwrite it before the physics step.
     pub fn set_velocity(&mut self, velocity: cVec3) {
-        self.controller.velocity = velocity;
+        self.velocity = velocity;
     }
 
     /// Time scale of this update as a multiplier, 1.0 for one 60 fps frame, refreshed from the entity's time scale twice per update, before and after the attack speed is applied.
     pub fn time_scale(&self) -> f32 {
-        self.controller.time_scale
+        self.time_scale
     }
 
     /// Vertical velocity in world units per frame the movement state left this update, before gravity; on a landing frame it is the impact speed the landing state reads one frame later, -0.5 or below plays the hard landing.
     pub fn pre_physics_velocity_y(&self) -> f32 {
-        self.controller.pre_physics_velocity_y
+        self.pre_physics_velocity_y
     }
 
     /// Zeroes the velocity in this update's physics step, drops the ground snap distance to 0 unless a later override raises it and skips the fall clamp on steep ground; cleared at the start of every update, so call it each frame from inside a movement state.
     pub fn block_velocity_this_frame(&mut self) {
-        self.controller.velocity_blocked = BOOL::TRUE;
+        self.velocity_blocked = BOOL::TRUE;
     }
 
     /// Gravity of this update in world units per frame per frame, 0.01 unless the running movement state changed it.
@@ -66,7 +72,7 @@ impl Pl0000 {
     /// The entity the player stands on, `None` in the air or when none was recorded; stepping from it onto ground without an entity keeps it, so it can name an entity the player has left.
     pub fn ground_entity(&self) -> Option<EntityHandle> {
         let entity = self.ground_entity;
-        (self.controller.touches_ground.get() && entity.is_some()).then_some(entity)
+        (self.touches_ground.get() && entity.is_some()).then_some(entity)
     }
 
     /// Belt conveyor motion in world units per second added to the position with the time scale; nonzero only while the entity stood on is a belt conveyor, and still applied in the air until a second jump or a light attack clears that entity.
@@ -246,5 +252,106 @@ impl Pl0000 {
     pub fn set_artillery_handle(&mut self, mut handle: EntityHandle) {
         // SAFETY: `self` is a live `Pl0000` and `handle` is a local copy the callee only reads.
         unsafe { Pl0000_SetArtilleryHandleAndTimer(self, &mut handle) };
+    }
+
+    /// Whether the character is touching the ground.
+    pub fn touches_ground(&self) -> bool {
+        self.touches_ground.get()
+    }
+
+    /// Number of jumps performed since leaving the ground.
+    pub fn jump_count(&self) -> i32 {
+        self.jump_count
+    }
+
+    /// Sets the number of jumps performed since leaving the ground.
+    pub fn set_jump_count(&mut self, count: i32) {
+        self.jump_count = count;
+    }
+
+    /// Elapsed jump timer in seconds.
+    pub fn jump_timer(&self) -> f32 {
+        self.jump_timer
+    }
+
+    /// Whether the character is currently sprinting.
+    pub fn is_sprinting(&self) -> bool {
+        self.is_sprinting.get()
+    }
+
+    /// Whether the character is currently dashing.
+    pub fn is_dashing(&self) -> bool {
+        self.is_dashing.get()
+    }
+
+    /// Character level cached on this player.
+    pub fn level(&self) -> i32 {
+        self.level
+    }
+
+    /// Whether noclip collision bypass including ground is active.
+    pub fn is_noclip(&self) -> bool {
+        self.noclip_including_ground.get()
+    }
+
+    /// Enables or disables noclip collision bypass with a timer duration in seconds.
+    pub fn set_noclip(&mut self, enabled: bool, duration: f32) {
+        self.noclip_including_ground = BOOL::from(enabled);
+        self.noclip_timer = if enabled { duration.max(0.0) } else { 0.0 };
+    }
+
+    /// Airborne movement velocity vector.
+    pub fn air_move_velocity(&self) -> cVec3 {
+        self.air_move_velocity
+    }
+
+    /// Transitions to the fall animation state when airborne without ground lock, returning whether falling began.
+    #[allow(deprecated)]
+    pub fn check_is_falling(&mut self) -> bool {
+        unsafe { Pl0000_CheckIsFalling(self) }.get()
+    }
+
+    /// Sets the elevator ride target entity, bone index, and local offset on this character and active companions.
+    #[allow(deprecated)]
+    pub fn set_elevator_ride_target(
+        &mut self,
+        elevator: Option<&mut Entity>,
+        bone_id: i32,
+        mut offset: cVec3,
+    ) {
+        if !offset.is_finite() {
+            return;
+        }
+        if self.m_hBuddy.is_some() && self.m_hBuddy.handle == self.get_handle().handle {
+            return;
+        }
+        let elevator_ptr = elevator.map_or(null_mut(), |entity| &raw mut *entity);
+        // SAFETY: `elevator_ptr` is null or a live `Entity`, and `m_hBuddy` does not alias `self`.
+        unsafe { Pl0000_SetElevatorRideTarget(self, elevator_ptr, bone_id, &mut offset) };
+    }
+
+    /// Enters the transporter arrival animation state bound to `transporter`.
+    #[allow(deprecated)]
+    pub fn start_enter_transporter(&mut self, transporter: &mut Entity) {
+        unsafe { Pl0000_StartEnterTransporter(self, transporter) };
+    }
+
+    /// Starts the transporter exit animation state; false when `anim_name` exceeds 4 bytes, contains NUL, or `blend_time` is not finite.
+    #[allow(deprecated)]
+    pub fn start_leave_transporter(
+        &mut self,
+        anim_name: &str,
+        step_count: i32,
+        blend_time: f32,
+    ) -> bool {
+        if anim_name.len() >= 5 || !blend_time.is_finite() {
+            return false;
+        }
+        let Ok(cstr) = CString::new(anim_name) else {
+            return false;
+        };
+        // SAFETY: `cstr` is a NUL-terminated string within the 5-byte destination buffer limit.
+        unsafe { Pl0000_StartLeaveTransporter(self, cstr.as_cptr(), step_count, blend_time) };
+        true
     }
 }

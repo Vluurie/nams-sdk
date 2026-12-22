@@ -18,11 +18,13 @@ use crate::bindings::funcgen::Funcs::{
     UI_File_Reader_LoadMessageData, UI_File_Reader_LoadTextureAtlas, UI_File_Reader_Sync,
     UI_Resource_RegisterUIEntry, UICtrlImplPool_FreeCompleted, UICurrentList_DestroyAllWorks,
     UICurrentList_FreeCompleted, UIManager_SetGroupEnabled, UIReadRequest_Begin,
-    UIReadRequest_Commit, UIReadRequest_IsPending, cUIParts_PropagateSortLayer, cUIWork_Destroy,
+    UIReadRequest_Commit, UIReadRequest_IsPending, cUIParts_PropagateSortLayer,
+    cUIParts_SetCustomTextureUV, cUIWork_Destroy,
 };
 use crate::{
     CCharArrayExt,
     bindings::{
+        Hw::Graphics::cTexture,
         UI::{
             Layer::{
                 UILayerFlags, cUILayer9Grid, cUILayerImage, cUILayerLocator, cUILayerMask,
@@ -330,6 +332,49 @@ impl cUIParts {
     pub(crate) fn set_sort_layer_recursive(&mut self, layer: u8) {
         // SAFETY: `self` is a live part.
         unsafe { cUIParts_PropagateSortLayer(self, layer) }
+    }
+
+    /// Binds a custom texture and normalized UV rectangle onto an image or nine-grid part.
+    #[allow(deprecated)]
+    pub fn set_custom_texture_uv(
+        &mut self,
+        texture: &mut cTexture,
+        mut uv_min: [f32; 2],
+        mut uv_max: [f32; 2],
+    ) -> bool {
+        // SAFETY: `self`, `texture`, and the two 2-float UV slices are valid for the call.
+        unsafe {
+            cUIParts_SetCustomTextureUV(self, texture, uv_min.as_mut_ptr(), uv_max.as_mut_ptr())
+        }
+        .get()
+    }
+
+    /// Detaches any custom texture bound to an image or nine-grid part.
+    #[allow(deprecated)]
+    pub fn clear_custom_texture(&mut self) -> bool {
+        let mut uv_min = [0.0f32; 2];
+        let mut uv_max = [0.0f32; 2];
+        // SAFETY: `self` is a live part; a null texture detaches the custom texture pointer.
+        unsafe {
+            cUIParts_SetCustomTextureUV(self, null_mut(), uv_min.as_mut_ptr(), uv_max.as_mut_ptr())
+        }
+        .get()
+    }
+
+    /// Whether an image or nine-grid part currently points at `texture`.
+    pub fn uses_texture(&self, texture: *const cTexture) -> bool {
+        if texture.is_null() {
+            return false;
+        }
+        match self.get_layer_type() {
+            LayerType::Img => self
+                .layer_as::<cUILayerImage>()
+                .is_some_and(|img| img.texture_raw().cast_const() == texture),
+            LayerType::NineGrid => self
+                .layer_as::<cUILayer9Grid>()
+                .is_some_and(|grid| grid.texture_raw().cast_const() == texture),
+            _ => false,
+        }
     }
 
     pub(crate) fn get_layer_type(&self) -> LayerType {

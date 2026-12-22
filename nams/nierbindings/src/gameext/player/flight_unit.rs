@@ -6,7 +6,6 @@ use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, BehaviorFlightUnit, Pl0000::Pl0000};
 use crate::bindings::cModel::Behavior::Funnel::BehaviorPodLaser;
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::lib::StaticArrays::FlightMissile;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     BehaviorFlightUnit_ResetPitchBank, BehaviorFlightUnit_ResetRollBank,
@@ -17,6 +16,7 @@ use crate::bindings::funcgen::Funcs::{
     Pl0000_SetFlightModeRobot, Pl0000_SpawnFlightUnitBullet, Pl0000_SpawnFlightUnitBurstMissile,
     Pl0000_SpawnFlightUnitMissile, Pl0000_offFlightUnitMissilePod,
 };
+use crate::bindings::lib::StaticArrays::FlightMissile;
 
 /// Form of a flight unit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -275,7 +275,9 @@ impl BehaviorFlightUnit {
 
     /// One of the unit's two laser beams, `index` 0 or 1; `None` for another index or while that laser is not spawned.
     pub fn laser(&self, index: usize) -> Option<&BehaviorPodLaser> {
-        self.laser_handles.get(index)?.get_behavior::<BehaviorPodLaser>()
+        self.laser_handles
+            .get(index)?
+            .get_behavior::<BehaviorPodLaser>()
     }
 
     /// Empties the list of objects the unit's melee hits skip, so the current swing can hit them again.
@@ -399,9 +401,10 @@ impl BehaviorFlightUnit {
 
     /// World position and surface normal of the latest collision hit, or `None` when none occurred.
     pub fn collision_hit(&self) -> Option<(cVec3, cVec3)> {
-        self.ex_col_hit_detected
-            .get()
-            .then_some((self.ex_col_hit_pos, self.ex_col_hit_normal))
+        self.ex_col_hit_detected.get().then_some((
+            self.ex_col_hit_result.hit_position.into(),
+            self.ex_col_hit_result.hit_normal.into(),
+        ))
     }
 }
 

@@ -2,6 +2,10 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use std::ptr::from_ref;
+
+use nams_sdk_derive::with_unchecked;
+
 use crate::CCharArrayExt;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
@@ -17,12 +21,23 @@ use crate::bindings::cModel::DmgWkDamageType;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorFishingArea_GetCastDirection, ExAtkCombo_Advance, ExAtkCombo_NextPart,
-    ExAtkCombo_Reset, ExAtkCombo_SetComboState, Pl0000_ClearInputBuffersAndSetInteractionCooldown,
-    Pl0000_GetFishingAreaCastDirection, Pl0000_GetPodFireRay, Pl0000_HasDoneTutorialAction,
-    Pl0000_IsInHitOrKnockdownStateRange, Pl0000_IsPodShootLockedUntilRelease,
-    Pl0000_ShouldShowGunCursor, Pl0000_clearControlHacked, Pl0000_endA2Break,
-    Pl0000_endControlHackNoBomb, Pl0000_isRoboOilFull, Pl0000_offCameraShakeEff,
+    BehaviorFishingArea_GetCastDirection, ExAtkCombo_Advance, ExAtkCombo_BranchAnyInput,
+    ExAtkCombo_BranchBatting, ExAtkCombo_BranchHit, ExAtkCombo_BranchLand, ExAtkCombo_BranchNear,
+    ExAtkCombo_BranchOff, ExAtkCombo_BranchOn, ExAtkCombo_BranchRapid, ExAtkCombo_BranchRapidOnce,
+    ExAtkCombo_BranchScrHit, ExAtkCombo_BranchTrig, ExAtkCombo_IsLooping, ExAtkCombo_NextPart,
+    ExAtkCombo_PreviewAdvance, ExAtkCombo_Reset, ExAtkCombo_SetComboState, ExAtkCombo_SetTrigFlag,
+    ExAtkCombo_TickResetTimer, ExAtkCombo_TickTimeLimit, ExAtkCombo_UpdateRapidInput,
+    Pl0000_AssembleMeshes, Pl0000_CalcAttackMultiplier, Pl0000_CalcRangedAttackMultiplier,
+    Pl0000_ClearInputBuffersAndSetInteractionCooldown, Pl0000_DestroyEquippedWeaponEntities,
+    Pl0000_GetFishingAreaCastDirection, Pl0000_GetPodFireRay, Pl0000_HandleAccessorySpawning,
+    Pl0000_HasActiveAttackHit, Pl0000_HasDoneTutorialAction, Pl0000_HasLimitAction,
+    Pl0000_HideShowEyemaskAdamGlassesEquipped, Pl0000_IsEquippedCombatBracer,
+    Pl0000_IsEquippedSmallSword, Pl0000_IsEquippedSpear, Pl0000_IsInHitOrKnockdownStateRange,
+    Pl0000_IsPodShootLockedUntilRelease, Pl0000_RespawnPods, Pl0000_SetDressModuleState,
+    Pl0000_ShouldShowGunCursor, Pl0000_SpawnAllWeapons, Pl0000_SpawnFlightUnitOnPlayer,
+    Pl0000_clearControlHacked, Pl0000_endA2Break, Pl0000_endControlHackNoBomb,
+    Pl0000_isRoboOilFull, Pl0000_offCameraShakeEff, Pl0000_set2BBreak,
+    Pl0000_set_combat_combat_active,
 };
 use crate::gameext::threads::Scene;
 
@@ -138,6 +153,125 @@ impl ExAtkCombo {
         unsafe { ExAtkCombo_NextPart(self) }.get()
     }
 
+    /// Whether the current move has its looping flag set.
+    #[allow(deprecated)]
+    pub fn is_looping(&self) -> bool {
+        // SAFETY: `self` is a live `ExAtkCombo` and `IsLooping` only reads `current_move.flags_0`.
+        unsafe { ExAtkCombo_IsLooping(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Loads the candidate move for `input` and `context_flags` into `current_move` without mutating chain length or key.
+    #[allow(deprecated)]
+    pub fn preview_advance(&mut self, input: ComboInput, context_flags: u32) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_PreviewAdvance(self, input.raw() as u32, context_flags) }.get()
+    }
+
+    /// Sets the trigger flag on the current combo move entry.
+    #[allow(deprecated)]
+    pub fn set_trig_flag(&mut self, value: u32) {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_SetTrigFlag(self, value) };
+    }
+
+    /// Decrements the reset timer by one frame and resets the chain when it reaches zero, returning whether the chain reset.
+    #[allow(deprecated)]
+    pub fn tick_reset_timer(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_TickResetTimer(self) }.get()
+    }
+
+    /// Advances the current move's time limit and rapid hold timers by `dt`, returning whether the time limit expired.
+    #[allow(deprecated)]
+    pub fn tick_time_limit(&mut self, dt: f32) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_TickTimeLimit(self, dt) }.get()
+    }
+
+    /// Updates rapid-input speed, gap counter, and latch state for this frame's button press state.
+    #[allow(deprecated)]
+    pub fn update_rapid_input(&mut self, pressed: bool) {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_UpdateRapidInput(self, BOOL::from(pressed)) };
+    }
+
+    /// Branches to the current move's any-input follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_any_input(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchAnyInput(self) }.get()
+    }
+
+    /// Branches to the current move's batting follow-up part when enabled on `flags_2`.
+    #[allow(deprecated)]
+    pub fn branch_batting(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchBatting(self) }.get()
+    }
+
+    /// Branches to the current move's hit follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_hit(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchHit(self) }.get()
+    }
+
+    /// Branches to the current move's terrain-hit follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_scr_hit(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchScrHit(self) }.get()
+    }
+
+    /// Branches to the current move's landing follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_land(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchLand(self) }.get()
+    }
+
+    /// Branches to the current move's near-target follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_near(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchNear(self) }.get()
+    }
+
+    /// Branches to the current move's release (`off`) follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_off(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchOff(self) }.get()
+    }
+
+    /// Branches to the current move's press (`on`) follow-up part and loads it.
+    #[allow(deprecated)]
+    pub fn branch_on(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchOn(self) }.get()
+    }
+
+    /// Branches to the current move's rapid follow-up part when `RAPID_M` is active and `rapid_timer <= 0`.
+    #[allow(deprecated)]
+    pub fn branch_rapid(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchRapid(self) }.get()
+    }
+
+    /// Branches to the current move's one-shot rapid follow-up part when `RAPID_ONCE_M` and its latch are active.
+    #[allow(deprecated)]
+    pub fn branch_rapid_once(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchRapidOnce(self) }.get()
+    }
+
+    /// Branches to the current move's trigger follow-up part when `TRIG_M` is active and `trig_flag` is non-zero.
+    #[allow(deprecated)]
+    pub fn branch_trig(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExAtkCombo`.
+        unsafe { ExAtkCombo_BranchTrig(self) }.get()
+    }
+
     /// Read view of the currently loaded move entry.
     pub fn current_move(&self) -> ComboMoveRef<'_> {
         ComboMoveRef {
@@ -153,6 +287,9 @@ pub struct ComboMoveRef<'t> {
 }
 
 impl<'t> ComboMoveRef<'t> {
+    pub(crate) fn new(inner: &'t ExAtkComboInnerStruct) -> Self {
+        Self { inner }
+    }
     /// Primary animation clip name of this move, or `None` when not valid UTF-8.
     pub fn anim_name(self) -> Option<&'t str> {
         self.inner.true_anim_name.to_str().ok()
@@ -449,11 +586,6 @@ impl Pl0000 {
         self.partner_combat_disabled.get()
     }
 
-    /// Enables or disables AI partner combat.
-    pub fn set_partner_combat_disabled(&mut self, disabled: bool) {
-        self.partner_combat_disabled = BOOL::from(disabled);
-    }
-
     /// Progress of the active hacking charge gauge.
     pub fn hacking_gauge_progress(&self) -> f32 {
         self.hacking_gauge_progress
@@ -741,6 +873,148 @@ impl Pl0000 {
     pub fn should_show_gun_cursor(&self) -> bool {
         // SAFETY: `self` is a live `Pl0000` and the callee only reads camera and combat state flags.
         unsafe { Pl0000_ShouldShowGunCursor((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Combined melee attack multiplier from Weapon Attack Up chips, Last Stand, optional charge-combo bonus, aerial weapon traits, active buffs, and berserk; returns `1.0` when not player-controlled.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn calc_attack_multiplier(&mut self, _scene: &Scene<'_>, include_combo_bonus: bool) -> f32 {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee reads chip/weapon tables and buffs.
+        unsafe { Pl0000_CalcAttackMultiplier(self, i32::from(include_combo_bonus)) }
+    }
+
+    /// Combined ranged attack multiplier from Ranged Attack Up chips, Last Stand, ranged attack buffs, and berserk; returns `1.0` when not player-controlled.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn calc_ranged_attack_multiplier(&mut self, _scene: &Scene<'_>) -> f32 {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee reads chip tables and ranged buffs.
+        unsafe { Pl0000_CalcRangedAttackMultiplier(self) }
+    }
+
+    /// Whether either the character's own attack box or its active weapon currently has a connected hit.
+    #[allow(deprecated)]
+    pub fn has_active_attack_hit(&mut self) -> bool {
+        // SAFETY: `self` is a live `Pl0000`; the callee only inspects its attack box and equipped weapon.
+        unsafe { Pl0000_HasActiveAttackHit(self) }.get()
+    }
+
+    /// Sets the combat stance flag and switches normal versus serious facial and eyelash meshes on supported player models.
+    #[allow(deprecated)]
+    pub fn set_combat_active(&mut self, active: bool) {
+        // SAFETY: `self` is a live `Pl0000`; the callee toggles its own combat flag and mesh visibility.
+        unsafe { Pl0000_set_combat_combat_active(self, BOOL::from(active)) }
+    }
+
+    /// Forces break-free, enters the broken-outfit state, hides the feather mesh, and updates 2B's skirt/broken meshes according to dress module state.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn trigger_armor_break(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee updates state and mesh visibility.
+        unsafe { Pl0000_set2BBreak(self) }
+    }
+
+    /// Sets the dress module state (and corresponding save-data slot unless locked at state `2`) and optionally reassembles character meshes.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_dress_module_state(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        state: u32,
+        reassemble_meshes: bool,
+    ) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee updates dress module state and meshes.
+        unsafe { Pl0000_SetDressModuleState(self, state, i32::from(!reassemble_meshes)) }
+    }
+
+    /// Destroys existing equipped weapon and weapon-parent entities and spawns fresh ones matching current equipment and character type.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn respawn_weapons(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee destroys and spawns weapon entities.
+        unsafe { Pl0000_SpawnAllWeapons(self) }
+    }
+
+    /// Destroys all currently equipped weapon and weapon-parent entities owned by this character.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn destroy_equipped_weapons(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee destroys owned weapon entities.
+        unsafe { Pl0000_DestroyEquippedWeaponEntities(self) }
+    }
+
+    /// Destroys existing pod entities and respawns pods at their previous positions according to current save data.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn respawn_pods(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee destroys and spawns pod entities.
+        unsafe { Pl0000_RespawnPods(self) }
+    }
+
+    /// Spawns (or reuses a pending) flight unit on this character, binds rider/weapons/hitboxes, and sends the unit-get-on signal.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn spawn_flight_unit(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee spawns and mounts the flight unit.
+        unsafe { Pl0000_SpawnFlightUnitOnPlayer(self) }
+    }
+
+    /// Recomputes mesh visibility across body, outfit, skirt, wig, and accessory parts from current outfit and break state.
+    #[allow(deprecated)]
+    pub fn reassemble_meshes(&mut self) {
+        // SAFETY: `self` is a live `Pl0000`; the callee only updates mesh visibility flags on this character and attached parts.
+        unsafe { Pl0000_AssembleMeshes(self) }
+    }
+
+    /// Destroys any current face-mask accessory entity and spawns the accessory matching `accessory_id`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn sync_accessory_spawn(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` on the scene thread; the callee destroys and spawns the accessory entity.
+        unsafe { Pl0000_HandleAccessorySpawning(self) }
+    }
+
+    /// Synchronizes `Eyemask` and `Eyelash` mesh visibility on 2B and 9S from `m_bRenderEyemask` and equipped accessory state.
+    #[allow(deprecated)]
+    pub fn sync_eyemask_visibility(&mut self) {
+        // SAFETY: `self` is a live `Pl0000`; the callee updates eyemask and eyelash visibility flags on this model.
+        unsafe { Pl0000_HideShowEyemaskAdamGlassesEquipped(self) }
+    }
+
+    /// Whether the currently selected weapon slot holds a combat bracer.
+    #[allow(deprecated)]
+    pub fn is_equipped_combat_bracer(&self) -> bool {
+        if !(0..5).contains(&self.cur_weapon_index) {
+            return false;
+        }
+        // SAFETY: `cur_weapon_index` is in `0..5` and the callee only reads the weapon handle and object id.
+        unsafe { Pl0000_IsEquippedCombatBracer(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Whether the currently selected weapon slot holds a small sword.
+    #[allow(deprecated)]
+    pub fn is_equipped_small_sword(&self) -> bool {
+        if !(0..5).contains(&self.cur_weapon_index) {
+            return false;
+        }
+        // SAFETY: `cur_weapon_index` is in `0..5` and the callee only reads the weapon handle and object id.
+        unsafe { Pl0000_IsEquippedSmallSword(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Whether the currently selected weapon slot holds a spear.
+    #[allow(deprecated)]
+    pub fn is_equipped_spear(&self) -> bool {
+        if !(0..5).contains(&self.cur_weapon_index) {
+            return false;
+        }
+        // SAFETY: `cur_weapon_index` is in `0..5` and the callee only reads the weapon handle and object id.
+        unsafe { Pl0000_IsEquippedSpear(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Whether any action restriction bit in `mask` is currently active on this character.
+    #[allow(deprecated)]
+    pub fn has_limit_action(&self, mask: LimitAction) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its `limited_action` bitmask.
+        unsafe { Pl0000_HasLimitAction(from_ref(self).cast_mut(), mask) }.any()
     }
 }
 

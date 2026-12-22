@@ -5,8 +5,12 @@
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::Effect::{TimeScaleCategory, TimeScaleCategoryId, TimeScaleManager};
-use crate::bindings::cModel::Behavior::Entity;
+use crate::bindings::cModel::Behavior::{Entity, cObj};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{Entity_SetBaseTimeScale, EntityInfoPool_AssignEntityInfo};
 use crate::game_globals;
 use crate::gameext::threads::Scene;
 
@@ -15,6 +19,47 @@ impl Entity {
     pub fn time_scale_group(&self) -> TimeScaleCategoryId {
         // SAFETY: a set record stays this entity's until termination clears the pointer.
         unsafe { self.ei.as_ref() }.map_or(TimeScaleCategoryId::Etc, |ext| ext.category)
+    }
+
+    /// Assigns this entity to time-scale `category`, returning `false` when the manager is absent or its pool is full.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn assign_time_scale_group(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        category: TimeScaleCategoryId,
+    ) -> bool {
+        // SAFETY: `self` is a live `Entity` and `&mut Scene` guarantees exclusive scene-thread access to the pool.
+        unsafe { EntityInfoPool_AssignEntityInfo(self, category) }.get()
+    }
+
+    /// Sets this entity's base time-scale factor before category multipliers are applied.
+    #[allow(deprecated)]
+    pub fn set_base_time_scale(&mut self, scale: f32) {
+        // SAFETY: `self` is a live `Entity` and the callee null-checks its extension pointer.
+        unsafe { Entity_SetBaseTimeScale(self, scale) };
+    }
+}
+
+impl cObj {
+    /// Assigns this object's entity (or the fallback time-scale entry when detached) to `category`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_time_scale_group(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        category: TimeScaleCategoryId,
+    ) -> bool {
+        // SAFETY: `self` is a live `cObj`, `g_SceneTimeScaleInfo` is the detached fallback entry, and `&mut Scene` guarantees exclusive scene-thread access.
+        unsafe {
+            let info = if self.entity_info.is_null() {
+                (&raw mut *game_globals().g_SceneTimeScaleInfo).cast::<Entity>()
+            } else {
+                self.entity_info
+            };
+            EntityInfoPool_AssignEntityInfo(info, category)
+        }
+        .get()
     }
 }
 

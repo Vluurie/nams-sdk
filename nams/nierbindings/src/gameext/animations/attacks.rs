@@ -8,6 +8,10 @@ use std::mem::{MaybeUninit, offset_of};
 use std::ptr::{copy_nonoverlapping, null_mut};
 
 use super::SeqAttack;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    SeqDataWrapper_GetAttackSequence, SeqDataWrapper_GetFlagArgs, SeqDataWrapper_GetFlags,
+};
 use crate::bindings::{
     Animation::{
         AnimationManager,
@@ -17,7 +21,6 @@ use crate::bindings::{
     Hw::cVec3,
     Math::{Matrix4x4f, cVec4},
     cModel::{cModel, cModelWork::Camera::EulerOrder},
-    funcgen::Funcs::SeqDataWrapper_GetAttackSequence,
 };
 
 const MAX_ATTACK_ENTRIES: usize = 10;
@@ -75,6 +78,26 @@ impl SeqDataWrapper {
             })
             .collect()
     }
+
+    /// Active sequence flag bitmask for word `flag_index` (`0..2`), or 0 when out of range.
+    #[allow(deprecated)]
+    pub fn flags_at(&mut self, flag_index: u32) -> u32 {
+        if flag_index >= 2 {
+            return 0;
+        }
+        unsafe { SeqDataWrapper_GetFlags(self, flag_index) }
+    }
+
+    /// Copies active sequence flag arguments at `arg_index` (`0..4`, or negative for all 4) into `out_args`, returning the count written.
+    #[allow(deprecated)]
+    pub fn flag_args_at(&mut self, out_args: &mut [i16], arg_index: i32) -> i32 {
+        if out_args.is_empty() || arg_index >= 4 {
+            return 0;
+        }
+        let max_args = i32::try_from(out_args.len()).unwrap_or(i32::MAX);
+        // SAFETY: `out_args` is writable for `max_args` elements and `arg_index < 4` stays within `free_args`.
+        unsafe { SeqDataWrapper_GetFlagArgs(self, out_args.as_mut_ptr(), max_args, arg_index) }
+    }
 }
 
 impl AnimationManager {
@@ -122,7 +145,7 @@ impl cModel {
                         bone.m_vPosition.x,
                         bone.m_vPosition.y,
                         bone.m_vPosition.z,
-                        bone.m_vPosition.float_0xc,
+                        bone.m_vPosition.w,
                     ),
                 })
         };

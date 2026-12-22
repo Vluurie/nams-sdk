@@ -39,14 +39,14 @@
 use std::ffi::CStr;
 use std::marker::PhantomData;
 use std::mem::{MaybeUninit, transmute_copy};
-use std::ptr::NonNull;
+use std::ptr::{NonNull, from_ref};
 
 use crate::bindings::BOOL;
 use crate::bindings::UI::cPF::cPhaseAbstract;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     GetPhaseIndex, GlobalPhase_Copy, GlobalPhase_Group, GlobalPhase_IsInPhaseGroup,
-    hasReachedSubPhase, isCurrentSubPhase, isSubPhaseInRange,
+    GlobalPhase_MatchesPhaseAndSubPhase, hasReachedSubPhase, isCurrentSubPhase, isSubPhaseInRange,
 };
 use crate::bindings::sys::GlobalPhase;
 use crate::gameext::threads::Scene;
@@ -103,6 +103,20 @@ impl GlobalPhase {
         unsafe { isCurrentSubPhase(self, subphase.as_cptr()) }.get()
     }
 
+    /// Whether this phase belongs to `phase` and its active subphase equals `subphase`.
+    #[allow(deprecated)]
+    pub fn matches_phase_and_subphase(&self, phase: i32, subphase: &CStr) -> bool {
+        // SAFETY: `self` is valid, read by the callee, and `subphase` is NUL-terminated.
+        unsafe {
+            GlobalPhase_MatchesPhaseAndSubPhase(
+                from_ref(self).cast_mut(),
+                phase,
+                subphase.as_cptr(),
+            )
+        }
+        .get()
+    }
+
     /// Whether the active subphase lies in `[start, end]`.
     #[allow(deprecated)]
     pub fn subphase_in_range(&mut self, start: &CStr, end: &CStr) -> bool {
@@ -115,6 +129,13 @@ impl GlobalPhase {
     pub fn has_reached_subphase(&mut self, subphase: &CStr) -> bool {
         // SAFETY: `self` is valid and `subphase` is NUL-terminated.
         unsafe { hasReachedSubPhase(self, subphase.as_cptr(), BOOL::TRUE) }.get()
+    }
+
+    /// Returns whether the current phase has strictly passed `subphase` (exclusive).
+    #[allow(deprecated)]
+    pub fn has_passed_subphase(&mut self, subphase: &CStr) -> bool {
+        // SAFETY: `self` is valid and `subphase` is NUL-terminated.
+        unsafe { hasReachedSubPhase(self, subphase.as_cptr(), BOOL::FALSE) }.get()
     }
 
     /// Index of this phase's subphase within its phase group.

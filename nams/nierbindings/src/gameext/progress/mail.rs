@@ -5,17 +5,22 @@ use std::marker::PhantomData;
 use std::mem::zeroed;
 use std::ptr::NonNull;
 
-use crate::bindings::GameGlobals;
+use crate::bindings::{BOOL, GameGlobals};
 use crate::bindings::UI::RewardData;
-use crate::bindings::app::QuestManager::{MailEntry, MailManager, MailSlotEntry, MailSlotFlags};
+use crate::bindings::app::QuestManager::{
+    MailEntry, MailManager, MailSendTarget, MailSlotEntry, MailSlotFlags,
+};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GiveQuestReward, MailManager_GetMailSlotEntry, MailManager_GetVisibleMailCount,
-    MailManager_IsReadMail, MailManager_OnMailRead, MailManager_SendMail,
+    GetSystemTimeWrapper, GiveQuestReward, MailManager_GetMailSlotEntry,
+    MailManager_GetVisibleMailCount, MailManager_IsReadMail, MailManager_OnMailRead,
+    MailManager_SendMail, hap_AliasNameMap_UpsertEntry,
 };
+use crate::gameext::HashedStr;
+use crate::gameext::progress::scenestate::crc32_ci;
 use crate::gameext::threads::Scene;
-use crate::{CCharArrayExt, c_char};
+use crate::{CCharArrayExt, c_char, game_globals};
 
 /// Number of character mailbox banks.
 pub const MAIL_BANK_COUNT: usize = 4;
@@ -38,6 +43,18 @@ pub struct MailSlotSnapshot {
     pub quest_id: Option<i32>,
     pub state_before: Option<String>,
     pub state_after: Option<String>,
+}
+
+/// Owned definition used to register or update a mail entry in the mail table.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MailEntrySpec {
+    pub mail_no: i32,
+    pub send_target_flags: MailSendTarget,
+    pub attachment_reward_id: Option<u32>,
+    pub sender: String,
+    pub quest_id: Option<i32>,
+    pub state_before: String,
+    pub state_after: String,
 }
 
 /// Items, gold, and experience granted by a quest reward row.
@@ -150,13 +167,13 @@ impl<'t> MailSlotRef<'t> {
     /// Whether this slot is marked read.
     pub fn is_read(self) -> bool {
         // SAFETY: the mailbox slot lives for `'t`.
-        unsafe { (*self.ptr.as_ptr()).flags.contains(MailSlotFlags::RECEIVED) }
+        unsafe { (*self.ptr.as_ptr()).flags.contains(MailSlotFlags::READ) }
     }
 
     /// Whether this slot is suppressed from visible mail listings.
     pub fn is_hidden(self) -> bool {
         // SAFETY: the mailbox slot lives for `'t`.
-        unsafe { (*self.ptr.as_ptr()).flags.contains(MailSlotFlags::NEW_UNREAD) }
+        unsafe { (*self.ptr.as_ptr()).flags.contains(MailSlotFlags::HIDDEN) }
     }
 
     /// Local hour recorded when this mail was delivered.
@@ -333,6 +350,89 @@ impl<'t> MailSystemMut<'t> {
         unsafe { MailManager_SendMail(self.inner.ptr.as_ptr(), mail_no) };
     }
 
+    /// Registers or replaces a mail table entry by `spec.mail_no`, keeping the table sorted for lookups.
+    pub fn register_entry(&mut self, spec: &MailEntrySpec) -> bool {
+        if spec.mail_no < 0 {
+            return false;
+        }
+        // SAFETY: `MailEntry` is plain-old-data and every field is populated below.
+        let mut entry: MailEntry = unsafe { zeroed() };
+        entry.mailNo = spec.mail_no;
+        entry.send_target_flags = spec.send_target_flags;
+        entry.attachment = match spec.attachment_reward_id {
+            // SAFETY: `EItemId` is a transparent `i32` newtype holding a quest reward id here.
+            Some(id) => unsafe { EItemId::new_unchecked(id as i32) },
+            None => EItemId::invalid,
+        };
+        entry.sender.set_from_str(&spec.sender);
+        entry.questId = spec.quest_id.unwrap_or(-1);
+        entry.stateBefore.set_from_str(&spec.state_before);
+        entry.stateAfter.set_from_str(&spec.state_after);
+        entry.stateFlag = i32::from(!spec.state_before.is_empty() && !spec.state_after.is_empty());
+
+        // SAFETY: `&mut Scene` guarantees exclusive access to the mail manager.
+        let mgr = unsafe { &mut *self.inner.ptr.as_ptr() };
+        if let Some(existing) = mgr
+            .mails
+            .as_mut_slice()
+            .iter_mut()
+            .find(|item| item.mailNo == spec.mail_no)
+        {
+            *existing = entry;
+            return true;
+        }
+        if mgr.mails.arr.mvt.is_null() {
+            return false;
+        }
+        let inserted = mgr.mails.insert(&entry);
+        if inserted {
+            mgr.mails.sort_by(|a, b| a.mailNo.cmp(&b.mailNo));
+        }
+        inserted
+    }
+
+    /// Marks every received slot for `mail_no` unread and visible, refreshing its timestamp (`(hour, minute)` or local system time when `None`).
+    #[allow(deprecated)]
+    pub fn mark_unread(&mut self, mail_no: i32, time: Option<(u16, u16)>) -> bool {
+        if mail_no < 0 {
+            return false;
+        }
+        let (hour, minute) = match time {
+            Some((h, m)) => (h, m),
+            None => {
+                let mut sys_time = [0u16; 8];
+                // SAFETY: `GetSystemTimeWrapper` writes 8 `u16` `SYSTEMTIME` fields into `sys_time`.
+                unsafe { GetSystemTimeWrapper(sys_time.as_mut_ptr()) };
+                (sys_time[4], sys_time[5])
+            }
+        };
+        let clear_mask = MailSlotFlags::READ | MailSlotFlags::READ_BIT31 | MailSlotFlags::HIDDEN;
+        let mut found = false;
+        for bank in 0..MAIL_BANK_COUNT {
+            for slot_index in 0..MAIL_SLOTS_PER_BANK {
+                // SAFETY: `&mut Scene` is held exclusively, mailbox buffer is non-null, and indices are in range.
+                let slot = unsafe {
+                    &mut *MailManager_GetMailSlotEntry(
+                        self.inner.ptr.as_ptr(),
+                        slot_index as u32,
+                        bank as u32,
+                    )
+                };
+                if slot.mailNo == mail_no {
+                    slot.flags.set_flag(clear_mask, false);
+                    slot.receivedHour = hour;
+                    slot.receivedMinute = minute;
+                    found = true;
+                }
+            }
+        }
+        if found {
+            // SAFETY: `&mut Scene` guarantees exclusive access to the mail manager.
+            unsafe { (*self.inner.ptr.as_ptr()).dirty = BOOL::TRUE };
+        }
+        found
+    }
+
     /// Resolves and grants quest reward row `reward_id` to the player.
     pub fn grant_reward(&mut self, reward_id: u32) -> GrantedReward {
         // SAFETY: `self` holds `&mut Scene` exclusively.
@@ -382,6 +482,30 @@ impl<'t> MailSystemMut<'t> {
         unsafe { MailManager_OnMailRead(self.inner.ptr.as_ptr(), mail_no) };
         Some(ReadMailOutcome { reward })
     }
+}
+
+/// Registers or replaces a character display name alias for `key` across all initialized language buckets.
+#[allow(deprecated)]
+pub fn register_char_name(_scene: &mut Scene<'_>, key: &str, display_name: &str) -> bool {
+    let mut crc = crc32_ci(key);
+    if crc == 0 {
+        return false;
+    }
+    let Some(mut value) = HashedStr::new(display_name).map(HashedStr::into_handle) else {
+        return false;
+    };
+    let mut updated = false;
+    for bucket in &mut game_globals().g_CharNameMap.buckets {
+        if bucket.entries.arr.mvt.is_null() {
+            continue;
+        }
+        // SAFETY: `&mut Scene` ensures exclusive access, `bucket.entries` has a live vtable, and `value` is a valid handle.
+        unsafe {
+            hap_AliasNameMap_UpsertEntry(&mut bucket.entries, &mut crc, &mut value);
+        }
+        updated = true;
+    }
+    updated
 }
 
 /// # Safety

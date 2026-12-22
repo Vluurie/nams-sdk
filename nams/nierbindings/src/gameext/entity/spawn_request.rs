@@ -10,7 +10,9 @@ use crate::bindings::app::Enums::eObj;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Behavior::BAB::Player::PhysicsManager;
 use crate::bindings::cModel::Behavior::Behavior;
-use crate::bindings::cModel::Entity::{EntityHandle, EntitySpawnParams, SceneEntitySystem, SpawnData};
+use crate::bindings::cModel::Entity::{
+    EntityHandle, EntitySpawnParams, SceneEntitySystem, SpawnData,
+};
 use crate::bindings::funcgen::Funcs::{cObjReadManager_getData, model_manager_load_wmb};
 use crate::bindings::hap::SubFileInfo;
 use crate::bindings::undefined;
@@ -85,8 +87,8 @@ impl<'f> SpawnRequest<'f> {
         {
             return Err(SpawnError::NotReady);
         }
-        let mut params =
-            EntitySpawnParams::new(&self.data, self.behavior).with_behavior(self.behavior, self.name);
+        let mut params = EntitySpawnParams::new(&self.data, self.behavior)
+            .with_behavior(self.behavior, self.name);
         params.instance_count = self.data.instance_count.cast_signed();
         let Some(look) = self.look else {
             return SceneEntitySystem::crate_entity(&params)
@@ -109,7 +111,7 @@ impl<'f> SpawnRequest<'f> {
         params.model_data = model_data;
         params.p_wta = wta;
         params.p_wtp = wtp;
-        params.gamefileparts = object_params.map_or(null_mut(), NonNull::as_ptr);
+        params.gamefileparts = object_params.map_or(null_mut(), |p| p.as_ptr().cast());
         let slot = reserve_keeper_slot(look.id()).ok_or(SpawnError::KeeperFull)?;
         let Some(entity) = SceneEntitySystem::crate_entity(&params) else {
             free_keeper_slot(slot, look.id());
@@ -176,7 +178,9 @@ fn reserve_keeper_slot(look: eObj) -> Option<usize> {
         keep.entity.handle = RESERVED;
         Some(index)
     })?;
-    game_globals().g_ObjReadManager.request_start(look, SET_TYPE);
+    game_globals()
+        .g_ObjReadManager
+        .request_start(look, SET_TYPE);
     Some(slot)
 }
 

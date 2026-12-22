@@ -1,9 +1,8 @@
-use crate::bindings::Hw::cGraphicContextDx11;
 use crate::bindings::Hw::Graphics::{
     DepthSurfaceContainer, cBlendStateHandle, cConstantBufferSlot, cDepthStencilStateHandle,
-    cGraphicsRenderContext, cRenderTargetRequest, cSamplerStateHandle,
-    cTargetTexture, cTexture,
+    cGraphicsRenderContext, cRenderTargetRequest, cSamplerStateHandle, cTargetTexture, cTexture,
 };
+use crate::bindings::Hw::cGraphicContextDx11;
 use crate::bindings::Hw::cRasterizerStateHandle;
 use crate::bindings::cModel::cModelWork::ShaderStruct2;
 use crate::bindings::funcgen::Funcs::{
@@ -96,7 +95,7 @@ impl cGraphicsRenderContext {
     pub fn bind_single_target(&mut self, target: &mut cTargetTexture) -> bool {
         let mut request: cRenderTargetRequest = unsafe { zeroed_unchecked() };
         request.m_Targets[0].m_pTexture = target;
-        unsafe { cGraphicsRenderContext_BindRenderTarget(self, &mut request, 1) != 0 }
+        unsafe { cGraphicsRenderContext_BindRenderTarget(self, &mut request, 1).get() }
     }
 
     /// Binds `target` as the only colour target with resolve enabled and slice count one,
@@ -127,7 +126,9 @@ impl cGraphicsRenderContext {
         request: &mut cRenderTargetRequest,
         full_viewport: bool,
     ) -> bool {
-        unsafe { cGraphicsRenderContext_BindRenderTarget(self, request, full_viewport as i32) != 0 }
+        unsafe {
+            cGraphicsRenderContext_BindRenderTarget(self, request, full_viewport as i32).get()
+        }
     }
 
     /// Copies the depth buffer bound right now into the surface `depth` holds, a subresource
@@ -145,7 +146,7 @@ impl cGraphicsRenderContext {
     /// `None` passes a null handle.
     pub fn set_blend_state(&mut self, state: Option<&mut cBlendStateHandle>) -> bool {
         let state = state.map_or(null_mut(), |state| state as *mut cBlendStateHandle);
-        unsafe { cGraphicsRenderContext_SetBlendState(self, state) != 0 }
+        unsafe { cGraphicsRenderContext_SetBlendState(self, state).get() }
     }
 
     /// Binds the depth-stencil state `state` holds for the next draws, skipping the bind when it is already bound; false without a submit interface, when `state` holds none, or when the graphics context refuses it.
@@ -155,17 +156,13 @@ impl cGraphicsRenderContext {
 
     /// Binds the rasterizer state `state` holds for the next draws, skipping the bind when it is already bound; false without a submit interface, when `state` holds none, or when the graphics context refuses it.
     pub fn set_rasterizer_state(&mut self, state: &mut cRasterizerStateHandle) -> bool {
-        unsafe { cGraphicsRenderContext_SetRasterizerState(self, state) != 0 }
+        unsafe { cGraphicsRenderContext_SetRasterizerState(self, state).get() }
     }
 
     /// Binds the constant buffer of camera `camera_index` to `stage`.
     pub fn bind_camera_constant_buffer(&mut self, stage: ShaderStage, camera_index: i32) {
         unsafe {
-            cGraphicsRenderContext_BindCameraConstantBufferToStage(
-                self,
-                stage as u32,
-                camera_index,
-            )
+            cGraphicsRenderContext_BindCameraConstantBufferToStage(self, stage as u32, camera_index)
         }
     }
 
@@ -186,7 +183,8 @@ impl cGraphicsRenderContext {
                 table,
                 slot,
                 slot_holder.as_raw(),
-            ) != 0
+            )
+            .get()
         }
     }
 

@@ -2,38 +2,36 @@
 
 use crate::bindings::UI::cPF::cPf30;
 use crate::bindings::app::EntityLayout;
-use crate::bindings::cModel::Behavior::{
-    Ba0410, Behavior, BehaviorC4Bomb, BehaviorHackingStage, BehaviorLibraryAccessPoint,
-    BehaviorTowerControl, Et002c, Et002e, Pl1010,
-};
-use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, BehaviorFlightUnit, NPC};
 use crate::bindings::cModel::Behavior::BAB::BaAnimal::{BaAnimal, Baa000, Baa010};
 use crate::bindings::cModel::Behavior::BAB::Hacking::HackingEnemy;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use crate::bindings::cModel::Behavior::BehaviorBa::{
-    Ba0011, Ba0014, Ba0202, Ba0435, Ba0630, Ba2000, Ba3100, Ba4220, Bab000,
-};
+use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, BehaviorFlightUnit, NPC};
 use crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::{
     BehaviorDoor, BehaviorTransporterBa,
 };
+use crate::bindings::cModel::Behavior::BehaviorBa::{
+    Ba0011, Ba0014, Ba0202, Ba0435, Ba0630, Ba2000, Ba3100, Ba4220, Bab000,
+};
 use crate::bindings::cModel::Behavior::BehaviorBg::{
-    BehaviorSwitchEffect, BehaviorTransporter, Bg0130, Bg4021, Bg5032, Bg503a, Bg6004,
-    BgAccess, Bga010, Bga201, Bunker,
+    BehaviorSwitchEffect, BehaviorTransporter, Bg0130, Bg503a, Bg4021, Bg5032, Bg6004, BgAccess,
+    Bga010, Bga201, Bunker,
 };
 use crate::bindings::cModel::Behavior::BehaviorHacking::{Ba2017, BehaviorHacking, Bg6000, Bg6001};
 use crate::bindings::cModel::Behavior::BehaviorItem::{BehaviorDrop, BehaviorSetItem};
 use crate::bindings::cModel::Behavior::EmBase::{
-    Em0110, Em1000, Em1050, Em1090, Em1100, Em3000, Em4000, Em5000, Em7000, Em8000, Em8800,
-    EmBase,
+    Em0110, Em1000, Em1050, Em1090, Em1100, Em3000, Em4000, Em5000, Em7000, Em8000, Em8800, EmBase,
 };
-use crate::bindings::hap::{
-    Action, ColosseumAction, EnemyGenerator, EnemySetState, EntityCollectionArea, FadeAction,
-    GAControllAction, GroupImpl, LoopElevatorAction, MiscState, NoiseAction,
-    PlayerTurnOffAction, QuestBindArea, RouteMove, ScrollMap, SoundNovelAction,
-    TimeCountAction, UITimerAction,
+use crate::bindings::cModel::Behavior::{
+    Ba0410, Behavior, BehaviorC4Bomb, BehaviorHackingStage, BehaviorLibraryAccessPoint,
+    BehaviorTowerControl, Et002c, Et002e, Pl1010,
 };
 use crate::bindings::hap::Actions::AutoRun;
 use crate::bindings::hap::scene_state::SceneStateSystem;
+use crate::bindings::hap::{
+    Action, ColosseumAction, EnemyGenerator, EnemySetState, EntityCollectionArea, FadeAction,
+    GAControllAction, GroupImpl, LoopElevatorAction, MiscState, NoiseAction, PlayerTurnOffAction,
+    QuestBindArea, RouteMove, ScrollMap, SoundNovelAction, TimeCountAction, UITimerAction,
+};
 use crate::bindings::lib::StaticArrays::{Pl0013, PlParts};
 
 mod sealed {

@@ -2,33 +2,35 @@
 
 use std::ptr::NonNull;
 
-use windows::core::Interface;
 use windows::Win32::Graphics::Direct3D11::{
-    ID3D11ShaderResourceView, ID3D11Texture2D, D3D11_TEXTURE2D_DESC,
+    D3D11_TEXTURE2D_DESC, ID3D11ShaderResourceView, ID3D11Texture2D,
 };
 use windows::Win32::Graphics::Dxgi::Common::{
     DXGI_FORMAT, DXGI_FORMAT_A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM, DXGI_FORMAT_B8G8R8A8_UNORM_SRGB,
     DXGI_FORMAT_BC1_UNORM, DXGI_FORMAT_BC1_UNORM_SRGB, DXGI_FORMAT_BC2_UNORM,
     DXGI_FORMAT_BC2_UNORM_SRGB, DXGI_FORMAT_BC3_UNORM, DXGI_FORMAT_BC3_UNORM_SRGB,
-    DXGI_FORMAT_R11G11B10_FLOAT, DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R16G16_FLOAT,
-    DXGI_FORMAT_R16_FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT, DXGI_FORMAT_R32G32_FLOAT,
-    DXGI_FORMAT_R32_FLOAT, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
-    DXGI_FORMAT_R8_UNORM,
+    DXGI_FORMAT_R8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM, DXGI_FORMAT_R8G8B8A8_UNORM_SRGB,
+    DXGI_FORMAT_R11G11B10_FLOAT, DXGI_FORMAT_R16_FLOAT, DXGI_FORMAT_R16G16_FLOAT,
+    DXGI_FORMAT_R16G16B16A16_FLOAT, DXGI_FORMAT_R32_FLOAT, DXGI_FORMAT_R32G32_FLOAT,
+    DXGI_FORMAT_R32G32B32A32_FLOAT,
 };
+use windows::core::Interface;
 
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{
-    cTextureViews_dtor, Hw_cGraphicDeviceDx11_CreateTextureResources,
-    Hw_cTextureImpl_ReleaseResources, Hw_cTextureImpl_ctor, Hw_cTexture_ctor,
-};
 use crate::bindings::GameGlobals;
-use crate::bindings::Hw::cHeapInfo;
-use crate::bindings::Hw::Graphics::{cGraphicDeviceResources, cGraphicsGlobals, cTexture, cTextureImpl};
-use crate::bindings::Hw::Texture::cTextureViews;
+use crate::bindings::Hw::Graphics::{
+    cGraphicDeviceResources, cGraphicsGlobals, cTexture, cTextureImpl,
+};
 use crate::bindings::Hw::Texture::Request::{
     CreateTextureRequest, D3DViewDimension, DxgiFormat, MipLayoutEntry, NierFormatCategory,
 };
-use crate::gameext::dds::{srgb_variant, DdsImage, Dimension};
+use crate::bindings::Hw::Texture::cTextureViews;
+use crate::bindings::Hw::cHeapInfo;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    Hw_cGraphicDeviceDx11_CreateTextureResources, Hw_cTexture_ctor,
+    Hw_cTextureImpl_ReleaseResources, Hw_cTextureImpl_ctor, cTextureViews_dtor,
+};
+use crate::gameext::dds::{DdsImage, Dimension, srgb_variant};
 use crate::zeroed_unchecked;
 
 impl cTextureImpl {
@@ -36,7 +38,8 @@ impl cTextureImpl {
     /// the heap is full.
     pub fn alloc_in_work_heap() -> Option<NonNull<Self>> {
         // SAFETY: only the field's address is taken; no reference to the globals is formed.
-        let graphics = unsafe { (*GameGlobals::ptr()).g_GraphicsGlobals.as_ptr() as *const cGraphicsGlobals };
+        let graphics =
+            unsafe { (*GameGlobals::ptr()).g_GraphicsGlobals.as_ptr() as *const cGraphicsGlobals };
         // SAFETY: two pointers the graphics startup sets and its shutdown clears.
         let (device, heap) = unsafe { ((*graphics).m_pGraphics, (*graphics).m_pWorkHeap) };
         if device.is_null() {

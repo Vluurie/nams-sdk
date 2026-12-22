@@ -1,3 +1,4 @@
+use crate::bindings::Hw::Graphics::cTexture;
 use crate::bindings::UI::Layer::{NineGDLayerData, cUILayer9Grid};
 use core::mem::zeroed;
 
@@ -179,6 +180,11 @@ impl cUILayer9Grid {
     /// Whether the layer holds a texture; without one the middle takes the center size even with sprite size on.
     pub fn has_texture(&self) -> bool {
         !self.texture.is_null()
+    }
+
+    /// Raw pointer to the texture currently bound to the layer, or null when none is bound.
+    pub fn texture_raw(&self) -> *mut cTexture {
+        self.texture
     }
 
     /// Where the picture's region starts on the texture, in texture pixels.

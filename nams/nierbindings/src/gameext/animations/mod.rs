@@ -209,6 +209,7 @@ mod actors;
 mod attacks;
 mod clips;
 pub mod exp;
+pub mod mot;
 mod node_tables;
 mod nodes;
 mod seq_file;

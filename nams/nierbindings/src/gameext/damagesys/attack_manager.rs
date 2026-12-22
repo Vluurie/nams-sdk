@@ -4,10 +4,12 @@
 use std::marker::PhantomData;
 use std::ptr::{NonNull, null_mut};
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::HasVTable;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
-use crate::bindings::cModel::Behavior::Behavior;
+use crate::bindings::cModel::Behavior::{Behavior, cObj};
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{AttackParameter, AttackShapeType};
 #[allow(deprecated)]
@@ -484,6 +486,7 @@ impl<'t> AttackManagerRef<'t> {
     }
 
     /// Returns a read view when the attack manager is allocated and initialized.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn get(_scene: &'t Scene<'_>) -> Option<Self> {
         // SAFETY: `&Scene` prevents concurrent mutation while querying the manager pointer.
@@ -547,8 +550,10 @@ impl<'t> AttackManagerMut<'t> {
     }
 
     /// Returns a write view when the attack manager is allocated and initialized.
-    pub fn get(scene: &'t mut Scene<'_>) -> Option<Self> {
-        AttackManagerRef::get(&*scene).map(|inner| Self { inner })
+    #[with_unchecked]
+    pub fn get(_scene: &'t mut Scene<'_>) -> Option<Self> {
+        // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access while querying the manager pointer.
+        unsafe { AttackManagerRef::get_unchecked() }.map(|inner| Self { inner })
     }
 
     /// A read view that cannot outlive this write view.
@@ -561,6 +566,14 @@ impl<'t> AttackManagerMut<'t> {
         &mut self.mgr_mut().attack_param_128.items
     }
 
+    /// Returns mutable access to the attack parameter slot at `index`, or `None` when out of range.
+    pub fn attack_param_mut(&mut self, index: i32) -> Option<&mut AttackParameter> {
+        let mgr = self.mgr_mut();
+        let get_param = mgr.vt().vGetAttackParam;
+        // SAFETY: `&mut Scene` guarantees exclusive access to the manager and slot array.
+        unsafe { get_param(&mut **mgr, index).as_mut() }
+    }
+
     /// Returns a write view of active attack slot `index`, or `None` if inactive or out of range.
     pub fn slot_mut(&mut self, index: usize) -> Option<AttackSlotMut<'_>> {
         let slot = self.inner.slot(index)?;
@@ -571,25 +584,69 @@ impl<'t> AttackManagerMut<'t> {
     }
 
     /// Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available.
-    pub fn register_sphere(
+    pub fn register_sphere_for(
         &mut self,
-        owner: EntityHandle,
+        owner: &mut cObj,
         mut center: cVec3,
         radius: f32,
         spec: AttackDamageSpec,
     ) -> Option<usize> {
-        let beh = owner.get_behavior_mut::<Behavior>()?;
-        if beh.entity_info.is_null() {
+        if owner.entity_info.is_null() {
             return None;
         }
         let mgr = self.mgr_mut();
         let register = mgr.vt().vRegisterSphere;
-        // SAFETY: `&mut Scene` guarantees exclusive access and `beh.entity_info` is non-null.
+        // SAFETY: `&mut Scene` guarantees exclusive access and `owner.entity_info` is non-null.
         let idx = unsafe {
             register(
                 &mut **mgr,
-                &mut **beh,
+                owner,
                 &mut center,
+                radius,
+                spec.damage,
+                spec.hit_types,
+                spec.hit_flags,
+                spec.dmg_param,
+                spec.delay,
+                spec.damage_scale,
+            )
+        };
+        (idx >= 0 && (idx as usize) < ATTACK_SLOT_COUNT).then_some(idx as usize)
+    }
+
+    /// Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available.
+    pub fn register_sphere(
+        &mut self,
+        owner: EntityHandle,
+        center: cVec3,
+        radius: f32,
+        spec: AttackDamageSpec,
+    ) -> Option<usize> {
+        let beh = owner.get_behavior_mut::<Behavior>()?;
+        self.register_sphere_for(&mut beh.cObj, center, radius, spec)
+    }
+
+    /// Registers a capsule attack hitbox owned by `owner`, returning its slot index if space is available.
+    pub fn register_capsule_for(
+        &mut self,
+        owner: &mut cObj,
+        mut start: cVec3,
+        mut end: cVec3,
+        radius: f32,
+        spec: AttackDamageSpec,
+    ) -> Option<usize> {
+        if owner.entity_info.is_null() {
+            return None;
+        }
+        let mgr = self.mgr_mut();
+        let register = mgr.vt().vRegisterCapsule;
+        // SAFETY: `&mut Scene` guarantees exclusive access and `owner.entity_info` is non-null.
+        let idx = unsafe {
+            register(
+                &mut **mgr,
+                owner,
+                &mut start,
+                &mut end,
                 radius,
                 spec.damage,
                 spec.hit_types,
@@ -606,34 +663,13 @@ impl<'t> AttackManagerMut<'t> {
     pub fn register_capsule(
         &mut self,
         owner: EntityHandle,
-        mut start: cVec3,
-        mut end: cVec3,
+        start: cVec3,
+        end: cVec3,
         radius: f32,
         spec: AttackDamageSpec,
     ) -> Option<usize> {
         let beh = owner.get_behavior_mut::<Behavior>()?;
-        if beh.entity_info.is_null() {
-            return None;
-        }
-        let mgr = self.mgr_mut();
-        let register = mgr.vt().vRegisterCapsule;
-        // SAFETY: `&mut Scene` guarantees exclusive access and `beh.entity_info` is non-null.
-        let idx = unsafe {
-            register(
-                &mut **mgr,
-                &mut **beh,
-                &mut start,
-                &mut end,
-                radius,
-                spec.damage,
-                spec.hit_types,
-                spec.hit_flags,
-                spec.dmg_param,
-                spec.delay,
-                spec.damage_scale,
-            )
-        };
-        (idx >= 0 && (idx as usize) < ATTACK_SLOT_COUNT).then_some(idx as usize)
+        self.register_capsule_for(&mut beh.cObj, start, end, radius, spec)
     }
 
     /// Registers an oriented box attack hitbox owned by `owner`, returning its slot index if space is available.

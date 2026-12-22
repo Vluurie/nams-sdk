@@ -18,8 +18,10 @@
 //! NAMS puts its own offsets on top of the follow camera through the `player_camera_settings`
 //! entity, and replaces the debug free camera with its own.
 
-use std::ptr::from_ref;
+use std::ptr::{from_mut, from_ref, null_mut};
 use std::slice::from_raw_parts;
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
@@ -29,24 +31,34 @@ use crate::bindings::cModel::Behavior::EmBase::EmBase;
 use crate::bindings::cModel::Behavior::{Behavior, Entity};
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::cModelWork::Camera::{
-    AutoLockonStruct, CCameraParams, CameraData, CameraDataBlock, CameraInterpParams,
+    AutoLockonStruct, CCameraParams, CameraData, CameraDataBlock, CameraInterpParams, CameraMode,
     CameraOffsetByNumEntry, CameraParam12Entry, CameraParam12Values, CameraRequest,
     UsedInCharacterController, cCameraApp, cCameraBase, cCameraGame, cCameraInstance,
     cCameraShakeAxis,
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    AutoLockonList_ResetBonusTimer, AutoLockonStruct_FindNearestEntityInLocalSpace,
-    AutoLockonStruct_FindNearestEntityWithinRange, AutoLockonStruct_IsLockonDisableExpired,
-    AutoLockonStruct_RequestDisableInputPopup, CameraRequest_SetDistance, CameraRequest_SetFovy,
-    CameraRequest_SetOffset, CameraRequest_SetPosition, CameraRequest_SetRotationX,
-    CameraRequest_SetRotationY, CameraRequest_SetRotationZ, CameraRequest_SetTarget,
-    CameraRequest_SetTargetOverwrite, CameraRequest_SetUpVector,
-    Fw_cCameraTransform_GetAspectRatio, GetHorizontalCamRotationSpeed, GetVerticalCamRotationSpeed,
-    PreventLastEnemyDeath, cCameraGame_IsBossCameraLimitActive, cCameraGame_IsShootingTopFixed,
-    cCameraGame_IsTopDownView, cCameraGame_SetBaseMatrixOverride, cCameraGame_SetDistanceOverride,
-    cCameraGame_SetFovOverride, cCameraGame_SetInterpSpeedOverride, cCameraGame_SetOffset,
-    cCameraGame_SetPathCameraInterpRate, cCameraGame_SetPositionOverride,
+    AutoLockonList_ResetBonusTimer, AutoLockonStruct_CanLockOnToObjId,
+    AutoLockonStruct_CountEnemiesInRadius, AutoLockonStruct_FindBestTargetInConeExcluding,
+    AutoLockonStruct_FindEntityByObjId, AutoLockonStruct_FindNearestEntityInLocalSpace,
+    AutoLockonStruct_FindNearestEntityWithinRange, AutoLockonStruct_FindNearestFightListEnemy,
+    AutoLockonStruct_IsLockonDisableExpired, AutoLockonStruct_RaiseCombatAlertTimer,
+    AutoLockonStruct_RequestDisableInputPopup, AutoLockonStruct_SetLockonDisableTimer,
+    AutoLockonStruct_ShowDamageNumber, AutoLockonStruct_ShowDamageNumberAtPosition,
+    CameraRequest_SetDistance, CameraRequest_SetFovy, CameraRequest_SetOffset,
+    CameraRequest_SetPosition, CameraRequest_SetRotationX, CameraRequest_SetRotationY,
+    CameraRequest_SetRotationZ, CameraRequest_SetTarget, CameraRequest_SetTargetOverwrite,
+    CameraRequest_SetUpVector, Fw_cCameraBase_Project3DToScreen, Fw_cCameraBase_UsesInvProj,
+    Fw_cCameraTransform_GetAspectRatio, GetCameraZoomSpeedSetting, GetHorizontalCamRotationSpeed,
+    GetSettingCameraDistanceCombat, GetSettingCameraDistanceStrandart, GetVerticalCamRotationSpeed,
+    PreventLastEnemyDeath, Settings_CameraPursuitSpeed, Settings_GetCamRel_7, Settings_GetCamRel_8,
+    Settings_GetCamRel_9_Horizontal_auto_adjust, cCameraGame_CopyCamParams,
+    cCameraGame_IsBossCameraLimitActive, cCameraGame_IsShootingTopFixed, cCameraGame_IsTopDownView,
+    cCameraGame_ResetCameraShake, cCameraGame_ResetFollowParamsAndFov,
+    cCameraGame_ResetSlideOffsets, cCameraGame_SetBaseMatrixOverride,
+    cCameraGame_SetDistanceOverride, cCameraGame_SetFovOverride,
+    cCameraGame_SetInterpSpeedOverride, cCameraGame_SetLockOnFollowRateScale,
+    cCameraGame_SetOffset, cCameraGame_SetPathCameraInterpRate, cCameraGame_SetPositionOverride,
     cCameraGame_SetSpectateTarget, cCameraGame_SetTargetOffsetOverride,
     cCameraGame_SetTargetOverride, cCameraGame_SetUpOverride, cCameraGame_SetViewAngleXMin,
     cCameraGame_SetViewAnglesOverride, cCameraInstance_GetFOV,
@@ -61,6 +73,7 @@ use crate::bindings::funcgen::Funcs::{
     cCameraInstance_auto_calc_inverse_view_proj,
 };
 use crate::game_globals;
+use crate::gameext::threads::{CanPlay, Scene};
 
 /// How fast the camera turns up and down, from the camera options: 0.1 at setting 0 up to 1 at
 /// setting 10, then 0.2 more for every step above.
@@ -76,11 +89,82 @@ pub fn camera_horizontal_turn_speed() -> f32 {
     unsafe { GetHorizontalCamRotationSpeed() }
 }
 
+/// Standard camera distance multiplier derived from the camera distance option (clamped during hacking).
+#[allow(deprecated)]
+pub fn camera_standard_distance_scale() -> f32 {
+    // SAFETY: reads camera settings and global flags only.
+    unsafe { GetSettingCameraDistanceStrandart() }
+}
+
+/// Combat camera distance multiplier derived from the combat camera distance option (clamped during hacking).
+#[allow(deprecated)]
+pub fn camera_combat_distance_scale() -> f32 {
+    // SAFETY: reads camera settings and global flags only.
+    unsafe { GetSettingCameraDistanceCombat() }
+}
+
+/// Follow camera pursuit speed multiplier derived from the pursuit speed option.
+#[allow(deprecated)]
+pub fn camera_pursuit_speed_scale() -> f32 {
+    // SAFETY: reads camera settings and global flags only.
+    unsafe { Settings_CameraPursuitSpeed() }
+}
+
+/// Whether automatic enemy camera tracking is enabled in user camera settings.
+#[allow(deprecated)]
+pub fn camera_auto_enemy_tracking_enabled() -> bool {
+    // SAFETY: reads user camera settings only.
+    unsafe { Settings_GetCamRel_7() != 0 }
+}
+
+/// Vertical auto-adjust camera speed multiplier derived from user camera settings.
+#[allow(deprecated)]
+pub fn camera_vertical_auto_adjust_scale() -> f32 {
+    // SAFETY: reads user camera settings only.
+    unsafe { Settings_GetCamRel_8() }
+}
+
+/// Horizontal auto-adjust camera speed multiplier derived from user camera settings.
+#[allow(deprecated)]
+pub fn camera_horizontal_auto_adjust_scale() -> f32 {
+    // SAFETY: reads user camera settings only.
+    unsafe { Settings_GetCamRel_9_Horizontal_auto_adjust() }
+}
+
+/// Camera zoom speed multiplier derived from user camera settings.
+#[allow(deprecated)]
+pub fn camera_zoom_speed_scale() -> f32 {
+    // SAFETY: reads user camera settings only.
+    unsafe { GetCameraZoomSpeedSetting() }
+}
+
 ///Calculates the inverse_view_projection from camera position, target point and up vector
 pub fn calc_inverse_view_proj() {
     unsafe {
-        cCameraInstance_auto_calc_inverse_view_proj(game_globals().cCameraGame.as_ptr(), 1, 1)
+        cCameraInstance_auto_calc_inverse_view_proj(
+            game_globals().cCameraGame.as_ptr().cast(),
+            BOOL::TRUE,
+            BOOL::TRUE,
+        )
     };
+}
+
+/// Calculates the inverse view-projection matrix from camera position, target point and up vector,
+/// optionally saving the previous matrix and updating the sub-camera.
+#[with_unchecked]
+pub fn calc_inverse_view_proj_ex(
+    _scene: &mut Scene<'_>,
+    save_previous_matrix: bool,
+    update_sub_camera: bool,
+) {
+    // SAFETY: `&mut Scene` guarantees exclusive scene-thread access to the global camera matrices.
+    unsafe {
+        cCameraInstance_auto_calc_inverse_view_proj(
+            game_globals().cCameraGame.as_ptr().cast(),
+            BOOL::from(save_previous_matrix),
+            BOOL::from(update_sub_camera),
+        );
+    }
 }
 
 /// Turns the camera behind the unit it follows in its next update: pitch 0, yaw that unit's
@@ -168,6 +252,217 @@ impl AutoLockonStruct {
     pub fn is_lockon_disable_expired(&self) -> bool {
         // SAFETY: `self` is a live `AutoLockonStruct` and the callee locks its mutex to check the disable timer.
         unsafe { AutoLockonStruct_IsLockonDisableExpired((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Counts living enemies in the lock-on list within `radius` meters of `pos`, filtered by the given flags and optional `filter_obj_id`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn count_enemies_in_radius(
+        &self,
+        _token: &impl CanPlay,
+        mut pos: cVec3,
+        radius: f32,
+        exclude_friendly_and_npc: bool,
+        exclude_animals: bool,
+        include_untargetable: bool,
+        filter_obj_id: Option<eObj>,
+        require_hostile_check: bool,
+    ) -> u32 {
+        if !(radius.is_finite() && radius >= 0.0) {
+            return 0;
+        }
+        // SAFETY: `self` is a live `AutoLockonStruct`, caller upholds the thread invariant, and the callee locks its mutex.
+        let count = unsafe {
+            AutoLockonStruct_CountEnemiesInRadius(
+                from_ref(self).cast_mut(),
+                &mut pos,
+                radius,
+                i32::from(exclude_friendly_and_npc),
+                i32::from(exclude_animals),
+                i32::from(include_untargetable),
+                filter_obj_id.unwrap_or(eObj::OBJ_INVALID),
+                i32::from(require_hostile_check),
+            )
+        };
+        u32::try_from(count).unwrap_or(0)
+    }
+
+    /// Finds the tightest-angle target in the lock-on cone from `origin` along `search_dir`, skipping handles in `excluded`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn find_best_target_in_cone_excluding(
+        &self,
+        _token: &impl CanPlay,
+        mut search_dir: cVec3,
+        mut origin: cVec3,
+        max_distance: f32,
+        max_cone_angle_rad: f32,
+        target_list_mode: u32,
+        excluded: &[EntityHandle],
+        check_line_of_sight: bool,
+    ) -> Option<EntityHandle> {
+        if !(search_dir.is_finite()
+            && origin.is_finite()
+            && max_distance.is_finite()
+            && max_cone_angle_rad.is_finite())
+        {
+            return None;
+        }
+        let mut excluded_ptrs: Vec<*mut Entity> = excluded
+            .iter()
+            .filter_map(|handle| handle.get_entity().map(|e| from_ref(e).cast_mut()))
+            .collect();
+        let excluded_ptr = if excluded_ptrs.is_empty() {
+            null_mut()
+        } else {
+            excluded_ptrs.as_mut_ptr()
+        };
+        let excluded_len = i32::try_from(excluded_ptrs.len()).unwrap_or(i32::MAX);
+        // SAFETY: `excluded_ptrs` lives for the call, caller upholds the thread invariant, and the callee locks its mutex.
+        let entity = unsafe {
+            AutoLockonStruct_FindBestTargetInConeExcluding(
+                from_ref(self).cast_mut(),
+                &mut search_dir,
+                &mut origin,
+                max_distance,
+                max_cone_angle_rad,
+                target_list_mode,
+                excluded_ptr,
+                excluded_len,
+                BOOL::from(check_line_of_sight),
+            )
+            .as_ref()
+        }?;
+        Some(entity.handle)
+    }
+
+    /// Finds the first entity in the enemy lock-on list matching `obj_id`, optionally skipping `exclude`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn find_entity_by_obj_id(
+        &self,
+        _token: &impl CanPlay,
+        obj_id: eObj,
+        exclude: Option<EntityHandle>,
+    ) -> Option<EntityHandle> {
+        let exclude_ptr = exclude
+            .and_then(|handle| handle.get_entity())
+            .map_or(null_mut(), |e| from_ref(e).cast_mut());
+        // SAFETY: caller upholds the thread invariant and the callee locks its list mutex.
+        let entity = unsafe {
+            AutoLockonStruct_FindEntityByObjId(from_ref(self).cast_mut(), obj_id, exclude_ptr)
+                .as_ref()
+        }?;
+        Some(entity.handle)
+    }
+
+    /// Displays a floating damage number of `damage` at `position`, optionally linked to `target` and styled as critical.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn show_damage_number_at_position(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        damage: i32,
+        target: Option<&mut Entity>,
+        mut position: cVec3,
+        is_critical: bool,
+    ) {
+        if !position.is_finite() {
+            return;
+        }
+        let target_ptr = target.map_or(null_mut(), from_mut);
+        // SAFETY: `self` is a live `AutoLockonStruct`, `target_ptr` is valid or null, and caller upholds the thread invariant.
+        unsafe {
+            AutoLockonStruct_ShowDamageNumberAtPosition(
+                self,
+                damage,
+                target_ptr,
+                &mut position,
+                BOOL::from(is_critical),
+            );
+        }
+    }
+
+    /// Displays a floating damage number of `damage` on `target` at `bone_id` with `lockon_offset`, optionally styled as critical.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn show_damage_number(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        damage: i32,
+        target: Option<&mut Entity>,
+        bone_id: i32,
+        mut lockon_offset: cVec3,
+        is_critical: bool,
+    ) {
+        if !lockon_offset.is_finite() {
+            return;
+        }
+        let target_ptr = target.map_or(null_mut(), from_mut);
+        // SAFETY: `self` is a live `AutoLockonStruct`, `target_ptr` is valid or null, and caller upholds the thread invariant.
+        unsafe {
+            AutoLockonStruct_ShowDamageNumber(
+                self,
+                damage,
+                target_ptr,
+                bone_id,
+                &mut lockon_offset,
+                BOOL::from(is_critical),
+            );
+        }
+    }
+
+    /// Whether `obj_id` is eligible for extended lock-on targeting.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn can_lock_on_to(&self, _token: &impl CanPlay, obj_id: eObj) -> bool {
+        // SAFETY: `self` is a live `AutoLockonStruct` and caller upholds the thread invariant.
+        unsafe { AutoLockonStruct_CanLockOnToObjId(from_ref(self).cast_mut(), obj_id) }.get()
+    }
+
+    /// Finds the nearest enemy in the fight list within `radius` world units of `pos`, optionally skipping `exclude`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn find_nearest_fight_list_enemy(
+        &self,
+        _token: &impl CanPlay,
+        mut pos: cVec3,
+        radius: f32,
+        exclude: Option<EntityHandle>,
+        include_untargetable: bool,
+    ) -> Option<EntityHandle> {
+        if !(pos.is_finite() && radius.is_finite() && radius >= 0.0) {
+            return None;
+        }
+        let exclude_ptr = exclude
+            .and_then(|handle| handle.get_entity())
+            .map_or(null_mut(), |e| from_ref(e).cast_mut());
+        // SAFETY: caller upholds the thread invariant and the callee locks its list mutex.
+        let entity = unsafe {
+            AutoLockonStruct_FindNearestFightListEnemy(
+                from_ref(self).cast_mut(),
+                &mut pos,
+                radius,
+                exclude_ptr,
+                i32::from(include_untargetable),
+            )
+            .as_ref()
+        }?;
+        Some(entity.handle)
+    }
+
+    /// Raises the combat alert timer to at least `frames` frames.
+    #[allow(deprecated)]
+    pub fn raise_combat_alert_timer(&mut self, frames: i32) {
+        // SAFETY: `self` is exclusively borrowed and the callee acquires its own mutex.
+        unsafe { AutoLockonStruct_RaiseCombatAlertTimer(self, frames.max(0)) };
+    }
+
+    /// Disables auto-lockon searches for `duration_secs` seconds, clamped at zero.
+    #[allow(deprecated)]
+    pub fn disable_temporarily(&mut self, duration_secs: f32) {
+        // SAFETY: `self` is exclusively borrowed and the callee acquires its own mutex.
+        unsafe { AutoLockonStruct_SetLockonDisableTimer(self, duration_secs.max(0.0)) };
     }
 }
 
@@ -556,12 +851,12 @@ pub fn camera() -> &'static mut cCameraGame {
 impl cCameraGame {
     /// Active follow camera parameter table loaded for the followed entity.
     pub fn camera_data(&self) -> &CameraData {
-        &self.cameraData
+        &self.camera_data_block.data
     }
 
     /// Mutable follow camera parameter table loaded for the followed entity.
     pub fn camera_data_mut(&mut self) -> &mut CameraData {
-        &mut self.cameraData
+        &mut self.camera_data_block.data
     }
 
     /// The eye position in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it.
@@ -583,7 +878,7 @@ impl cCameraGame {
     /// and that limit's timer still runs.
     #[allow(deprecated)]
     pub fn boss_camera_limit_active(&self) -> bool {
-        unsafe { cCameraGame_IsBossCameraLimitActive((&raw const *self).cast_mut()) != 0 }
+        unsafe { cCameraGame_IsBossCameraLimitActive((&raw const *self).cast_mut()).get() }
     }
 
     /// Whether the camera is currently in top-down view mode.
@@ -632,7 +927,8 @@ impl cCameraGame {
 
     /// Sets the active camera mode (raw mode id).
     pub fn set_camera_mode(&mut self, mode: i32) {
-        unsafe { cCameraGame_SetCameraMode(self, mode) };
+        // SAFETY: `CameraMode` is a transparent `i32` newtype passed to the engine mode setter.
+        unsafe { cCameraGame_SetCameraMode(self, CameraMode::new_unchecked(mode)) };
     }
 
     /// Runs one frame of orbit control: ticks the camera shakes once per frame, turns the eye around the fixed target with the right stick, or the mouse while its right button is held, keeping the pitch between −1.51 and 0 radians, and commits the view.
@@ -799,9 +1095,54 @@ impl cCameraGame {
         // SAFETY: `self` is a live camera and `offset` a local the call only reads.
         unsafe { cCameraGame_SetTargetOffsetOverride(self, &mut offset, seconds.max(0.0)) };
     }
+
+    /// Resets active camera shake axes and shake state on this camera.
+    #[allow(deprecated)]
+    pub fn reset_camera_shake(&mut self) {
+        // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
+        unsafe { cCameraGame_ResetCameraShake(self) };
+    }
+
+    /// Resets follow camera parameters and field of view back to their defaults.
+    #[allow(deprecated)]
+    pub fn reset_follow_params_and_fov(&mut self) {
+        // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
+        unsafe { cCameraGame_ResetFollowParamsAndFov(self) };
+    }
+
+    /// Copies active camera parameters into this camera's runtime working state.
+    #[allow(deprecated)]
+    pub fn copy_cam_params(&mut self) {
+        // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
+        unsafe { cCameraGame_CopyCamParams(self) };
+    }
+
+    /// Sets the lock-on camera follow rate scale factor, ignoring non-finite values.
+    #[allow(deprecated)]
+    pub fn set_lockon_follow_rate_scale(&mut self, rate_scale: f32) {
+        if !rate_scale.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
+        unsafe { cCameraGame_SetLockOnFollowRateScale(self, rate_scale) };
+    }
+
+    /// Resets camera slide offset timers and offset vectors to zero.
+    #[allow(deprecated)]
+    pub fn reset_slide_offsets(&mut self) {
+        // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
+        unsafe { cCameraGame_ResetSlideOffsets(self) };
+    }
 }
 
 impl cCameraApp {
+    /// The view the camera is drawn with: eye position, look-at target and up vector (shake,
+    /// sway and roll included once the camera has committed its view), view angles and orbit
+    /// distance.
+    pub fn view_state(&self) -> &UsedInCharacterController {
+        &self.uicc
+    }
+
     /// The editable view state of this camera: eye position, look-at target, up
     /// vector, view angles and orbit distance. Changes only become visible after
     /// [`commit_cam_block`](Self::commit_cam_block).
@@ -932,6 +1273,34 @@ impl cCameraBase {
         out
     }
 
+    /// Projects `world_pos` onto the camera's viewport, returning `None` when non-finite or when projected depth falls outside `0..=1`.
+    #[allow(deprecated)]
+    pub fn try_world_to_screen(&mut self, mut world_pos: cVec3) -> Option<cVec4> {
+        if !world_pos.is_finite() {
+            return None;
+        }
+        let mut out = cVec4::new(0.0, 0.0, 0.0, 1.0);
+        // SAFETY: `self`, `out`, and `world_pos` are valid locals for the projection call.
+        let ok = unsafe { Fw_cCameraBase_Project3DToScreen(self, &mut out, &mut world_pos) };
+        ok.get().then_some(out)
+    }
+
+    /// Whether `world_pos` projects within the viewport bounds (`0..=width`, `0..=height`) in front of the camera.
+    pub fn is_in_viewport(&mut self, world_pos: cVec3) -> bool {
+        if self.cam_instance.is_null() {
+            return false;
+        }
+        let Some(screen) = self.try_world_to_screen(world_pos) else {
+            return false;
+        };
+        let graphics = &game_globals().g_GraphicsGlobals;
+        screen.w >= 0.0
+            && screen.x >= 0.0
+            && screen.x <= graphics.m_iScreenWidth as f32
+            && screen.y >= 0.0
+            && screen.y <= graphics.m_iScreenHeight as f32
+    }
+
     /// Whether `pos` projects onto the screen, widened by `margin` (a fraction of the
     /// screen size) on every side.
     pub fn is_on_screen(&self, pos: cVec3, margin: f32) -> bool {
@@ -951,5 +1320,19 @@ impl cCameraBase {
     /// Whether `pos` lies behind the camera plane.
     pub fn is_behind(&self, pos: cVec3) -> bool {
         self.world_to_screen(pos).w <= 1.0
+    }
+
+    /// Unprojects `screen_pos` (viewport X/Y and depth Z) into world space, returning `None` when no camera instance is attached.
+    #[allow(deprecated)]
+    pub fn screen_to_world(&self, mut screen_pos: cVec3) -> Option<cVec4> {
+        if self.cam_instance.is_null() || !screen_pos.is_finite() {
+            return None;
+        }
+        let mut out = cVec4::zero();
+        // SAFETY: `self.cam_instance` was checked non-null and `out`/`screen_pos` are valid locals.
+        unsafe {
+            Fw_cCameraBase_UsesInvProj(from_ref(self).cast_mut(), &mut out, &mut screen_pos);
+        }
+        Some(out)
     }
 }

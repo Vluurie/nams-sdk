@@ -2,23 +2,23 @@
 //! the save-state document trees all reach the same `parse` of every action.
 
 use crate::CStrPtr;
+use crate::VTClass;
 use crate::bindings::Hw;
 use crate::bindings::Math;
 use crate::bindings::app::MatrixPuid;
 use crate::bindings::datagen::HAP_DOCUMENT_ARCHIVE_Z_VT;
 use crate::bindings::funcgen::Funcs::{
-    DynamicVec3Array_Parse, GetTypeID_MultiConditionMixin, GetTypeID_app_Puid,
-    GetTypeID_LocationMixin, GetTypeID_hapState, HapAction_ReadAreaProperty,
-    HapAction_ReadBoolProperty, HapAction_ReadBoolPropertyOrDefault,
-    HapAction_ReadConditionProperty, HapAction_ReadEntityLayoutsProperty,
-    HapAction_ReadEntityLayoutsValues, HapAction_ReadFloatProperty,
-    HapAction_ReadFloatPropertyOrDefault, HapAction_ReadFloatRangePropertyOrDefault,
-    HapAction_ReadIdPropertyOrDefault, HapAction_ReadIntProperty,
-    HapAction_ReadIntPropertyOrDefault, HapAction_ReadIntRangePropertyOrDefault,
-    HapAction_ReadParamPropertyOrDefault, HapAction_ReadParentPropertyOrDefault,
-    HapAction_ReadStateLabelPropertyOrDefault, HapAction_ReadVectorPropertyOrDefault,
-    app_Puid_Read, app_Puid_Write, hap_ActionAreaMixin_ParseArea, hap_ActionAreas_ParseAreas,
-    hap_ActionVariablesMixin_Parse,
+    DynamicVec3Array_Parse, GetTypeID_LocationMixin, GetTypeID_MultiConditionMixin,
+    GetTypeID_app_Puid, GetTypeID_hapState, HapAction_ReadAreaProperty, HapAction_ReadBoolProperty,
+    HapAction_ReadBoolPropertyOrDefault, HapAction_ReadConditionProperty,
+    HapAction_ReadEntityLayoutsProperty, HapAction_ReadEntityLayoutsValues,
+    HapAction_ReadFloatProperty, HapAction_ReadFloatPropertyOrDefault,
+    HapAction_ReadFloatRangePropertyOrDefault, HapAction_ReadIdPropertyOrDefault,
+    HapAction_ReadIntProperty, HapAction_ReadIntPropertyOrDefault,
+    HapAction_ReadIntRangePropertyOrDefault, HapAction_ReadParamPropertyOrDefault,
+    HapAction_ReadParentPropertyOrDefault, HapAction_ReadStateLabelPropertyOrDefault,
+    HapAction_ReadVectorPropertyOrDefault, app_Puid_Read, app_Puid_Write,
+    hap_ActionAreaMixin_ParseArea, hap_ActionAreas_ParseAreas, hap_ActionVariablesMixin_Parse,
     hap_BezierCurveMixinT_lt_hap_BezierCurveAction_MyNode_gt__Parse,
     hap_Hap_DocumentRecordNode_ParseChildSection, hap_LocationMixin_ParsePosRot,
     hap_MetaParamMixin_Parse, hap_MultiConditionMixin_Parse,
@@ -46,7 +46,6 @@ use crate::c_str;
 use crate::gameext::scenestate::crc32;
 use crate::generics::DynamicArray;
 use crate::rtti::Class;
-use crate::VTClass;
 use std::ffi::CStr;
 use std::ffi::c_char;
 use std::ffi::c_void;
@@ -643,7 +642,10 @@ impl Archive {
     }
 
     /// Reads a bezier curve from the element already stepped into: its `attribute` and `parent`, then its `controls` and `nodes` lists.
-    pub fn read_curve(&mut self, curve: &mut hap::BezierCurveMixinT_BezierCurveAction_MyNode) -> bool {
+    pub fn read_curve(
+        &mut self,
+        curve: &mut hap::BezierCurveMixinT_BezierCurveAction_MyNode,
+    ) -> bool {
         unsafe { hap_BezierCurveMixinT_lt_hap_BezierCurveAction_MyNode_gt__Parse(curve, self) }
     }
 }

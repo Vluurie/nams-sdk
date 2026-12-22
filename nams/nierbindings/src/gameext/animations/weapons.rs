@@ -14,13 +14,13 @@ use super::AnimSlot;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     BehaviorWeapon_AttachToParent, BehaviorWeapon_PlayMotion, BehaviorWeapon_SetOwner,
-    BehaviorWeapon_Sheathe, Pl0000_HandleWeaponParentAttachment,
-    Pl0000_StopWeaponParentsFollowing,
+    BehaviorWeapon_Sheathe, Pl0000_HandleWeaponParentAttachment, Pl0000_StopWeaponParentsFollowing,
 };
 use crate::{
     CCharArrayExt, CStrPtr,
     bindings::{
         Animation::Motion::MotionNodeFlags,
+        BOOL,
         cModel::Behavior::{
             BAB::{BehaviorAppBase, Pl0000::Pl0000},
             BehaviorWeapon, Entity,
@@ -34,12 +34,12 @@ impl BehaviorWeapon {
     /// Whether the weapon is drawn: following its parent instead of sitting on its owner's mount
     /// bone.
     pub fn is_drawn(&self) -> bool {
-        self.drawn != 0 || self.stay_drawn != 0
+        self.drawn.get() || self.stay_drawn.get()
     }
 
     /// Whether the weapon stays drawn when it is sheathed.
     pub fn stays_drawn(&self) -> bool {
-        self.stay_drawn != 0
+        self.stay_drawn.get()
     }
 
     /// The clip the weapon played last. While drawn, it follows its parent only as long as its
@@ -52,7 +52,7 @@ impl BehaviorWeapon {
     /// sheathed.
     #[allow(deprecated)]
     pub fn attach_to_parent(&mut self, parent: &mut Entity, stay_drawn: bool) {
-        unsafe { BehaviorWeapon_AttachToParent(self, parent, i32::from(stay_drawn)) }
+        unsafe { BehaviorWeapon_AttachToParent(self, parent, BOOL::from(stay_drawn)) }
     }
 
     /// Puts the weapon back on its owner's mount bone and ends its clip.
@@ -104,7 +104,13 @@ impl BehaviorWeapon {
             return false;
         };
         if has_clip {
-            self.play_motion(name, &seq_name, flags | MotionNodeFlags::NoSeqFile, fade_secs, 0.0);
+            self.play_motion(
+                name,
+                &seq_name,
+                flags | MotionNodeFlags::NoSeqFile,
+                fade_secs,
+                0.0,
+            );
         }
         has_clip
     }
@@ -117,7 +123,10 @@ impl BehaviorWeapon {
         if !self.is_drawn() || self.stays_drawn() {
             return;
         }
-        let Some(owner) = self.owning_player_handle.get_behavior_mut::<BehaviorAppBase>() else {
+        let Some(owner) = self
+            .owning_player_handle
+            .get_behavior_mut::<BehaviorAppBase>()
+        else {
             return;
         };
         let running = owner

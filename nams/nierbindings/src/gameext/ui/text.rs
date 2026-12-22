@@ -1,13 +1,17 @@
+use std::ptr::NonNull;
+
 use super::core::LayerType;
 use super::handle::{PartMut, PartRef};
 use super::layers::msg::MessageLayout;
+use crate::bindings::Hw::Graphics::cTexture;
 use crate::bindings::Hw::TextLoadManager;
 use crate::bindings::UI::Layer::{cUILayerMessage, cUILayerString, cUILayerText};
 use crate::bindings::UI::{DialogResult, TextScaleParam, cUIParts};
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    ConvertLocalizationToWchar, DialogUI_GetDialogResult, cUIParts_LoadStringByHash,
-    cUIParts_RenderSTRMsgDynamic, cUIParts_RenderTXTMsgDynamic, format_dialog_body,
-    spawn_menu_message_dialog,
+    ConvertLocalizationToWchar, DialogUI_GetDialogResult, GetMiscTexturePtr,
+    cUIParts_LoadStringByHash, cUIParts_RenderSTRMsgDynamic, cUIParts_RenderTXTMsgDynamic,
+    format_dialog_body, spawn_menu_message_dialog,
 };
 use crate::gameext::mcd::{McdEvent, McdFile, McdParagraph};
 use crate::gameext::scenestate::crc32_ci;
@@ -40,6 +44,17 @@ impl TextLoadManager {
         unsafe { ConvertLocalizationToWchar(self, hash, bank).as_ref() }
             .map(|text| text.to_string())
     }
+
+    /// Returns the loaded misc texture for `handle`, or `None` when unloaded or evicting.
+    #[allow(deprecated)]
+    pub fn misc_texture_ptr(&mut self, handle: u32) -> Option<NonNull<cTexture>> {
+        NonNull::new(unsafe { GetMiscTexturePtr(&mut self.scr_heap_container, handle) })
+    }
+}
+
+/// Returns the loaded misc texture for `handle`, or `None` when unloaded or evicting.
+pub fn misc_texture_ptr(handle: u32) -> Option<NonNull<cTexture>> {
+    game_globals().g_TextLoadManager.misc_texture_ptr(handle)
 }
 
 /// Resolve a localized string by its DAT string id (e.g. `"CORE_PSV_SKILL_HELP_999"`).
@@ -371,6 +386,7 @@ impl cUIParts {
     ///
     /// The font system counts the characters and the terminator in 16 bits, so text past
     /// [`TXT_MAX_UNITS`] UTF-16 units is cut off there.
+    #[allow(deprecated)]
     pub fn set_text_scaled(&mut self, text: &str, scale_param: &mut TextScaleParam) {
         if self.get_layer_type() != LayerType::Txt {
             return;

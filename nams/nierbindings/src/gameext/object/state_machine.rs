@@ -35,7 +35,7 @@ impl StateMachineNode {
     /// Ticks this node's first child and its next sibling, adds the frame time of `context` to the node's time in its state and returns 1.
     #[allow(deprecated)]
     pub fn propagate_update_to_children(&mut self, context: &mut StateMachineContext) -> i32 {
-        unsafe { StateMachineNode_PropagateUpdateToChildren(self, context) }
+        i32::from(unsafe { StateMachineNode_PropagateUpdateToChildren(self, context) }.get())
     }
 }
 

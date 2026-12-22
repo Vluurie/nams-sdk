@@ -2,12 +2,15 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cDmgHitWk};
+use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cAtHit, cDmgHitWk};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{cDmgHitWk_ClearAtHitHitFlag, cDmgHitWk_GetAtHitIfActive};
+use crate::gameext::threads::Scene;
 
 /// How a hit record turns into damage on its receiver.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -259,11 +262,28 @@ impl<'t> HitMut<'t> {
         !unsafe { cDmgHitWk_GetAtHitIfActive(self.hit) }.is_null()
     }
 
+    /// Mutable access to the attack body behind this hit while it is still registered in its attack list.
+    #[allow(deprecated)]
+    pub fn active_attack_mut(&mut self) -> Option<&mut cAtHit> {
+        // SAFETY: `self.hit` is exclusively borrowed and any non-null pointer returned references an active `cAtHit`.
+        unsafe { cDmgHitWk_GetAtHitIfActive(self.hit).as_mut() }
+    }
+
     /// Clears the contact flag of the attack behind this hit while that attack is still registered.
     #[allow(deprecated)]
     pub fn cancel_attack_contact(&mut self) {
         // SAFETY: the record is exclusively borrowed and stays alive for the call.
         unsafe { cDmgHitWk_ClearAtHitHitFlag(self.hit) };
+    }
+}
+
+impl cDmgHitWk {
+    /// Mutable access to the attack body behind this hit while it is still registered in its attack list.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn active_attack_mut(&mut self, _scene: &mut Scene<'_>) -> Option<&mut cAtHit> {
+        // SAFETY: `&mut Scene` guards scene-thread access to the active attack list and `self` is live for the call.
+        unsafe { cDmgHitWk_GetAtHitIfActive(self).as_mut() }
     }
 }
 

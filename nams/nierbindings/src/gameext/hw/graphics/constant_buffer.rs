@@ -1,5 +1,7 @@
 use crate::bindings::{
     Hw::Graphics::cConstantBufferSlot,
+    Hw::cHeapInfo,
+    Math::cVec4,
     Shader::{
         Common::{
             cb_CB_v9, cb_CamParam_HPixel_Buffer, cb_ComputeParticleBufferIndex,
@@ -15,8 +17,6 @@ use crate::bindings::{
         },
     },
     cModel::cModelWork::cConstantBufferImpl,
-    Hw::cHeapInfo,
-    Math::cVec4,
     funcgen::Funcs::{
         CreateConstantBufferWithData, Hw_cConstantBufferImpl_BeginWrite,
         Hw_cConstantBufferImpl_CommitWrite, Hw_cConstantBufferImpl_GetCapacity,
@@ -58,7 +58,7 @@ pub trait ConstantBufferSlotExt: Sized {
     }
 
     fn init(&mut self, byte_size: u32) -> bool {
-        unsafe { cConstantBufferSlot_Init(null_mut(), self.as_raw().cast(), byte_size).get() }
+        unsafe { cConstantBufferSlot_Init(0, self.as_raw().cast(), byte_size).get() }
     }
 
     /// Zero while the slot holds no buffer.
@@ -89,7 +89,7 @@ pub trait ConstantBufferSlotExt: Sized {
         }
         let mut dst: *mut () = null_mut();
         unsafe {
-            if Hw_cConstantBufferImpl_BeginWrite(self.as_raw(), &mut dst, capacity as u64) == 0
+            if !Hw_cConstantBufferImpl_BeginWrite(self.as_raw(), &mut dst, capacity as u64).get()
                 || dst.is_null()
             {
                 return false;
@@ -114,7 +114,7 @@ pub trait ConstantBufferSlotExt: Sized {
         }
         let mut dst: *mut () = null_mut();
         unsafe {
-            if Hw_cConstantBufferImpl_BeginWrite(self.as_raw(), &mut dst, capacity as u64) == 0
+            if !Hw_cConstantBufferImpl_BeginWrite(self.as_raw(), &mut dst, capacity as u64).get()
                 || dst.is_null()
             {
                 return false;
@@ -154,7 +154,10 @@ pub trait ConstantBufferSlotExt: Sized {
         let size = b.base.m_uSliceByteSize as usize;
         unsafe {
             Some(std::slice::from_raw_parts(
-                b.base.m_pCpuSliceData.cast::<u8>().add(index as usize * size),
+                b.base
+                    .m_pCpuSliceData
+                    .cast::<u8>()
+                    .add(index as usize * size),
                 size,
             ))
         }

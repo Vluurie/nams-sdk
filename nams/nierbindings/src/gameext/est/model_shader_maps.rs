@@ -3,7 +3,7 @@
 
 use crate::gameext::bytes::{Patch, Reader};
 use crate::gameext::est::model_shader_jack::CommonKeyFrame;
-use crate::gameext::est::{byte_array, f32_array, EffectTextureSetting, Entry};
+use crate::gameext::est::{EffectTextureSetting, Entry, byte_array, f32_array};
 
 /// The same layout as `TSN `.
 #[derive(Debug, Clone, Copy, Default)]

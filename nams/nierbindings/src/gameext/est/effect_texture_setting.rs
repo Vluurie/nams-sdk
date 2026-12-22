@@ -3,7 +3,7 @@
 //! The model shader maps `MJCM`, `MJNM` and `MJMM` use the same layout.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, Entry};
+use crate::gameext::est::{Entry, byte_array};
 
 /// How the texture coordinates are tiled, scrolled and turned.
 #[derive(Debug, Clone, Copy)]

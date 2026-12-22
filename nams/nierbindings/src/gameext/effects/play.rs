@@ -8,7 +8,7 @@ use crate::bindings::cModel::Behavior::{Entity, ParticleTargetInfo};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::ParticleSocket_SetColor;
 use crate::bindings::funcgen::Funcs::{
-    ParticleSocket_FadeOut, ParticleSocket_dtor, ParticleTargetInfo_EmitToTargets,
+    ParticleSocket_FadeOut, ParticleTargetInfo_EmitToTargets,
 };
 use crate::gameext::custom_behavior::zero_is_none;
 
@@ -198,10 +198,7 @@ impl Drop for Playback {
                 }
             });
         }
-        // SAFETY: the dtor leaves a socket alone that never got a controller; otherwise it takes
-        // every effect off and hands the controller back to its pool, and then nothing refers to
-        // the socket.
-        unsafe { ParticleSocket_dtor(self.socket()) };
+        self.socket_mut().destroy();
         // SAFETY: leaked from a box in `new`.
         drop(unsafe { Box::from_raw(self.slot.as_ptr()) });
     }

@@ -4,8 +4,13 @@
 
 use std::ptr;
 
+use crate::bindings::BOOL;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Entity::EntityHandle;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    Pl0000_PausePartnerCombatAi, Pl0000_SetPartnerCombatDisabled,
+};
 use crate::gameext::progress::scenestate::{
     clear_scene_state, crc32_state, has_scene_state_crc, set_scene_state,
 };
@@ -83,5 +88,26 @@ impl Pl0000 {
     /// Active AI sub-state index when this character operates as a partner.
     pub fn buddy_ai_sub_state(&self) -> i32 {
         self.buddy_ai_sub_state
+    }
+
+    /// Enables or disables AI partner combat on this character and propagates to its buddy when player-controlled.
+    #[allow(deprecated)]
+    pub fn set_partner_combat_disabled(&mut self, disabled: bool) {
+        if self.m_hBuddy.is_some() && self.m_hBuddy.handle == self.get_handle().handle {
+            self.partner_combat_disabled = BOOL::from(disabled);
+            return;
+        }
+        // SAFETY: `self` is a live `Pl0000` and `m_hBuddy` does not alias `self`.
+        unsafe { Pl0000_SetPartnerCombatDisabled(self, BOOL::from(disabled)) };
+    }
+
+    /// Pauses partner combat AI for 4 seconds, forwarding to the buddy when called on a player-controlled character.
+    #[allow(deprecated)]
+    pub fn pause_partner_combat_ai(&mut self) {
+        if self.m_hBuddy.is_some() && self.m_hBuddy.handle == self.get_handle().handle {
+            return;
+        }
+        // SAFETY: `self` is a live `Pl0000` and `m_hBuddy` does not alias `self`.
+        unsafe { Pl0000_PausePartnerCombatAi(self) };
     }
 }

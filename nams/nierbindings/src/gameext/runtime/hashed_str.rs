@@ -6,16 +6,20 @@ use std::ffi::{CStr, CString};
 use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 use std::mem::{ManuallyDrop, transmute};
-use std::ptr::{NonNull, null_mut};
+use std::ptr::{NonNull, from_ref, null_mut};
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::CStrPtr;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     HashedString_insert, lib_HashedString_AssignReference, lib_HashedString_ReleaseHashedString,
+    lib_HashedString_new_by_quest_id,
 };
+use crate::bindings::app::QuestId;
 use crate::bindings::hap::{HashedString, HashedStringInner, crc};
 use crate::game_globals;
-use crate::gameext::scenestate::crc32;
+use crate::gameext::scenestate::{crc32, crc32_bytes};
 use crate::gameext::threads::CanTouchEntities;
 use crate::{cstr, zeroed_unchecked};
 
@@ -38,7 +42,25 @@ impl HashedStr {
         NonNull::new(node).map(|node| Self { node })
     }
 
+    /// Interns a NUL-terminated `CStr` and takes one reference to it; `None` while the pool hands out no string.
+    #[allow(deprecated)]
+    pub fn from_c_str(text: &CStr) -> Option<Self> {
+        let bytes = text.to_bytes();
+        let map = game_globals().m_map.as_ptr();
+        // SAFETY: `text` holds the `bytes.len() + 1` bytes the callee copies, and the callee takes the pool lock itself.
+        let node = unsafe {
+            HashedString_insert(
+                map,
+                crc32_bytes(bytes),
+                text.as_cptr(),
+                bytes.len() as u64,
+            )
+        };
+        NonNull::new(node).map(|node| Self { node })
+    }
+
     /// Takes an own reference to the string `handle` points at; `None` for an empty handle. The token keeps the owner of `handle` from releasing it during the call.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn from_handle(handle: &HashedString, _token: &impl CanTouchEntities) -> Option<Self> {
         if handle.inner.is_null() {
@@ -51,6 +73,15 @@ impl HashedStr {
             lib_HashedString_AssignReference((&raw mut target).cast(), (&raw mut source).cast())
         };
         NonNull::new(target).map(|node| Self { node })
+    }
+
+    /// Interns and returns the quest name for `quest_id` (`"qXXX"`, `"qXXX_Y"`, `"INVALID_QUESTID"`, or custom quest stem).
+    #[allow(deprecated)]
+    pub fn from_quest_id(quest_id: QuestId) -> Option<Self> {
+        let mut out = ManuallyDrop::new(HashedString::empty());
+        // SAFETY: `out` is a valid `HashedString` slot initialized by `new_by_quest_id`.
+        unsafe { lib_HashedString_new_by_quest_id(&mut *out, quest_id) };
+        NonNull::new(out.inner).map(|node| Self { node })
     }
 
     /// Hash the pool keys this string by: the CRC-32 of the text it was first interned with.
@@ -151,6 +182,43 @@ impl HashedString {
         }
         // SAFETY: a non-null handle points to a live pool node; pool nodes are 4-byte aligned.
         u32::from(unsafe { (&raw const (*self.inner).crc).read_unaligned() })
+    }
+
+    /// Whether this handle is empty or points to an empty string.
+    pub fn is_empty(&self) -> bool {
+        self.as_c_str().is_none_or(CStr::is_empty)
+    }
+
+    /// Borrows the interned C string, or `None` when the handle or its text pointer is null.
+    pub fn as_c_str(&self) -> Option<&CStr> {
+        if self.inner.is_null() {
+            return None;
+        }
+        // SAFETY: a non-null handle points to a live pool node; pool nodes are 4-byte aligned.
+        let text = unsafe { (&raw const (*self.inner).stringPointer).read_unaligned() };
+        if text.is_null() {
+            return None;
+        }
+        // SAFETY: a non-null text pointer is the pool node's NUL-terminated copy, valid while `self` is borrowed.
+        Some(unsafe { CStr::from_ptr(text.cast()) })
+    }
+
+    /// Borrows the interned text as UTF-8, or `None` when the handle is empty or the bytes are not valid UTF-8.
+    pub fn to_str(&self) -> Option<&str> {
+        self.as_c_str()?.to_str().ok()
+    }
+
+    /// Releases any current reference in `self` and assigns a reference from `source` (`None` clears `self`).
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn assign_reference(
+        &mut self,
+        source: Option<&HashedString>,
+        _token: &impl CanTouchEntities,
+    ) {
+        let src = source.map_or(null_mut(), |s| from_ref(s).cast_mut());
+        // SAFETY: `self` is a valid mutable `HashedString`, `src` is null or a valid `HashedString`, and caller upholds thread invariants.
+        unsafe { lib_HashedString_AssignReference(self, src) };
     }
 }
 

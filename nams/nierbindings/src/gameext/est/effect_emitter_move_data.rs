@@ -7,7 +7,7 @@
 
 use crate::gameext::bytes::{Patch, Reader};
 use crate::gameext::est::effect_move_data::EffectMoveData;
-use crate::gameext::est::{byte_array, Entry};
+use crate::gameext::est::{Entry, byte_array};
 
 #[derive(Debug, Clone, Copy)]
 pub struct EffectEmitterMoveData {

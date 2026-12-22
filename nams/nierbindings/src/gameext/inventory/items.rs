@@ -1,5 +1,6 @@
 use std::ffi::CStr;
 use std::mem::{transmute, transmute_copy};
+use std::ptr::from_ref;
 
 use bindings_enums::enums::Hw::SaveData::ChipSet;
 
@@ -7,6 +8,7 @@ use crate::bindings::BOOL;
 use crate::bindings::Hw::SaveData::{PlayerData, PlayerInventoryWithCounters};
 use crate::bindings::Hw::{ItemManager, PlayerItemManager, cVec3};
 use crate::bindings::Math::cVec4;
+use crate::bindings::cModel::Behavior::BAB::ItemInfo;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Behavior::BAB::Player::ItemUseInfo;
 use crate::bindings::cModel::BehaviorEx::{ExExpInfo, Level_t};
@@ -17,10 +19,11 @@ use crate::bindings::funcgen::Funcs::SetWeaponLevel;
 use crate::bindings::funcgen::Funcs::addPlayerExp;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Achievement_has, Achievement_set, CanUseRecoveryItem, ExExpInfo_CalculateLevel, GetItemPrice,
+    Achievement_has, Achievement_set, CanUseRecoveryItem, ExExpInfo_CalculateLevel,
+    ExExpInfo_GetExExpInfoByLevel, ExExpInfo_InitDefaultLevelTable, GetItemPrice,
     GetItemSlot, ItemCompositionTable_GetUpgradePrice, ItemManager_GetIdByName,
-    ItemManager_GetItemIdType, ItemManager_GetItemSellPrice, ItemManager_IsItemUsable,
-    ItemManager_UseItem, Pl0000_GetExp, Pl0000_GetNextLevelExp,
+    ItemManager_GetItemIdType, ItemManager_GetItemInfo, ItemManager_GetItemSellPrice,
+    ItemManager_IsItemUsable, ItemManager_UseItem, Pl0000_GetExp, Pl0000_GetNextLevelExp,
     PlayerInventory_UnlockChipStorageExpansion, PlayerItemManager_AddItem,
     PlayerItemManager_AddItemByName, PlayerItemManager_AddMoney, PlayerItemManager_FindItemSlot,
     PlayerItemManager_FindNearestFeedItem, PlayerItemManager_GetItemCount,
@@ -28,9 +31,10 @@ use crate::bindings::funcgen::Funcs::{
     PlayerItemManager_IncrementItemGetCount, SkillTable_GetChipFusionCost, acquireItem,
 };
 use crate::gameext::threads::Scene;
+use crate::generics::Array;
 use crate::{
     bindings::{
-        Hw::SaveData::{EWeapon, PluginChip},
+        Hw::SaveData::{EPodProgram, EWeapon, PluginChip},
         UI::Achievement_ALL,
         cModel::Behavior::BAB::{EItemId, Player::InventoryItem},
         cModel::Behavior::EItemIdType,
@@ -40,6 +44,9 @@ use crate::{
     },
     c_str, game_globals,
 };
+
+// SAFETY: `u32::MAX` (`-1`) is the empty-slot sentinel in `unlocked_weapons`.
+const EMPTY_WEAPON: EWeapon = unsafe { EWeapon::from_repr(u32::MAX) };
 
 /// The global item manager, which holds the definition of every item: consumables, weapons, pod programs, chips, archives, chip storage upgrades, picture-book entries and achievements.
 pub fn item_manager() -> &'static mut ItemManager {
@@ -63,11 +70,7 @@ impl ItemManager {
     pub fn add_item(&mut self, item: EItemId, quantity: i32) -> bool {
         // SAFETY: the player item manager is a static object; adding reads and writes only the current save.
         unsafe {
-            PlayerItemManager_AddItem(
-                game_globals().g_PlayerItemManager.as_ptr(),
-                item,
-                quantity,
-            )
+            PlayerItemManager_AddItem(game_globals().g_PlayerItemManager.as_ptr(), item, quantity)
         }
         .get()
     }
@@ -90,7 +93,8 @@ impl ItemManager {
     #[allow(deprecated)]
     pub fn item_id(&mut self, name: &CStr) -> Option<EItemId> {
         // SAFETY: `self` is a valid `ItemManager` and `name` is NUL-terminated for the call.
-        let item = unsafe { ItemManager_GetIdByName(self, name.as_ptr().cast::<c_str>().cast_mut()) };
+        let item =
+            unsafe { ItemManager_GetIdByName(self, name.as_ptr().cast::<c_str>().cast_mut()) };
         (item != EItemId::invalid).then_some(item)
     }
 
@@ -98,7 +102,7 @@ impl ItemManager {
     #[allow(deprecated)]
     pub fn usable_item_info(&mut self, item: EItemId) -> Option<ItemUseInfo> {
         let mut info: ItemUseInfo = unsafe { std::mem::zeroed() };
-        unsafe { ItemManager_IsItemUsable(self, i32::from(item), &mut info) }
+        unsafe { ItemManager_IsItemUsable(self, item, &mut info) }
             .get()
             .then_some(info)
     }
@@ -112,12 +116,7 @@ impl ItemManager {
     #[allow(deprecated)]
     pub fn item_count(&mut self, item: EItemId) -> i32 {
         // SAFETY: the player item manager is a static object; counting only reads the current save.
-        unsafe {
-            PlayerItemManager_GetItemCount(
-                game_globals().g_PlayerItemManager.as_ptr(),
-                item,
-            )
-        }
+        unsafe { PlayerItemManager_GetItemCount(game_globals().g_PlayerItemManager.as_ptr(), item) }
     }
 
     /// True when the current save holds at least one `item`: a consumable in a slot, a chip not flagged as pending deletion, or an owned weapon, pod program, archive or picture-book entry.
@@ -148,6 +147,53 @@ impl ItemManager {
     pub fn sell_price(&mut self, item: EItemId) -> i32 {
         // SAFETY: `self` is a valid `ItemManager`; passing `-1` reads the item's sell price.
         unsafe { ItemManager_GetItemSellPrice(self, item, -1) }
+    }
+
+    /// Sets the buy price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry.
+    pub fn set_buy_price(&mut self, item: EItemId, price: i32) -> bool {
+        let Some(info) = self.item_info_mut(item) else {
+            return false;
+        };
+        for state in &mut info.States {
+            state.Buy = price;
+        }
+        true
+    }
+
+    /// Sets the sell price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry.
+    pub fn set_sell_price(&mut self, item: EItemId, price: i32) -> bool {
+        let Some(info) = self.item_info_mut(item) else {
+            return false;
+        };
+        for state in &mut info.States {
+            state.Sell = price;
+        }
+        true
+    }
+
+    #[allow(deprecated)]
+    fn item_info_mut(&mut self, item: EItemId) -> Option<&mut ItemInfo> {
+        let id_type = self.item_id_type(item);
+        let sentinel = (&raw mut *self).cast::<ItemInfo>();
+        let arr: *mut Array<ItemInfo> = match id_type {
+            EItemIdType::ITEM_TYPE_CONSUMABLE => &raw mut self.items_consumable,
+            EItemIdType::ITEM_TYPE_WEAPON => &raw mut self.items_weapon,
+            EItemIdType::ITEM_TYPE_POD_PROGRAM => &raw mut self.items_pod_program,
+            EItemIdType::ITEM_TYPE_PLUGIN_CHIP => &raw mut self.items_plugin_chip,
+            EItemIdType::ITEM_TYPE_ARCHIVE => &raw mut self.items_archive,
+            EItemIdType::ITEM_TYPE_ACHIEVEMENT => &raw mut self.items_archievement,
+            EItemIdType::ITEM_TYPE_STORAGE_UPGRADE => &raw mut self.items_storage_upgrade,
+            EItemIdType::ITEM_TYPE_GALLERY => &raw mut self.items_gallery,
+            _ => return None,
+        };
+        // SAFETY: `self` and `arr` are valid live pointers; sentinel `(ItemInfo *)self` is checked below.
+        let ptr = unsafe { ItemManager_GetItemInfo(self, arr, item) };
+        if ptr.is_null() || ptr == sentinel {
+            return None;
+        }
+        // SAFETY: `ptr` points into `self`'s item info array and is not the sentinel `self`.
+        let info = unsafe { &mut *ptr };
+        (info.UniqueID == i32::from(item)).then_some(info)
     }
 
     /// Category enum of `item` as classified by the item manager.
@@ -193,10 +239,7 @@ impl PlayerItemManager {
     pub fn item_count_by_name(&mut self, name: &CStr) -> i32 {
         // SAFETY: `self` is the player item manager and `name` is NUL-terminated for the call.
         unsafe {
-            PlayerItemManager_GetItemCountByName(
-                self,
-                name.as_ptr().cast::<c_str>().cast_mut(),
-            )
+            PlayerItemManager_GetItemCountByName(self, name.as_ptr().cast::<c_str>().cast_mut())
         }
     }
 
@@ -205,10 +248,7 @@ impl PlayerItemManager {
     pub fn has_active_set_item(&self, mut item_handle: EntityHandle) -> bool {
         // SAFETY: `self` is the player item manager and the callee acquires its internal list lock.
         unsafe {
-            PlayerItemManager_HasActiveSetItem(
-                (&raw const *self).cast_mut(),
-                &mut item_handle,
-            )
+            PlayerItemManager_HasActiveSetItem((&raw const *self).cast_mut(), &mut item_handle)
         }
         .get()
     }
@@ -226,7 +266,7 @@ impl PlayerItemManager {
         }
         let mut out_handle = EntityHandle::default();
         let mut out_pos = cVec4::zero();
-        let mut out_dist_sq = 0.0f32;
+        let mut out_item_id = EItemId::invalid;
         // SAFETY: `self` is live, `&Scene` prevents concurrent item list teardown, and the callee locks its own mutex.
         let found = unsafe {
             PlayerItemManager_FindNearestFeedItem(
@@ -235,14 +275,14 @@ impl PlayerItemManager {
                 &mut animal_pos,
                 &mut out_handle,
                 &mut out_pos,
-                &mut out_dist_sq,
+                &mut out_item_id,
             )
         }
         .get();
         found.then(|| NearestFeedItem {
             handle: out_handle,
             position: out_pos.into(),
-            distance_sq: out_dist_sq,
+            item_id: out_item_id,
         })
     }
 }
@@ -254,8 +294,8 @@ pub struct NearestFeedItem {
     pub handle: EntityHandle,
     /// World position of the matched feed item.
     pub position: cVec3,
-    /// Squared world-space distance from the querying animal to the feed item.
-    pub distance_sq: f32,
+    /// Item id of the matched feed item.
+    pub item_id: EItemId,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -368,23 +408,12 @@ pub fn add_weapon(weapon_id: i32, level: u32) -> bool {
     false
 }
 
-/// Removes the weapon `weapon_id` from the current save, clearing its slot to id 0, level 0 and no new flag; false when it is not owned.
+/// Removes the weapon `weapon_id` from the current save, clearing its slot to empty (`-1`), level 0 and no new flag; false when it is not owned.
 pub fn remove_weapon(weapon_id: i32) -> bool {
-    let weapon_enum: EWeapon = unsafe { transmute_copy(&weapon_id) };
-    let weapons = &mut game_globals()
+    game_globals()
         .CURRENT_LOADED_SAVEDATA
         .player_data
-        .unlocked_weapons;
-
-    for slot in weapons.iter_mut() {
-        if slot.id == weapon_enum {
-            slot.id = unsafe { transmute_copy(&0i32) };
-            slot.level = 0;
-            slot.is_new = BOOL::FALSE;
-            return true;
-        }
-    }
-    false
+        .remove_weapon(weapon_id)
 }
 
 /// Level of the weapon `weapon_id` in the current save, -1 when it is not owned.
@@ -477,37 +506,30 @@ pub fn has_achievement(item_id: i32) -> bool {
 
 /// True when the current save has obtained the pod program `item_id`; false for an id that is not a pod program.
 pub fn has_pod_program(item_id: i32) -> bool {
-    unsafe { IsPodProgramObtained(game_globals().ANOTHER_PLAER_DATA_PTR.as_ptr(), item_id) }.get()
+    unsafe {
+        IsPodProgramObtained(
+            game_globals().ANOTHER_PLAER_DATA_PTR.as_ptr(),
+            EItemId::new_unchecked(item_id),
+        )
+    }
+    .get()
 }
 
-/// Removes one `id` from the current save: a weapon or a chip through `remove_weapon` or `remove_chip`, any other kind by taking 1 from its slot among the first 256 item slots and emptying the slot at 0; false for an id outside every item range or when no such slot holds it.
+/// Removes the pod program `item_id` from the current save and unequips it from any pod slot; false when it is not obtained or not a pod program.
+pub fn remove_pod_program(item_id: EItemId) -> bool {
+    game_globals()
+        .CURRENT_LOADED_SAVEDATA
+        .player_data
+        .remove_pod_program(item_id)
+}
+
+/// Removes one `id` from the current save: a weapon, chip, or pod program through its dedicated remover, any other kind by taking 1 from its slot across all 456 item slots and emptying the slot at 0; false for an id outside every item range or when no slot holds it.
 #[doc = "returns whether remove was successfull"]
 pub fn remove_item(id: EItemId) -> bool {
-    let item_id: i32 = unsafe { transmute_copy(&id) };
-    match id.get_item_type() {
-        Some(ItemType::Weapon) => remove_weapon(item_id),
-        Some(ItemType::Chip) => remove_chip(item_id),
-        None => false,
-        _ => {
-            if let Some(p_item) = game_globals()
-                .CURRENT_LOADED_SAVEDATA
-                .player_data
-                .save_items
-                .iter_mut()
-                .find(|i| i.id == id)
-            {
-                if p_item.quantity > 1 {
-                    p_item.quantity -= 1;
-                } else {
-                    p_item.quantity = 0;
-                    p_item.id = EItemId::invalid;
-                }
-                true
-            } else {
-                false
-            }
-        }
-    }
+    game_globals()
+        .CURRENT_LOADED_SAVEDATA
+        .player_data
+        .remove_item(id)
 }
 
 /// Adds `quantity` of `id` to the current save: a weapon at level 1 (an owned one keeps its level), a chip through `add_chip` with its default weight, ids 4001–4008 and 5020–5047 unlock their achievement instead, and every other id goes through `ItemManager::add_item`.
@@ -581,9 +603,7 @@ pub fn add_chip(id: EItemId, quantity: u32, weight: Option<u32>) {
 #[allow(deprecated)]
 pub fn get_player_item_count(item_id: u32) -> i32 {
     let eid: EItemId = unsafe { transmute_copy(&item_id) };
-    unsafe {
-        PlayerItemManager_GetItemCount(game_globals().g_PlayerItemManager.as_ptr(), eid)
-    }
+    unsafe { PlayerItemManager_GetItemCount(game_globals().g_PlayerItemManager.as_ptr(), eid) }
 }
 
 /// Money in G in the current save; never `None`, the save pointer it reads is set statically.
@@ -623,10 +643,7 @@ pub fn chip_fusion_cost(item: EItemId) -> i32 {
 pub fn unlock_chip_storage_expansion(item: EItemId) -> bool {
     // SAFETY: the player data holder pointer is static and points at the active save's player data.
     unsafe {
-        PlayerInventory_UnlockChipStorageExpansion(
-            game_globals().P_PLAYER_DATA_ALT.as_ptr(),
-            item,
-        )
+        PlayerInventory_UnlockChipStorageExpansion(game_globals().P_PLAYER_DATA_ALT.as_ptr(), item)
     }
     .get()
 }
@@ -699,42 +716,52 @@ impl ExExpInfo {
         // SAFETY: `CalculateLevel` returns a row of this table's inline array, never null.
         unsafe { &*ExExpInfo_CalculateLevel(self, exp) }
     }
+
+    /// Level row for 1-based `level`, clamped to the table's populated level range and inline array bounds.
+    #[allow(deprecated)]
+    pub fn row_for_level(&self, level: i32) -> &Level_t {
+        let clamped = level.min(self.targetLvLStats.len() as i32);
+        // SAFETY: `GetExExpInfoByLevel` clamps into `0..m_nLevels` and `clamped <= 99` keeps the index within `targetLvLStats`.
+        unsafe { &*ExExpInfo_GetExExpInfoByLevel(from_ref(self).cast_mut(), clamped) }
+    }
+
+    /// Number of populated level entries in this table.
+    pub fn level_count(&self) -> usize {
+        usize::try_from(self.m_nLevels)
+            .unwrap_or(0)
+            .min(self.targetLvLStats.len())
+    }
+
+    /// Populates the table with the built-in default progression stats across all 99 levels.
+    #[allow(deprecated)]
+    pub fn init_default_level_table(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExExpInfo`.
+        unsafe { ExExpInfo_InitDefaultLevelTable(self) };
+    }
 }
 
-/// Copies of the filled slots (quantity not 0) among the current save's first 256 item slots; the 200 extra slots are not included.
+/// Copies of the filled slots (quantity not 0) across all 456 item slots of the current save.
 pub fn iter_items() -> Vec<InventoryItem> {
     game_globals()
         .CURRENT_LOADED_SAVEDATA
         .player_data
-        .save_items
-        .iter()
-        .filter(|i| i.quantity != 0)
-        .map(|a| unsafe { transmute_copy(a) })
-        .collect()
+        .iter_items()
 }
 
-/// The filled slots (quantity not 0) among the current save's first 256 item slots, mutable; the 200 extra slots are not included.
+/// The filled slots (quantity not 0) across all 456 item slots of the current save, mutable.
 pub fn iter_items_mut<'a>() -> Vec<&'a mut InventoryItem> {
     game_globals()
         .CURRENT_LOADED_SAVEDATA
         .player_data
-        .save_items
-        .iter_mut()
-        .filter(|i| i.quantity != 0)
-        .collect()
+        .iter_items_mut()
 }
 
-/// Empties the current save's first 256 item slots (id `invalid`, quantity 0); the 200 extra slots are left as they are.
+/// Empties all 456 item slots of the current save (id `invalid`, quantity 0).
 pub fn clear_items() {
-    for item in game_globals()
+    game_globals()
         .CURRENT_LOADED_SAVEDATA
         .player_data
-        .save_items
-        .iter_mut()
-    {
-        item.quantity = 0;
-        item.id = EItemId::invalid;
-    }
+        .clear_items();
 }
 
 pub trait ItemExt {
@@ -798,20 +825,54 @@ impl PlayerData {
         false
     }
 
-    /// Removes the weapon `weapon_id` from this player data, clearing its slot to id 0, level 0 and no new flag; false when it is not owned.
+    /// Removes the weapon `weapon_id` from this player data, clearing its slot to empty (`-1`), level 0 and no new flag; false when it is not owned.
     pub fn remove_weapon(&mut self, weapon_id: i32) -> bool {
         let weapon_enum: EWeapon = unsafe { transmute_copy(&weapon_id) };
         let weapons = &mut self.unlocked_weapons;
 
         for slot in weapons.iter_mut() {
             if slot.id == weapon_enum {
-                slot.id = unsafe { transmute_copy(&0i32) };
+                slot.id = EMPTY_WEAPON;
                 slot.level = 0;
                 slot.is_new = BOOL::FALSE;
                 return true;
             }
         }
         false
+    }
+
+    /// Removes the pod program `item_id` from this player data and unequips it from any pod slot; false when it is not obtained or not a pod program.
+    pub fn remove_pod_program(&mut self, item_id: EItemId) -> bool {
+        if item_id == EItemId::invalid {
+            return false;
+        }
+        let slots = &game_globals().g_ActivePodSkillIds;
+        let count = usize::try_from(slots.count)
+            .unwrap_or(0)
+            .min(slots.skill_ids.len());
+        let Some(idx) = slots.skill_ids[..count].iter().position(|&id| id == item_id) else {
+            return false;
+        };
+        let Some(slot) = self.active_skills.get_mut(idx) else {
+            return false;
+        };
+        if slot.itemId == EItemId::invalid {
+            return false;
+        }
+        slot.itemId = EItemId::invalid;
+        slot.is_new_unused = BOOL::FALSE;
+        if let Some(&equip_raw) = game_globals().g_PodProgramSlotToEquipIds.get(idx)
+            && equip_raw != 0
+        {
+            // SAFETY: `g_PodProgramSlotToEquipIds` stores valid `EPodProgram` enum discriminants.
+            let equip_id = unsafe { EPodProgram::new_unchecked(equip_raw) };
+            for equipped in &mut self.equipped_pod_programs {
+                if *equipped == equip_id {
+                    *equipped = EPodProgram::None;
+                }
+            }
+        }
+        true
     }
 
     /// Level of the weapon `weapon_id` in this player data, -1 when it is not owned.
@@ -827,16 +888,22 @@ impl PlayerData {
         -1
     }
 
-    /// Removes one `id` from this player data: a weapon or a chip through `remove_weapon` or `remove_chip`, any other kind by taking 1 from its slot among the first 256 item slots and emptying the slot at 0; false for an id outside every item range or when no such slot holds it.
+    /// Removes one `id` from this player data: a weapon, chip, or pod program through its dedicated remover, any other kind by taking 1 from its slot across all 456 item slots and emptying the slot at 0; false for an id outside every item range or when no slot holds it.
     #[doc = "returns whether remove was successfull"]
     pub fn remove_item(&mut self, id: EItemId) -> bool {
         let item_id: i32 = unsafe { transmute_copy(&id) };
         match id.get_item_type() {
             Some(ItemType::Weapon) => self.remove_weapon(item_id),
             Some(ItemType::Chip) => self.remove_chip(item_id),
+            Some(ItemType::PodProgram) => self.remove_pod_program(id),
             None => false,
             _ => {
-                if let Some(p_item) = self.save_items.iter_mut().find(|i| i.id == id) {
+                if let Some(p_item) = self
+                    .save_items
+                    .iter_mut()
+                    .chain(self.save_items_ext.iter_mut())
+                    .find(|i| i.id == id)
+                {
                     if p_item.quantity > 1 {
                         p_item.quantity -= 1;
                     } else {
@@ -851,35 +918,45 @@ impl PlayerData {
         }
     }
 
-    /// Copies of the filled slots (quantity not 0) among this player data's first 256 item slots; the 200 extra slots are not included.
+    /// Copies of the filled slots (quantity not 0) across all 456 item slots of this player data.
     pub fn iter_items(&self) -> Vec<InventoryItem> {
         self.save_items
             .iter()
+            .chain(self.save_items_ext.iter())
             .filter(|i| i.quantity != 0)
             .map(|a| unsafe { transmute_copy(a) })
             .collect()
     }
 
-    /// The filled slots (quantity not 0) among this player data's first 256 item slots, mutable; the 200 extra slots are not included.
+    /// The filled slots (quantity not 0) across all 456 item slots of this player data, mutable.
     pub fn iter_items_mut(&mut self) -> Vec<&mut InventoryItem> {
         self.save_items
             .iter_mut()
+            .chain(self.save_items_ext.iter_mut())
             .filter(|i| i.quantity != 0)
             .collect()
     }
 
-    /// Empties this player data's first 256 item slots (id `invalid`, quantity 0); the 200 extra slots are left as they are.
+    /// Empties all 456 item slots of this player data (id `invalid`, quantity 0).
     #[inline(never)]
     pub fn clear_items(&mut self) {
-        for item in self.save_items.iter_mut() {
+        for item in self
+            .save_items
+            .iter_mut()
+            .chain(self.save_items_ext.iter_mut())
+        {
             item.quantity = 0;
             item.id = EItemId::invalid;
         }
     }
 
-    /// Empties every slot of the inventory except those that hold one of `kept`.
+    /// Empties every slot across all 456 item slots except those that hold one of `kept`.
     pub fn clear_items_except(&mut self, kept: &[EItemId]) {
-        for item in self.save_items.iter_mut() {
+        for item in self
+            .save_items
+            .iter_mut()
+            .chain(self.save_items_ext.iter_mut())
+        {
             if !kept.contains(&item.id) {
                 item.quantity = 0;
                 item.id = EItemId::invalid;
@@ -887,36 +964,48 @@ impl PlayerData {
         }
     }
 
-    /// How many of the consumable `id` this inventory holds.
+    /// How many of the consumable `id` this inventory holds across all 456 item slots.
     pub fn consumable_count(&self, id: EItemId) -> i32 {
         self.save_items
             .iter()
+            .chain(self.save_items_ext.iter())
             .find(|slot| slot.id == id)
             .map_or(0, |slot| slot.quantity)
     }
 
-    /// Makes this inventory hold `count` of the consumable `id`: in the slot that holds it, or
-    /// in the first empty one. None of it empties its slot. `false` when it has no slot and
-    /// none is empty.
+    /// Makes this inventory hold `count` of the consumable `id` across all 456 item slots: in the slot that holds it, or in the first empty one; zero or negative empties its slot, and `false` means no slot held it and none was empty.
     pub fn set_consumable(&mut self, id: EItemId, count: i32) -> bool {
-        let held = self.save_items.iter().position(|slot| slot.id == id);
         if count <= 0 {
-            if let Some(held) = held {
-                self.save_items[held].quantity = 0;
-                self.save_items[held].id = EItemId::invalid;
+            if let Some(slot) = self
+                .save_items
+                .iter_mut()
+                .chain(self.save_items_ext.iter_mut())
+                .find(|slot| slot.id == id)
+            {
+                slot.quantity = 0;
+                slot.id = EItemId::invalid;
             }
             return true;
         }
-        let empty = || {
-            self.save_items
-                .iter()
-                .position(|slot| slot.id == EItemId::invalid)
-        };
-        let Some(slot) = held.or_else(empty) else {
+        if let Some(slot) = self
+            .save_items
+            .iter_mut()
+            .chain(self.save_items_ext.iter_mut())
+            .find(|slot| slot.id == id)
+        {
+            slot.quantity = count;
+            return true;
+        }
+        let Some(slot) = self
+            .save_items
+            .iter_mut()
+            .chain(self.save_items_ext.iter_mut())
+            .find(|slot| slot.id == EItemId::invalid)
+        else {
             return false;
         };
-        self.save_items[slot].id = id;
-        self.save_items[slot].quantity = count;
+        slot.id = id;
+        slot.quantity = count;
         true
     }
 

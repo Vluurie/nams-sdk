@@ -22,22 +22,21 @@ use crate::bindings::funcgen::Funcs::{
     PlayerDataManager_RequestDisplayedEnemyAction, PlayerDataManager_RequestEnemyModelUnload,
     PlayerDataManager_RequestEnemyRowModel, PlayerDataManager_SelectNextEnemyModel,
     PlayerDataManager_SpawnEnemyViewerSphere, PlayerDataManager_UpdateEnemyRowNewFlag,
-    RefreshUnlockedTutorialList, UIDataMenuManager_BuildWeaponStoryRows,
+    RefreshUnlockedTutorialList, UIDataMenu_ConfirmNovel, UIDataMenu_ConfirmPictureBook,
+    UIDataMenu_GetFishCollectionRate, UIDataMenuManager_BuildWeaponStoryRows,
     UIDataMenuManager_EnterEnemyModelView, UIDataMenuManager_FillWeaponStoryPanel,
     UIDataMenuManager_IsListDownArrowClicked, UIDataMenuManager_IsListUpArrowClicked,
     UIDataMenuManager_ScrollListDown, UIDataMenuManager_ScrollListUp,
     UIDataMenuManager_UpdateDetailTextScroll, UIDataMenuManager_WasCancelClicked,
-    UIDataMenu_ConfirmNovel, UIDataMenu_ConfirmPictureBook,
-    UIPauseMenuItemDataModelViewTitle_SetTitle,
-    UIDataMenu_GetFishCollectionRate, UIPauseMenuItemDataDetailsWindow_HidePicture,
-    UIPauseMenuItemDataDetailsWindow_LayoutText, UIPauseMenuItemDataDetailsWindow_SetHasPicture,
+    UIPauseMenuItemDataDetailsWindow_HidePicture, UIPauseMenuItemDataDetailsWindow_LayoutText,
+    UIPauseMenuItemDataDetailsWindow_SetHasPicture,
     UIPauseMenuItemDataDetailsWindow_SetItemPicture,
     UIPauseMenuItemDataDetailsWindow_SetPictureModeText,
     UIPauseMenuItemDataDetailsWindow_SetSubtitleByCrc, UIPauseMenuItemDataDetailsWindow_SetText,
     UIPauseMenuItemDataDetailsWindow_SetTextByCrc, UIPauseMenuItemDataDetailsWindow_SetTitleByCrc,
     UIPauseMenuItemDataDetailsWindow_ShowCapturedPicture,
-    UIPauseMenuItemWeaponStory_SetDisplayMode, UIPauseMenuItemWeaponStory_SetStoryTexture,
-    WeaponInfoTable_GetWeaponCategory,
+    UIPauseMenuItemDataModelViewTitle_SetTitle, UIPauseMenuItemWeaponStory_SetDisplayMode,
+    UIPauseMenuItemWeaponStory_SetStoryTexture, WeaponInfoTable_GetWeaponCategory,
 };
 use crate::bindings::hap::{CoreLanguage, crc};
 use crate::gameext::scenestate::{CrcFromText, hex_digits};
@@ -367,7 +366,9 @@ impl PlayerDataManager {
 
     /// Whether row `row` of the enemy list carries the NEW mark; `None` outside the list.
     pub fn enemy_row_is_new(&self, row: i32) -> Option<bool> {
-        self.enemy_rows.get(row as usize).map(|entry| entry.is_new.get())
+        self.enemy_rows
+            .get(row as usize)
+            .map(|entry| entry.is_new.get())
     }
 
     /// Whether row `row` of the enemy list is marked open: a header whose enemies are listed below it, or an enemy row listed under one; `None` outside the list.
@@ -516,7 +517,9 @@ impl PlayerDataManager {
 
     /// Recomputes the NEW mark of enemy row `row`, set while an unlocked entry of its type (or of the viewer's model list when `use_model_list`) is unviewed or its intel is unread, refreshes its header's mark from the header's rows and returns the row's mark; false for a header row or outside the list.
     pub fn update_enemy_row_new_flag(&mut self, row: i32, use_model_list: bool) -> bool {
-        unsafe { PlayerDataManager_UpdateEnemyRowNewFlag(self, row, u32::from(use_model_list)).get() }
+        unsafe {
+            PlayerDataManager_UpdateEnemyRowNewFlag(self, row, u32::from(use_model_list)).get()
+        }
     }
 
     /// Steps the viewer to the next model of its model list, wrapping to the first, requests it with the camera angles kept and marks it viewed.

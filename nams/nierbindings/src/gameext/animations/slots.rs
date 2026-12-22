@@ -5,10 +5,14 @@
 //! reached by its handle instead, an entry in 1 table that every manager shares; the entry is
 //! valid while its node exists and is reused once the node is freed.
 
-use std::ptr::null_mut;
+use std::ptr::{from_ref, null_mut};
 
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    AnimationManagerNodes_IsSlotFinished, AnimationManager_IsSlotFinishedOrEmpty,
+};
 use crate::{
-    bindings::Animation::{AnimationManager, Motion::Node},
+    bindings::Animation::{AnimationManager, AnimationManagerNodes, Motion::Node},
     game_globals,
 };
 
@@ -84,7 +88,9 @@ impl AnimationManager {
         unsafe { self.node_ptr(slot).as_mut() }
     }
 
-    fn node_ptr(&self, slot: AnimSlot) -> *mut Node {
+    /// The address [`Self::node`] reads, not checked: for a reader that must look at it before
+    /// treating it as a node.
+    pub fn node_ptr(&self, slot: AnimSlot) -> *mut Node {
         if let Some(index) = slot.slot_index() {
             return self.nodes.slots[index as usize].node;
         }
@@ -99,5 +105,22 @@ impl AnimationManager {
             return null_mut();
         }
         entry.node
+    }
+
+    /// Whether `slot` has finished playing or has no active motion node.
+    #[allow(deprecated)]
+    pub fn is_slot_finished(&self, slot: AnimSlot) -> bool {
+        // SAFETY: `self` is a live `AnimationManager` and the callee only reads its motion lists and node state.
+        unsafe { AnimationManager_IsSlotFinishedOrEmpty(from_ref(self).cast_mut(), slot.raw()) }
+            .get()
+    }
+}
+
+impl AnimationManagerNodes {
+    /// Whether `slot` in this animation node table has finished playing or is empty.
+    #[allow(deprecated)]
+    pub fn is_slot_finished(&self, slot: AnimSlot) -> bool {
+        // SAFETY: `self` is a live `AnimationManagerNodes` and the callee only reads its node table.
+        unsafe { AnimationManagerNodes_IsSlotFinished(from_ref(self).cast_mut(), slot.raw()) }.get()
     }
 }

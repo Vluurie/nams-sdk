@@ -81,13 +81,13 @@ Source: [prelude.rs](../../../nams_sdk/src/prelude.rs)
 
 ## `nams_sdk::rng`
 
-Shared 32-bit LCG random helpers backed by an atomic state word (`Acquire`/`AcqRel`) synchronized on the active update tick.
+Shared 32-bit random number helpers.
 
 Source: [rng.rs](../../../nams_sdk/src/rng.rs)
 
 | Item | What it does |
 | --- | --- |
-| `fn next_rng() -> u32` | Advances the shared 32-bit LCG state word via atomic compare-and-swap (`Acquire`/`AcqRel`), synchronized on the active update tick, and returns the new state. |
+| `fn next_rng() -> u32` | Advances the shared random state and returns the new 32-bit value. |
 | `fn random_unit() -> f32` | A random number in `0.0..1.0`. |
 | `fn random_range(min: f32, max: f32) -> f32` | A random number in `min..max`. |
 | `fn random_index(len: usize) -> Option<usize>` | A random index into something `len` long, `None` when it is empty. |

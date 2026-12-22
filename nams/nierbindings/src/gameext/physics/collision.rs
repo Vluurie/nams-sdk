@@ -17,13 +17,17 @@ use std::marker::PhantomData;
 use std::ptr::{NonNull, from_ref};
 use std::slice;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Fw::{
-    CollisionCapsule, CollisionShapeType, CollisionSphere, RayTraceQuery, RayTraceStruct2,
-    RaytraceParam, cBoundingBox, cCollisionDataObjectImpl, cCollisionDataSegment,
-    cCollisionObjectName,
+    CollisionCapsule, CollisionChannel, CollisionHitInfo, CollisionShapeType, CollisionSphere,
+    RayTraceQuery, RayTraceStruct2, RaytraceParam, cBoundingBox, cCollisionDataObjectImpl,
+    cCollisionDataSegment, cCollisionObjectName,
 };
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::{Matrix4x4f, cVec4};
+use crate::bindings::cModel::Behavior::{Entity, GravityZone};
 use crate::bindings::cModel::BehaviorEx::ExCollision;
 use crate::bindings::cModel::Collision::{
     CPolygonComponent, MeshMap, cCollisionDataEntry, cCollisionDataObjectManager,
@@ -32,11 +36,42 @@ use crate::bindings::cModel::Collision::{
 use crate::bindings::cModel::Entity::{CollisionHitResult, EntityHandle};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    ExCollision_update_bounds_from_OOB_check, cCollisionDataObjectImpl_RegisterCollision,
+    Collision_SweepCapsuleByChannelPreset, ExCollision_ClearFlags, ExCollision_CommitFramePos,
+    ExCollision_GetOOBMax, ExCollision_ResetHitResult, ExCollision_ResetIfDisabled,
+    ExCollision_ResolvePenetrationDisplacement, ExCollision_SetFlags, ExCollision_SetLayerMasks,
+    ExCollision_SetPositions, ExCollision_SetScenePropIndex, ExCollision_SetupRayCheck,
+    ExCollision_SetupSphereCheck, ExCollision_SyncMinFromOOBMax, ExCollision_TransformPrevPos,
+    ExCollision_UpdateCapsuleSweep, ExCollision_UpdateRayCollision,
+    ExCollision_update_bounds_from_OOB_check, GravityZone_InitBox_Fixed_A,
+    GravityZone_InitCylinder_Pull, GravityZone_InitCylinder_Push, GravityZone_InitSphere_Pull,
+    cCollisionDataObjectImpl_GetScenePropIndex, cCollisionDataObjectImpl_RegisterCollision,
     cCollisionDataObjectImpl_SetCollisionEnabled,
 };
 use crate::game_globals;
 use crate::gameext::threads::Scene;
+use crate::zeroed_unchecked;
+
+/// Sweeps a capsule of `radius` from `start` to `end` against world geometry on `channel`, returning the hit info when blocked.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn sweep_capsule(
+    _scene: &Scene<'_>,
+    mut start: cVec4,
+    mut end: cVec4,
+    radius: f32,
+    channel: CollisionChannel,
+) -> Option<CollisionHitInfo> {
+    if !(start.is_finite() && end.is_finite() && radius.is_finite() && radius >= 0.0) {
+        return None;
+    }
+    // SAFETY: `CollisionHitInfo` is a plain POD struct filled by the sweep on hit.
+    let mut hit: CollisionHitInfo = unsafe { zeroed_unchecked() };
+    // SAFETY: `&Scene` protects the collision manager and all local pointers are valid for the call.
+    let ok = unsafe {
+        Collision_SweepCapsuleByChannelPreset(&mut hit, &mut start, &mut end, radius, channel)
+    };
+    ok.then_some(hit)
+}
 
 impl ExCollision {
     /// Resets swept collision bounds on this extension after a direct position change.
@@ -44,6 +79,281 @@ impl ExCollision {
     pub fn update_bounds(&mut self) {
         // SAFETY: `self` is a valid mutable `ExCollision`.
         unsafe { ExCollision_update_bounds_from_OOB_check(self) };
+    }
+
+    /// Configures a ray collision probe on this extension when not yet configured and `radius` is positive.
+    #[allow(deprecated)]
+    pub fn setup_ray_check(
+        &mut self,
+        radius: f32,
+        mut direction: cVec4,
+        bone_id: Option<u16>,
+        mut offset: cVec4,
+        segment_mask: u32,
+        object_mask: u32,
+    ) {
+        // SAFETY: `self` is a valid mutable `ExCollision` and local vectors are read during the call.
+        unsafe {
+            ExCollision_SetupRayCheck(
+                self,
+                radius,
+                &mut direction,
+                bone_id.map_or(-1, i32::from),
+                &mut offset,
+                segment_mask as i32,
+                object_mask as i32,
+            );
+        }
+    }
+
+    /// Configures a sphere overlap collision probe on this extension when not yet configured and `radius` is positive.
+    #[allow(deprecated)]
+    pub fn setup_sphere_check(
+        &mut self,
+        radius: f32,
+        bone_id: Option<u16>,
+        mut offset: cVec4,
+        segment_mask: u32,
+        object_mask: u32,
+    ) {
+        // SAFETY: `self` is a valid mutable `ExCollision` and `offset` is a local read during the call.
+        unsafe {
+            ExCollision_SetupSphereCheck(
+                self,
+                radius,
+                bone_id.map_or(-1, i32::from),
+                &mut offset,
+                segment_mask as i32,
+                object_mask as i32,
+            );
+        }
+    }
+
+    /// Sets the collision segment and object layer bitmasks used by subsequent probes.
+    #[allow(deprecated)]
+    pub fn set_layer_masks(&mut self, segment_mask: u32, object_mask: u32) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_SetLayerMasks(self, segment_mask, object_mask) };
+    }
+
+    /// Sets the scene prop index used by this extension's collision raytrace queries.
+    #[allow(deprecated)]
+    pub fn set_scene_prop_index(&mut self, scene_prop_index: i32) {
+        unsafe { ExCollision_SetScenePropIndex(self, scene_prop_index) };
+    }
+
+    /// Sets bits in the segment-layer exclude mask applied to collision raycasts.
+    #[allow(deprecated)]
+    pub fn set_exclude_flags(&mut self, flags: u32) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_SetFlags(self, flags) };
+    }
+
+    /// Clears bits in the segment-layer exclude mask applied to collision raycasts.
+    #[allow(deprecated)]
+    pub fn clear_exclude_flags(&mut self, flags: u32) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_ClearFlags(self, flags) };
+    }
+
+    /// Sets both previous and current probe anchor positions to `pos`.
+    #[allow(deprecated)]
+    pub fn set_positions(&mut self, mut pos: cVec4) {
+        // SAFETY: `self` is a valid mutable `ExCollision` and `pos` is a local read during the call.
+        unsafe { ExCollision_SetPositions(self, &mut pos) };
+    }
+
+    /// Transforms the stored previous-frame anchor position by `matrix`.
+    #[allow(deprecated)]
+    pub fn transform_prev_pos(&mut self, matrix: &Matrix4x4f) {
+        // SAFETY: `self` is a valid mutable `ExCollision` and `TransformPrevPos` only reads `matrix`.
+        unsafe { ExCollision_TransformPrevPos(self, from_ref(matrix).cast_mut()) };
+    }
+
+    /// Computes the current world-space probe anchor from the owner bone and local offset.
+    #[allow(deprecated)]
+    pub fn current_anchor_pos(&self) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `self` is a live `ExCollision`, `GetOOBMax` only reads it, and `out` is a local.
+        unsafe { ExCollision_GetOOBMax(from_ref(self).cast_mut(), &mut out) };
+        out
+    }
+
+    /// Recomputes and stores the current probe anchor position when non-zero and finite.
+    #[allow(deprecated)]
+    pub fn sync_current_pos(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_SyncMinFromOOBMax(self) };
+    }
+
+    /// Executes the configured ray, sphere, or capsule probe against world geometry and returns whether it hit.
+    #[allow(deprecated)]
+    pub fn update_ray_collision(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_UpdateRayCollision(self) }.get()
+    }
+
+    /// Sweeps between the previous and current anchor positions and pushes the owner out of blocking geometry.
+    #[allow(deprecated)]
+    pub fn update_capsule_sweep(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_UpdateCapsuleSweep(self) };
+    }
+
+    /// Applies penetration push-out to the owner skeleton along the last recorded collision contact.
+    #[allow(deprecated)]
+    pub fn resolve_penetration(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_ResolvePenetrationDisplacement(self) };
+    }
+
+    /// Copies the current clip-enabled state and anchor position into the previous-frame slots.
+    #[allow(deprecated)]
+    pub fn commit_frame_pos(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_CommitFramePos(self) };
+    }
+
+    /// Clears the stored hit position, bounding box, and surface metadata.
+    #[allow(deprecated)]
+    pub fn reset_hit_result(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_ResetHitResult(self) };
+    }
+
+    /// Clears hit state and raytrace masks when clipping is currently disabled.
+    #[allow(deprecated)]
+    pub fn reset_if_disabled(&mut self) {
+        // SAFETY: `self` is a valid mutable `ExCollision`.
+        unsafe { ExCollision_ResetIfDisabled(self) };
+    }
+
+    /// Whether collision clipping is enabled on this extension for the current frame.
+    pub fn is_clip_enabled(&self) -> bool {
+        self.clip_enabled_one != 0
+    }
+
+    /// Enables or disables collision clipping for the current frame.
+    pub fn set_clip_enabled(&mut self, enabled: bool) {
+        self.clip_enabled_one = i32::from(enabled);
+    }
+
+    /// Whether the most recent probe recorded a collision hit.
+    pub fn has_hit(&self) -> bool {
+        self.m_bCollison != 0
+    }
+
+    /// World-space contact position of the most recent collision hit.
+    pub fn hit_position(&self) -> cVec4 {
+        self.hit_result.hit_position
+    }
+
+    /// Collision layer mask recorded from the struck surface.
+    pub fn hit_layer_mask(&self) -> i32 {
+        self.hit_result.hit_collision_layer_mask
+    }
+
+    /// Whether a probe shape has been configured on this extension.
+    pub fn is_configured(&self) -> bool {
+        self.is_configured.get()
+    }
+}
+
+impl GravityZone {
+    /// Configures this gravity zone as a fixed-direction box on `entity` at `bone_index` (`u32::MAX` for root) and registers it with the gravity manager.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn init_box_fixed(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        entity: &mut Entity,
+        bone_index: u32,
+        mut pos: cVec4,
+        mut half_extents: cVec4,
+        mut gravity_dir: cVec4,
+    ) {
+        // SAFETY: `&mut Scene` guards the gravity zone manager and all references/locals are valid for the call.
+        unsafe {
+            GravityZone_InitBox_Fixed_A(
+                self,
+                entity,
+                bone_index,
+                &mut pos,
+                &mut half_extents,
+                &mut gravity_dir,
+            );
+        }
+    }
+
+    /// Configures this gravity zone as an inward-pulling sphere of `radius` on `entity` at `bone_index` (`u32::MAX` for root) and registers it with the gravity manager.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn init_sphere_pull(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        entity: &mut Entity,
+        bone_index: u32,
+        mut pos: cVec4,
+        radius: f32,
+    ) {
+        // SAFETY: `&mut Scene` guards the gravity zone manager and all references/locals are valid for the call.
+        unsafe { GravityZone_InitSphere_Pull(self, entity, bone_index, &mut pos, radius) };
+    }
+
+    /// Configures this gravity zone as an inward-pulling cylinder of `radius` between two bone-relative endpoints on `entity` and registers it with the gravity manager.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_cylinder_pull(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        entity: &mut Entity,
+        upper_bone_index: u32,
+        mut upper_pos: cVec4,
+        lower_bone_index: u32,
+        mut lower_pos: cVec4,
+        radius: f32,
+    ) {
+        // SAFETY: `&mut Scene` guards the gravity zone manager and all references/locals are valid for the call.
+        unsafe {
+            GravityZone_InitCylinder_Pull(
+                self,
+                entity,
+                upper_bone_index,
+                &mut upper_pos,
+                lower_bone_index,
+                &mut lower_pos,
+                radius,
+            );
+        }
+    }
+
+    /// Configures this gravity zone as an outward-pushing cylinder of `radius` between two bone-relative endpoints on `entity` and registers it with the gravity manager.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_cylinder_push(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        entity: &mut Entity,
+        upper_bone_index: u32,
+        mut upper_pos: cVec4,
+        lower_bone_index: u32,
+        mut lower_pos: cVec4,
+        radius: f32,
+    ) {
+        // SAFETY: `&mut Scene` guards the gravity zone manager and all references/locals are valid for the call.
+        unsafe {
+            GravityZone_InitCylinder_Push(
+                self,
+                entity,
+                upper_bone_index,
+                &mut upper_pos,
+                lower_bone_index,
+                &mut lower_pos,
+                radius,
+            );
+        }
     }
 }
 
@@ -285,6 +595,14 @@ impl cCollisionDataObjectImpl {
         unsafe {
             cCollisionDataObjectImpl_SetCollisionEnabled(&mut &raw mut *self, BOOL::FALSE);
         }
+    }
+
+    /// Scene prop index associated with this collision object.
+    #[allow(deprecated)]
+    pub fn scene_prop_index(&self) -> u32 {
+        let mut ptr = from_ref(self).cast_mut();
+        // SAFETY: `ptr` points to a live `cCollisionDataObjectImpl` and the callee only reads it.
+        unsafe { cCollisionDataObjectImpl_GetScenePropIndex(&mut ptr) }
     }
 
     /// Invokes the object's virtual raytrace slot.

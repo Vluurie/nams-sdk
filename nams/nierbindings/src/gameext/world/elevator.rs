@@ -7,13 +7,14 @@ use std::ptr::NonNull;
 use crate::bindings::Hw::LoopElevatorManager;
 use crate::bindings::cModel::Behavior::BehaviorBa::{Ba0011, Ba0210, BehaviorTowerElevator};
 use crate::bindings::cModel::Entity::EntityHandle;
-use crate::bindings::hap::Puid;
+use crate::bindings::hap::{ElevatorAction, Puid};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     LoopElevatorManager_Lock, LoopElevatorManager_PressInsideSwitchFloor0,
     LoopElevatorManager_PressInsideSwitchFloor1, LoopElevatorManager_PressOutsideSwitchFloor0,
     LoopElevatorManager_PressOutsideSwitchFloor1, LoopElevatorManager_StartTowerAscent,
-    LoopElevatorManager_Unlock, LoopElevatorManager_WarpBuddy,
+    LoopElevatorManager_Unlock, LoopElevatorManager_WarpBuddy, hap_ElevatorAction_RequestFloor,
+    hap_ElevatorAction_WarpCompanionToElevator,
 };
 use crate::bindings::{BOOL, GameGlobals};
 use crate::gameext::threads::Scene;
@@ -345,5 +346,24 @@ impl Ba0210 {
     /// Remaining delay timer before this elevator begins moving.
     pub fn move_delay_timer(&self) -> f32 {
         self.move_delay_timer
+    }
+}
+
+impl ElevatorAction {
+    /// Requests this elevator action to move to `floor` over `arrive_time` seconds, with `is_ride` indicating an active passenger ride.
+    #[allow(deprecated)]
+    pub fn request_floor(&mut self, floor: i32, arrive_time: f32, is_ride: bool) {
+        if !arrive_time.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a live `ElevatorAction`, exclusively borrowed for the call.
+        unsafe { hap_ElevatorAction_RequestFloor(self, floor, arrive_time.max(0.0), is_ride) };
+    }
+
+    /// Warps the active companion entity into this elevator action's cab.
+    #[allow(deprecated)]
+    pub fn warp_companion(&mut self) {
+        // SAFETY: `self` is a live `ElevatorAction`, exclusively borrowed for the call.
+        unsafe { hap_ElevatorAction_WarpCompanionToElevator(self) };
     }
 }

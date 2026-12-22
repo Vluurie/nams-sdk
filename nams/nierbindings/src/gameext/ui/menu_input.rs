@@ -1,22 +1,17 @@
 #![allow(deprecated)]
 
 use crate::bindings::GameGlobals;
-use crate::bindings::cModel::MouseButton;
 use crate::bindings::cModel::CharaterController::{
     GamePadButton, MenuInputDevice, MenuInputLatch, MenuInputState, MenuInputTrigger,
 };
-use crate::bindings::lib::Game::STA_FLAGS_BITS_1;
-use crate::game_globals;
-use crate::gameext::play_sound;
-use crate::gameext::ui::handle::PartRef;
+use crate::bindings::cModel::MouseButton;
 use crate::bindings::funcgen::Funcs::{
     DidMouseMoveWithoutClick, GetScreenHeight, MenuInputState_GetMouseMoveXNormalized,
     MenuInputState_GetMouseMoveYNormalized, MenuInputState_GetMousePosXNormalized,
     MenuInputState_GetMousePosYNormalized, MenuInputState_PlayEraseSound,
     MenuInputState_ReleaseHorizontalLatch, MenuInputState_ReleasePageLatch,
     MenuInputState_ReleaseVerticalLatch, MenuInputState_WasButtonPressed,
-    MenuInputState_WasCancelPressed,
-    MenuInputState_WasCancelPressedOrRightClicked,
+    MenuInputState_WasCancelPressed, MenuInputState_WasCancelPressedOrRightClicked,
     MenuInputState_WasCancelPressedOrRightClickedSilent, MenuInputState_WasConfirmPressed,
     MenuInputState_WasConfirmPressedOrTargetClicked, MenuInputState_WasDownInputPressed,
     MenuInputState_WasDownInputPressedSilent, MenuInputState_WasLeftInputPressed,
@@ -26,6 +21,10 @@ use crate::bindings::funcgen::Funcs::{
     WasNavigationDownPressedNotAtEnd, WasNavigationLeftPressed, WasNavigationRightPressed,
     WasNavigationUpPressed, WasNavigationUpPressedNotAtStart,
 };
+use crate::bindings::lib::Game::STA_FLAGS_BITS_1;
+use crate::game_globals;
+use crate::gameext::play_sound;
+use crate::gameext::ui::handle::PartRef;
 
 impl MenuInputState {
     /// LB on the pad.
@@ -76,7 +75,8 @@ impl MenuInputState {
         play_sound: bool,
     ) -> bool {
         unsafe {
-            MenuInputState_WasLeftInputPressed(self, pad_index, trigger, u32::from(play_sound)).get()
+            MenuInputState_WasLeftInputPressed(self, pad_index, trigger, u32::from(play_sound))
+                .get()
         }
     }
 
@@ -94,7 +94,11 @@ impl MenuInputState {
     }
 
     /// Whether Escape, the right mouse button or a cancel button of pad `pad_index` went down this frame; `play_sound` plays the cancel sound on true.
-    pub fn was_cancel_pressed_or_right_clicked(&mut self, pad_index: i32, play_sound: bool) -> bool {
+    pub fn was_cancel_pressed_or_right_clicked(
+        &mut self,
+        pad_index: i32,
+        play_sound: bool,
+    ) -> bool {
         unsafe {
             MenuInputState_WasCancelPressedOrRightClicked(self, pad_index, u32::from(play_sound))
                 .get()
@@ -194,7 +198,11 @@ impl MenuInputState {
     }
 
     /// [`Self::was_up_input_pressed`] without a sound.
-    pub fn was_up_input_pressed_silent(&mut self, pad_index: i32, trigger: MenuInputTrigger) -> bool {
+    pub fn was_up_input_pressed_silent(
+        &mut self,
+        pad_index: i32,
+        trigger: MenuInputTrigger,
+    ) -> bool {
         unsafe { MenuInputState_WasUpInputPressedSilent(self, pad_index, trigger).get() }
     }
 
@@ -218,13 +226,25 @@ impl MenuInputState {
     }
 
     /// Whether the cursor moves left this frame by pad 0 or the keyboard: only a fresh press counts when `is_at_first_item`, a press or repeat otherwise; false while right is pressed or repeats, always reads the shared menu input rather than `self`, and `play_sound` plays the cursor sound on true.
-    pub fn was_navigation_left_pressed(&mut self, is_at_first_item: bool, play_sound: bool) -> bool {
-        unsafe { WasNavigationLeftPressed(i32::from(is_at_first_item), u32::from(play_sound)).get() }
+    pub fn was_navigation_left_pressed(
+        &mut self,
+        is_at_first_item: bool,
+        play_sound: bool,
+    ) -> bool {
+        unsafe {
+            WasNavigationLeftPressed(i32::from(is_at_first_item), u32::from(play_sound)).get()
+        }
     }
 
     /// Whether the cursor moves right this frame by pad 0 or the keyboard: only a fresh press counts when `is_at_last_item`, a press or repeat otherwise; false while left is pressed or repeats, always reads the shared menu input rather than `self`, and `play_sound` plays the cursor sound on true.
-    pub fn was_navigation_right_pressed(&mut self, is_at_last_item: bool, play_sound: bool) -> bool {
-        unsafe { WasNavigationRightPressed(i32::from(is_at_last_item), u32::from(play_sound)).get() }
+    pub fn was_navigation_right_pressed(
+        &mut self,
+        is_at_last_item: bool,
+        play_sound: bool,
+    ) -> bool {
+        unsafe {
+            WasNavigationRightPressed(i32::from(is_at_last_item), u32::from(play_sound)).get()
+        }
     }
 
     /// Whether up went down this frame by pad 0, the keyboard or the wheel, repeats not counted; false when `is_at_first_item` or while down is pressed or repeats, always reads the shared menu input rather than `self`, and `play_sound` plays the cursor sound on true.
@@ -246,7 +266,8 @@ impl MenuInputState {
         play_sound: bool,
     ) -> bool {
         unsafe {
-            WasNavigationDownPressedNotAtEnd(u32::from(is_at_last_item), u32::from(play_sound)).get()
+            WasNavigationDownPressedNotAtEnd(u32::from(is_at_last_item), u32::from(play_sound))
+                .get()
         }
     }
 }
@@ -334,7 +355,10 @@ pub struct MenuInput {
 impl MenuInputState {
     /// The menu input of this tick, read without sounds.
     pub fn read(&mut self) -> MenuInput {
-        let (press, repeat) = (MenuInputTrigger::TRIGGER_PRESS, MenuInputTrigger::TRIGGER_REPEAT);
+        let (press, repeat) = (
+            MenuInputTrigger::TRIGGER_PRESS,
+            MenuInputTrigger::TRIGGER_REPEAT,
+        );
         let up = MenuPress {
             pressed: self.was_up_input_pressed_silent(0, press),
             repeated: self.was_up_input_pressed_silent(0, repeat),
@@ -380,7 +404,9 @@ impl MenuInputState {
             next_page,
             confirm: self.was_confirm_pressed_or_target_clicked(0, false, false),
             click: !scripted
-                && !self.device.contains(MenuInputDevice::DEVICE_MOUSE_ACTIVATED)
+                && !self
+                    .device
+                    .contains(MenuInputDevice::DEVICE_MOUSE_ACTIVATED)
                 && self.mouse_pressed.contains(GamePadButton::PAD_LEFT),
             cancel: self.was_cancel_pressed_or_right_clicked_silent(0),
             pointer: (pointing && !scripted)

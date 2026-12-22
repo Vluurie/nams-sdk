@@ -333,21 +333,32 @@ impl SopFile {
 }
 
 fn parse_sop_record(r: &Reader, at: usize) -> Option<SopRecord> {
+    if !r.fits(at, 1, SOP_RECORD_HEADER_SIZE) {
+        return None;
+    }
     let outputs = r.u8_at(at + 4)? as usize;
     let inputs = r.u8_at(at + 5)? as usize;
     let values = r.u8_at(at + 6)? as usize;
+    let bones_at = at.checked_add(SOP_RECORD_HEADER_SIZE)?;
+    let total_bones = outputs.checked_add(inputs)?;
+    if !r.fits(bones_at, total_bones, SOP_BONE_SIZE) {
+        return None;
+    }
+    let values_at = bones_at.checked_add(total_bones.checked_mul(SOP_BONE_SIZE)?)?;
+    if !r.fits(values_at, values, SOP_VALUE_SIZE) {
+        return None;
+    }
     let bone = |i: usize| {
-        let p = at + SOP_RECORD_HEADER_SIZE + i * SOP_BONE_SIZE;
+        let p = bones_at + i * SOP_BONE_SIZE;
         Some(SopBone {
             name: sop_name(r.u32_at(p)?),
             part_no: r.i32_at(p + 4)?,
         })
     };
-    let values_at = at + SOP_RECORD_HEADER_SIZE + (outputs + inputs) * SOP_BONE_SIZE;
     Some(SopRecord {
         kind: sop_name(r.u32_at(at)?),
         outputs: (0..outputs).map(bone).collect::<Option<_>>()?,
-        inputs: (outputs..outputs + inputs).map(bone).collect::<Option<_>>()?,
+        inputs: (outputs..total_bones).map(bone).collect::<Option<_>>()?,
         values: (0..values)
             .map(|i| {
                 let p = values_at + i * SOP_VALUE_SIZE;

@@ -62,7 +62,7 @@ impl FadeManager {
 
     /// Whether the fade `fade_id` has reached its end colour or no longer exists; false while it still runs and while the fade manager is off.
     pub fn is_done(fade_id: i32) -> bool {
-        unsafe { FADE_MANAGER_SearchFadeIDExistDoneMaybe(fade_id) != 0 }
+        unsafe { FADE_MANAGER_SearchFadeIDExistDoneMaybe(fade_id).get() }
     }
 
     /// Ends the fade `fade_id`, which is removed at the next fade tick; does nothing for an unknown id or while the fade manager is off.

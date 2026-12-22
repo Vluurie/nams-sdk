@@ -5,6 +5,7 @@ use std::mem::size_of;
 use nierbindings::abi::Abi;
 use nierbindings::bindings::UI::Achievement_ALL;
 use nierbindings::bindings::app::Enums::Difficulty;
+use nierbindings::bindings::hap::CoreLanguage;
 
 use super::{SignalPayload, borrowed_str, signal_hash};
 
@@ -527,6 +528,77 @@ impl DifficultyChangedSignal {
             size: size_of::<Self>() as u32,
             old_difficulty,
             new_difficulty,
+        }
+    }
+}
+
+/// Payload for [`super::SHOP_STOCK_LOADED`].
+#[repr(C)]
+#[non_exhaustive]
+#[derive(Abi)]
+pub struct ShopStockSignal {
+    pub size: u32,
+    pub _pad: u32,
+    pub(crate) shop_name: *const u8,
+    pub(crate) shop_name_len: usize,
+    pub(crate) state_name: *const u8,
+    pub(crate) state_name_len: usize,
+}
+impl_payload!(
+    ShopStockSignal,
+    "nams.signal.ShopStockSignal.v1",
+    size_of::<u32>() * 2 + (size_of::<*const u8>() + size_of::<usize>()) * 2
+);
+
+impl ShopStockSignal {
+    /// Builds a payload borrowing `shop_name` and `state_name`.
+    ///
+    /// # Safety
+    /// The returned value must not outlive `shop_name` or `state_name`.
+    #[doc(hidden)]
+    pub unsafe fn new(shop_name: &str, state_name: &str) -> Self {
+        Self {
+            size: size_of::<Self>() as u32,
+            _pad: 0,
+            shop_name: shop_name.as_ptr(),
+            shop_name_len: shop_name.len(),
+            state_name: state_name.as_ptr(),
+            state_name_len: state_name.len(),
+        }
+    }
+
+    pub fn shop_name(&self) -> &str {
+        // SAFETY: constructed by host or `new` with a valid UTF-8 slice for this callback.
+        unsafe { borrowed_str(self.shop_name, self.shop_name_len) }
+    }
+
+    pub fn state_name(&self) -> &str {
+        // SAFETY: constructed by host or `new` with a valid UTF-8 slice for this callback.
+        unsafe { borrowed_str(self.state_name, self.state_name_len) }
+    }
+}
+
+/// Payload for [`super::LANGUAGE_CHANGED`].
+#[repr(C)]
+#[non_exhaustive]
+#[derive(Abi)]
+pub struct LanguageChangedSignal {
+    pub size: u32,
+    pub old_language: CoreLanguage,
+    pub new_language: CoreLanguage,
+}
+impl_payload!(
+    LanguageChangedSignal,
+    "nams.signal.LanguageChangedSignal.v1",
+    size_of::<u32>() + size_of::<CoreLanguage>() * 2
+);
+
+impl LanguageChangedSignal {
+    pub fn new(old_language: CoreLanguage, new_language: CoreLanguage) -> Self {
+        Self {
+            size: size_of::<Self>() as u32,
+            old_language,
+            new_language,
         }
     }
 }

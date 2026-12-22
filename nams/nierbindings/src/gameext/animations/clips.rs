@@ -5,12 +5,11 @@
 //! and the archives its class adds, such as a player model's clip archive or a weapon's class
 //! archive. A name is looked up in the packs in order, each with its own prefix.
 
-use std::ffi::CStr;
+use std::{ffi::CStr, slice::from_raw_parts};
 
 use super::AnimSlot;
 use crate::{
-    CCharArrayExt, CStrPtr,
-    c_char,
+    CCharArrayExt, CStrPtr, c_char,
     bindings::{
         Animation::{
             AnimationManager,
@@ -19,7 +18,7 @@ use crate::{
         },
         FileRead,
         app::Enums::eObj,
-        funcgen::Funcs::{AnimationManager_FindMotForAnimationMaybe, AnimationManager_PlayMot},
+        funcgen::Funcs::{AnimationManager_FindMotHeader, AnimationManager_PlayMot},
     },
     game_globals,
     gameext::filemanager::FileRef,
@@ -62,7 +61,7 @@ impl AnimationManager {
     /// The loaded mot called `name` (the file stem, e.g. `c"0000"`), without playing it.
     #[allow(deprecated)]
     pub fn find_mot(&mut self, name: &CStr) -> Option<&mut MotHeader> {
-        unsafe { AnimationManager_FindMotForAnimationMaybe(self, name.as_cptr()).as_mut() }
+        unsafe { AnimationManager_FindMotHeader(self, name.as_cptr()).as_mut() }
     }
 
     /// Plays mot `name` (the file stem, e.g. `c"0000"`) on `slot`, or on no slot with `None`,
@@ -77,8 +76,37 @@ impl AnimationManager {
         slot: Option<AnimSlot>,
         fade_secs: f32,
     ) -> Option<(AnimSlot, f32)> {
-        let mot = unsafe { AnimationManager_FindMotForAnimationMaybe(self, name.as_cptr()) };
+        self.play_mot_with(
+            name,
+            slot,
+            fade_secs,
+            MotionNodeFlags::None,
+            1.0,
+            -1.0,
+            1.0,
+        )
+    }
+
+    /// Plays mot `name` (the file stem, e.g. `c"0000"`) on `slot`, or on no slot with `None`,
+    /// faded in over `fade_secs` (0 cuts) with explicit `flags`, `weight`, `start_secs`, and
+    /// `speed`. Returns where the clip plays and the clip's length in seconds; `None` when no
+    /// loaded motion pack has the mot or the manager's clips are not bound.
+    #[allow(deprecated, clippy::too_many_arguments)]
+    pub fn play_mot_with(
+        &mut self,
+        name: &CStr,
+        slot: Option<AnimSlot>,
+        fade_secs: f32,
+        flags: MotionNodeFlags,
+        weight: f32,
+        start_secs: f32,
+        speed: f32,
+    ) -> Option<(AnimSlot, f32)> {
+        // SAFETY: `self` is live and `name` is a valid C string for the mot lookup.
+        let mot = unsafe { AnimationManager_FindMotHeader(self, name.as_cptr()) };
+        // SAFETY: `mot` is null or points to a loaded `MotHeader` in a motion pack.
         let frames = unsafe { mot.as_ref() }?.frame_count;
+        // SAFETY: `self`, `mot`, and `name` are valid for playing the clip.
         let raw = unsafe {
             AnimationManager_PlayMot(
                 self,
@@ -86,10 +114,10 @@ impl AnimationManager {
                 name.as_cptr(),
                 slot.map_or(u32::MAX, AnimSlot::raw),
                 fade_secs,
-                1.0,
-                MotionNodeFlags::None,
-                -1.0,
-                1.0,
+                weight,
+                flags,
+                start_secs,
+                speed,
             )
         };
         let played = AnimSlot::from_raw(raw)?;
@@ -122,7 +150,7 @@ impl MotionPack {
         });
         (0..count).filter_map(move |i| {
             let name: &[c_char] =
-                unsafe { std::slice::from_raw_parts(base.add(table + i * len).cast(), len) };
+                unsafe { from_raw_parts(base.add(table + i * len).cast(), len) };
             name.to_str().ok()
         })
     }
@@ -176,7 +204,7 @@ impl MotionPack {
         };
         let offset = table(head.dwFileTableOffset);
         let size = table(head.dwSizeTableOffset);
-        (offset != 0).then(|| unsafe { std::slice::from_raw_parts(base.add(offset), size) })
+        (offset != 0).then(|| unsafe { from_raw_parts(base.add(offset), size) })
     }
 }
 

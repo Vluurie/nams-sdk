@@ -6,6 +6,8 @@ use std::ffi::CStr;
 use std::marker::PhantomData;
 use std::ptr::{NonNull, from_mut, from_ref, null_mut};
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::app::Enums::eObj;
@@ -22,6 +24,40 @@ use crate::bindings::funcgen::Funcs::{
 };
 use crate::gameext::threads::Scene;
 use crate::{CStrPtr, game_globals};
+
+impl SceneEntitySystem {
+    /// Spawns `obj_id` as a `class_name` entity (using `spawn_data` when provided) and returns it.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn spawn(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        class_name: &CStr,
+        obj_id: eObj,
+        spawn_data: Option<&mut SpawnData>,
+    ) -> Option<&mut Entity> {
+        let data = spawn_data.map_or(null_mut(), |d| d);
+        // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access and valid arguments.
+        unsafe { SpawnManager_SpawnEntityEx(self, class_name.as_cptr(), obj_id, data).as_mut() }
+    }
+
+    /// Finds the first active entity with object id `id`, optionally skipping `exclude`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn find_entity_by_obj_id(
+        &self,
+        _scene: &Scene<'_>,
+        id: eObj,
+        exclude: Option<&Entity>,
+    ) -> Option<&'static mut Entity> {
+        let exclude_ptr = exclude.map_or(null_mut(), |e| from_ref(e).cast_mut());
+        // SAFETY: `self` is the live entity system, caller upholds the thread invariant, and the callee locks its list while searching.
+        unsafe {
+            SpawnManager_FindEntityByObjectIdExcluding(from_ref(self).cast_mut(), id, exclude_ptr)
+                .as_mut()
+        }
+    }
+}
 
 impl Entity {
     /// World position of the entity's model; `None` while the entity has no model.
@@ -98,6 +134,7 @@ pub struct SceneEntitiesRef<'t> {
 
 impl<'t> SceneEntitiesRef<'t> {
     /// Borrows the scene's entity list for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&*game_globals().g_SceneEntitySystem),
@@ -142,6 +179,7 @@ pub struct SceneEntitiesMut<'t> {
 
 impl<'t> SceneEntitiesMut<'t> {
     /// Borrows the scene's entity list for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&mut *game_globals().g_SceneEntitySystem),

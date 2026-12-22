@@ -125,6 +125,15 @@ const fn tables_end(head: &[u8]) -> Option<usize> {
     Some(end)
 }
 
+/// Directory metadata and borrowed bytes for one file inside a [`DatArchive`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DatEntryMeta<'a> {
+    pub name: &'a str,
+    pub offset: u32,
+    pub size: u32,
+    pub bytes: &'a [u8],
+}
+
 /// A read-only view of an archive in borrowed bytes; names, offsets and sizes are read from its
 /// tables in place.
 #[derive(Clone, Copy)]
@@ -212,6 +221,24 @@ impl<'a> DatArchive<'a> {
     pub fn file_names(&self) -> impl ExactSizeIterator<Item = &'a str> + 'a {
         let archive = *self;
         (0..self.count).map(move |index| archive.name(index).unwrap_or_default())
+    }
+
+    /// Directory entries with name, offset, size and bounded bytes in table order.
+    pub fn entries(&self) -> impl ExactSizeIterator<Item = DatEntryMeta<'a>> + 'a {
+        let archive = *self;
+        (0..self.count).map(move |index| {
+            let r = Reader::new(archive.data);
+            let name = archive.name(index).unwrap_or_default();
+            let offset = r.u32_at(archive.offsets_at + index * 4).unwrap_or(0);
+            let size = r.u32_at(archive.sizes_at + index * 4).unwrap_or(0);
+            let bytes = archive.file_bytes_at(index).unwrap_or_default();
+            DatEntryMeta {
+                name,
+                offset,
+                size,
+                bytes,
+            }
+        })
     }
 
     /// The first file named `name`, ASCII letters matching in either case.

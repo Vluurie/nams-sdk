@@ -5,7 +5,11 @@
 use std::marker::PhantomData;
 use std::ptr::{NonNull, from_ref};
 
+use nams_sdk_derive::with_unchecked;
+
+use crate::HasVTable;
 use crate::bindings::BOOL;
+use crate::bindings::Effect::ParticleSocket;
 use crate::bindings::Hw::Graphics::AnimalRespawnManager;
 use crate::bindings::Hw::{ActEventManager, ActEventType, cVec3};
 use crate::bindings::Math::cVec4;
@@ -14,13 +18,17 @@ use crate::bindings::cModel::Behavior::BAB::BehaviorAppBase;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Behavior::BehaviorFish;
 use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::cModel::cDmgHitWk;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     AnimalRespawnManager_ClearLists, AnimalRespawnManager_CountBySource,
-    Baa000_FindSafeFleeDirectionRaycast, Baa000_InitCorpseState, Baa000_IsThreatInViewRange,
-    Baa000_StartFleeFromPosition, Baa000_TurnTowardPoint, Baa000_setEscapePos, Baa000_setProwl,
-    Baa010_ClearRideInteractionTarget, Baa010_SetMoveTargetAndIdleTimer, Pl0000_CanJumpOnAnimal,
-    Pl0000_IsInDieMoveOrStaggerState, Pl0000_ProcessForceBreakFree, Pl0000_StartRiding,
+    AnimalRespawnManager_RegisterTrackedAnimal, BaAnimal_ApplyDamageHit,
+    BaAnimal_ClearRideInteractionTarget, BaAnimal_DismountRider, BaAnimal_ShouldIgnoreDamageFrom,
+    BaAnimal_SpawnFootstepParticle, Baa000_FindSafeFleeDirectionRaycast, Baa000_InitCorpseState,
+    Baa000_IsThreatInViewRange, Baa000_StartFleeFromPosition, Baa000_TurnTowardPoint,
+    Baa000_setEscapePos, Baa000_setProwl, Baa010_ApplyRiddenVelocity, Baa010_DismountRider,
+    Baa010_SetMoveTargetAndIdleTimer, Pl0000_CanJumpOnAnimal, Pl0000_IsInDieMoveOrStaggerState,
+    Pl0000_ProcessForceBreakFree, Pl0000_StartRiding,
 };
 use crate::bindings::hap::Puid;
 use crate::game_globals;
@@ -74,10 +82,100 @@ impl BaAnimal {
     }
 
     /// Releases any active feed or ride interaction target from the player item manager and resets target fields.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn clear_ride_interaction_target(&mut self, _scene: &mut Scene<'_>) {
-        // SAFETY: `self` is a live `BaAnimal` and `&mut Scene` excludes concurrent item manager mutations.
-        unsafe { Baa010_ClearRideInteractionTarget(self) };
+        // SAFETY: `self` is a live `BaAnimal` and caller upholds the scene-thread invariant.
+        unsafe { BaAnimal_ClearRideInteractionTarget(self) };
+    }
+
+    /// Emits footstep particles for active foot sequence flags using terrain `kind`.
+    #[with_unchecked]
+    pub fn spawn_footstep_particles(&mut self, _scene: &mut Scene<'_>, kind: i32) {
+        let f = self.vt().vSpawnFootstepParticles;
+        // SAFETY: `self` is a live `BaAnimal`, `f` comes from its own vtable, and caller upholds the thread invariant.
+        unsafe { f(self, kind) };
+    }
+
+    /// Spawns one footstep particle `call_id` at `bone_id` for `floor_attribute` into `socket`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn spawn_footstep_particle(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        call_id: i32,
+        bone_id: i32,
+        floor_attribute: u32,
+        socket: &mut ParticleSocket,
+    ) {
+        // SAFETY: `self` and `socket` are live and caller upholds the scene-thread invariant.
+        unsafe { BaAnimal_SpawnFootstepParticle(self, call_id, bone_id, floor_attribute, socket) };
+    }
+
+    /// Applies `hit` damage to this animal, optionally showing HUD feedback, and returns whether damage was applied.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn apply_damage_hit(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        hit: &mut cDmgHitWk,
+        show_hud: bool,
+    ) -> bool {
+        // SAFETY: `self` and `hit` are live and caller upholds the scene-thread invariant.
+        unsafe { BaAnimal_ApplyDamageHit(self, hit, BOOL::from(show_hud)) }.get()
+    }
+
+    /// Whether incoming `hit` should be ignored by this animal.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn should_ignore_damage_from(&self, _scene: &Scene<'_>, hit: &cDmgHitWk) -> bool {
+        // SAFETY: `self` and `hit` are live, caller upholds the thread invariant, and the callee only reads them.
+        unsafe {
+            BaAnimal_ShouldIgnoreDamageFrom(from_ref(self).cast_mut(), from_ref(hit).cast_mut())
+        }
+        .get()
+    }
+
+    /// Dismounts any active rider from this rideable animal, returning `false` when unridden or unrideable.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn dismount_rider(&mut self, _scene: &mut Scene<'_>) -> bool {
+        if !self.has_rider.get() || !self.can_be_ridden() {
+            return false;
+        }
+        // SAFETY: `self` is a live rideable `BaAnimal` (`Baa000`/`Baa010`) and caller upholds the thread invariant.
+        unsafe { BaAnimal_DismountRider(self) };
+        true
+    }
+
+    /// Whether this animal is standing on the ground.
+    pub fn is_grounded(&self) -> bool {
+        self.is_grounded.get()
+    }
+
+    /// Current linear velocity vector of this animal.
+    pub fn velocity(&self) -> cVec3 {
+        self.velocity
+    }
+
+    /// Sets the linear velocity vector of this animal.
+    pub fn set_velocity(&mut self, velocity: cVec3) {
+        self.velocity = velocity;
+    }
+
+    /// Whether gravity simulation is currently disabled on this animal.
+    pub fn is_gravity_disabled(&self) -> bool {
+        self.disable_gravity.get()
+    }
+
+    /// Enables or disables gravity simulation on this animal.
+    pub fn set_gravity_disabled(&mut self, disabled: bool) {
+        self.disable_gravity = BOOL::from(disabled);
+    }
+
+    /// Current mesh fade alpha applied to this animal.
+    pub fn mesh_fade_alpha(&self) -> f32 {
+        self.mesh_fade_alpha
     }
 }
 
@@ -102,6 +200,7 @@ impl Baa000 {
     }
 
     /// Refreshes the nearest player or buddy threat handle and reports whether it lies within the 120-degree front cone, 3 world units vertically, and 15 world units distance.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn is_threat_in_view_range(&mut self, _scene: &Scene<'_>) -> bool {
         // SAFETY: `self` is exclusively borrowed and `&Scene` prevents concurrent entity mutations during threat lookup.
@@ -172,6 +271,47 @@ impl Baa010 {
         let mut pos = cVec4::new(target.x, target.y, target.z, 1.0);
         // SAFETY: `self` is a live `Baa010` and `pos` is a local vector the callee only reads.
         unsafe { Baa010_SetMoveTargetAndIdleTimer(self, &mut pos) };
+        true
+    }
+
+    /// Dismounts any rider from this moose and runs moose-specific dismount cleanup.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn dismount_rider(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Baa010` and caller upholds the scene-thread invariant.
+        unsafe { Baa010_DismountRider(self) };
+    }
+
+    /// Applies forward ridden velocity at `speed` with optional immediate speed snap or fast damping; false when `speed` is not finite.
+    #[allow(deprecated)]
+    pub fn apply_ridden_velocity(&mut self, speed: f32, instant: bool, fast_damp: bool) -> bool {
+        if !speed.is_finite() {
+            return false;
+        }
+        // SAFETY: `self` is a live `Baa010`, exclusively borrowed for the call.
+        unsafe {
+            Baa010_ApplyRiddenVelocity(self, speed, i32::from(instant), i32::from(fast_damp));
+        }
+        true
+    }
+}
+
+impl Baa000 {
+    /// Applies forward ridden velocity at `speed` with optional immediate speed snap or fast damping; false when `speed` is not finite.
+    #[allow(deprecated)]
+    pub fn apply_ridden_velocity(&mut self, speed: f32, instant: bool, fast_damp: bool) -> bool {
+        if !speed.is_finite() {
+            return false;
+        }
+        // SAFETY: `Baa000` and `Baa010` share the same `BaAnimal` base and `rider_catch` layout.
+        unsafe {
+            Baa010_ApplyRiddenVelocity(
+                (self as *mut Baa000).cast(),
+                speed,
+                i32::from(instant),
+                i32::from(fast_damp),
+            );
+        }
         true
     }
 }
@@ -358,6 +498,25 @@ impl<'t> AnimalRespawnMut<'t> {
     pub fn forget_all(&mut self) {
         // SAFETY: `&mut Scene` keeps the other tasks and the lanes, the manager's only other users, from running; the callee skips lists that were never set up.
         unsafe { AnimalRespawnManager_ClearLists(self.ptr.as_ptr()) };
+    }
+
+    /// Registers `handle` with the animal respawn manager when it resolves to a `BaAnimal`, returning `true` if tracked.
+    pub fn register_tracked(&mut self, handle: EntityHandle) -> bool {
+        // SAFETY: `&mut Scene` guarantees exclusive scene-thread access to the respawn manager.
+        unsafe { self.ptr.as_mut().register_tracked_unchecked(handle) }
+    }
+}
+
+impl AnimalRespawnManager {
+    /// Registers `handle` with this animal respawn manager without a scene token.
+    ///
+    /// # Safety
+    /// Caller must run on the scene thread or a gameplay lane where the manager's internal lock synchronizes access.
+    #[doc(hidden)]
+    #[allow(deprecated)]
+    pub unsafe fn register_tracked_unchecked(&mut self, mut handle: EntityHandle) -> bool {
+        // SAFETY: `self` is a live `AnimalRespawnManager` and `baa_handle` points to a valid handle.
+        unsafe { AnimalRespawnManager_RegisterTrackedAnimal(self, &mut handle) }.get()
     }
 }
 

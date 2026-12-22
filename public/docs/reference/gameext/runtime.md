@@ -29,10 +29,11 @@ Source: [game_state.rs](../../../../nams/nierbindings/src/gameext/runtime/game_s
 | `fn GameFlagSets::set_game_flags(&mut self, flags: GAME_FLAGS_BITS_1, enabled: bool)` | Sets every flag of `flags` among the second game flags when `enabled`, clears them otherwise; the other flags stay as they are. |
 | `fn can_read_player_data() -> bool` | Whether it is safe to read player data (position, transform, etc.). Returns false during loading screens, title/START phase, and loading phases (0xFXX) — except the debug room (0xFA0/START). |
 | `fn can_render_primitives() -> bool` | Whether primitive overlays can be drawn in the current state. Returns false during loading phases `0xFXX` (except the debug room `0xFA0/START`), cutscenes, loading screens, and non-map menu tabs. |
-| `fn input_disabled() -> bool` | `IsInputDisabled()`, which only returns the `DISABLE_INPUT` global. |
+| `fn input_disabled() -> bool` | Whether player input is currently disabled. |
 | `fn hud_shown() -> bool` | Whether the HUD is drawn: the scene is in play, UI updates are not paused and no UI fade is active. |
 | `fn event_mode_on() -> bool` | Checks if the script event mode is on |
 | `fn fast_travel_active() -> bool` | Whether a fast travel is in progress. |
+| `fn enemies_wait_active() -> bool` | Whether enemy wait mode is active (debug wait flag or scripted wait status flag). |
 | `fn test_win_focus_flags(mask: WinFocusFlags) -> WinFocusFlags` | Window focus bits of `mask` that are currently set. |
 | `fn pause_or_equip_menu_open(_input: &impl CanReadInput) -> bool` | Whether the pause manager is in its open-menu or its equipment-options state. |
 | `fn pause_menu_active() -> bool` | Whether the pause manager is in its open-menu, system-interference or pause state. |
@@ -52,7 +53,9 @@ Source: [hashed_str.rs](../../../../nams/nierbindings/src/gameext/runtime/hashed
 | --- | --- |
 | `struct HashedStr` | One owned reference to a string of the hashed string pool; the string stays alive and unchanged while this value lives. |
 | `fn HashedStr::new(text: &str) -> Option<Self>` | Interns `text` and takes one reference to it; `None` for a text with a NUL byte and while the pool hands out no string. Texts with the same CRC-32 share one string, the one interned first. |
+| `fn HashedStr::from_c_str(text: &CStr) -> Option<Self>` | Interns a NUL-terminated `CStr` and takes one reference to it; `None` while the pool hands out no string. |
 | `fn HashedStr::from_handle(handle: &HashedString, _token: &impl CanTouchEntities) -> Option<Self>` | Takes an own reference to the string `handle` points at; `None` for an empty handle. The token keeps the owner of `handle` from releasing it during the call. |
+| `fn HashedStr::from_quest_id(quest_id: QuestId) -> Option<Self>` | Interns and returns the quest name for `quest_id` (`"qXXX"`, `"qXXX_Y"`, `"INVALID_QUESTID"`, or custom quest stem). |
 | `fn HashedStr::crc(&self) -> crc` | Hash the pool keys this string by: the CRC-32 of the text it was first interned with. |
 | `fn HashedStr::as_c_str(&self) -> &CStr` | The text as the pool stores it. |
 | `fn HashedStr::to_str(&self) -> Option<&str>` | The text when it is valid UTF-8. |
@@ -60,6 +63,10 @@ Source: [hashed_str.rs](../../../../nams/nierbindings/src/gameext/runtime/hashed
 | `fn HashedStr::into_handle(self) -> HashedString` | Turns this reference into a `HashedString` that owns it, for storing into a struct field. |
 | `const fn HashedString::empty() -> Self` | An empty handle holding no pool reference. |
 | `fn HashedString::get_crc(&self) -> u32` | CRC-32 of the interned string, or 0 for an empty handle. |
+| `fn HashedString::is_empty(&self) -> bool` | Whether this handle is empty or points to an empty string. |
+| `fn HashedString::as_c_str(&self) -> Option<&CStr>` | Borrows the interned C string, or `None` when the handle or its text pointer is null. |
+| `fn HashedString::to_str(&self) -> Option<&str>` | Borrows the interned text as UTF-8, or `None` when the handle is empty or the bytes are not valid UTF-8. |
+| `fn HashedString::assign_reference(&mut self, source: Option<&HashedString>, _token: &impl CanTouchEntities)` | Releases any current reference in `self` and assigns a reference from `source` (`None` clears `self`). |
 
 ## `nierbindings::gameext::runtime::heap`
 
@@ -242,6 +249,9 @@ Source: [time_scale.rs](../../../../nams/nierbindings/src/gameext/runtime/time_s
 | Item | What it does |
 | --- | --- |
 | `fn Entity::time_scale_group(&self) -> TimeScaleCategoryId` | The group whose time scale this entity follows, `Etc` when it has no time scale of its own. |
+| `fn Entity::assign_time_scale_group(&mut self, _scene: &mut Scene<'_>, category: TimeScaleCategoryId) -> bool` | Assigns this entity to time-scale `category`, returning `false` when the manager is absent or its pool is full. |
+| `fn Entity::set_base_time_scale(&mut self, scale: f32)` | Sets this entity's base time-scale factor before category multipliers are applied. |
+| `fn cObj::set_time_scale_group(&mut self, _scene: &mut Scene<'_>, category: TimeScaleCategoryId) -> bool` | Assigns this object's entity (or the fallback time-scale entry when detached) to `category`. |
 | `struct TimeScaleRef` | Read view of the group time scales, valid while the scene token is borrowed. |
 | `fn TimeScaleRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows the group time scales for reading on the scene thread. |
 | `fn TimeScaleRef::group_scale(self, group: TimeScaleCategoryId) -> f32` | Factor of `group` this frame, game speed, slow motion, events and its own factor multiplied; 1 for an unknown id. |

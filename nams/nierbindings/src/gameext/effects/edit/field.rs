@@ -59,12 +59,24 @@ impl FieldKind {
     fn encode(self, value: Value) -> Option<[u8; 4]> {
         let mut word = [0; 4];
         match (self, value) {
-            (FieldKind::U8, Value::Int(v)) => word[..1].copy_from_slice(&u8::try_from(v).ok()?.to_le_bytes()),
-            (FieldKind::I8, Value::Int(v)) => word[..1].copy_from_slice(&i8::try_from(v).ok()?.to_le_bytes()),
-            (FieldKind::U16, Value::Int(v)) => word[..2].copy_from_slice(&u16::try_from(v).ok()?.to_le_bytes()),
-            (FieldKind::I16, Value::Int(v)) => word[..2].copy_from_slice(&i16::try_from(v).ok()?.to_le_bytes()),
-            (FieldKind::U32, Value::Int(v)) => word.copy_from_slice(&u32::try_from(v).ok()?.to_le_bytes()),
-            (FieldKind::I32, Value::Int(v)) => word.copy_from_slice(&i32::try_from(v).ok()?.to_le_bytes()),
+            (FieldKind::U8, Value::Int(v)) => {
+                word[..1].copy_from_slice(&u8::try_from(v).ok()?.to_le_bytes())
+            }
+            (FieldKind::I8, Value::Int(v)) => {
+                word[..1].copy_from_slice(&i8::try_from(v).ok()?.to_le_bytes())
+            }
+            (FieldKind::U16, Value::Int(v)) => {
+                word[..2].copy_from_slice(&u16::try_from(v).ok()?.to_le_bytes())
+            }
+            (FieldKind::I16, Value::Int(v)) => {
+                word[..2].copy_from_slice(&i16::try_from(v).ok()?.to_le_bytes())
+            }
+            (FieldKind::U32, Value::Int(v)) => {
+                word.copy_from_slice(&u32::try_from(v).ok()?.to_le_bytes())
+            }
+            (FieldKind::I32, Value::Int(v)) => {
+                word.copy_from_slice(&i32::try_from(v).ok()?.to_le_bytes())
+            }
             (FieldKind::F32, Value::Float(v)) => word.copy_from_slice(&v.to_le_bytes()),
             _ => return None,
         }

@@ -13,7 +13,7 @@ use crate::{
 pub struct LoadedQuestData {
     pub quest_id: i32,
     pub quest_load_state: QuestLoadState,
-    pub last_quest_state: u32,
+    pub last_quest_state: QuestLoadState,
 }
 
 impl Loader {

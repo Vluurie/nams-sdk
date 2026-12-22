@@ -7,25 +7,26 @@ use std::mem::MaybeUninit;
 use std::ptr::{NonNull, from_ref, null_mut};
 use std::slice;
 
+use crate::CCharArrayExt;
 use crate::bindings::BOOL;
+use crate::bindings::Effect::{EffectContainerId, EffectContainerKind};
 use crate::bindings::Hw::{cHeapInfo, cVec3};
+use crate::bindings::app::EntityLayout;
 use crate::bindings::app::Enums::eObj;
 use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::funcgen::Funcs::{
     DeteleLayouts, EffectResourceId_EffFileExists, EffectResourceId_RegisterSimple, GetObjId,
     LayoutData_BindSceneState, LayoutData_GetByGridNr, LayoutData_SpawnLayouts, LayoutData_ctor,
-    UnloadMapMaybe, hap_SignalManager_try_add_signal, hap_State_Copy,
+    UnloadMapMaybe, app_EntityLayout_QueryUserSlot, app_EntityLayout_ToggleUserSlot,
+    app_EntityLayout_has_save_bit, hap_SignalManager_try_add_signal, hap_State_Copy,
 };
-use crate::bindings::Effect::{EffectContainerId, EffectContainerKind};
 use crate::bindings::hap::{
-    HashedString, LayoutData, LayoutFileElem, LayoutFileHdr,
-    LayoutInstanceTransform, LayoutPrefixEntry, LayoutState, SceneState, Signal, SignalManager,
-    State, crc,
+    HashedString, LayoutData, LayoutFileElem, LayoutFileHdr, LayoutInstanceTransform,
+    LayoutPrefixEntry, LayoutState, SceneState, Signal, SignalManager, State, crc,
 };
 use crate::gameext::threads::Scene;
 use crate::generics::pair;
-use crate::CCharArrayExt;
 
 /// Entity handles one layout slot keeps; vanilla reserves room for this many.
 pub const LAYOUT_HANDLE_CAPACITY: usize = 0x200;
@@ -80,7 +81,7 @@ impl LayoutData {
         self.unload_countdown = 0;
         self.spawned_count = 0;
         self.unload_requested = BOOL::FALSE;
-        self.u4_0x28 = 0;
+        self.spawn_cursor = 0;
         self.delete_cursor = 0;
         self.spawned_mask = [0; 16];
     }
@@ -509,6 +510,29 @@ impl EffectContainerId {
 
     pub fn register_simple(&mut self) {
         unsafe { EffectResourceId_RegisterSimple(self) }
+    }
+}
+
+impl EntityLayout {
+    /// Whether this entity layout entry has a persistent save bit assigned.
+    #[allow(deprecated)]
+    pub fn has_save_bit(&self) -> bool {
+        // SAFETY: `self` is a live `EntityLayout` and the callee only reads its save-bit state.
+        unsafe { app_EntityLayout_has_save_bit(from_ref(self).cast_mut()) }
+    }
+
+    /// Whether user state slot `slot` is enabled for this entity layout entry.
+    #[allow(deprecated)]
+    pub fn user_slot(&self, slot: u32) -> bool {
+        // SAFETY: `self` is a live `EntityLayout` and the callee only reads the user slot bit.
+        unsafe { app_EntityLayout_QueryUserSlot(from_ref(self).cast_mut(), slot) }
+    }
+
+    /// Sets user state slot `slot` to `enable` for this entity layout entry.
+    #[allow(deprecated)]
+    pub fn set_user_slot(&mut self, slot: u32, enable: bool) {
+        // SAFETY: `self` is a live `EntityLayout`, exclusively borrowed for the call.
+        unsafe { app_EntityLayout_ToggleUserSlot(self, slot, enable) };
     }
 }
 

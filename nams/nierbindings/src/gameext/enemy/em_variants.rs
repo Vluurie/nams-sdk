@@ -1,13 +1,126 @@
 //! Safe accessors for specialized enemy and encounter actor subtypes.
 
-#![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
+#![deny(unsafe_op_in_unsafe_fn)]
+#![deny(clippy::undocumented_unsafe_blocks)]
 
+use nams_sdk_derive::with_unchecked;
+
+use crate::HasVTable;
+use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Behavior::BAB::EndRollEnemy;
+use crate::bindings::cModel::Behavior::Em0030Parts;
 use crate::bindings::cModel::Behavior::EmBase::{
-    Em0010, Em0040, Em0120, Em1000, Em1010, Em1050, Em1090, Em7000,
+    Em0010, Em0030, Em0040, Em0060, Em0061, Em0090, Em0120, Em1000, Em1010, Em1050, Em1080, Em1090,
+    Em7000,
 };
 use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::cModel::cDmgHitWk;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    Em0030Parts_TriggerSuicideExplosion, Em0030Parts_UpdateWeaponAndBulletSpawns,
+    Em0030_CountActiveSubUnits, Em0090_vApplyShieldDamage, Em0090_vTryPartnerAction,
+    Em1080_ReleaseCorpseBody, Em1080_SetCorpseVisualMode,
+};
+use crate::gameext::threads::Scene;
+
+/// Filter mode for counting active sub-units attached to an `Em0030`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Em0030SubUnitFilter {
+    /// Count all alive sub-units.
+    All,
+    /// Count alive sub-units at level 1.
+    Level1,
+    /// Count alive sub-units at level 2 that are not past walk sub-state 1.
+    ActiveLevel2,
+    /// Count both level-1 and active level-2 sub-units.
+    Level1AndActiveLevel2,
+}
+
+impl Em0030SubUnitFilter {
+    const fn to_raw(self) -> i32 {
+        match self {
+            Self::All => 0,
+            Self::Level1 => 1,
+            Self::ActiveLevel2 => 2,
+            Self::Level1AndActiveLevel2 => 3,
+        }
+    }
+}
+
+impl Em0030 {
+    /// Non-zero handles of attached sub-unit parts on this flyer.
+    pub fn part_handles(&self) -> impl Iterator<Item = EntityHandle> + '_ {
+        self.sub_handles[1..]
+            .iter()
+            .copied()
+            .filter(|handle| handle.is_some())
+    }
+
+    /// Number of alive sub-unit parts matching `filter`.
+    #[allow(deprecated)]
+    pub fn active_sub_unit_count(&mut self, filter: Em0030SubUnitFilter) -> i32 {
+        // SAFETY: `self` is a live `Em0030` and `filter` maps to a defined mode value.
+        unsafe { Em0030_CountActiveSubUnits(self, filter.to_raw()) }
+    }
+
+    /// Current flight behavior mode index.
+    pub fn flight_mode(&self) -> i32 {
+        self.flight_mode
+    }
+
+    /// Whether this flyer is currently attached to a transport unit.
+    pub fn is_attached_to_transport(&self) -> bool {
+        self.is_attached_to_transport.get()
+    }
+}
+
+impl Em0030Parts {
+    /// Whether this sub-unit part is active and still has positive hit points.
+    pub fn is_alive(&self) -> bool {
+        let f = self.vt().vIsAlive;
+        // SAFETY: `self` is a live `Em0030Parts` and `vIsAlive` only reads flags and `part_hp`.
+        unsafe { f((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Remaining hit points of this sub-unit part.
+    pub fn part_hp(&self) -> i32 {
+        self.part_hp
+    }
+
+    /// Sets the remaining hit points of this sub-unit part, clamped at zero.
+    pub fn set_part_hp(&mut self, hp: i32) {
+        self.part_hp = hp.max(0);
+    }
+
+    /// Handle of the owning flyer entity, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner_handle
+            .is_some()
+            .then_some(self.owner_handle)
+    }
+
+    /// Remaining countdown before suicide detonation in seconds.
+    pub fn suicide_timer_remaining(&self) -> f32 {
+        self.suicide_timer_remaining
+    }
+
+    /// Triggers this sub-unit part's suicide explosion, hiding its mesh and playing its blast effect and sound.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn trigger_suicide_explosion(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Em0030Parts` and caller upholds the thread invariant.
+        unsafe { Em0030Parts_TriggerSuicideExplosion(self) };
+    }
+
+    /// Fires a gun bullet from this sub-unit part using its owner's weapon configuration.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_gun_bullet(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Em0030Parts` and caller upholds the thread invariant.
+        unsafe { Em0030Parts_UpdateWeaponAndBulletSpawns(self) };
+    }
+}
 
 impl Em0040 {
     /// Maximum hit points configured for each destructible shield part.
@@ -47,6 +160,98 @@ impl Em0040 {
             .copied()
             .filter(|handle| handle.is_some())
     }
+
+    /// Sets remaining hit points for shield part `slot` (`0..3`), returning `false` when out of range.
+    pub fn set_shield_part_hp(&mut self, slot: usize, hp: i32) -> bool {
+        let Some(target) = self.shield_part_hp.get_mut(slot) else {
+            return false;
+        };
+        *target = hp.max(0);
+        true
+    }
+
+    /// Sets whether head extension is requested on this enemy.
+    pub fn request_head_extend(&mut self, requested: bool) {
+        self.head_extend_requested = BOOL::from(requested);
+    }
+
+    /// Handle of the paired `Em0090` partner entity, or `None` when unset.
+    pub fn paired_partner_handle(&self) -> Option<EntityHandle> {
+        self.partner_handle.is_some().then_some(self.partner_handle)
+    }
+}
+
+impl Em0060 {
+    /// Handle of the rider entity mounted on this quadruped, or `None` when unset.
+    pub fn rider_handle(&self) -> Option<EntityHandle> {
+        self.rider_handle.is_some().then_some(self.rider_handle)
+    }
+}
+
+impl Em0061 {
+    /// Handle of the quadruped mount entity ridden by this unit, or `None` when unset.
+    pub fn mount_handle(&self) -> Option<EntityHandle> {
+        self.mount_handle.is_some().then_some(self.mount_handle)
+    }
+}
+
+impl Em0090 {
+    /// Handle of the paired partner entity, or `None` when unset.
+    pub fn partner_handle(&self) -> Option<EntityHandle> {
+        self.partner_handle.is_some().then_some(self.partner_handle)
+    }
+
+    /// Remaining hit points of the two destructible shield parts.
+    pub fn shield_part_hp(&self) -> [i32; 2] {
+        self.shield_part_hp
+    }
+
+    /// Sets remaining hit points for shield part `slot` (`0..2`), returning `false` when out of range.
+    pub fn set_shield_part_hp(&mut self, slot: usize, hp: i32) -> bool {
+        let Some(target) = self.shield_part_hp.get_mut(slot) else {
+            return false;
+        };
+        *target = hp.max(0);
+        true
+    }
+
+    /// Attempts to start a paired partner action when a partner is linked and off cooldown; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn try_partner_action(&mut self, _scene: &mut Scene<'_>) -> bool {
+        // SAFETY: `self` is a live `Em0090` and caller upholds the thread invariant.
+        unsafe { Em0090_vTryPartnerAction(self) }.get()
+    }
+
+    /// Applies `damage` from `hit` to shield part `slot` (`0` or `1`), returning `false` when `slot` is out of range.
+    #[allow(deprecated)]
+    pub fn apply_shield_damage(&mut self, hit: &mut cDmgHitWk, damage: i32, slot: usize) -> bool {
+        let part_id = match slot {
+            0 => 10,
+            1 => 11,
+            _ => return false,
+        };
+        // SAFETY: `self` is a live `Em0090` and `hit` is valid for the duration of the call.
+        unsafe { Em0090_vApplyShieldDamage(self, hit, damage, part_id) };
+        true
+    }
+}
+
+impl Em1080 {
+    /// Dismisses this registered corpse body, clearing active body registration and transitioning to its release state.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn release_corpse_body(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Em1080` and caller upholds the thread invariant.
+        unsafe { Em1080_ReleaseCorpseBody(self) };
+    }
+
+    /// Switches the corpse visual decay presentation from `prev_mode` to `mode`.
+    #[allow(deprecated)]
+    pub fn set_corpse_visual_mode(&mut self, prev_mode: i32, mode: i32) {
+        // SAFETY: `self` is a live `Em1080`, exclusively borrowed for the visual update.
+        unsafe { Em1080_SetCorpseVisualMode(self, prev_mode, mode) };
+    }
 }
 
 impl Em0120 {
@@ -57,12 +262,12 @@ impl Em0120 {
 
     /// Whether destructible part `index` (`0..30`) is broken, or `None` when out of range.
     pub fn is_part_broken(&self, index: usize) -> Option<bool> {
-        self.part_broken.get(index).map(|flag| flag.get())
+        self.part_hp.get(index).map(|&hp| hp <= 0)
     }
 
-    /// Number of destructible parts currently marked broken.
+    /// Number of destructible parts currently broken.
     pub fn broken_part_count(&self) -> usize {
-        self.part_broken.iter().filter(|flag| flag.get()).count()
+        self.part_hp.iter().filter(|&&hp| hp <= 0).count()
     }
 
     /// Current spawn hatch state index.
@@ -245,9 +450,10 @@ impl Em0010 {
             .then_some(self.companion_handle)
     }
 
-    /// Equipped weapon entity handle, or `None` when unset.
+    /// Linked squad companion entity handle, or `None` when unset.
     pub fn weapon_handle(&self) -> Option<EntityHandle> {
-        self.weapon_handle.is_some().then_some(self.weapon_handle)
+        let handle = self.linked_squad_handles[0];
+        handle.is_some().then_some(handle)
     }
 
     /// Configured duration of the scripted update timer.

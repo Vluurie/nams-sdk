@@ -62,6 +62,7 @@ pub const SOUND_WEAPON_BUS_ID: u32 = 1517750984;
 pub const SOUND_ITEM_BUS_ID: u32 = 1752637622;
 pub const SOUND_PLAYER_BUS_ID: u32 = 3491095551;
 pub const SOUND_MENU_BUS_ID: u32 = 829076111;
+pub const SOUND_SYSTEM_NO_FX_BUS_ID: u32 = 626766448;
 
 pub const MARKER_ENTRY: u32 = 43573010;
 pub const MARKER_EXIT: u32 = 1539036744;
@@ -112,6 +113,17 @@ pub struct SoundBankSpec {
     pub fade_ms: u32,
     pub effects: Vec<u32>,
     /// Negative is quieter.
+    pub volume_db: f32,
+    pub bus_id: u32,
+}
+
+/// One embedded `.wem` track inside a multi-track sound bank.
+pub struct SoundTrackSpec {
+    pub wem_id: u32,
+    pub format_tag: u16,
+    pub loop_forever: bool,
+    pub fade_ms: u32,
+    pub effects: Vec<u32>,
     pub volume_db: f32,
     pub bus_id: u32,
 }
@@ -416,19 +428,39 @@ fn music_switch(
     b.finish()
 }
 
-fn sound(spec: &SoundBankSpec, plugin: u32, size: u32, effects: &[u32]) -> Vec<u8> {
+fn sound_body(
+    wem_id: u32,
+    bus_id: u32,
+    volume_db: f32,
+    loop_forever: bool,
+    plugin: u32,
+    size: u32,
+    effects: &[u32],
+) -> Vec<u8> {
     let mut b = Writer::new();
     b.u32(plugin);
     b.u8(STREAM_TYPE_DATA);
-    b.u32(spec.wem_id);
+    b.u32(wem_id);
     b.u32(size);
     b.u8(0);
-    let mut props = volume_props(spec.volume_db);
-    if spec.loop_forever {
+    let mut props = volume_props(volume_db);
+    if loop_forever {
         props.push(Prop::Loop(0));
     }
-    node_base_params(&mut b, 0, spec.bus_id, 0, effects, &props);
+    node_base_params(&mut b, 0, bus_id, 0, effects, &props);
     b.finish()
+}
+
+fn sound(spec: &SoundBankSpec, plugin: u32, size: u32, effects: &[u32]) -> Vec<u8> {
+    sound_body(
+        spec.wem_id,
+        spec.bus_id,
+        spec.volume_db,
+        spec.loop_forever,
+        plugin,
+        size,
+        effects,
+    )
 }
 
 fn stop_action(target_id: u32, fade_ms: u32) -> Vec<u8> {
@@ -467,11 +499,17 @@ fn play_action(target_id: u32, bank_id: u32, fade_ms: u32) -> Vec<u8> {
     b.finish()
 }
 
-fn event(action_id: u32) -> Vec<u8> {
+fn event_actions(action_ids: &[u32]) -> Vec<u8> {
     let mut b = Writer::new();
-    b.u32(1);
-    b.u32(action_id);
+    b.u32(action_ids.len() as u32);
+    for &action_id in action_ids {
+        b.u32(action_id);
+    }
     b.finish()
+}
+
+fn event(action_id: u32) -> Vec<u8> {
+    event_actions(&[action_id])
 }
 
 fn chunk(out: &mut Writer, tag: &[u8; 4], body: &[u8]) {
@@ -687,6 +725,121 @@ pub fn build_sound_bank(spec: &SoundBankSpec, wem: &[u8]) -> Option<Vec<u8>> {
     chunk(&mut out, b"BKHD", &bank_header(spec.bank_id));
     chunk(&mut out, b"DIDX", index.as_slice());
     chunk(&mut out, b"DATA", wem);
+    chunk(&mut out, b"HIRC", hirc.as_slice());
+    Some(out.finish())
+}
+
+/// Builds a Wwise `.bnk` whose single `event` starts every embedded track in `tracks` together.
+pub fn build_multi_sound_bank(
+    bank_id: u32,
+    event_name: &str,
+    tracks: &[(&SoundTrackSpec, &[u8])],
+) -> Option<Vec<u8>> {
+    if tracks.is_empty() {
+        return None;
+    }
+    let event_id = wwise_fnv1_hash(event_name);
+    let stop_event_id = wwise_fnv1_hash(&stop_event_name(event_name));
+
+    let mut plugins = Vec::with_capacity(tracks.len());
+    let mut unique_effects: Vec<(u32, &'static [u8])> = Vec::new();
+    let mut track_fx_ids: Vec<Vec<u32>> = Vec::with_capacity(tracks.len());
+    for (spec, wem) in tracks {
+        let plugin = sound_plugin(spec.format_tag)?;
+        let size = u32::try_from(wem.len()).ok()?;
+        plugins.push((plugin, size));
+        let resolved = resolve_effects(&spec.effects);
+        let mut ids = Vec::with_capacity(resolved.len());
+        for (uid, body) in resolved {
+            ids.push(uid);
+            if !unique_effects.iter().any(|(seen, _)| *seen == uid) {
+                unique_effects.push((uid, body));
+            }
+        }
+        track_fx_ids.push(ids);
+    }
+
+    let mut index = Writer::new();
+    let mut data = Writer::new();
+    for (idx, ((spec, wem), (_, size))) in tracks.iter().zip(&plugins).enumerate() {
+        let offset = u32::try_from(data.as_slice().len()).ok()?;
+        let _ = offset.checked_add(*size)?;
+        index.u32(spec.wem_id);
+        index.u32(offset);
+        index.u32(*size);
+        data.bytes(wem);
+        if idx + 1 < tracks.len() {
+            let rem = data.as_slice().len() & 15;
+            if rem != 0 {
+                let pad = 16 - rem;
+                let _ = u32::try_from(data.as_slice().len().checked_add(pad)?).ok()?;
+                data.zeros(pad);
+            }
+        }
+    }
+
+    let mut play_actions = Vec::with_capacity(tracks.len());
+    let mut stop_actions = Vec::with_capacity(tracks.len());
+    let obj_count = u32::try_from(tracks.len())
+        .ok()?
+        .checked_mul(3)?
+        .checked_add(2)?
+        .checked_add(u32::try_from(unique_effects.len()).ok()?)?;
+
+    let mut hirc = Writer::new();
+    hirc.u32(obj_count);
+    for (uid, body) in &unique_effects {
+        hirc_object(&mut hirc, HIRC_FX_SHARESET, *uid, body);
+    }
+    let id_base = event_id.wrapping_add(1);
+    for (idx, (((spec, _), (plugin, size)), fx_ids)) in
+        tracks.iter().zip(&plugins).zip(&track_fx_ids).enumerate()
+    {
+        let stride = (idx as u32).wrapping_mul(3);
+        let sound_id = id_base.wrapping_add(stride);
+        let play_action_id = id_base.wrapping_add(stride.wrapping_add(1));
+        let stop_action_id = id_base.wrapping_add(stride.wrapping_add(2));
+        play_actions.push(play_action_id);
+        stop_actions.push(stop_action_id);
+        hirc_object(
+            &mut hirc,
+            HIRC_SOUND,
+            sound_id,
+            &sound_body(
+                spec.wem_id,
+                spec.bus_id,
+                spec.volume_db,
+                spec.loop_forever,
+                *plugin,
+                *size,
+                fx_ids,
+            ),
+        );
+        hirc_object(
+            &mut hirc,
+            HIRC_ACTION,
+            play_action_id,
+            &play_action(sound_id, bank_id, spec.fade_ms),
+        );
+        hirc_object(
+            &mut hirc,
+            HIRC_ACTION,
+            stop_action_id,
+            &stop_action(sound_id, spec.fade_ms),
+        );
+    }
+    hirc_object(&mut hirc, HIRC_EVENT, event_id, &event_actions(&play_actions));
+    hirc_object(
+        &mut hirc,
+        HIRC_EVENT,
+        stop_event_id,
+        &event_actions(&stop_actions),
+    );
+
+    let mut out = Writer::new();
+    chunk(&mut out, b"BKHD", &bank_header(bank_id));
+    chunk(&mut out, b"DIDX", index.as_slice());
+    chunk(&mut out, b"DATA", data.as_slice());
     chunk(&mut out, b"HIRC", hirc.as_slice());
     Some(out.finish())
 }

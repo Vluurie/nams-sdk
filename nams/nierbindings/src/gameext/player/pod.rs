@@ -1,3 +1,7 @@
+use std::ptr::null_mut;
+
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::Hw::{SaveData::EPodProgram, cVec3};
 use crate::bindings::cModel::Behavior::Funnel::{BehaviorPodLaser, FishingState, SubLaser};
 use crate::bindings::cModel::Behavior::{BehaviorFunnel, Entity};
@@ -6,13 +10,20 @@ use crate::bindings::cModel::DmgWkDamageType;
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorFunnel_GetBulletLaunchPosition, BehaviorFunnel_GetProgramChargeStepProgress,
-    BehaviorFunnel_ResetChargeLv1, BehaviorFunnel_ResetChargeLv2, BehaviorFunnel_ResetFishingState,
-    BehaviorFunnel_ResetProgram, BehaviorFunnel_ResetProgramCharge,
-    BehaviorFunnel_ScheduleProgramEnd, BehaviorFunnel_SetLookAtPoint, BehaviorFunnel_StartProgram,
+    BehaviorFunnel_EmitAppearEffectAndSnapToOwner, BehaviorFunnel_EmitDisappearEffect,
+    BehaviorFunnel_FirePodLaser, BehaviorFunnel_GetBulletLaunchPosition,
+    BehaviorFunnel_GetProgramChargeStepProgress, BehaviorFunnel_IsInPodGlideOrAirActionState,
+    BehaviorFunnel_RequestMotionState, BehaviorFunnel_ResetChargeLv1,
+    BehaviorFunnel_ResetChargeLv2, BehaviorFunnel_ResetFireCooldownOnPress,
+    BehaviorFunnel_ResetFishingState, BehaviorFunnel_ResetProgram,
+    BehaviorFunnel_ResetProgramCharge, BehaviorFunnel_ScheduleProgramEnd,
+    BehaviorFunnel_SetActive, BehaviorFunnel_SetLockOnTarget, BehaviorFunnel_SetLookAtPoint,
+    BehaviorFunnel_SetProgramCooldown, BehaviorFunnel_StartProgram,
+    BehaviorFunnel_StopAllProgramLoopSounds, BehaviorFunnel_StopLaserChargeEffectAndSound,
     BehaviorPodLaser_SetDamageParam, BehaviorPodLaser_SetOriginEntityBone,
     BehaviorPodLaser_SetTargetEntityBone, BehaviorPodLaser_SetTargetWorldPos,
 };
+use crate::gameext::threads::Scene;
 
 impl BehaviorFunnel {
     /// Handle of the character the pod belongs to.
@@ -319,6 +330,96 @@ impl BehaviorFunnel {
     /// Main weapon configuration extension of this pod.
     pub fn weapon_info_main(&self) -> &ExWeaponInfo {
         &self.ex_weapon_info_main
+    }
+
+    /// Sets or clears the pod's lock-on target; locks onto `target` for 30 seconds when neither laser nor hurricane timer is active and clears look-at overrides.
+    #[allow(deprecated)]
+    pub fn set_lock_on_target(&mut self, target: Option<&mut Entity>) {
+        let target_ptr = target.map_or(null_mut(), |e| &raw mut *e);
+        // SAFETY: `self` is a live `BehaviorFunnel` and `target_ptr` is null or a live `Entity`.
+        unsafe { BehaviorFunnel_SetLockOnTarget(self, target_ptr) };
+    }
+
+    /// Enters laser fire state, initializes the beam and level-2 muzzle effects on the first tick, or advances `laser_fire_elapsed` while already fired.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_pod_laser(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorFunnel` on the scene thread; the callee updates laser state and emits VFX/SFX.
+        unsafe { BehaviorFunnel_FirePodLaser(self) };
+    }
+
+    /// Stops the pod laser charge loop effect and sound when active.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn stop_laser_charge(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorFunnel` on the scene thread; the callee fades out charge VFX and stops SFX.
+        unsafe { BehaviorFunnel_StopLaserChargeEffectAndSound(self) };
+    }
+
+    /// Clears pod fire cooldown when a fire press occurs within the current weapon wait threshold.
+    #[allow(deprecated)]
+    pub fn reset_fire_cooldown_on_press(&mut self) {
+        // SAFETY: `self` is a live `BehaviorFunnel`; the callee only reads weapon info and resets `fire_cooldown`.
+        unsafe { BehaviorFunnel_ResetFireCooldownOnPress(self) };
+    }
+
+    /// Whether the pod is in a glide or mid-air pod action motion state.
+    #[allow(deprecated)]
+    pub fn is_in_glide_or_air_action(&self) -> bool {
+        // SAFETY: `self` is a live `BehaviorFunnel` and the callee only reads motion state fields.
+        unsafe { BehaviorFunnel_IsInPodGlideOrAirActionState((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Emits the pod appear effect, snaps the pod to its owner's follow offset, and updates skeleton and collision.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn emit_appear_effect(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorFunnel` on the scene thread; the callee snaps transform and emits VFX.
+        unsafe { BehaviorFunnel_EmitAppearEffectAndSnapToOwner(self) };
+    }
+
+    /// Emits the pod disappear effect and arms the short disappear timer.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn emit_disappear_effect(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorFunnel` on the scene thread; the callee emits VFX and sets timer.
+        unsafe { BehaviorFunnel_EmitDisappearEffect(self) };
+    }
+
+    /// Sets whether this pod is currently active.
+    #[allow(deprecated)]
+    pub fn set_active(&mut self, active: bool) {
+        unsafe { BehaviorFunnel_SetActive(self, i32::from(active)) };
+    }
+
+    /// Sets the pod program cooldown from `base_cooldown` reduced by fraction `cooldown_reduction`, honouring instant-cooldown scene flags.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_program_cooldown(
+        &mut self,
+        _scene: &Scene<'_>,
+        cooldown_reduction: f32,
+        base_cooldown: f32,
+    ) {
+        if !cooldown_reduction.is_finite() || !base_cooldown.is_finite() {
+            return;
+        }
+        // SAFETY: caller upholds the scene-thread invariant for reading global cooldown flags.
+        unsafe { BehaviorFunnel_SetProgramCooldown(self, cooldown_reduction, base_cooldown) };
+    }
+
+    /// Requests pod motion state `state` with a 0.2-second hold timer when its priority meets or exceeds the current request.
+    #[allow(deprecated)]
+    pub fn request_motion_state(&mut self, state: i32) {
+        unsafe { BehaviorFunnel_RequestMotionState(self, state) };
+    }
+
+    /// Stops all active pod program loop sounds on this pod and its owner and clears their tracking flags.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn stop_all_program_loop_sounds(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: caller upholds the scene-thread invariant for resolving the owner handle and stopping audio.
+        unsafe { BehaviorFunnel_StopAllProgramLoopSounds(self) };
     }
 }
 

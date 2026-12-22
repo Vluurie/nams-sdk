@@ -5,6 +5,8 @@
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::Effect::TimeScaleCategoryId;
 use crate::bindings::Managers::SloMoManager;
 #[allow(deprecated)]
@@ -24,6 +26,7 @@ pub struct SloMoRef<'t> {
 
 impl<'t> SloMoRef<'t> {
     /// Borrows the slow-motion manager for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&*game_globals().g_SloMoManager),
@@ -66,6 +69,7 @@ pub struct SloMoMut<'t> {
 
 impl<'t> SloMoMut<'t> {
     /// Borrows the slow-motion manager for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&mut *game_globals().g_SloMoManager),

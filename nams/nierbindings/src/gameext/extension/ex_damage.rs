@@ -1,20 +1,65 @@
+use std::ptr::from_ref;
+
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
+use crate::bindings::cModel::Behavior::Behavior;
 use crate::bindings::cModel::BehaviorEx::Damage::ExDamage;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cDmgHitWk, cDmgWk};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    ExDamage_407380_reset_hit_count, ExDamage_DmgWkCount, ExDamage_GetCDmgByIndex,
+    ExDamage_AppendCDmgHitWk, ExDamage_CheckForDamage, ExDamage_DmgWkCount,
+    ExDamage_GetCDmgByIndex, ExDamage_Init, ExDamage_ResetHitCount, cDmgWk_BindBone,
+    cDmgWk_ClearIgnoredSourceBit, cDmgWk_InitCapsule, cDmgWk_InitObbOnBone, cDmgWk_InitSphere,
+    cDmgWk_SetAllowedSourceBit, cDmgWk_SetCenterAndRadius, cDmgWk_SetIgnoredSourceBit,
 };
+use crate::game_globals;
 use crate::gameext::hit_record::{HitMut, HitRef};
 
 const RECEIVER_DISABLED: u32 = 1;
 
 impl ExDamage {
+    /// Allocates `receiver_count` hurtbox slots and `hit_count` recorded hit slots on the scene work heap.
+    #[allow(deprecated)]
+    pub fn init(&mut self, receiver_count: u32, hit_count: u32) -> bool {
+        // SAFETY: `self` is a valid mutable `ExDamage` and `g_SceneWorkHeap` is the scene heap.
+        unsafe {
+            ExDamage_Init(
+                self,
+                receiver_count,
+                hit_count,
+                game_globals().g_SceneWorkHeap.as_ptr(),
+            )
+        }
+        .get()
+    }
+
+    /// Resets the hit count and queries the damage manager for overlapping hits against this extension.
+    #[allow(deprecated)]
+    pub fn check_for_damage(&mut self) -> bool {
+        // SAFETY: `self` is a valid mutable `ExDamage`.
+        unsafe { ExDamage_CheckForDamage(self) != 0 }
+    }
+
+    /// Appends a copy of `hit` into this extension's hit buffer when capacity permits.
+    #[allow(deprecated)]
+    pub fn append_hit(&mut self, hit: &cDmgHitWk) {
+        // SAFETY: `self` is a valid mutable `ExDamage` and `AppendCDmgHitWk` only reads `hit`.
+        unsafe { ExDamage_AppendCDmgHitWk(self, from_ref(hit).cast_mut()) };
+    }
+
     /// Drops the hits this extension has gathered, its hit count back to 0, and clears the hit flag of each source attack body still registered.
     #[allow(deprecated)]
     pub fn reset_hits(&mut self) {
-        unsafe { ExDamage_407380_reset_hit_count(self) }
+        // SAFETY: `self` is a valid mutable `ExDamage`.
+        unsafe { ExDamage_ResetHitCount(self) }
+    }
+
+    /// Returns the damage receiver at `index`, or `None` when out of bounds.
+    #[allow(deprecated)]
+    pub fn c_dmg_by_index_mut(&mut self, index: u32) -> Option<&mut cDmgWk> {
+        // SAFETY: `self` is a live `ExDamage` and `ExDamage_GetCDmgByIndex` bounds-checks `index`.
+        unsafe { ExDamage_GetCDmgByIndex(self, index).as_mut() }
     }
 
     /// Lets every damage receiver of this extension take hits again, or makes the damage check skip all of them.
@@ -197,5 +242,120 @@ impl cDmgWk {
     /// Weapon identifier of the last contact on this receiver.
     pub fn weapon_id(&self) -> i32 {
         self.weapon_id
+    }
+
+    /// Configures this receiver as a sphere hurtbox of `radius` on `owner` at `bone_idx` (`-1` for root) with local `offset`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn init_sphere(
+        &mut self,
+        hurtbox_group: u32,
+        owner: &mut Behavior,
+        bone_idx: i32,
+        mut offset: cVec4,
+        radius: f32,
+    ) {
+        unsafe { cDmgWk_InitSphere(self, hurtbox_group, owner, bone_idx, &mut offset, radius) };
+    }
+
+    /// Configures this receiver as an oriented box hurtbox of `obb_size` on `owner` at `bone_id` (`-1` for root) with local `offset`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn init_obb_on_bone(
+        &mut self,
+        hurtbox_group: u32,
+        owner: &mut Behavior,
+        bone_id: i32,
+        mut offset: cVec4,
+        mut obb_size: cVec4,
+    ) {
+        unsafe {
+            cDmgWk_InitObbOnBone(
+                self,
+                hurtbox_group,
+                owner,
+                bone_id,
+                &mut offset,
+                &mut obb_size,
+            );
+        }
+    }
+
+    /// Configures this receiver as a capsule hurtbox of `radius` between two bone-relative endpoints on `owner`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_capsule(
+        &mut self,
+        hurtbox_group: u32,
+        owner: &mut Behavior,
+        bone_idx_a: i32,
+        mut offset_a: cVec4,
+        radius: f32,
+        bone_idx_b: i32,
+        mut offset_b: cVec4,
+    ) {
+        unsafe {
+            cDmgWk_InitCapsule(
+                self,
+                hurtbox_group,
+                owner,
+                bone_idx_a,
+                &mut offset_a,
+                radius,
+                bone_idx_b,
+                &mut offset_b,
+            );
+        }
+    }
+
+    /// Binds hurtbox endpoint `endpoint_index` (`0` or `1`) to `bone_idx` (`-1` for root) on `owner`, returning `false` when out of range or the bone is missing.
+    #[allow(deprecated)]
+    pub fn bind_bone(&mut self, bone_idx: i32, owner: &mut Behavior, endpoint_index: u8) -> bool {
+        if endpoint_index >= 2 {
+            return false;
+        }
+        // SAFETY: `endpoint_index < 2` bounds the write to the two bone-matrix pointers on `self`.
+        unsafe { cDmgWk_BindBone(self, bone_idx, owner, endpoint_index) }.get()
+    }
+
+    /// Updates this receiver's local center offset and collision radius and refreshes its world bounds.
+    #[allow(deprecated)]
+    pub fn set_center_and_radius(&mut self, mut center: cVec4, radius: f32) {
+        if !(0..=2).contains(&self.shape_type)
+            || (self.shape_type == 0 && self.owner.is_null())
+            || (self.shape_type == 2 && self.bone_matrix_a.is_null())
+        {
+            return;
+        }
+        // SAFETY: `shape_type` is within the bounds-update dispatch table and required owner/bone pointers are non-null.
+        unsafe { cDmgWk_SetCenterAndRadius(self, &mut center, radius) };
+    }
+
+    /// Marks attack source bit `bit_index` (`0..128`) as ignored by this receiver.
+    #[allow(deprecated)]
+    pub fn set_ignored_source_bit(&mut self, bit_index: u32) {
+        if bit_index >= 128 {
+            return;
+        }
+        // SAFETY: `bit_index < 128` stays within the 4-word `ignored_source_mask` bitset.
+        unsafe { cDmgWk_SetIgnoredSourceBit(self, bit_index) };
+    }
+
+    /// Clears attack source bit `bit_index` (`0..128`) from this receiver's ignored mask.
+    #[allow(deprecated)]
+    pub fn clear_ignored_source_bit(&mut self, bit_index: u32) {
+        if bit_index >= 128 {
+            return;
+        }
+        // SAFETY: `bit_index < 128` stays within the 4-word `ignored_source_mask` bitset.
+        unsafe { cDmgWk_ClearIgnoredSourceBit(self, bit_index) };
+    }
+
+    /// Marks attack source bit `bit_index` (`0..128`) as allowed by this receiver.
+    #[allow(deprecated)]
+    pub fn set_allowed_source_bit(&mut self, bit_index: u32) {
+        if bit_index >= 128 {
+            return;
+        }
+        // SAFETY: `bit_index < 128` stays within the 4-word `allowed_source_mask` bitset.
+        unsafe { cDmgWk_SetAllowedSourceBit(self, bit_index) };
     }
 }

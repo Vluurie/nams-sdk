@@ -3,18 +3,29 @@
 //! Built on `BehaviorAppBase`, so a bullet is an actor in its own right, with a model and a place
 //! in the lanes. The pod's shots are bullets, and so is what its programs send out.
 
+use std::ffi::CString;
 use std::mem::transmute;
 
+use nams_sdk_derive::with_unchecked;
+
+use crate::CStrPtr;
 use crate::bindings::BOOL;
+use crate::bindings::Effect::EffectContainerId;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::app::Enums::eObj;
 use crate::bindings::cModel::Behavior::BAB::BehaviorBullet::{BehaviorBullet, BulletType};
 use crate::bindings::cModel::Behavior::{Behavior, Entity};
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    BehaviorBullet_AttachAnchor0ToEntityBone, BehaviorBullet_AttachAnchor1ToEntityBone,
+    BehaviorBullet_SetAnchor1WorldPos, BehaviorBullet_SetEffectByContainerId,
+    BehaviorBullet_SetExplodeEffectIds, BehaviorBullet_SetHitEffectIds,
     BehaviorBullet_SetHomingPosition, BehaviorBullet_SetHomingTarget,
-    BehaviorBullet_SetHomingTargetViaPosition,
+    BehaviorBullet_SetHomingTargetViaPosition, BehaviorBullet_SetImpactSoundName,
+    BehaviorBullet_SetScaleAndRootMotionScale, BehaviorBullet_SetupBullet,
 };
+use crate::gameext::threads::Scene;
 
 impl BehaviorBullet {
     /// The post-init recalculation, called after bullet fields are written directly.
@@ -377,5 +388,118 @@ impl BehaviorBullet {
     /// Enables or disables offscreen culling for this bullet.
     pub fn set_offscreen_cull_enabled(&mut self, enabled: bool) {
         self.offscreen_cull_enabled = BOOL::from(enabled);
+    }
+
+    /// Initializes shooter ownership, lifetime, and particle effect for this bullet, ignoring non-finite lifetimes.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn setup(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        shooter: &mut Entity,
+        mut container: EffectContainerId,
+        effect_id: i32,
+        lifetime: f32,
+        use_player_displacement: bool,
+    ) {
+        if !lifetime.is_finite() {
+            return;
+        }
+        // SAFETY: caller upholds the scene-thread invariant for emitting bullet effects.
+        unsafe {
+            BehaviorBullet_SetupBullet(
+                self,
+                shooter,
+                &mut container,
+                effect_id,
+                lifetime,
+                i32::from(use_player_displacement),
+            );
+        }
+    }
+
+    /// Sets the bullet's model scale and synchronizes its animation manager root-motion scale to `scale.x`.
+    #[allow(deprecated)]
+    pub fn set_scale_with_root_motion(&mut self, mut scale: cVec3) {
+        if !scale.is_finite() {
+            return;
+        }
+        unsafe { BehaviorBullet_SetScaleAndRootMotionScale(self, &mut scale) };
+    }
+
+    /// Anchors this bullet's primary beam endpoint to `bone_id` on `entity` with local `offset`, ignoring non-finite offsets.
+    #[allow(deprecated)]
+    pub fn attach_anchor0_to_bone(
+        &mut self,
+        entity: &mut Entity,
+        bone_id: i32,
+        mut offset: cVec3,
+    ) {
+        if !offset.is_finite() {
+            return;
+        }
+        unsafe { BehaviorBullet_AttachAnchor0ToEntityBone(self, entity, bone_id, &mut offset) };
+    }
+
+    /// Anchors this bullet's secondary beam endpoint to `bone_id` on `entity` with local `offset`, ignoring non-finite offsets.
+    #[allow(deprecated)]
+    pub fn attach_anchor1_to_bone(
+        &mut self,
+        entity: &mut Entity,
+        bone_id: i32,
+        mut offset: cVec3,
+    ) {
+        if !offset.is_finite() {
+            return;
+        }
+        unsafe { BehaviorBullet_AttachAnchor1ToEntityBone(self, entity, bone_id, &mut offset) };
+    }
+
+    /// Detaches the secondary beam endpoint from any entity and sets its world position, ignoring non-finite positions.
+    #[allow(deprecated)]
+    pub fn set_anchor1_world_pos(&mut self, mut world_pos: cVec3) {
+        if !world_pos.is_finite() {
+            return;
+        }
+        unsafe { BehaviorBullet_SetAnchor1WorldPos(self, &mut world_pos) };
+    }
+
+    /// Replaces this bullet's active trail effect with `effect_id` from `container`, fading out the previous effect.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_effect_by_container(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        mut container: EffectContainerId,
+        effect_id: i32,
+    ) {
+        // SAFETY: caller upholds the scene-thread invariant for updating effect and bullet registry state.
+        unsafe { BehaviorBullet_SetEffectByContainerId(self, &mut container, effect_id) };
+    }
+
+    /// Sets the object bank and effect id played when this bullet hits a target.
+    #[allow(deprecated)]
+    pub fn set_hit_effect(&mut self, effect_obj: eObj, effect_id: u32) {
+        unsafe { BehaviorBullet_SetHitEffectIds(self, effect_obj, effect_id) };
+    }
+
+    /// Sets the object bank and effect id played when this bullet explodes.
+    #[allow(deprecated)]
+    pub fn set_explode_effect(&mut self, effect_obj: eObj, effect_id: i32) {
+        unsafe { BehaviorBullet_SetExplodeEffectIds(self, effect_obj, effect_id) };
+    }
+
+    /// Sets the impact sound event name on this bullet; false when `sound_name` exceeds 63 bytes or contains NUL.
+    #[allow(deprecated)]
+    pub fn set_impact_sound(&mut self, sound_name: &str) -> bool {
+        if sound_name.len() >= 64 {
+            return false;
+        }
+        let Ok(cstr) = CString::new(sound_name) else {
+            return false;
+        };
+        // SAFETY: `cstr` is a NUL-terminated string within the 64-byte destination buffer limit.
+        unsafe { BehaviorBullet_SetImpactSoundName(self, cstr.as_cptr()) };
+        true
     }
 }

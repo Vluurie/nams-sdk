@@ -8,14 +8,22 @@
 //! motion of a tick through a tick of their own class, which their state handlers call once per
 //! frame.
 
+use std::ffi::CStr;
+use std::ptr::from_ref;
+
 use super::{AnimSlot, NodeKind};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    AnimationManager_AddMotionPack, AnimationManager_BindSourceArchives,
+    AnimationManager_BindSourceArchivesIfNeeded, AnimationManager_HasNodeFlag,
     AnimationManager_IsSourceBound, AnimationManager_JumpSlotTo, AnimationManager_PlayAnimation,
-    AnimationManager_SweepSlotTo, AnimationManagerNodes_GetSlotDuration,
-    AnimationManagerNodes_GetSlotTime, AnimationManagerNodes_SetSpeed,
-    AnimationManagerNodes_StopSlot, BehaviorAppBase_TickAnimWithRootMotion,
-    BehaviorAppBase_vSetSpeed, EmBase_TickAnimWithRootMotion, Pl0000_TickAnimWithRootMotion,
+    AnimationManager_SetSourceBoundFlag, AnimationManager_SweepSlotTo, AnimationManager_Tick,
+    AnimationManagerNodes_GetSlotDuration, AnimationManagerNodes_GetSlotSpeed,
+    AnimationManagerNodes_GetSlotTime, AnimationManagerNodes_SetBlendPoint,
+    AnimationManagerNodes_SetSpeed, AnimationManagerNodes_StopSlot, BehaviorAppBase_AddMotionPack,
+    BehaviorAppBase_BindAnimSourceArchives, BehaviorAppBase_ReleaseSlotSeqsAndClearFlags,
+    BehaviorAppBase_TickAnimWithRootMotion, BehaviorAppBase_vSetSpeed,
+    EmBase_TickAnimWithRootMotion, Pl0000_TickAnimWithRootMotion,
 };
 use crate::{
     CStrPtr, HasVTable,
@@ -24,6 +32,8 @@ use crate::{
             AnimationManager, AnimationManagerPlaybackFlags, AnimationManagerUpdateFlags,
             Motion::MotionNodeFlags,
         },
+        BOOL,
+        app::Enums::eObj,
         cModel::Behavior::{
             BAB::{BehaviorAppBase, Pl0000::Pl0000},
             EmBase::EmBase,
@@ -287,7 +297,7 @@ impl BehaviorAppBase {
     /// manager or samples no clip at all.
     #[inline(always)]
     pub fn check_anim_done(&mut self, slot: AnimSlot) -> bool {
-        unsafe { (self.vt().check_anim_done)(self, slot.raw()) }.get()
+        unsafe { (self.vt().vCheckAnimDone)(self, slot.raw()) }.get()
     }
 
     /// Sets the playback speed of the clip or blend node on `slot` (1.0 is the clip's own rate,
@@ -315,6 +325,30 @@ impl BehaviorAppBase {
         if let Some(am) = self.try_get_anim_manager_mut() {
             unsafe { AnimationManager_SweepSlotTo(am, slot.raw(), secs) }
         }
+    }
+
+    /// Binds `archive_obj`'s animation archive with `prefix_obj`'s motion prefix on this actor's animation manager.
+    #[allow(deprecated)]
+    pub fn bind_anim_source_archives(&mut self, archive_obj: eObj, prefix_obj: eObj) {
+        unsafe { BehaviorAppBase_BindAnimSourceArchives(self, archive_obj, prefix_obj) }
+    }
+
+    /// Appends a motion pack pairing `archive_obj`'s archive with `prefix_obj`'s prefix on this actor's animation manager.
+    #[allow(deprecated)]
+    pub fn add_motion_pack(&mut self, archive_obj: eObj, prefix_obj: eObj) {
+        unsafe { BehaviorAppBase_AddMotionPack(self, archive_obj, prefix_obj) }
+    }
+
+    /// Loads and attaches the seq file named `name` onto `slot` through this actor's class vtable, returning the seq index or -1.
+    #[inline(always)]
+    pub fn load_seq_file(&mut self, name: &CStr, slot: AnimSlot) -> i32 {
+        unsafe { (self.vt().vLoadSeqFile)(self, name.as_cptr(), slot.raw()) }
+    }
+
+    /// Releases sequence files on `slot` and clears this actor's cached sequence flags and argument counts.
+    #[allow(deprecated)]
+    pub fn release_slot_seqs_and_clear_flags(&mut self, slot: AnimSlot) {
+        unsafe { BehaviorAppBase_ReleaseSlotSeqsAndClearFlags(self, slot.raw()) }
     }
 
     fn esp_pilot_target_ok(&self, slot: Option<AnimSlot>, flags: MotionNodeFlags) -> bool {
@@ -502,6 +536,15 @@ impl AnimationManager {
         }
     }
 
+    /// Moves the sample point of the grid- or ring-blend node on `slot` to `(x, y, z)`, returning `false` when unbound or missing.
+    #[allow(deprecated)]
+    pub fn set_blend_point(&mut self, slot: AnimSlot, x: f32, y: f32, z: f32) -> bool {
+        if !self.is_source_bound() {
+            return false;
+        }
+        unsafe { AnimationManagerNodes_SetBlendPoint(&mut self.nodes, slot.raw(), x, y, z) }.get()
+    }
+
     /// Moves the clip or blend node on `slot` to `secs`; the stretch from the old time counts as
     /// not played. -1 is the start, or the end for a clip running backwards. Only a node directly
     /// under the root moves: a clip inside a blend node follows its parent.
@@ -565,5 +608,60 @@ impl AnimationManager {
     /// Restarts time with the clock flags [`Self::pause_time`] returned.
     pub fn resume_time(&mut self, clock: AnimationManagerUpdateFlags) {
         self.update_flags |= clock & CLOCK_FLAGS;
+    }
+
+    /// Whether this animation manager has its motion source archives bound.
+    #[allow(deprecated)]
+    pub fn is_source_bound(&self) -> bool {
+        // SAFETY: `self` is live and `AnimationManager_IsSourceBound` only reads it.
+        unsafe { AnimationManager_IsSourceBound(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Marks whether this animation manager has its motion source archives bound.
+    #[allow(deprecated)]
+    pub fn set_source_bound(&mut self, bound: bool) {
+        unsafe { AnimationManager_SetSourceBoundFlag(self, BOOL::from(bound)) }
+    }
+
+    /// Binds `archive_obj`'s animation archive using the motion prefix of `prefix_obj`.
+    #[allow(deprecated)]
+    pub fn bind_source_archives(&mut self, archive_obj: eObj, prefix_obj: eObj) {
+        unsafe { AnimationManager_BindSourceArchives(self, archive_obj, prefix_obj) }
+    }
+
+    /// Checks source binding and binds `archive_obj`'s animation archive using `prefix_obj`'s prefix.
+    #[allow(deprecated)]
+    pub fn bind_source_archives_if_needed(&mut self, archive_obj: eObj, prefix_obj: eObj) {
+        unsafe { AnimationManager_BindSourceArchivesIfNeeded(self, archive_obj, prefix_obj) }
+    }
+
+    /// Appends a motion pack pairing `archive_obj`'s archive with `prefix_obj`'s prefix, returning whether a free pack slot existed.
+    #[allow(deprecated)]
+    pub fn add_motion_pack(&mut self, archive_obj: eObj, prefix_obj: eObj) -> bool {
+        unsafe { AnimationManager_AddMotionPack(self, archive_obj, prefix_obj) }.get()
+    }
+
+    /// Whether the node on `slot` (or this manager for negative flag bits) has any bit of `flag` set.
+    #[allow(deprecated)]
+    pub fn has_node_flag(&mut self, slot: AnimSlot, flag: MotionNodeFlags) -> bool {
+        unsafe { AnimationManager_HasNodeFlag(self, slot.raw(), flag) }.get()
+    }
+
+    /// Evaluates active animation nodes and updates bone poses for one tick.
+    #[allow(deprecated)]
+    pub fn tick(&mut self) {
+        unsafe { AnimationManager_Tick(self) }
+    }
+
+    /// Playback speed of the node on `slot` (0 when empty), or `None` while clips are not bound.
+    #[allow(deprecated)]
+    pub fn slot_speed(&self, slot: AnimSlot) -> Option<f32> {
+        if !self.is_source_bound() {
+            return None;
+        }
+        // SAFETY: `self` is live and `AnimationManagerNodes_GetSlotSpeed` only reads the node table.
+        Some(unsafe {
+            AnimationManagerNodes_GetSlotSpeed(from_ref(&self.nodes).cast_mut(), slot.raw())
+        })
     }
 }

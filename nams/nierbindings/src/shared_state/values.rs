@@ -16,8 +16,6 @@ pub mod flags {
     /// The player used a phase jump this session, so the scene they are in no
     /// longer matches their story progress.
     pub const PHASE_JUMPED: u32 = 0;
-    /// Allows pod shots aimed below the horizon on Easy and Normal instead of leveling them.
-    pub const POD_AIM_BELOW_HORIZON: u32 = 1;
 }
 
 /// Flag bits and string values every image reads and writes.

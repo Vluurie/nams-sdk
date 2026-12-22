@@ -31,7 +31,9 @@ const fn row(name: FieldName, select: Select) -> usize {
         if def.name as u16 == name as u16 {
             let hit = match select {
                 Select::Entry => matches!(def.place, Place::Entry),
-                Select::Layer(kind) => matches!(def.place, Place::Blob) && def.layers.contains(kind),
+                Select::Layer(kind) => {
+                    matches!(def.place, Place::Blob) && def.layers.contains(kind)
+                }
                 Select::Extension(extension) => {
                     matches!(def.place, Place::Extension)
                         && match def.extension {
@@ -337,7 +339,9 @@ fn locate(part: &PartRef<'_>) -> Option<Located> {
         .filter(|span| disjoint(*span, entry_span));
     let extension = (extension_at != 0)
         .then_some((extension_at, EXTENSION_BYTES))
-        .filter(|span| disjoint(*span, entry_span) && blob.is_none_or(|blob| disjoint(*span, blob)));
+        .filter(|span| {
+            disjoint(*span, entry_span) && blob.is_none_or(|blob| disjoint(*span, blob))
+        });
     Some(Located {
         entry,
         // SAFETY: the parser read the layer's type data and extension words from these offsets.

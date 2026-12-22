@@ -1,5 +1,6 @@
 //! The keyboard: `KeyBank`, a bit set over `KeyCode`, and `KeyboardMousePhysical`, four of them.
 
+use crate::bindings::BOOL;
 use crate::bindings::Hw::{KeyBank, KeyCode};
 use crate::bindings::cModel::CharaterController::KeyboardMousePhysical;
 use crate::game_globals;
@@ -145,7 +146,7 @@ pub trait KeyboardInput: CanReadInput {
 
     /// Whether the keyboard and mouse are the device in use.
     fn keyboard_mouse_in_use(&self) -> bool {
-        *game_globals().g_keyboardMouseInUse != 0
+        game_globals().g_keyboardMouseInUse.get()
     }
 
     /// Sets whether the keyboard and mouse are the device in use.
@@ -153,7 +154,7 @@ pub trait KeyboardInput: CanReadInput {
     where
         Self: CanWriteInput,
     {
-        *game_globals().g_keyboardMouseInUse = u32::from(in_use);
+        *game_globals().g_keyboardMouseInUse = BOOL::from(in_use);
     }
 }
 

@@ -9,6 +9,33 @@ use std::ptr::NonNull;
 use crate::bindings::GameGlobals;
 use crate::bindings::hap::{GroupImpl, HapGroupFlags, TokenCategory, crc};
 use crate::gameext::mruby::diagnostics::cstr_to_utf8;
+use crate::gameext::scenestate::crc32;
+
+/// Known HAP token category names accepted by the group token chain.
+pub const TOKEN_CATEGORY_NAMES: [&str; 14] = [
+    "@SceneState",
+    "GlobalRoom",
+    "SubPhase",
+    "GlobalPhase",
+    "Phase",
+    "Hacking",
+    "Quest",
+    "Grid",
+    "Room",
+    "Global",
+    "Event",
+    "Scenario",
+    "Debug",
+    "Test",
+];
+
+/// Resolves the canonical category name for a token category CRC32.
+pub fn token_category_name(code: u32) -> Option<&'static str> {
+    TOKEN_CATEGORY_NAMES
+        .iter()
+        .copied()
+        .find(|name| crc32(name) == code)
+}
 
 /// What a group does when its tokens are checked against the current state.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]

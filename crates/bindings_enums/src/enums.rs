@@ -3,12 +3,12 @@ pub mod Hw {
         crate :: c_enum ! (EEnlightenCaptureState : u32 {
             EnlightenCaptureCleared = 0x3u32,
             EnlightenCaptureCopied = 0x5u32,
-            # [doc = "all directions captured, reset to idle on the next tick"] EnlightenCaptureFinished = 0x7u32,
+            EnlightenCaptureFinished = 0x7u32,
             EnlightenCaptureReadBackPending = 0x6u32,
             EnlightenCaptureReadyToCopy = 0x4u32,
-            # [doc = "the current direction is being rendered with the capture camera"] EnlightenCaptureRendering = 0x2u32,
-            # [doc = "capture active, one cubemap direction is advanced per frame"] EnlightenCaptureStepping = 0x1u32,
-            # [doc = "no capture running; also the value the finished state falls back to"] EnlightenIdle = 0x0u32,
+            EnlightenCaptureRendering = 0x2u32,
+            EnlightenCaptureStepping = 0x1u32,
+            EnlightenIdle = 0x0u32,
         });
         #[allow(non_upper_case_globals)]
         impl EEnlightenCaptureState {
@@ -25,7 +25,7 @@ pub mod Hw {
             New_Name = 0x0u32,
             R32_TYPELESS = 0x2u32,
         });
-        crate :: c_enum ! (# [doc = "Selects how an index count maps to a primitive count in CalcPrimitiveCount."] eGfxPrimitiveType : u32 {
+        crate :: c_enum ! (eGfxPrimitiveType : u32 {
             PrimControlPointPatch = 0x5u32,
             PrimLineList = 0x1u32,
             PrimLineStrip = 0x2u32,
@@ -378,9 +378,9 @@ pub mod Hw {
     pub mod Texture {
         pub mod Request {
             crate :: c_enum ! (D3DViewDimension : u32 {
-                # [doc = "CreateTexture1D path (vtable 0x20)."] VIEW_DIM_1D = 0x2u32,
-                # [doc = "CreateTexture2D path (vtable 0x28). Includes cube maps via is_cube flag."] VIEW_DIM_2D = 0x3u32,
-                # [doc = "CreateTexture3D path (vtable 0x30)."] VIEW_DIM_3D = 0x4u32,
+                VIEW_DIM_1D = 0x2u32,
+                VIEW_DIM_2D = 0x3u32,
+                VIEW_DIM_3D = 0x4u32,
             });
             crate :: c_enum ! (DxgiFormat : u32 {
                 DXGI_FORMAT_A8_UNORM = 0x41u32,
@@ -485,32 +485,32 @@ pub mod Hw {
                 DXGI_FORMAT_X32_TYPELESS_G8X24_UINT = 0x16u32,
             });
             crate :: c_enum ! (NierBitsPerPixelClass : u32 {
-                # [doc = "1 bpp. R1_UNORM."] BPP_1 = 0x1u32,
-                # [doc = "128 bpp. R32G32B32A32."] BPP_128 = 0x80u32,
-                # [doc = "16 bpp. R16 / R8G8 / B5G6R5 / B5G5R5A1."] BPP_16 = 0x10u32,
-                # [doc = "32 bpp. R8G8B8A8 / B8G8R8A8 / R10G10B10A2 / R32 / R16G16 / R11G11B10 / R9G9B9E5 / R8G8_B8G8 / G8R8_G8B8."] BPP_32 = 0x20u32,
-                # [doc = "4 bpp. BC1/BC4."] BPP_4 = 0x4u32,
-                # [doc = "64 bpp. R16G16B16A16 / R32G32 / D32S8."] BPP_64 = 0x40u32,
-                # [doc = "8 bpp. R8 / A8 / BC2/BC3/BC5/BC6H/BC7."] BPP_8 = 0x8u32,
-                # [doc = "96 bpp. R32G32B32."] BPP_96 = 0x60u32,
+                BPP_1 = 0x1u32,
+                BPP_128 = 0x80u32,
+                BPP_16 = 0x10u32,
+                BPP_32 = 0x20u32,
+                BPP_4 = 0x4u32,
+                BPP_64 = 0x40u32,
+                BPP_8 = 0x8u32,
+                BPP_96 = 0x60u32,
                 BPP_UNSUPPORTED = 0x0u32,
             });
             crate :: c_enum ! (NierFormatCategory : u32 {
-                # [doc = "A8_UNORM. Single-channel alpha."] NFC_A8 = 0x5u32,
+                NFC_A8 = 0x5u32,
                 NFC_BC1 = 0x2u32,
-                # [doc = "BC2_UNORM / BC2_UNORM_SRGB (DXT3-style)."] NFC_BC2 = 0x3u32,
-                # [doc = "BC3_UNORM / BC3_UNORM_SRGB (DXT5-style)."] NFC_BC3 = 0x4u32,
-                # [doc = "Default / unclassified (includes BC1 UNORM/SRGB, plus switch default)."] NFC_DEFAULT = 0x0u32,
+                NFC_BC2 = 0x3u32,
+                NFC_BC3 = 0x4u32,
+                NFC_DEFAULT = 0x0u32,
                 NFC_DEPTH = 0x8u32,
-                # [doc = "R11G11B10_FLOAT. Packed HDR."] NFC_R11G11B10F = 0xbu32,
-                # [doc = "R16_FLOAT. Single-channel half."] NFC_R16F = 0xeu32,
-                # [doc = "R32_FLOAT. Single-channel high precision."] NFC_R32F = 0x6u32,
-                # [doc = "R8_UNORM. Single-channel 8-bit."] NFC_R8 = 0xdu32,
-                # [doc = "R16G16_FLOAT."] NFC_RG16F = 0x7u32,
-                # [doc = "R32G32_FLOAT."] NFC_RG32F = 0xau32,
-                # [doc = "R16G16B16A16_FLOAT. HDR color."] NFC_RGBA16F = 0x9u32,
-                # [doc = "R32G32B32A32_FLOAT. Full-precision HDR."] NFC_RGBA32F = 0xcu32,
-                # [doc = "R8G8B8A8_UNORM/SRGB and B8G8R8A8_UNORM/SRGB. Standard 8-bit color."] NFC_RGBA8 = 0x1u32,
+                NFC_R11G11B10F = 0xbu32,
+                NFC_R16F = 0xeu32,
+                NFC_R32F = 0x6u32,
+                NFC_R8 = 0xdu32,
+                NFC_RG16F = 0x7u32,
+                NFC_RG32F = 0xau32,
+                NFC_RGBA16F = 0x9u32,
+                NFC_RGBA32F = 0xcu32,
+                NFC_RGBA8 = 0x1u32,
             });
         }
         crate :: c_enum ! (WTBFlags : u32 {
@@ -598,13 +598,13 @@ pub mod Hw {
         BIT_28_PICTUREBOOK_PLAY = 0x8000000u32,
         BIT_31 = 0x40000000u32,
     });
-    crate :: c_enum ! (# [doc = "Memory device type: indexes g_MemDeviceDefaultAlignments[5] via vGetDefaultAlignment; value 4 switches Create() to the cHeapVramInstance class. Values proven from the 5 CreateAllHeaps root-heap calls."] EMemDeviceType : u32 {
-        # [doc = "g_BufferRootHeap and g_FileRootHeap; align 0x20"] MEM_DEVICE_BUFFER = 0x1u32,
-        # [doc = "g_GpuRwBufferRootHeap; align 0x20"] MEM_DEVICE_GPU_RW_BUFFER = 0x3u32,
-        # [doc = "init value in Create before assignment"] MEM_DEVICE_INVALID = 0xffffffffu32,
-        # [doc = "no observed use; align table entry 0x20"] MEM_DEVICE_UNKNOWN_2 = 0x2u32,
-        # [doc = "g_TextureRootHeap; Create() selects cHeapVramInstance vtable"] MEM_DEVICE_VRAM = 0x4u32,
-        # [doc = "g_WorkRootHeap + device work heap; default align 0x10"] MEM_DEVICE_WORK = 0x0u32,
+    crate :: c_enum ! (EMemDeviceType : u32 {
+        MEM_DEVICE_BUFFER = 0x1u32,
+        MEM_DEVICE_GPU_RW_BUFFER = 0x3u32,
+        MEM_DEVICE_INVALID = 0xffffffffu32,
+        MEM_DEVICE_UNKNOWN_2 = 0x2u32,
+        MEM_DEVICE_VRAM = 0x4u32,
+        MEM_DEVICE_WORK = 0x0u32,
     });
     crate :: c_enum ! (KeyBits00_1F : u32 {
         KEY_BACKSPACE = 0x800000u32,
@@ -1046,7 +1046,7 @@ pub mod app {
             State_0x22 = 0x22u32,
             State_0x23 = 0x23u32,
             State_0x28 = 0x28u32,
-            # [doc = "Pod charge related"] State_0x29 = 0x29u32,
+            State_0x29 = 0x29u32,
             State_0x2f = 0x2fu32,
             State_0x31 = 0x31u32,
             State_0x32 = 0x32u32,
@@ -1110,7 +1110,7 @@ pub mod app {
             State_0xd1 = 0xd1u32,
             State_0xd2 = 0xd2u32,
             State_6e = 0x6eu32,
-            # [doc = "Used for multiple programs, e.g. shield and start of blade"] State_Podprogram_Cast_0xa6 = 0xa6u32,
+            State_Podprogram_Cast_0xa6 = 0xa6u32,
             State_Wire_0xa9 = 0xa9u32,
             State_c4 = 0xc4u32,
             State_c6 = 0xc6u32,
@@ -1195,7 +1195,7 @@ pub mod app {
             Ba0410TPosingBigEnemy = 0xf0411u32,
             Ba20148HackingChest = 0xf2016u32,
             Ba2014BigChest = 0xf2015u32,
-            # [doc = "Test"] Baloons = 0x42010u32,
+            Baloons = 0x42010u32,
             BehaviorAutoDoor = 0x70030u32,
             BehaviorBa = 0xf0000u32,
             BehaviorBg = 0xc0000u32,
@@ -1273,10 +1273,17 @@ pub mod app {
             SendA2 = 0x20000000u32,
         });
         crate :: c_enum ! (MailSlotFlags : u32 {
-            NEW_UNREAD = 0x20000000u32,
-            READ = 0x80000000u32,
-            RECEIVED = 0x40000000u32,
+            HIDDEN = 0x20000000u32,
+            READ = 0x40000000u32,
+            READ_BIT31 = 0x80000000u32,
         });
+        #[allow(non_upper_case_globals)]
+        impl MailSlotFlags {
+            #[deprecated(note = "renamed to HIDDEN")]
+            pub const NEW_UNREAD: Self = Self::HIDDEN;
+            #[deprecated(note = "renamed to READ")]
+            pub const RECEIVED: Self = Self::READ;
+        }
         crate :: c_enum ! (QuestCategory : u32 {
             ACTIVE = 0x1u32,
             ALL = 0x3u32,
@@ -1435,16 +1442,16 @@ pub mod cModel {
                     LocalPlayer = 0x0u32,
                 });
                 crate :: c_enum ! (BehaviorStateFlags : u32 {
-                    # [doc = "bone info is valid; bone attachments require it, ladder placement skips such objects"] HAS_BONE_HIERARCHY = 0x20u32,
-                    # [doc = "enables the position-zone fade interpolation"] HAS_ZONE_FADE = 0x400u32,
-                    # [doc = "model setup finished; required for updates and visibility"] IS_ACTIVE = 0x1u32,
-                    # [doc = "the layout entry hides this object in the current mesh cull chunk"] IS_CULL_CHUNK_HIDDEN = 0x80u32,
-                    # [doc = "hidden through the global hide table"] IS_HIDDEN = 0x8u32,
-                    # [doc = "suspended: skipped by batch updates, lock-on and damage; never visible"] IS_SUSPEND = 0x4u32,
-                    # [doc = "unconfirmed"] SKIPS_CLOTH_SIM_MAYBE = 0x100000u32,
-                    # [doc = "bone attachments follow position only, rotation is not applied"] SKIP_ATTACHMENT_ROTATION = 0x40u32,
-                    # [doc = "layout-spawned object; visible only together with VISIBILITY_SEAMLESS_MAP"] VISIBILITY_MANAGED = 0x100u32,
-                    # [doc = "refreshed every frame: set while seamless map display is enabled"] VISIBILITY_SEAMLESS_MAP = 0x200u32,
+                    HAS_BONE_HIERARCHY = 0x20u32,
+                    HAS_ZONE_FADE = 0x400u32,
+                    IS_ACTIVE = 0x1u32,
+                    IS_CULL_CHUNK_HIDDEN = 0x80u32,
+                    IS_HIDDEN = 0x8u32,
+                    IS_SUSPEND = 0x4u32,
+                    SKIPS_CLOTH_SIM_MAYBE = 0x100000u32,
+                    SKIP_ATTACHMENT_ROTATION = 0x40u32,
+                    VISIBILITY_MANAGED = 0x100u32,
+                    VISIBILITY_SEAMLESS_MAP = 0x200u32,
                 });
                 crate :: c_enum ! (Flag1PauseRel : u32 {
                     BIT_16 = 0x8000u32,
@@ -1500,6 +1507,71 @@ pub mod cModel {
                     CamTop = 0x2u32,
                     CamTopBack = 0x9u32,
                     CamTopFall = 0x7u32,
+                });
+            }
+            pub mod BaAnimal {
+                crate :: c_enum ! (Baa000State : u32 {
+                    BAA000_STATE_ALERT = 0x5u32,
+                    BAA000_STATE_CORPSE = 0xeu32,
+                    BAA000_STATE_DEAD = 0x13u32,
+                    BAA000_STATE_DOWNED = 0x14u32,
+                    BAA000_STATE_FALL_OR_JUMP = 0x3u32,
+                    BAA000_STATE_FEED = 0xcu32,
+                    BAA000_STATE_FLEE = 0xau32,
+                    BAA000_STATE_IDLE_MOTION = 0x9u32,
+                    BAA000_STATE_INIT_CORPSE = 0x15u32,
+                    BAA000_STATE_NEUTRAL = 0x0u32,
+                    BAA000_STATE_NO_ANIMAL_AREA = 0x7u32,
+                    BAA000_STATE_REST = 0x16u32,
+                    BAA000_STATE_RIDDEN_BRAKE = 0x1du32,
+                    BAA000_STATE_RIDDEN_FALL = 0x1fu32,
+                    BAA000_STATE_RIDDEN_GALLOP = 0x1bu32,
+                    BAA000_STATE_RIDDEN_IDLE = 0x18u32,
+                    BAA000_STATE_RIDDEN_JUMP = 0x1eu32,
+                    BAA000_STATE_RIDDEN_LAND_A = 0x20u32,
+                    BAA000_STATE_RIDDEN_LAND_B = 0x21u32,
+                    BAA000_STATE_RIDDEN_RUN = 0x1au32,
+                    BAA000_STATE_RIDDEN_TURN = 0x1cu32,
+                    BAA000_STATE_RIDDEN_WALK = 0x19u32,
+                    BAA000_STATE_RIDE_END = 0x17u32,
+                    BAA000_STATE_RUN = 0x2u32,
+                    BAA000_STATE_WALK = 0x1u32,
+                });
+                crate :: c_enum ! (Baa010State : u32 {
+                    BAA010_STATE_ALERT = 0xau32,
+                    BAA010_STATE_CORPSE = 0x10u32,
+                    BAA010_STATE_DEAD = 0x12u32,
+                    BAA010_STATE_DOWNED = 0x13u32,
+                    BAA010_STATE_FALL_OR_JUMP = 0x4u32,
+                    BAA010_STATE_FLEE = 0xcu32,
+                    BAA010_STATE_IDLE_MOTION = 0xbu32,
+                    BAA010_STATE_NEUTRAL = 0x0u32,
+                    BAA010_STATE_NO_ANIMAL_AREA = 0x9u32,
+                    BAA010_STATE_REST = 0x16u32,
+                    BAA010_STATE_RIDDEN_BRAKE = 0x1cu32,
+                    BAA010_STATE_RIDDEN_FALL = 0x1eu32,
+                    BAA010_STATE_RIDDEN_GALLOP = 0x1bu32,
+                    BAA010_STATE_RIDDEN_IDLE = 0x18u32,
+                    BAA010_STATE_RIDDEN_JUMP = 0x1du32,
+                    BAA010_STATE_RIDDEN_LAND_A = 0x1fu32,
+                    BAA010_STATE_RIDDEN_LAND_B = 0x20u32,
+                    BAA010_STATE_RIDDEN_RUN = 0x1au32,
+                    BAA010_STATE_RIDDEN_WALK = 0x19u32,
+                    BAA010_STATE_RIDE_END = 0x17u32,
+                    BAA010_STATE_RIDE_MOUNT = 0x15u32,
+                    BAA010_STATE_TURN_RECOVER = 0xeu32,
+                    BAA010_STATE_WATCH_PLAYER = 0xfu32,
+                });
+                crate :: c_enum ! (Baa020State : u32 {
+                    BAA020_STATE_ALERT = 0x1u32,
+                    BAA020_STATE_DESPAWN = 0x8u32,
+                    BAA020_STATE_FLY = 0x4u32,
+                    BAA020_STATE_HIDE = 0x7u32,
+                    BAA020_STATE_HOVER = 0x6u32,
+                    BAA020_STATE_NEUTRAL = 0x0u32,
+                    BAA020_STATE_RUN = 0x3u32,
+                    BAA020_STATE_TAKEOFF = 0x5u32,
+                    BAA020_STATE_WANDER = 0x2u32,
                 });
             }
             pub mod BehaviorBullet {
@@ -1671,6 +1743,10 @@ pub mod cModel {
                 FLAG_0x40000 = 0x40000u32,
                 FLAG_0x80000 = 0x80000u32,
             });
+            crate :: c_enum ! (FlightUnitEventRno : u32 {
+                FLIGHT_UNIT_RNO_SET_BODY_BLACK = 0x1u32,
+                FLIGHT_UNIT_RNO_SET_BODY_WHITE = 0x0u32,
+            });
             crate :: c_enum ! (WAIT_FLAGS : u32 {
                 WaitRequested = 0x1u32,
             });
@@ -1749,6 +1825,15 @@ pub mod cModel {
             });
         }
         pub mod EmBase {
+            crate :: c_enum ! (Em1100SatelliteState : u32 {
+                EM1100_SAT_ACTIVE_MESH0 = 0x0u32,
+                EM1100_SAT_BACKWALL_OFF = 0x2u32,
+                EM1100_SAT_BACKWALL_ONLY_MESH1 = 0x6u32,
+                EM1100_SAT_BACKWALL_ON_MESH1 = 0x1u32,
+                EM1100_SAT_HIDDEN_INACTIVE = 0x5u32,
+                EM1100_SAT_STAGE_3 = 0x3u32,
+                EM1100_SAT_STAGE_4 = 0x4u32,
+            });
             crate :: c_enum ! (NoticeAreaFlags : u32 {
                 FIRE = 0x2u32,
                 GRAVITY = 0x4u32,
@@ -1757,6 +1842,15 @@ pub mod cModel {
             });
         }
         pub mod Funnel {
+            crate :: c_enum ! (EPodFiringMode : u32 {
+                POD_MODE_BOMB = 0x4u32,
+                POD_MODE_FACE = 0x0u32,
+                POD_MODE_GATLING = 0x1u32,
+                POD_MODE_LASER = 0x2u32,
+                POD_MODE_RADAR = 0x6u32,
+                POD_MODE_ROCKET = 0x3u32,
+                POD_MODE_THUNDER = 0x5u32,
+            });
             crate :: c_enum ! (FishingState : u32 {
                 Bait_Flying_Towards_Water = 0x3u32,
                 New_Name = 0x33u32,
@@ -1799,6 +1893,19 @@ pub mod cModel {
                 SHAPE_WALL = 0x2u32,
             });
         }
+        crate :: c_enum ! (BehaviorRnoEvent : u32 {
+            RNO_DISABLE_CLOTH = 0x61u32,
+            RNO_ENABLE_CLOTH = 0x60u32,
+            RNO_PHASE_ENTER = 0x63u32,
+            RNO_PHASE_LEAVE = 0x62u32,
+            RNO_PL_RECORD_PHASE = 0x3u32,
+            RNO_PL_RESET = 0x0u32,
+            RNO_PL_SPAWN_FLIGHT_UNIT = 0x4u32,
+            RNO_PL_UPDATE_WEAPONS = 0x1u32,
+            RNO_PL_WRITE_POD = 0x2u32,
+            RNO_RESET_MODEL = 0x5eu32,
+            RNO_RESET_ROTATION = 0x5fu32,
+        });
         crate :: c_enum ! (EItemIdType : u32 {
             INVALID = 0xffffffffu32,
             ITEM_TYPE_ACHIEVEMENT = 0x5u32,
@@ -1812,8 +1919,8 @@ pub mod cModel {
             ITEM_TYPE_WEAPON = 0x1u32,
         });
         crate :: c_enum ! (EntityFlags : u32 {
-            # [doc = "set if behavior termination is request"] CLEAR = 0x2u32,
-            # [doc = "set if assets are referenced right now"] WAIT_ASSETS_REFERENCED = 0x1u32,
+            CLEAR = 0x2u32,
+            WAIT_ASSETS_REFERENCED = 0x1u32,
         });
         crate :: c_enum ! (GlobalGraphicFlags1 : u32 {
             BIT_16 = 0x8000u32,
@@ -1846,6 +1953,116 @@ pub mod cModel {
         crate :: c_enum ! (WeaponFlags3b54 : u32 {
             FLAG_0x80000000 = 0x80000000u32,
             FLAG_1 = 0x1u32,
+        });
+    }
+    pub mod BehaviorEx {
+        crate :: c_enum ! (ExAtkComboFlags0 : u32 {
+            AIRFLOAT = 0x10000u32,
+            BACKJUMP = 0x1u32,
+            CHG_TARGET = 0x2u32,
+            END = 0x20000000u32,
+            FALL = 0x1000u32,
+            FLOATUP = 0x80u32,
+            FREEFALL = 0x20u32,
+            HIT_M = 0x200u32,
+            JUMPKICK = 0x4000u32,
+            JUMPUP = 0x40000u32,
+            JUMPUPCNT = 0x20000u32,
+            JUMPUPKICK = 0x2000u32,
+            LANDING_END = 0x40u32,
+            LAND_M = 0x800u32,
+            LAND_SEQ_M = 0x400u32,
+            LOOP = 0x200000u32,
+            MOT_WAIT = 0x80000u32,
+            NOKILL_EFF = 0x8u32,
+            None = 0x0u32,
+            OFF_M = 0x10000000u32,
+            OFF_SEQ_M = 0x8000000u32,
+            ON_M = 0x80000000u32,
+            RAPID_ADD = 0x400000u32,
+            RAPID_FAST = 0x4000000u32,
+            RAPID_M = 0x2000000u32,
+            RAPID_ONCE_M = 0x1000000u32,
+            RAPID_TIME = 0x100000u32,
+            SCRHIT_M = 0x100u32,
+            SLOWFALL = 0x10u32,
+            TIME = 0x40000000u32,
+            TRIG_M = 0x800000u32,
+        });
+        crate :: c_enum ! (ExAtkComboFlags1 : u32 {
+            ATKWAIT_KEEP = 0x2u32,
+            BLEND_6 = 0x1000000u32,
+            BLEND_9 = 0x2000000u32,
+            BLEND_D = 0x4000000u32,
+            BLEND_U = 0x8000000u32,
+            CMD_ANIM = 0x800000u32,
+            COMBO_STOP = 0x40000u32,
+            DIR_ANIM_D = 0x200000u32,
+            DIR_ANIM_L = 0x80000u32,
+            DIR_ANIM_R = 0x100000u32,
+            DIR_ANIM_U = 0x400000u32,
+            EFF_CON = 0x20000000u32,
+            EFF_LOOP = 0x4000u32,
+            EFF_MOT = 0x20000u32,
+            ESCAPE = 0x8u32,
+            ESC_CON = 0x10000000u32,
+            ESC_HL_CLEAR = 0x1u32,
+            ESC_WITCH = 0x4u32,
+            HIT_EFF = 0x200u32,
+            JOYDIR = 0x2000u32,
+            JOYDIR_SLOW = 0x100u32,
+            LOCKKEEP = 0x8000u32,
+            MOVE = 0x1000u32,
+            MOVE_CERTAINLY = 0x20u32,
+            NEAR2_M = 0x400u32,
+            NEAR_M = 0x800u32,
+            NOHIT_CLEAR = 0x10000u32,
+            NO_ATK_CLEAR = 0x40u32,
+            NO_DAMAGE = 0x80u32,
+            None = 0x0u32,
+            OFF_DASH = 0x10u32,
+            OFF_FALL = 0x40000000u32,
+            TARGET_LONG = 0x80000000u32,
+        });
+        crate :: c_enum ! (ExAtkComboFlags2 : u32 {
+            AFTER_WP_ANIM = 0x8u32,
+            AFTER_WP_ANIM_S = 0x4u32,
+            ANYINPUT_M = 0x8000u32,
+            BATTING_M = 0x2u32,
+            BTLWAIT2 = 0x100000u32,
+            CALL_SE = 0x40000000u32,
+            CAMFAR = 0x20000000u32,
+            CAM_INTER = 0x4000u32,
+            CHARGE = 0x100u32,
+            CHASE = 0x1000u32,
+            CHS_BLEND_UD = 0x400u32,
+            CHS_Y_B = 0x800u32,
+            EFF_CLEAR = 0x80000000u32,
+            EFF_NO_LOOP = 0x10000000u32,
+            EM_LOOP = 0x4000000u32,
+            GUN = 0x200u32,
+            HOMING = 0x80000u32,
+            LOCK_AS_LAND = 0x20000u32,
+            NO_ADJ_F = 0x1u32,
+            NO_BTLWAIT = 0x200000u32,
+            NO_SEARCH = 0x800000u32,
+            None = 0x0u32,
+            OFFSET = 0x10u32,
+            OFF_WEP_L = 0x20u32,
+            ON_NO_HIT_BR = 0x8000000u32,
+            PARTS_KEEP = 0x40000u32,
+            ROTX0 = 0x2000u32,
+            SOFT_CHASE = 0x10000u32,
+            SUB = 0x40u32,
+            WAIT_I0 = 0x80u32,
+            WP_ANIM = 0x2000000u32,
+            WP_OFF = 0x400000u32,
+        });
+        crate :: c_enum ! (ExLockOnMode : u32 {
+            DisabledMaybe = 0x2u32,
+            Enemy = 0x0u32,
+            NPC = 0x3u32,
+            PartnerMaybe = 0x1u32,
         });
     }
     pub mod cModelWork {
@@ -1969,7 +2186,7 @@ pub mod cModel {
         });
         crate :: c_enum ! (cMesh2InfoFlag : u32 {
             DITHER_PATTERN = 0x100u32,
-            # [doc = "Set: the model is tested against each camera frustum. Pl0000::vAwake and EmBase::vOnSpawn (um objects) clear it, so those models are never frustum culled."] FRUSTUM_CULLING = 0x8u32,
+            FRUSTUM_CULLING = 0x8u32,
             HAS_VELOCITY = 0x4u32,
             LOD_CHANGED = 0x40u32,
             PER_MESH_GROUP_DATA = 0x80u32,
@@ -1999,116 +2216,6 @@ pub mod cModel {
         });
         crate :: c_enum ! (enum_cmw : u8 {
             TEXTURE_DIMENSION_CUBEMAP = 0x2u8,
-        });
-    }
-    pub mod BehaviorEx {
-        crate :: c_enum ! (ExAtkComboFlags0 : u32 {
-            AIRFLOAT = 0x10000u32,
-            BACKJUMP = 0x1u32,
-            CHG_TARGET = 0x2u32,
-            END = 0x20000000u32,
-            FALL = 0x1000u32,
-            FLOATUP = 0x80u32,
-            FREEFALL = 0x20u32,
-            HIT_M = 0x200u32,
-            JUMPKICK = 0x4000u32,
-            JUMPUP = 0x40000u32,
-            JUMPUPCNT = 0x20000u32,
-            JUMPUPKICK = 0x2000u32,
-            LANDING_END = 0x40u32,
-            LAND_M = 0x800u32,
-            LAND_SEQ_M = 0x400u32,
-            LOOP = 0x200000u32,
-            MOT_WAIT = 0x80000u32,
-            NOKILL_EFF = 0x8u32,
-            None = 0x0u32,
-            OFF_M = 0x10000000u32,
-            OFF_SEQ_M = 0x8000000u32,
-            ON_M = 0x80000000u32,
-            RAPID_ADD = 0x400000u32,
-            RAPID_FAST = 0x4000000u32,
-            RAPID_M = 0x2000000u32,
-            RAPID_ONCE_M = 0x1000000u32,
-            RAPID_TIME = 0x100000u32,
-            SCRHIT_M = 0x100u32,
-            SLOWFALL = 0x10u32,
-            TIME = 0x40000000u32,
-            TRIG_M = 0x800000u32,
-        });
-        crate :: c_enum ! (ExAtkComboFlags1 : u32 {
-            ATKWAIT_KEEP = 0x2u32,
-            BLEND_6 = 0x1000000u32,
-            BLEND_9 = 0x2000000u32,
-            BLEND_D = 0x4000000u32,
-            BLEND_U = 0x8000000u32,
-            CMD_ANIM = 0x800000u32,
-            COMBO_STOP = 0x40000u32,
-            DIR_ANIM_D = 0x200000u32,
-            DIR_ANIM_L = 0x80000u32,
-            DIR_ANIM_R = 0x100000u32,
-            DIR_ANIM_U = 0x400000u32,
-            EFF_CON = 0x20000000u32,
-            EFF_LOOP = 0x4000u32,
-            EFF_MOT = 0x20000u32,
-            ESCAPE = 0x8u32,
-            ESC_CON = 0x10000000u32,
-            ESC_HL_CLEAR = 0x1u32,
-            ESC_WITCH = 0x4u32,
-            HIT_EFF = 0x200u32,
-            JOYDIR = 0x2000u32,
-            JOYDIR_SLOW = 0x100u32,
-            LOCKKEEP = 0x8000u32,
-            MOVE = 0x1000u32,
-            MOVE_CERTAINLY = 0x20u32,
-            NEAR2_M = 0x400u32,
-            NEAR_M = 0x800u32,
-            NOHIT_CLEAR = 0x10000u32,
-            NO_ATK_CLEAR = 0x40u32,
-            NO_DAMAGE = 0x80u32,
-            None = 0x0u32,
-            OFF_DASH = 0x10u32,
-            OFF_FALL = 0x40000000u32,
-            TARGET_LONG = 0x80000000u32,
-        });
-        crate :: c_enum ! (ExAtkComboFlags2 : u32 {
-            AFTER_WP_ANIM = 0x8u32,
-            AFTER_WP_ANIM_S = 0x4u32,
-            ANYINPUT_M = 0x8000u32,
-            BATTING_M = 0x2u32,
-            BTLWAIT2 = 0x100000u32,
-            CALL_SE = 0x40000000u32,
-            CAMFAR = 0x20000000u32,
-            CAM_INTER = 0x4000u32,
-            CHARGE = 0x100u32,
-            CHASE = 0x1000u32,
-            CHS_BLEND_UD = 0x400u32,
-            CHS_Y_B = 0x800u32,
-            EFF_CLEAR = 0x80000000u32,
-            EFF_NO_LOOP = 0x10000000u32,
-            EM_LOOP = 0x4000000u32,
-            GUN = 0x200u32,
-            HOMING = 0x80000u32,
-            LOCK_AS_LAND = 0x20000u32,
-            NO_ADJ_F = 0x1u32,
-            NO_BTLWAIT = 0x200000u32,
-            NO_SEARCH = 0x800000u32,
-            None = 0x0u32,
-            OFFSET = 0x10u32,
-            OFF_WEP_L = 0x20u32,
-            ON_NO_HIT_BR = 0x8000000u32,
-            PARTS_KEEP = 0x40000u32,
-            ROTX0 = 0x2000u32,
-            SOFT_CHASE = 0x10000u32,
-            SUB = 0x40u32,
-            WAIT_I0 = 0x80u32,
-            WP_ANIM = 0x2000000u32,
-            WP_OFF = 0x400000u32,
-        });
-        crate :: c_enum ! (ExLockOnMode : u32 {
-            DisabledMaybe = 0x2u32,
-            Enemy = 0x0u32,
-            NPC = 0x3u32,
-            PartnerMaybe = 0x1u32,
         });
     }
     pub mod CharaterController {
@@ -2253,8 +2360,8 @@ pub mod cModel {
         SMALL_U = 0x4u32,
         S_BLOW = 0x12u32,
         TUGS = 0x1cu32,
-        # [doc = "plays the anim100rand"] TYPE_0x19 = 0x19u32,
-        # [doc = "plays the anim100rand"] TYPE_0x1a = 0x1au32,
+        TYPE_0x19 = 0x19u32,
+        TYPE_0x1a = 0x1au32,
         TYPE_0x1e = 0x1eu32,
         TYPE_0x1f = 0x1fu32,
         UPPER = 0x13u32,
@@ -3494,7 +3601,7 @@ pub mod hap {
         NOT_EQUAL_ANY_FIELD = 0x1u32,
         NOT_EQUAL_CRC_ONLY = 0x7u32,
     });
-    crate :: c_enum ! (# [doc = "Core Language from the Script Files"] CoreLanguage : u32 {
+    crate :: c_enum ! (CoreLanguage : u32 {
         CN = 0xau32,
         DE = 0x3u32,
         EL = 0x9u32,
@@ -3989,7 +4096,7 @@ pub mod hap {
         WAIT_PLAY = 0xa09a3421u32,
         WAIT_RESPAWN = 0xaf40f7b2u32,
     });
-    crate :: c_enum ! (# [doc = "Subphase start/end signals of the three-stage Eve fight in p200; resolved by hashing"] hap_hacking_signal : u32 {
+    crate :: c_enum ! (hap_hacking_signal : u32 {
         p200_200_vsEve1 = 0xa7ada499u32,
         p200_200_vsEve1_end = 0xb58536u32,
         p200_200_vsEve2 = 0x3ea4f523u32,
@@ -5161,7 +5268,7 @@ pub mod Animation {
             Self_ = 0x3u8,
         });
         crate :: c_enum ! (LoadedMotFileFlag20 : u32 {
-            # [doc = "Set while the reader reads a mirrored bone."] MirrorX = 0x1u32,
+            MirrorX = 0x1u32,
         });
         #[allow(non_upper_case_globals)]
         impl LoadedMotFileFlag20 {
@@ -5182,30 +5289,30 @@ pub mod Animation {
             Normal = 0x0u32,
             Overlay = 0x1u32,
         });
-        crate :: c_enum ! (# [doc = "How a clip or blend node plays, mixes into the pose and moves the actor; given when the node is started. A clip without Overlay or Additive is cut at once when stopped; only overlay and additive clips fade out."] MotionNodeFlags : u32 {
-            # [doc = "Mixed in the third pass: the clip's offset from the bind pose is added on top. Fades out over the stop time; with `Once` it is removed the tick it finishes, unless `KeepAfterFinish`."] Additive = 0x10u32,
-            # [doc = "Takes over the effects attached to the clip on the target slot, unless that clip is already stopped. Needs a target slot that holds a node."] CarryEspPilot = 0x800u32,
-            # [doc = "The node advances by frame time x game speed instead of the time step its parent passes down."] IgnoreTimeScale = 0x800000u32,
-            # [doc = "Keeps a finished `Once` clip with `Overlay` or `Additive` until it is stopped; without it such a clip is removed the tick it finishes."] KeepAfterFinish = 0x200u32,
-            # [doc = "The clip only drives bones its mot file has a track for (checked on the bone's channel 0) and leaves every other bone alone."] KeyedChannelsOnly = 0x80000u32,
-            # [doc = "The clip plays mirrored left to right: bones paired in the actor's mirror table swap their tracks, and positions and rotations are mirrored. Without a mirror table the clip plays normally."] Mirror = 0x40u32,
-            # [doc = "The clip moves and turns the actor by nothing: its root motion is zero."] NoRootMotion = 0x80u32,
-            # [doc = "Plays the clip without loading its `<name>_0_seq.bxm`."] NoSeqFile = 0x400u32,
+        crate :: c_enum ! (MotionNodeFlags : u32 {
+            Additive = 0x10u32,
+            CarryEspPilot = 0x800u32,
+            IgnoreTimeScale = 0x800000u32,
+            KeepAfterFinish = 0x200u32,
+            KeyedChannelsOnly = 0x80000u32,
+            Mirror = 0x40u32,
+            NoRootMotion = 0x80u32,
+            NoSeqFile = 0x400u32,
             None = 0x0u32,
-            # [doc = "Plays once and holds at the end instead of looping; the clip then counts as finished."] Once = 0x8000000u32,
-            # [doc = "Mixed in the second pass: pulls the result of the normal clips toward this clip by its weight. Fades out over the stop time; with `Once` it is removed the tick it finishes, unless `KeepAfterFinish`."] Overlay = 0x40000u32,
-            # [doc = "Root motion is not rescaled by the size ratio between the model's skeleton and the skeleton data of the motion info."] RootIgnoreScale = 0x200000u32,
-            # [doc = "Keeps the root's rotation around X and Z in the root motion; without it only the turn around Y is passed on."] RootKeepXZRotation = 0x1000000u32,
-            # [doc = "Without `Once`: on the first tick after a start or a jump, root motion is measured from one step back instead of from zero."] RootLoopWrap = 0x4000u32,
-            # [doc = "Makes the node the manager's root-motion source: in pose-delta root motion mode the actor moves by this node's root poses instead of the whole tree's."] RootMotionSource = 0x100u32,
-            # [doc = "The X part of the clip's root motion is not scaled by its fade weight."] RootXUnweighted = 0x8000u32,
-            # [doc = "The Y part of the clip's root motion is not scaled by its fade weight."] RootYUnweighted = 0x10000u32,
-            # [doc = "The Z part of the clip's root motion is not scaled by its fade weight."] RootZUnweighted = 0x20000u32,
-            # [doc = "Only the child with the highest weight runs its seq tracks; every other child gets `SeqTracksMuted` each tick."] SeqOnlyHeaviestChild = 0x2000u32,
-            # [doc = "The node's seq tracks (effects, sounds, flags, hit boxes) are not run."] SeqTracksMuted = 0x1000u32,
-            # [doc = "Set on every blend node: its children all take the seq speed of the first child that has one."] ShareSeqSpeed = 0x2000000u32,
-            # [doc = "Only with `Overlay` or `Additive`: the clip is stopped, with the new clip's fade time, whenever a clip is played on slot 0."] StopOnSlot0Play = 0x20u32,
-            # [doc = "The clip is sampled at whole frames: its time is rounded down to a frame at 60 fps. A manager with its own whole-frames flag sets it on every clip it plays."] WholeFrames = 0x100000u32,
+            Once = 0x8000000u32,
+            Overlay = 0x40000u32,
+            RootIgnoreScale = 0x200000u32,
+            RootKeepXZRotation = 0x1000000u32,
+            RootLoopWrap = 0x4000u32,
+            RootMotionSource = 0x100u32,
+            RootXUnweighted = 0x8000u32,
+            RootYUnweighted = 0x10000u32,
+            RootZUnweighted = 0x20000u32,
+            SeqOnlyHeaviestChild = 0x2000u32,
+            SeqTracksMuted = 0x1000u32,
+            ShareSeqSpeed = 0x2000000u32,
+            StopOnSlot0Play = 0x20u32,
+            WholeFrames = 0x100000u32,
         });
         #[allow(non_upper_case_globals)]
         impl MotionNodeFlags {
@@ -5222,10 +5329,10 @@ pub mod Animation {
             Sweep = 0x10u32,
             Swept = 0x20u32,
         });
-        crate :: c_enum ! (# [doc = "State bits of a clip's sampler."] MotionSamplerFlags : u32 {
-            # [doc = "Added to one of the motion info's mix lists when the clip started."] Bound = 0x1u32,
-            # [doc = "The bone mask lists the bones the clip leaves out; without this bit it lists the only bones the clip changes."] ExcludeBones = 0x4u32,
-            # [doc = "Set when the pose pass has sampled the clip."] Sampled = 0x2u32,
+        crate :: c_enum ! (MotionSamplerFlags : u32 {
+            Bound = 0x1u32,
+            ExcludeBones = 0x4u32,
+            Sampled = 0x2u32,
         });
         crate :: c_enum ! (SeqEffectFlags : u16 {
             NO_DISPLACEMENT = 0x2u16,
@@ -5364,33 +5471,33 @@ pub mod Managers {
         }
         pub mod Binary {
             crate :: c_enum ! (EstPropertyType : u32 {
-                # [doc = "Emitter_EffectFreeWork"] EMFW = 0xeu32,
-                # [doc = "Emitter_EffectFreeVecWork"] EMFWP = 0xdu32,
-                # [doc = "sEffectEmitterData"] EMIF0 = 0x2u32,
-                # [doc = "EffectEmitterMoveData"] EMMV = 0x9u32,
-                # [doc = "Emitter_EffectPosSinAnimation"] EMPA = 0xbu32,
-                # [doc = "Emitter_EffectSRotSinAnimation"] EMRA = 0xcu32,
-                # [doc = "Emitter_EffectSizeSinAnimation"] EMSA = 0xau32,
-                # [doc = "sEffectFreeVecWork"] FVWKP = 0x7u32,
-                # [doc = "sEffectFreeWork"] FWK = 0x8u32,
-                # [doc = "ModelShaderJackCubeMapData"] MJCM = 0x19u32,
-                # [doc = "ModelShaderColorMap"] MJCMP = 0x14u32,
-                # [doc = "ModelShaderJackDistorionData"] MJDTP = 0x17u32,
-                # [doc = "ModelShaderJackFresnelData"] MJFN_ = 0x18u32,
-                # [doc = "ModelShaderMaskMap"] MJMMP = 0x16u32,
-                # [doc = "ModelShaderNormalMap"] MJNMP = 0x15u32,
-                # [doc = "ModelShaderJackSettingData"] MJSG = 0x13u32,
-                # [doc = "ModelShaderJackVertexAnimation"] MJVA0 = 0x1au32,
-                # [doc = "sEffectMoveData"] MOVE = 0x1u32,
-                # [doc = "sEffectParticleGenerator"] PART = 0x0u32,
-                # [doc = "sEffectPosSinAnimation"] PSSA = 0x5u32,
-                # [doc = "EffectRenderSetting"] REND0 = 0x12u32,
-                # [doc = "sEffectRotSinAnimation"] RTSA = 0x6u32,
-                # [doc = "sEffectSizeSinAnimation"] SZSA = 0x4u32,
-                # [doc = "sEffectTextureInfoData"] TEX = 0x3u32,
-                # [doc = "EffectTextureSettingColor"] TSC_P = 0xfu32,
-                # [doc = "EffectTextureSettingMask"] TSM_P = 0x10u32,
-                # [doc = "EffectTextureSettingNormal"] TSN_P = 0x11u32,
+                EMFW = 0xeu32,
+                EMFWP = 0xdu32,
+                EMIF0 = 0x2u32,
+                EMMV = 0x9u32,
+                EMPA = 0xbu32,
+                EMRA = 0xcu32,
+                EMSA = 0xau32,
+                FVWKP = 0x7u32,
+                FWK = 0x8u32,
+                MJCM = 0x19u32,
+                MJCMP = 0x14u32,
+                MJDTP = 0x17u32,
+                MJFN_ = 0x18u32,
+                MJMMP = 0x16u32,
+                MJNMP = 0x15u32,
+                MJSG = 0x13u32,
+                MJVA0 = 0x1au32,
+                MOVE = 0x1u32,
+                PART = 0x0u32,
+                PSSA = 0x5u32,
+                REND0 = 0x12u32,
+                RTSA = 0x6u32,
+                SZSA = 0x4u32,
+                TEX = 0x3u32,
+                TSC_P = 0xfu32,
+                TSM_P = 0x10u32,
+                TSN_P = 0x11u32,
             });
         }
     }
@@ -5473,14 +5580,14 @@ pub mod criware {
     }
 }
 pub mod Effect {
-    crate :: c_enum ! (# [doc = "Which effect bank an effect comes from. Kind and id together name one .eff file in Effect/."] EffectContainerKind : u32 {
-        # [doc = "The bank of one event. id holds the event: bits 28-31 event type, bits 16-27 phase (room and phase events only), bits 0-15 event number."] EVENT = 0x5u32,
-        # [doc = "The global banks, which belong to no object, room or map. id 0 = CORE, 1 = DEBUG, 2 = EDIT, files Effect/CORE.eff, Effect/DEBUG.eff, Effect/EDIT.eff. Player, pod and bullet effects come from CORE."] GLOBAL = 0x1u32,
-        # [doc = "The bank of one map grid, loaded with the grid. id = grid number, file Effect/g<id in hex>.eff."] MAP = 0x6u32,
-        # [doc = "No bank."] NONE = 0x0u32,
-        # [doc = "The bank of one object type. id = object id, file Effect/<object name>.eff. Any emitter can use the bank of another object. Object id 0x7c0000 means the CORE bank."] OBJECT = 0x2u32,
-        # [doc = "The bank of one phase group. id = phase group, file Effect/p<id as 3 hex digits>.eff."] PHASE = 0x3u32,
-        # [doc = "The bank of one room, loaded with the room. id = room id, file Effect/r<id as 3 hex digits>.eff. The room's area effects use effect numbers from 1000 up."] ROOM = 0x4u32,
+    crate :: c_enum ! (EffectContainerKind : u32 {
+        EVENT = 0x5u32,
+        GLOBAL = 0x1u32,
+        MAP = 0x6u32,
+        NONE = 0x0u32,
+        OBJECT = 0x2u32,
+        PHASE = 0x3u32,
+        ROOM = 0x4u32,
     });
     #[allow(non_upper_case_globals)]
     impl EffectContainerKind {

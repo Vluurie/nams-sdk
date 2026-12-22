@@ -512,7 +512,10 @@ extern "C" fn set_text_impl(
 }
 
 extern "C" fn applied_text_version_impl() -> u64 {
-    catch_unwind(AssertUnwindSafe(|| shared_state().ui.applied_text_version())).unwrap_or(0)
+    catch_unwind(AssertUnwindSafe(|| {
+        shared_state().ui.applied_text_version()
+    }))
+    .unwrap_or(0)
 }
 
 extern "C" fn pin_archive_impl(name: *const u8, name_len: usize, pinned: bool) {
@@ -646,7 +649,9 @@ extern "C" fn mod_override_row_impl(
         shared_state()
             .ui
             .mod_override(name, part)
-            .map_or(usize::MAX, |found| copy_to(found.row.as_bytes(), out, capacity))
+            .map_or(usize::MAX, |found| {
+                copy_to(found.row.as_bytes(), out, capacity)
+            })
     }))
     .unwrap_or(usize::MAX)
 }

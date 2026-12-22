@@ -1,7 +1,7 @@
 # NAMS SDK
 
 > [!NOTE]
-> **Pre-release:** This SDK targets the latest pre-release build of NAMS. Grab the matching NAMS build from [this workflow run](https://github.com/Vluurie/yp_launcher/actions/runs/49110512567) - 5.0.0 NAMS - This will be updated on the final release.
+> **Pre-release:** This SDK targets the latest pre-release build of NAMS. Grab the matching NAMS build from [this workflow run](https://github.com/Vluurie/yp_launcher/actions/runs/49042657826).
 
 **NAMS** is the PC mod loader for NieR:Automata. It runs either as a drop-in proxy DLL (`nams.dll`, loaded directly by `NieRAutomata.exe` as `dinput8.dll`, `dxgi.dll`, or `d3d11.dll`) or as a standalone host (`NAMS.exe`), mounting mods from `<install folder>/nams/mods/` and loading any plugins they declare.
 
@@ -64,7 +64,7 @@ saves, and [Part III](#part-iii-reference) is the reference.
 ## Anatomy of a mod
 
 Start with the big picture. NAMS runs inside the running process, either as a drop-in proxy DLL
-(`nams.dll` loaded by `NieRAutomata.exe`) or as a standalone host (`NAMS.exe` loading `game.bin`),
+(`nams.dll` loaded by `NieRAutomata.exe`) or as a standalone host (`NAMS.exe`),
 and feeds it the files and code of every mod in `nams/mods/`:
 
 ```text
@@ -78,10 +78,9 @@ and feeds it the files and code of every mod in `nams/mods/`:
   ┌──────────────────┐                  │                 ▼                 │
   │ someone_elses/ ──┼─────────────────▶│   ┌───────────────────────────┐   │
   └──────────────────┘                  │   │   NieRAutomata.exe        │   │
-  ┌──────────────────┐                  │   │   (or game.bin in         │   │
-  │ …              ──┼─────────────────▶│   │    NAMS.exe mode)         │   │
-  └──────────────────┘                  │   └───────────────────────────┘   │
-                                        └───────────────────────────────────┘
+  ┌──────────────────┐                  │   │   (target image)          │   │
+  │ …              ──┼─────────────────▶│   └───────────────────────────┘   │
+  └──────────────────┘                  └───────────────────────────────────┘
 ```
 
 Where NAMS puts its `logs/` and `plugins/` depends on how it is launched:
@@ -789,7 +788,7 @@ A path no mod declared leaves everything unchanged: `flag` is `false`, `number` 
 
 ### `save`: the plugin's own records in a save slot
 
-NAMS keeps a file paired with every save slot (`nams\_internal\custom_save\slot_<n>.bin` inside the install folder, see
+NAMS keeps a companion file paired with every save slot (see
 [the NAMS save file](public/docs/content/43_nams_save_file.md)); a plugin
 stores named sections in it. `write(slot, name, version, bytes)` replaces the section of that name,
 `read(slot, name, version)` returns it or `None` when the slot has no section of that name in that
@@ -995,11 +994,10 @@ for built-in topics.
 ## Finding a game function or field
 
 `nierbindings` plays the role CommonLibSSE and the Address Library play for SKSE plugins: the
-game's types with exact layouts, and its functions resolved against the module at runtime. Both
-are generated from the team's Ghidra project; the generated files are under
-`nams/nierbindings/src/bindings/`.
+game's types with exact layouts, and its functions resolved against the module at runtime. The
+generated files live under `nams/nierbindings/src/bindings/`.
 
-- **Functions** are in `funcgen.rs`, one `ghidra_func!` line each with the argument names and
+- **Functions** are in `funcgen.rs`, one binding declaration each with the argument names and
   types. Import one from `nierbindings::bindings::funcgen::Funcs` and call it. Search the file for
   the class or verb you need. A name ending in `_maybe` means the function or field has not been
   identified yet.
@@ -1041,15 +1039,13 @@ fn on_init(_load: &mut PluginLoad) {
 hook passes half of `base_dmg` on. (For enemy damage in real plugins, use `set_on_enemy_damage`
 instead of hooking; this example only shows `.proxy(..)`.)
 
-- Install hooks in `on_init` or `on_dll_main`; the target image (`NieRAutomata.exe` under
-  `nams.dll`, or `game.bin` under `NAMS.exe`; see [How NAMS works](#how-nams-works)) is loaded
-  before either runs.
+- Install hooks in `on_init` or `on_dll_main`; the target image is loaded before either runs.
 - The closure must be `'static`: it can capture what it owns (`move` an owned value in, or read a
   `static`), not a borrowed local.
 - A hook stays installed for the rest of the process; there is no call that removes it.
-- `proxy` is `unsafe`: the compiler holds the closure to the function's `ghidra_func!` line, but a
-  `ghidra_func!` line that does not match the game function, or a closure that breaks what the
-  function's callers rely on, is undefined behavior.
+- `proxy` is `unsafe`: the compiler holds the closure to the function's generated signature, but a
+  signature that does not match the game function, or a closure that breaks what the function's
+  callers rely on, is undefined behavior.
 
 ## Entity files
 
@@ -1434,20 +1430,19 @@ NAMS builds from one loader core into two host forms:
   sets `NAMS_HOST_DIR` to `<install folder>/nams`, initializes the loader and plugins, restores the
   entry bytes, and jumps back to `NieRAutomata.exe`. Pass `--vanilla` to bypass mods or `--console`
   to open a log window.
-- **`NAMS.exe` (standalone host + CLI; all supported builds, including 2021):** prepares a loadable
-  copy of `NieRAutomata.exe` once into `runtime/game.bin` (leaving `NieRAutomata.exe` untouched)
-  and loads `game.bin` as a DLL inside its own process. It also provides CLI commands (`info`,
-  `verify`, `mods`, `plugins`, `textures`, `rebuild`, `mcp`).
+- **`NAMS.exe` (standalone host + CLI; all supported builds, including 2021):** loads the game
+  image inside its own host process without modifying `NieRAutomata.exe`. It also provides CLI
+  commands (`info`, `verify`, `mods`, `plugins`, `textures`, `rebuild`, `mcp`).
 
 ```text
   Mode A: nams.dll (dinput8/dxgi/d3d11.dll)   Mode B: NAMS.exe (standalone host)
-  NieRAutomata.exe loads nams.dll             NieRAutomata.exe ──converted once──▶ runtime/game.bin
-                  │                                                                       │
-                  └───────────────────────┐   ┌───────────────────────────────────────────┘
+  NieRAutomata.exe loads nams.dll             NAMS.exe loads NieRAutomata.exe
+                  │                                           │
+                  └───────────────────────┐   ┌───────────────┘
                                           ▼   ▼
   ┌─ running process ─────────────────────────────────────────────────────┐
   │                                                                       │
-  │   ┌─ target image (NieRAutomata.exe or game.bin) ────────────────┐    │
+  │   ┌─ target image ───────────────────────────────────────────────┐    │
   │   │   file system        object table        mruby               │    │
   │   └───────▲───────────────────▲──────────────────────▲───────────┘    │
   │           │                   │                      │                │
@@ -1470,8 +1465,7 @@ Everything else follows from that:
   and macOS), detects companion tools (ReShade, 3DMigoto, LodMod, NAIOM), bundles the content
   guides, and includes scaffolding builders for new mods.
 - **Bindings.** `structs.rs` defines runtime types as compile-time layout-checked `#[repr(C)]`
-  structs, and `funcgen.rs` exposes bound functions resolved at plugin load time. Both are
-  generated from the team's Ghidra project.
+  structs, and `funcgen.rs` exposes bound functions resolved at plugin load time.
 - **Hooks.** Every function in `funcgen.rs` can be detoured with `.proxy(..)` (see
   [Hooking a game function](#hooking-a-game-function)). The callbacks of `InitOptions` are such
   hooks, installed by NAMS and fanned out to every plugin.
@@ -1487,7 +1481,7 @@ Everything else follows from that:
 - **NieR:Automata modding community** for format research and companion authoring tools referenced in the guides:
   - [NieR2Blender2NieR](https://github.com/WoefulWolf/NieR2Blender2NieR) (WoefulWolf and contributors)
   - [nier_cli](https://github.com/ArthurHeitmann/nier_cli), [F-SERVO](https://github.com/ArthurHeitmann/F-SERVO), and [NierDocs](https://github.com/ArthurHeitmann/NierDocs) (ArthurHeitmann and contributors)
-- **Open-source ecosystem:** [Ghidra](https://ghidra-sre.org/), [mruby](https://mruby.org/), AMD `win-libm`, [zlib](https://zlib.net/), and the Rust crate authors (`windows`, `serde`, `syn`/`quote`/`proc-macro2`, `inventory`, `tracing`, `arc-swap`, `bytemuck`, `bitcode`, `crossbeam-queue`, `ctor`, `encoding_rs`). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for full third-party license notices.
+- **Open-source ecosystem:** [mruby](https://mruby.org/), AMD `win-libm`, [zlib](https://zlib.net/), and the Rust crate authors (`windows`, `serde`, `syn`/`quote`/`proc-macro2`, `inventory`, `tracing`, `arc-swap`, `bytemuck`, `crossbeam-queue`, `ctor`, `encoding_rs`). See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for full third-party license notices.
 
 ## Disclaimer
 

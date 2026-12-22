@@ -55,19 +55,20 @@ Source: [entityhandleext.rs](../../../../nams/nierbindings/src/gameext/entity/en
 
 | Item | What it does |
 | --- | --- |
-| `const fn new() -> EntityHandle` | Makes a empty [EntityHandle] |
+| `const fn new() -> EntityHandle` | Makes a empty `EntityHandle` |
 | `fn EntityHandle::get_ex_lockon<'a>(mut self) -> Option<&'a mut ExLockOn>` | The lock-on extension of the entity this handle points to, `None` when the handle resolves to nothing, the entity has no behavior or the behavior carries no lock-on extension. |
+| `fn EntityHandle::lockon_world_position(self) -> Option<cVec3>` | World position of the entity's lock-on point, falling back to its model matrix translation, or `None` when no behavior resolves. |
 | `fn EntityHandle::get_ex_weapon_info<'a>(mut self) -> Option<&'a mut ExWeaponInfo>` | Weapon info extension of the entity this handle points to, or `None` when absent. |
 | `fn EntityHandle::get_behavior<'a, T: IscObjChild>(self) -> Option<&'a T>` | Resolves this handle to a shared reference to its `T` behavior, if alive and matching RTTI. |
 | `fn EntityHandle::get_behavior_mut<'a, T: VTClass + IscObjChild + 'static>(self) -> Option<&'a mut T>` | Resolves this handle to a mutable reference to its `T` behavior, if alive and matching RTTI. |
-| `fn EntityHandle::behavior<T: IscObjChild>(self, _token: &impl CanTouchEntities) -> Option<&T>` | The [Behavior] this handle identifies, for as long as `token` is borrowed: several can be read side by side, and none outlives the callback that handed out the token. |
-| `fn EntityHandle::with_behavior_mut<T: VTClass + IscObjChild + 'static, R>(self, _token: &mut impl CanTouchEntities, change: impl FnOnce(&mut T) -> R) -> Option<R>` | Changes the [Behavior] this handle identifies inside `change`; `None` when the handle points to no `T`. The token is borrowed mutably, so only one such change runs at a time. |
+| `fn EntityHandle::behavior<T: IscObjChild>(self, _token: &impl CanTouchEntities) -> Option<&T>` | The `Behavior` this handle identifies, for as long as `token` is borrowed: several can be read side by side, and none outlives the callback that handed out the token. |
+| `fn EntityHandle::with_behavior_mut<T: VTClass + IscObjChild + 'static, R>(self, _token: &mut impl CanTouchEntities, change: impl FnOnce(&mut T) -> R) -> Option<R>` | Changes the `Behavior` this handle identifies inside `change`; `None` when the handle points to no `T`. The token is borrowed mutably, so only one such change runs at a time. |
 | `unsafe fn EntityHandle::new(handle: u32) -> Self` | A handle holding the raw value `handle` as it is, without any check. Safety: `handle` must be `0` or a valid entity-table handle value. |
 | `fn EntityHandle::destroy_entity(&mut self)` | Destroys the entity this handle points to and resets the handle to zero. |
 | `const fn EntityHandle::reset(&mut self)` | Clears this handle slot to zero without destroying the entity it points to. The entity keeps living; only this reference is dropped. |
 | `fn EntityHandle::table_slot(&self) -> Option<NonNull<EntityManagerEntry>>` | The slot this handle indexes in the entity table, whatever the slot holds now: the handle's entity, a later one, or none. `None` for an empty handle and for an index outside the table. |
-| `fn EntityHandle::get_entity<'a>(&self) -> Option<&'a Entity>` | Gets the [EntityInfo] of the entity that the [EntityHandle] is identifying, const version |
-| `fn EntityHandle::get_entity_mut<'a>(&self) -> Option<&'a mut Entity>` | Gets the [EntityInfo] of the entity that the [EntityHandle] is identifying, mutable version |
+| `fn EntityHandle::get_entity<'a>(&self) -> Option<&'a Entity>` | Gets the `EntityInfo` of the entity that the `EntityHandle` is identifying, const version |
+| `fn EntityHandle::get_entity_mut<'a>(&self) -> Option<&'a mut Entity>` | Gets the `EntityInfo` of the entity that the `EntityHandle` is identifying, mutable version |
 | `fn EntityHandle::is_allocated(&self) -> bool` | Whether the entity table still holds this handle's entity, one being torn down included. False once the entity is freed, together with its behavior and model. |
 | `fn EntityHandle::set_transparent(&self, transparent: bool)` | Sets or clears the transparency flags and updates model visibility |
 | `fn EntityHandle::set_hidden(&self, hidden: bool)` | Sets or clears `IS_HIDDEN` on the entity behind this handle. |
@@ -75,6 +76,7 @@ Source: [entityhandleext.rs](../../../../nams/nierbindings/src/gameext/entity/en
 | `fn EntityHandle::emit_particle(&self, model_index: crate::bindings::app::Enums::eObj, particle: i32)` | Emits a particle effect on this entity handle |
 | `fn EntityHandle::emit_particle_targeted(&self, target: &mut crate::bindings::Effect::EffectContainerId, particle: i32)` | Emits a particle effect on this entity handle via ParticleTargetInfo::Emit |
 | `fn EntityHandle::request_hp_gauge(mut self, with_warning: bool)` | Shows the HP gauge above this entity. It hides once no request came for a while, so call it every frame it should stay. `with_warning` only matters for entities with a boss gauge. |
+| `fn EntityHandle::clear_hp_gauge_timer(mut self, _scene: &mut Scene<'_>)` | Clears the active HP gauge display timer for this entity. |
 | `const fn EntityHandle::is_none(self) -> bool` | Whether the handle is empty, its raw value 0. |
 | `const fn EntityHandle::is_some(self) -> bool` | Whether the handle is not empty; its entity can still be gone, which `Self::get_entity` tells. |
 | `fn BoneLookAtController::owner_handle(&self) -> Option<EntityHandle>` | Owner entity handle driven by this look-at controller, or `None` when unset. |
@@ -86,9 +88,11 @@ Source: [entityhandleext.rs](../../../../nams/nierbindings/src/gameext/entity/en
 | `fn BoneLookAtController::yaw_limits(&self) -> (f32, f32)` | Configured minimum and maximum yaw limits in radians. |
 | `fn BoneLookAtController::lerp_rate(&self) -> f32` | Angular interpolation rate used when steering toward a look target. |
 | `fn BoneLookAtController::max_angular_speed(&self) -> f32` | Maximum angular speed per tick in radians. |
+| `fn BoneLookAtController::init_bones(&mut self, entity: &mut Entity, bone_a: i32, bone_b: i32)` | Binds this look-at controller to `entity` with primary head `bone_a` and secondary neck `bone_b`. |
 | `fn BoneLookAtController::clear_look_at(&mut self)` | Resets look-at angles to zero and clears the active bone rotation override on the owning skeleton. |
 | `fn BoneLookAtController::set_look_limits(&mut self, base_euler_offset: cVec3, max_yaw_rad: f32, max_pitch_rad: f32, reset_current: bool)` | Sets symmetric yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs. |
 | `fn BoneLookAtController::set_look_limits_asymmetric(&mut self, base_euler_offset: cVec3, max_yaw_rad: f32, max_pitch_rad: f32, min_yaw_rad: f32, min_pitch_rad: f32, reset_current: bool)` | Sets independent min/max yaw and pitch look limits in radians around `base_euler_offset`, ignoring non-finite inputs. |
+| `fn BoneLookAtController::update_head_look_at(&mut self, target_pos: Option<cVec3>)` | Steps head and neck bone rotation toward `target_pos`, or returns smoothly to neutral when `None`. |
 
 ## `nierbindings::gameext::entity::entityinfoext`
 
@@ -100,14 +104,16 @@ Source: [entityinfoext.rs](../../../../nams/nierbindings/src/gameext/entity/enti
 | --- | --- |
 | `fn Entity::is_not_terminated(&self) -> bool` |  |
 | `fn Entity::destroy(&mut self)` | Flags the entity for removal: its behaviors are deactivated, hidden and unloaded, the animation manager is freed and the slot is cleared by the entity system. |
-| `fn Entity::get_behavior_mut<T: IscObjChild>(&mut self) -> Option<&mut T>` | Gets the [Behavior] or childclass that the [EntityInfo] is pointing at, mutable version |
-| `fn Entity::get_behavior<T: IscObjChild>(&self) -> Option<&T>` | Gets the [Behavior] or childclass that the [EntityInfo] is pointing at |
+| `fn Entity::get_behavior_mut<T: IscObjChild>(&mut self) -> Option<&mut T>` | Gets the `Behavior` or childclass that the `EntityInfo` is pointing at, mutable version |
+| `fn Entity::get_behavior<T: IscObjChild>(&self) -> Option<&T>` | Gets the `Behavior` or childclass that the `EntityInfo` is pointing at |
 | `fn Entity::get_name(&self) -> &str` | The entity's stored name, read up to its first nul and at most 32 bytes; empty when it is not valid UTF-8. |
 | `fn Entity::get_ex_lockon(&mut self) -> Option<&mut ExLockOn>` | The lock-on extension of the entity's behavior, `None` when it has no behavior or the behavior carries none; the entity's clear flag is not checked. |
 | `fn Entity::get_handle(&self) -> EntityHandle` | The entity's own handle, the one that resolves back to it while it exists. |
 | `fn Entity::try_get_location<'a>(&mut self) -> &'a mut cVec3` | World-space location of this entity, if it has one. |
 | `fn Entity::behavior_ptr(&mut self) -> *mut Behavior` | Raw `*mut Behavior` for this entity. Does no downcast. |
 | `fn Entity::start_hacking(&mut self, target: Option<&mut Entity>, not_encounter: bool) -> bool` | Starts this entity's hack into `target` and raises the hacking transition. |
+| `fn Entity::update_time_scale(&mut self)` | Recomputes this entity's effective time scale from hitstop, base scale, and category scale. |
+| `fn set_scene_fallback_time_scale(_scene: &mut Scene<'_>, scale: f32)` | Sets the fallback scene time-scale entry's time scale on the scene thread. |
 
 ## `nierbindings::gameext::entity::hit_stop`
 
@@ -186,6 +192,9 @@ Source: [layout.rs](../../../../nams/nierbindings/src/gameext/entity/layout.rs)
 | `fn EffectContainerId::grid_effect(grid_nr: i32) -> Self` | The effect file bundled with grid `grid_nr`. |
 | `fn EffectContainerId::file_exists(&mut self) -> bool` | Whether the file `Effect/<name>.eff` of this id exists with a size above 0, the object id 0x7c0000 standing for the global container; false for a stage model id. |
 | `fn EffectContainerId::register_simple(&mut self)` |  |
+| `fn EntityLayout::has_save_bit(&self) -> bool` | Whether this entity layout entry has a persistent save bit assigned. |
+| `fn EntityLayout::user_slot(&self, slot: u32) -> bool` | Whether user state slot `slot` is enabled for this entity layout entry. |
+| `fn EntityLayout::set_user_slot(&mut self, slot: u32, enable: bool)` | Sets user state slot `slot` to `enable` for this entity layout entry. |
 | `fn find_layout_entity<'a>(slots: impl IntoIterator<Item = &'a LayoutData>, name_crc: crc) -> Option<&'a mut Entity>` | Entity of the layout object bound to scene state `name_crc`, searched across `slots`. A slot whose match no longer resolves to a live entity is skipped. |
 
 ## `nierbindings::gameext::entity::scene_entities`
@@ -196,6 +205,8 @@ Source: [scene_entities.rs](../../../../nams/nierbindings/src/gameext/entity/sce
 
 | Item | What it does |
 | --- | --- |
+| `fn SceneEntitySystem::spawn(&mut self, _scene: &mut Scene<'_>, class_name: &CStr, obj_id: eObj, spawn_data: Option<&mut SpawnData>) -> Option<&mut Entity>` | Spawns `obj_id` as a `class_name` entity (using `spawn_data` when provided) and returns it. |
+| `fn SceneEntitySystem::find_entity_by_obj_id(&self, _scene: &Scene<'_>, id: eObj, exclude: Option<&Entity>) -> Option<&'static mut Entity>` | Finds the first active entity with object id `id`, optionally skipping `exclude`. |
 | `fn Entity::position(&self) -> Option<cVec3>` | World position of the entity's model; `None` while the entity has no model. |
 | `fn Entity::rotation(&self) -> Option<cVec3>` | Euler rotation in radians of the entity's model; `None` while the entity has no model. |
 | `fn Entity::set_position(&mut self, mut position: cVec3)` | Sets the world position of the entity's model; matrix and collision are not updated, no model means no effect. |

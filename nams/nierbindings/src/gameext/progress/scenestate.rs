@@ -2,25 +2,27 @@
 
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    CreateSceneStateNameFromString, InsertSceneState,
-    hap_DocumentSystem_rebuild_fully, hap_State_init_state_by_crc,
+    CreateSceneStateNameFromString, InsertSceneState, hap_DocumentSystem_rebuild_fully,
+    hap_State_init_state_by_crc, hap_scene_state_SceneStateSystem_clear,
+    hap_scene_state_SceneStateSystem_clearGroup, hap_scene_state_SceneStateSystem_has,
+    hap_scene_state_SceneStateSystem_has_2, hap_scene_state_SceneStateSystem_rebuild,
+    hap_scene_state_SceneStateSystem_reset, hap_scene_state_SceneStateSystem_set,
     hap_scene_state_SceneState_AddToActiveStates,
     hap_scene_state_SceneState_GetSceneStateCombinedByCRC, hap_scene_state_SceneState_exists_check,
-    hap_scene_state_SceneStateSystem_has, hap_scene_state_SceneStateSystem_has_2,
-    hap_scene_state_SceneStateSystem_rebuild, hap_scene_state_SceneStateSystem_reset,
-    hap_scene_state_SceneStateSystem_set, lib_HashedString_GetActionStateStringByCrc,
+    lib_HashedString_GetActionStateStringByCrc,
 };
-use crate::bindings::hap::scene_state::DocumentModifiesEvent;
+use crate::bindings::GameGlobals;
+use crate::bindings::hap::scene_state::{DocumentModifiesEvent, SceneStateSystem};
 use crate::bindings::hap::{HashedString, SceneState, State, crc, hap_action_state};
 
 use crate::gameext::HashedStr;
 use crate::gameext::threads::Scene;
-use crate::{AsCString, CStrPtr, game_globals};
+use crate::{CStrPtr, game_globals};
 use std::collections::{BTreeMap, BTreeSet};
-use std::cmp::Ordering;
 use std::ffi::CStr;
+use std::marker::PhantomData;
 use std::mem::{transmute, transmute_copy, zeroed};
-use std::ptr::from_mut;
+use std::ptr::{NonNull, from_mut};
 
 /// Compile-time CRC32 lookup table (IEEE polynomial `0xEDB88320`, reflected).
 const CRC32_TABLE: [u32; 256] = {
@@ -210,15 +212,165 @@ fn padded_digits(value: u32, width: usize, radix: u32) -> impl Iterator<Item = u
     digits.into_iter().skip(32 - count)
 }
 
+fn scene_state_system_ptr() -> NonNull<SceneStateSystem> {
+    // SAFETY: `GameGlobals::ptr()` points to initialized globals and `g_StateObject_SceneState` is static.
+    unsafe {
+        NonNull::new_unchecked((*GameGlobals::ptr()).g_StateObject_SceneState.as_ptr())
+    }
+}
+
+/// Read view of the scene state system, valid while the `Scene` token is borrowed.
+#[derive(Clone, Copy)]
+pub struct SceneStateSystemRef<'t> {
+    ptr: NonNull<SceneStateSystem>,
+    _token: PhantomData<(&'t (), *const ())>,
+}
+
+impl<'t> SceneStateSystemRef<'t> {
+    /// Borrows the global scene state system for read-only inspection.
+    pub fn of(_scene: &'t Scene<'_>) -> Self {
+        Self {
+            ptr: scene_state_system_ptr(),
+            _token: PhantomData,
+        }
+    }
+
+    fn system(self) -> &'t SceneStateSystem {
+        // SAFETY: `self.ptr` points to the live scene state system for `'t`.
+        unsafe { self.ptr.as_ref() }
+    }
+
+    /// Whether the scene state named `state` is currently active.
+    #[allow(deprecated)]
+    pub fn has(self, state: &str) -> bool {
+        let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
+            return false;
+        };
+        // SAFETY: `self.ptr` is live for `'t` and `has_2` only reads the active list.
+        unsafe { hap_scene_state_SceneStateSystem_has_2(self.ptr.as_ptr(), from_mut(&mut hashedstr)) }
+    }
+
+    /// Whether an active scene state matches the combined `name/state` CRC `state`.
+    #[allow(deprecated)]
+    pub fn has_crc(self, state: crc) -> bool {
+        // SAFETY: `self.ptr` is live for `'t` and `has` only reads the active list.
+        unsafe { hap_scene_state_SceneStateSystem_has(self.ptr.as_ptr(), state) }
+    }
+
+    /// Slice of all currently active scene states.
+    pub fn active_states(self) -> &'t [SceneState] {
+        self.system().category.active_scene_states.as_slice()
+    }
+
+    /// Slice of all defined scene states.
+    pub fn defined_states(self) -> &'t [SceneState] {
+        self.system().category.all_scene_states.as_slice()
+    }
+}
+
+/// Write view of the scene state system, valid while the `Scene` token is borrowed exclusively.
+pub struct SceneStateSystemMut<'t> {
+    ptr: NonNull<SceneStateSystem>,
+    _token: PhantomData<(&'t mut (), *const ())>,
+}
+
+impl<'t> SceneStateSystemMut<'t> {
+    /// Borrows the global scene state system for exclusive mutation.
+    pub fn of(_scene: &'t mut Scene<'_>) -> Self {
+        Self {
+            ptr: scene_state_system_ptr(),
+            _token: PhantomData,
+        }
+    }
+
+    /// A read view that cannot outlive this write view.
+    pub fn as_ref(&self) -> SceneStateSystemRef<'_> {
+        SceneStateSystemRef {
+            ptr: self.ptr,
+            _token: PhantomData,
+        }
+    }
+
+    /// Re-reads the `SceneState` document into `all_scene_states` and re-evaluates group tokens.
+    #[allow(deprecated)]
+    pub fn rebuild(&mut self) {
+        // SAFETY: `&mut Scene` guarantees exclusive access and `DocumentModifiesEvent` is plain data.
+        unsafe {
+            let mut event: DocumentModifiesEvent = zeroed();
+            hap_scene_state_SceneStateSystem_rebuild(self.ptr.as_ptr(), &mut event);
+        }
+    }
+
+    /// Activates the scene state named `state` (`"name/state"`). Returns whether it was set.
+    #[allow(deprecated)]
+    pub fn set(&mut self, state: &str) -> bool {
+        let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
+            return false;
+        };
+        // SAFETY: `&mut Scene` guarantees exclusive access and `hashedstr` stays live for the call.
+        unsafe { hap_scene_state_SceneStateSystem_set(self.ptr.as_ptr(), from_mut(&mut hashedstr)) }
+    }
+
+    /// Deactivates the scene state named `state`. Returns whether a matching state was removed.
+    #[allow(deprecated)]
+    pub fn clear(&mut self, state: &str) -> bool {
+        let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
+            return false;
+        };
+        // SAFETY: `&mut Scene` guarantees exclusive access and `SceneStateName` is a transparent `HashedString` wrapper.
+        unsafe {
+            hap_scene_state_SceneStateSystem_reset(self.ptr.as_ptr(), from_mut(&mut hashedstr).cast())
+        }
+    }
+
+    /// Clears every active scene state belonging to `group` (for example `"PL"`).
+    #[allow(deprecated)]
+    pub fn clear_group(&mut self, group: &str) {
+        let Some(mut hashedstr) = HashedStr::new(group).map(HashedStr::into_handle) else {
+            return;
+        };
+        // SAFETY: `&mut Scene` guarantees exclusive access and `hashedstr` stays live for the call.
+        unsafe {
+            hap_scene_state_SceneStateSystem_clearGroup(self.ptr.as_ptr(), from_mut(&mut hashedstr));
+        }
+    }
+
+    /// Clears all active scene states and refreshes HAP state evaluation.
+    #[allow(deprecated)]
+    pub fn clear_all(&mut self) {
+        // SAFETY: `&mut Scene` guarantees exclusive access to the scene state system.
+        unsafe { hap_scene_state_SceneStateSystem_clear(self.ptr.as_ptr()) };
+    }
+
+    /// Whether the scene state named `state` is currently active.
+    pub fn has(&self, state: &str) -> bool {
+        self.as_ref().has(state)
+    }
+
+    /// Whether an active scene state matches the combined `name/state` CRC `state`.
+    pub fn has_crc(&self, state: crc) -> bool {
+        self.as_ref().has_crc(state)
+    }
+
+    /// Slice of all currently active scene states.
+    pub fn active_states(&self) -> &[SceneState] {
+        self.as_ref().active_states()
+    }
+
+    /// Slice of all defined scene states.
+    pub fn defined_states(&self) -> &[SceneState] {
+        self.as_ref().defined_states()
+    }
+}
+
 /// Re-reads the `SceneState` document into `all_scene_states` and re-evaluates
 /// the group tokens.
+#[allow(deprecated)]
 pub fn rebuild_scene_states() {
+    // SAFETY: `g_StateObject_SceneState` is static and `DocumentModifiesEvent` is plain data.
     unsafe {
         let mut event: DocumentModifiesEvent = zeroed();
-        hap_scene_state_SceneStateSystem_rebuild(
-            game_globals().g_StateObject_SceneState.as_ptr(),
-            &mut event,
-        );
+        hap_scene_state_SceneStateSystem_rebuild(scene_state_system_ptr().as_ptr(), &mut event);
     }
 }
 
@@ -230,6 +382,7 @@ pub fn rebuild_all_documents() {
 }
 
 /// Activate the scene state named `state`. Returns whether it was set.
+#[allow(deprecated)]
 pub fn set_scene_state(state: &str) -> bool {
     let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
         return false;
@@ -237,13 +390,14 @@ pub fn set_scene_state(state: &str) -> bool {
     // SAFETY: `g_StateObject_SceneState` is static and `hashedstr` is a valid handle.
     unsafe {
         hap_scene_state_SceneStateSystem_set(
-            game_globals().g_StateObject_SceneState.as_ptr(),
+            scene_state_system_ptr().as_ptr(),
             from_mut(&mut hashedstr),
         )
     }
 }
 
 /// Deactivate (reset) the scene state named `state`.
+#[allow(deprecated)]
 pub fn clear_scene_state(state: &str) {
     let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
         return;
@@ -251,8 +405,23 @@ pub fn clear_scene_state(state: &str) {
     // SAFETY: `g_StateObject_SceneState` is static and `hashedstr` is a valid handle.
     unsafe {
         hap_scene_state_SceneStateSystem_reset(
-            game_globals().g_StateObject_SceneState.as_ptr(),
+            scene_state_system_ptr().as_ptr(),
             from_mut(&mut hashedstr).cast(),
+        );
+    }
+}
+
+/// Clears every active scene state belonging to `group` (for example `"PL"`).
+#[allow(deprecated)]
+pub fn clear_scene_state_group(group: &str) {
+    let Some(mut hashedstr) = HashedStr::new(group).map(HashedStr::into_handle) else {
+        return;
+    };
+    // SAFETY: `g_StateObject_SceneState` is static and `hashedstr` is a valid handle.
+    unsafe {
+        hap_scene_state_SceneStateSystem_clearGroup(
+            scene_state_system_ptr().as_ptr(),
+            from_mut(&mut hashedstr),
         );
     }
 }
@@ -282,6 +451,7 @@ pub fn activate_scene_state(name: &str, state: &str) -> bool {
 /// True if a scene state with this name is currently **active** (in the active
 /// set). Matches by hashed key. Use [`scene_state_defined`] to test whether it
 /// merely exists as a definition.
+#[allow(deprecated)]
 pub fn has_scene_state(state: &str) -> bool {
     let Some(mut hashedstr) = HashedStr::new(state).map(HashedStr::into_handle) else {
         return false;
@@ -289,17 +459,17 @@ pub fn has_scene_state(state: &str) -> bool {
     // SAFETY: `g_StateObject_SceneState` is static and `hashedstr` is a valid handle.
     unsafe {
         hap_scene_state_SceneStateSystem_has_2(
-            game_globals().g_StateObject_SceneState.as_ptr(),
+            scene_state_system_ptr().as_ptr(),
             from_mut(&mut hashedstr),
         )
     }
 }
 
 /// Whether the active scene states hold one whose combined name `name/state` has the crc `state`, found by a binary search over the active list.
+#[allow(deprecated)]
 pub fn has_scene_state_crc(state: crc) -> bool {
-    unsafe {
-        hap_scene_state_SceneStateSystem_has(game_globals().g_StateObject_SceneState.as_ptr(), state)
-    }
+    // SAFETY: `g_StateObject_SceneState` is static.
+    unsafe { hap_scene_state_SceneStateSystem_has(scene_state_system_ptr().as_ptr(), state) }
 }
 
 /// True if any active scene state's combined name (`"name/state"`) starts
@@ -409,12 +579,24 @@ pub struct SceneStateEntry {
 
 /// Every active scene state.
 pub fn active_scene_states() -> Vec<SceneStateEntry> {
-    entries(game_globals().g_StateObject_SceneState.category.active_scene_states.as_slice())
+    entries(
+        game_globals()
+            .g_StateObject_SceneState
+            .category
+            .active_scene_states
+            .as_slice(),
+    )
 }
 
 /// Every defined scene state, active or not.
 pub fn defined_scene_states() -> Vec<SceneStateEntry> {
-    entries(game_globals().g_StateObject_SceneState.category.all_scene_states.as_slice())
+    entries(
+        game_globals()
+            .g_StateObject_SceneState
+            .category
+            .all_scene_states
+            .as_slice(),
+    )
 }
 
 fn entries(states: &[SceneState]) -> Vec<SceneStateEntry> {
@@ -447,8 +629,7 @@ impl From<HashedString> for State {
 }
 
 impl State {
-    /// Builds a zeroed [`State`] and initialises it from a raw CRC via the
-    /// engine's `hap_State_init_state_by_crc`. The inner [`HashedString`]
+    /// Builds a zeroed [`State`] and initialises it from a raw CRC. The inner [`HashedString`]
     /// releases its refcount automatically on drop.
     pub fn from_crc(crc: u32) -> Self {
         unsafe {
@@ -460,6 +641,68 @@ impl State {
 }
 
 impl SceneState {
+    /// Returns an empty [`SceneState`] with null string handles and zero indices.
+    pub fn empty() -> Self {
+        // SAFETY: an all-zero `SceneState` holds null `HashedString` handles and zero indices.
+        unsafe { zeroed() }
+    }
+
+    /// Builds a [`SceneState`] value from group `name` and `state` without registering it.
+    pub fn from_parts(name: &str, state: &str) -> Option<Self> {
+        let mut scene_state = Self::empty();
+        if name.is_empty() {
+            let hashed = HashedStr::new(state)?;
+            scene_state.state = hashed.clone().into_handle();
+            scene_state.name_state_combined = hashed.into_handle();
+        } else {
+            scene_state.name = HashedStr::new(name)?.into_handle();
+            if !state.is_empty() {
+                scene_state.state = HashedStr::new(state)?.into_handle();
+            }
+            let combined = format!("{name}/{state}");
+            scene_state.name_state_combined = HashedStr::new(&combined)?.into_handle();
+        }
+        Some(scene_state)
+    }
+
+    /// Parses a combined `"name/state"` (or ungrouped `"state"`) string into a [`SceneState`] value.
+    pub fn parse(combined: &str) -> Option<Self> {
+        match combined.split_once('/') {
+            Some((name, state)) => Self::from_parts(name, state),
+            None => Self::from_parts("", combined),
+        }
+    }
+
+    /// Group name part (for example `"q085"`), if present.
+    pub fn name_str(&self) -> Option<String> {
+        (!self.name.inner.is_null()).then(|| self.name.to_string())
+    }
+
+    /// State value part (for example `"RUN_1"`), if present.
+    pub fn state_str(&self) -> Option<String> {
+        (!self.state.inner.is_null()).then(|| self.state.to_string())
+    }
+
+    /// Combined `"name/state"` string, if present.
+    pub fn combined_str(&self) -> Option<String> {
+        (!self.name_state_combined.inner.is_null()).then(|| self.name_state_combined.to_string())
+    }
+
+    /// CRC-32 of the group name, or `0` when empty.
+    pub fn name_crc(&self) -> u32 {
+        self.name.get_crc()
+    }
+
+    /// CRC-32 of the state value, or `0` when empty.
+    pub fn state_crc(&self) -> u32 {
+        self.state.get_crc()
+    }
+
+    /// CRC-32 of the combined `"name/state"` string, or `0` when empty.
+    pub fn combined_crc(&self) -> u32 {
+        self.name_state_combined.get_crc()
+    }
+
     /// Creates and inserts a custom [`SceneState`] into the global Scene State System.
     ///
     /// ```no_run
@@ -473,70 +716,28 @@ impl SceneState {
     /// ```
     #[allow(clippy::new_ret_no_self)]
     pub fn new(name: &str, state: &str) -> Option<()> {
+        let mut scene_state = Self::from_parts(name, state)?;
+        let system = &mut game_globals().g_StateObject_SceneState;
+        // SAFETY: `system.category.all_scene_states` is live and `scene_state` is initialized.
         unsafe {
-            let mut scene_state: SceneState = zeroed();
-            let scene_state_opt =
-                CreateSceneStateNameFromString(&mut scene_state, name.as_cstring().as_cptr());
-            if let Some(scene_state) = scene_state_opt.as_mut() {
-                scene_state.name = HashedStr::new(name)?.into_handle();
-                scene_state.state = HashedStr::new(state)?.into_handle();
-                let combined = format!("{}/{}", name, state);
-                scene_state.name_state_combined = HashedStr::new(&combined)?.into_handle();
-                let system = &mut game_globals().g_StateObject_SceneState;
-                InsertSceneState(&mut system.category.all_scene_states, scene_state);
-                system.category.all_scene_states.sort_by(|a, b| {
-                    // sorting for the binary search after inserting used in hap::scene_state::SceneState::FindSceneStateBinarySearch
-                    let a_name_crc = if !a.name.inner.is_null() {
-                        a.name.get_crc()
-                    } else {
-                        0
-                    };
-                    let b_name_crc = if !b.name.inner.is_null() {
-                        b.name.get_crc()
-                    } else {
-                        0
-                    };
-
-                    if a_name_crc != b_name_crc {
-                        if a_name_crc < b_name_crc {
-                            Ordering::Less
-                        } else {
-                            Ordering::Greater
-                        }
-                    } else {
-                        let a_state_crc = if !a.state.inner.is_null() {
-                            a.state.get_crc()
-                        } else {
-                            0
-                        };
-                        let b_state_crc = if !b.state.inner.is_null() {
-                            b.state.get_crc()
-                        } else {
-                            0
-                        };
-                        if a_state_crc < b_state_crc {
-                            Ordering::Less
-                        } else if a_state_crc > b_state_crc {
-                            Ordering::Greater
-                        } else {
-                            Ordering::Equal
-                        }
-                    }
-                });
-                Some(())
-            } else {
-                None
-            }
+            InsertSceneState(&mut system.category.all_scene_states, &mut scene_state);
         }
+        system.category.all_scene_states.sort_by(|a, b| {
+            let a_name_crc = a.name_crc();
+            let b_name_crc = b.name_crc();
+            if a_name_crc != b_name_crc {
+                a_name_crc.cmp(&b_name_crc)
+            } else {
+                a.state_crc().cmp(&b.state_crc())
+            }
+        });
+        Some(())
     }
 
     /// The scene state's combined name `name/state`, such as `q020/RUN_1`; `[NO HASHEDSTRING]` when it has none.
     pub fn get_combined_name_as_string(&self) -> String {
-        if self.name_state_combined.inner.is_null() {
-            "[NO HASHEDSTRING]".to_owned()
-        } else {
-            self.name_state_combined.to_string()
-        }
+        self.combined_str()
+            .unwrap_or_else(|| "[NO HASHEDSTRING]".to_owned())
     }
 }
 

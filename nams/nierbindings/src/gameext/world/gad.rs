@@ -5,11 +5,34 @@
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::Hw::GadManager;
 use crate::bindings::Hw::Texture::{FilterWork, FilterWorkManager, FogParam};
 use crate::bindings::Math::cVec4;
+use crate::bindings::UI::HackingFilter;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::SetManualFilterOverride;
 use crate::game_globals;
 use crate::gameext::threads::{Frame, Scene};
+
+impl GadManager {
+    /// Sets or clears the manual post-process filter override with a blend duration of `transition_secs` seconds.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_manual_filter_override(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        filter: HackingFilter,
+        transition_secs: f32,
+    ) {
+        if !transition_secs.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a live `GadManager` and `&mut Scene` or caller guarantees exclusive scene access.
+        unsafe { SetManualFilterOverride(self, filter, transition_secs.max(0.0)) };
+    }
+}
 
 /// Owned copy of one fog layer configuration.
 #[derive(Clone, Copy, Debug, PartialEq)]

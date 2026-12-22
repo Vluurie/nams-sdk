@@ -190,7 +190,7 @@ macro_rules! enum_impls {
 /// Condensed enum-newtype definition. Expands to the `#[repr(C)]` newtype, its `pub const`
 /// variants, a `MEMBERS` array, a `Debug` impl that names known values, and the full
 /// `enum_impls!` operator/bitfield surface — i.e. everything the struct codegen used to emit
-/// as ~40 lines of boilerplate per Ghidra enum. Values are written as hex literals.
+/// as ~40 lines of boilerplate per generated enum. Values are written as hex literals.
 #[macro_export]
 macro_rules! c_enum {
     (

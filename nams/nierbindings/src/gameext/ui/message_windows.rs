@@ -7,8 +7,8 @@ use crate::bindings::UI::{
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    cUIMessageWindow_vIsBlockedByFade, cUIMessageWindow_vIsWorkActive,
-    cUIMessageWindow_vSetWindowAlpha,
+    cUIMessageWindowManager_AbortAllWindows, cUIMessageWindow_vIsBlockedByFade,
+    cUIMessageWindow_vIsWorkActive, cUIMessageWindow_vSetWindowAlpha,
 };
 use crate::bindings::hap::{HashedString, PromptType};
 use crate::bindings::lib::variants::Variant;
@@ -127,16 +127,16 @@ impl cUIMessageWindowManager {
 
     /// Whether all blocking message windows are closed and have no pending fade or close state.
     pub fn all_idle(&self) -> bool {
-        self.m_PodTalkWindow.int_0x454 == 0
+        !self.m_PodTalkWindow.is_pod_talk_active.get()
             && self.m_NovelWindow.m_eWindowState == eUIMessageWindowState::MSGWIN_CLOSED
             && self.m_PodTalkWindow.m_eWindowState == eUIMessageWindowState::MSGWIN_CLOSED
             && self.m_NormalWindow.m_eWindowState == eUIMessageWindowState::MSGWIN_CLOSED
-            && self.m_NormalWindow.uint_0x318 == 0
-            && self.m_NormalWindow.uint_0x150 == 0
-            && self.m_PodTalkWindow.float_0x3e4 == 0.0
+            && !self.m_NormalWindow.keep_window_open_flag.get()
+            && !self.m_NormalWindow.pending_clear_text.get()
+            && self.m_PodTalkWindow.pod_talk_fade_timer == 0.0
             && self.m_CenterWindow.m_eWindowState == eUIMessageWindowState::MSGWIN_CLOSED
-            && self.m_CenterWindow.uint_0x318 == 0
-            && self.m_CenterWindow.uint_0x150 == 0
+            && !self.m_CenterWindow.keep_window_open_flag.get()
+            && !self.m_CenterWindow.pending_clear_text.get()
     }
 
     /// The selection that waits for an answer; `None` while no window holds one.
@@ -204,7 +204,7 @@ impl cUIMessageWindowManager {
 
     /// Active speaker portrait index shown by the pod talk window.
     pub fn pod_talk_speaker(&self) -> SpeakerIndex {
-        self.m_PodTalkWindow.speaker_idx
+        self.m_PodTalkWindow.active_speaker_idx
     }
 
     /// Active fade identifier of the pod talk window.
@@ -222,6 +222,13 @@ impl cUIMessageWindowManager {
             MessageWindowKind::Novel => self.m_NovelWindow.has_work(),
             MessageWindowKind::PodTalk => !self.m_PodTalkWindow.m_pWindowUI.is_null(),
         }
+    }
+
+    /// Aborts all six managed message windows (talk, playable, hacking, center, novel, and pod talk).
+    #[allow(deprecated)]
+    pub fn abort_all_windows(&mut self) {
+        // SAFETY: `self` is a live `cUIMessageWindowManager`, exclusively borrowed for the call.
+        unsafe { cUIMessageWindowManager_AbortAllWindows(self) };
     }
 }
 
@@ -421,7 +428,7 @@ impl cUIPodTalkWindow {
 
     /// Speaker portrait index displayed in the pod talk window.
     pub fn speaker(&self) -> SpeakerIndex {
-        self.speaker_idx
+        self.active_speaker_idx
     }
 
     /// Active fade identifier of the pod talk window.

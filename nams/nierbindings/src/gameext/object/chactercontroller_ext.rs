@@ -12,15 +12,25 @@
 
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    CharacterController_GetGamepadCameraBasis, CharacterController_GetSelf_DestructHeldTime,
-    CharacterController_GetTurnInput, CharacterController_IsCameraResetHeld,
-    CharacterController_IsCameraResetPressed, CharacterController_IsHeavyAttackBuffered,
-    CharacterController_IsInteractBuffered, CharacterController_IsInteractHeld,
-    CharacterController_IsJumpBuffered, CharacterController_IsLightAttackBuffered,
-    CharacterController_IsLockOnHeld, CharacterController_IsLockOnSwitchLeftPressed,
-    CharacterController_IsLockOnSwitchPressed, CharacterController_IsLockOnSwitchRightPressed,
-    CharacterController_IsPodProgramBuffered, CharacterController_IsPodProgramHeld,
-    CharacterController_IsSelf_DestructHeld, CharacterController_IsShooting,
+    CharacterController_ClearInputBuffers, CharacterController_ClearLockOnDevicePress,
+    CharacterController_GetGamepadCameraBasis, CharacterController_GetMoveAngle,
+    CharacterController_GetMoveMagnitude, CharacterController_GetMoveMagnitudeSq,
+    CharacterController_GetMoveYaw, CharacterController_GetSelf_DestructHeldTime,
+    CharacterController_GetTurnAngle, CharacterController_GetTurnInput,
+    CharacterController_GetTurnMagnitude, CharacterController_GetTurnMagnitudeSq,
+    CharacterController_GetTurnYaw, CharacterController_IsCameraResetHeld,
+    CharacterController_IsCameraResetPressed, CharacterController_IsDashBuffered,
+    CharacterController_IsHeavyAttackBuffered, CharacterController_IsHeavyAttackHeld,
+    CharacterController_IsHeavyAttackPressed, CharacterController_IsInteractBuffered,
+    CharacterController_IsInteractHeld, CharacterController_IsJumpBuffered,
+    CharacterController_IsLightAttackBuffered, CharacterController_IsLightAttackHeld,
+    CharacterController_IsLightAttackPressed, CharacterController_IsLockOnBuffered,
+    CharacterController_IsLockOnDeviceBuffered, CharacterController_IsLockOnHeld,
+    CharacterController_IsLockOnSwitchLeftPressed, CharacterController_IsLockOnSwitchPressed,
+    CharacterController_IsLockOnSwitchRightPressed, CharacterController_IsPodProgramBuffered,
+    CharacterController_IsPodProgramHeld, CharacterController_IsSelf_DestructHeld,
+    CharacterController_IsShootBuffered, CharacterController_IsShooting,
+    CharacterController_IsSwitchWeaponSetPressed, CharacterController_IsUseItemPressed,
     CharacterController_SetControlledPlayer, CharacterController_SetPressBufferFrames,
 };
 use std::mem::MaybeUninit;
@@ -41,6 +51,7 @@ use crate::bindings::{
     },
     funcgen::Funcs::CharacterController_ctor,
 };
+use crate::gameext::cobjext::IscObjChild;
 use crate::zeroed_unchecked;
 
 impl MappedControllerInputs {
@@ -125,7 +136,7 @@ impl CharacterController {
     /// gamepad's reset-camera button, each only while that input device is enabled.
     #[allow(deprecated)]
     pub fn camera_reset_pressed(&self) -> bool {
-        unsafe { CharacterController_IsCameraResetPressed((&raw const *self).cast_mut()) != 0 }
+        unsafe { CharacterController_IsCameraResetPressed((&raw const *self).cast_mut()).get() }
     }
 
     /// Whether the mouse turns the camera this frame: the mouse is enabled and has moved the camera.
@@ -283,6 +294,76 @@ impl CharacterController {
         unsafe { CharacterController_SetPressBufferFrames(self, frames.max(0)) };
     }
 
+    /// Whether a dash press is buffered and permitted; clears the dash buffer and requests the disabled-input popup when blocked.
+    #[allow(deprecated)]
+    pub fn dash_buffered(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the buffer check.
+        unsafe { CharacterController_IsDashBuffered(self) != 0 }
+    }
+
+    /// Whether a pod-fire press is buffered and permitted; clears the fire buffer and requests the disabled-input popup when blocked.
+    #[allow(deprecated)]
+    pub fn shoot_buffered(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the buffer check.
+        unsafe { CharacterController_IsShootBuffered(self) != 0 }
+    }
+
+    /// Whether a lock-on press is buffered and permitted; clears the lock-on buffer and requests the disabled-input popup when blocked.
+    #[allow(deprecated)]
+    pub fn lock_on_buffered(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the buffer check.
+        unsafe { CharacterController_IsLockOnBuffered(self) != 0 }
+    }
+
+    /// Whether weapon-set switch was pressed this frame while permitted and camera reset is not held.
+    #[allow(deprecated)]
+    pub fn switch_weapon_set_pressed(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        u32::from(unsafe { CharacterController_IsSwitchWeaponSetPressed(self) }) != 0
+    }
+
+    /// Whether quick-item use was pressed this frame while permitted and camera reset is not held.
+    #[allow(deprecated)]
+    pub fn use_item_pressed(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        unsafe { CharacterController_IsUseItemPressed(self) != 0 }
+    }
+
+    /// Whether light attack was pressed this frame while permitted, honouring swapped attack buttons.
+    #[allow(deprecated)]
+    pub fn light_attack_pressed(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        u32::from(unsafe { CharacterController_IsLightAttackPressed(self) }) != 0
+    }
+
+    /// Whether heavy attack was pressed this frame while permitted, honouring swapped attack buttons.
+    #[allow(deprecated)]
+    pub fn heavy_attack_pressed(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        u32::from(unsafe { CharacterController_IsHeavyAttackPressed(self) }) != 0
+    }
+
+    /// Whether light attack is held this frame while permitted, honouring swapped attack buttons.
+    #[allow(deprecated)]
+    pub fn light_attack_held(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        u32::from(unsafe { CharacterController_IsLightAttackHeld(self) }) != 0
+    }
+
+    /// Whether heavy attack is held this frame while permitted, honouring swapped attack buttons.
+    #[allow(deprecated)]
+    pub fn heavy_attack_held(&mut self) -> bool {
+        // SAFETY: `self` is a live controller exclusively borrowed for the input query.
+        u32::from(unsafe { CharacterController_IsHeavyAttackHeld(self) }) != 0
+    }
+
+    /// Clears all buffered action counters across mouse, keyboard, gamepad, and combined input buffers.
+    #[allow(deprecated)]
+    pub fn clear_input_buffers(&mut self) {
+        // SAFETY: `self` is a live controller exclusively borrowed for clearing its input buffers.
+        unsafe { CharacterController_ClearInputBuffers(self) };
+    }
+
     /// Marks `action` as pressed this frame and held, and arms its input buffer with the press window.
     pub fn press_action(&mut self, action: CCFlags, buffer: Option<InputBuffer>) {
         self.pressed_actions |= action;
@@ -346,19 +427,84 @@ impl CharacterController {
         self.pressed_actions.contains(action)
     }
 
-    /// Analog movement input magnitude from 0 to 1.
+    /// Analog movement input magnitude from 0 to 1, returning zero while movement input is suppressed.
+    #[allow(deprecated)]
     pub fn move_magnitude(&self) -> f32 {
-        self.move_magnitude
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetMoveMagnitude(from_ref(self).cast_mut()) }
     }
 
-    /// World-space movement yaw angle in radians.
+    /// Squared analog movement input magnitude, returning zero while movement input is suppressed.
+    #[allow(deprecated)]
+    pub fn move_magnitude_sq(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetMoveMagnitudeSq(from_ref(self).cast_mut()) }
+    }
+
+    /// World-space movement yaw angle in radians, flipped by pi when movement direction is reversed.
+    #[allow(deprecated)]
     pub fn move_yaw(&self) -> f32 {
-        self.move_yaw
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetMoveYaw(from_ref(self).cast_mut()) }
     }
 
-    /// Input stick movement angle in radians.
+    /// Active input device movement angle in radians, flipped by pi when movement direction is reversed.
+    #[allow(deprecated)]
     pub fn move_angle(&self) -> f32 {
-        self.move_angle
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetMoveAngle(from_ref(self).cast_mut()) }
+    }
+
+    /// Camera turn input magnitude from the active input device.
+    #[allow(deprecated)]
+    pub fn turn_magnitude(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetTurnMagnitude(from_ref(self).cast_mut()) }
+    }
+
+    /// Squared camera turn input magnitude from the active input device.
+    #[allow(deprecated)]
+    pub fn turn_magnitude_sq(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetTurnMagnitudeSq(from_ref(self).cast_mut()) }
+    }
+
+    /// Camera turn input angle in radians from the active input device.
+    #[allow(deprecated)]
+    pub fn turn_angle(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetTurnAngle(from_ref(self).cast_mut()) }
+    }
+
+    /// Camera turn yaw angle in radians from the active input device.
+    #[allow(deprecated)]
+    pub fn turn_yaw(&self) -> f32 {
+        // SAFETY: `self` is a live controller the query only reads.
+        unsafe { CharacterController_GetTurnYaw(from_ref(self).cast_mut()) }
+    }
+
+    /// Whether a lock-on press is currently buffered on an enabled keyboard or gamepad device.
+    #[allow(deprecated)]
+    pub fn is_lock_on_device_buffered(&self) -> bool {
+        if self.keyboard_input_enabled.get() && self.keyboard_handler.keys.arr.p_items.is_null() {
+            return self.controller_input_enabled.get()
+                && self.gamepad_handler.input_buffer.lock_on > 0;
+        }
+        // SAFETY: `self` is a live controller with valid keyboard key buffer when keyboard input is enabled.
+        unsafe { CharacterController_IsLockOnDeviceBuffered(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Clears the pending lock-on press state on enabled keyboard and gamepad devices.
+    #[allow(deprecated)]
+    pub fn clear_lock_on_device_press(&mut self) {
+        if self.keyboard_input_enabled.get() && self.keyboard_handler.keys.arr.p_items.is_null() {
+            if self.controller_input_enabled.get() {
+                self.gamepad_handler.input_buffer.lock_on = 0;
+            }
+            return;
+        }
+        // SAFETY: `self` is a live controller with valid keyboard key buffer when keyboard input is enabled.
+        unsafe { CharacterController_ClearLockOnDevicePress(self) };
     }
 
     /// Camera yaw angle in radians sampled for movement direction.
@@ -367,49 +513,85 @@ impl CharacterController {
     }
 
     /// Whether the character is touching the ground.
+    #[deprecated(note = "moved to Pl0000::touches_ground")]
     pub fn touches_ground(&self) -> bool {
-        self.touches_ground.get()
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .is_some_and(Pl0000::touches_ground)
     }
 
     /// Number of jumps performed since leaving the ground.
+    #[deprecated(note = "moved to Pl0000::jump_count")]
     pub fn jump_count(&self) -> i32 {
-        self.jump_count
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .map_or(0, Pl0000::jump_count)
     }
 
     /// Elapsed jump timer in seconds.
+    #[deprecated(note = "moved to Pl0000::jump_timer")]
     pub fn jump_timer(&self) -> f32 {
-        self.jump_timer
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .map_or(0.0, Pl0000::jump_timer)
     }
 
     /// Whether the character is currently sprinting.
+    #[deprecated(note = "moved to Pl0000::is_sprinting")]
     pub fn is_sprinting(&self) -> bool {
-        self.is_sprinting.get()
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .is_some_and(Pl0000::is_sprinting)
     }
 
     /// Whether the character is currently dashing.
+    #[deprecated(note = "moved to Pl0000::is_dashing")]
     pub fn is_dashing(&self) -> bool {
-        self.is_dashing.get()
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .is_some_and(Pl0000::is_dashing)
     }
 
     /// Character level cached on this controller.
+    #[deprecated(note = "moved to Pl0000::level")]
     pub fn level(&self) -> i32 {
-        self.level
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .map_or(0, Pl0000::level)
     }
 
     /// Whether noclip collision bypass including ground is active.
+    #[deprecated(note = "moved to Pl0000::is_noclip")]
     pub fn is_noclip(&self) -> bool {
-        self.noclip_including_ground.get()
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .is_some_and(Pl0000::is_noclip)
     }
 
     /// Enables or disables noclip collision bypass with a timer duration in seconds.
+    #[deprecated(note = "moved to Pl0000::set_noclip")]
     pub fn set_noclip(&mut self, enabled: bool, duration: f32) {
-        self.noclip_including_ground = BOOL::from(enabled);
-        self.noclip_timer = if enabled { duration.max(0.0) } else { 0.0 };
+        if self
+            .character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .is_none()
+        {
+            return;
+        }
+        let pl_ptr = self.character.cast::<Pl0000>();
+        // SAFETY: `self.character` passed `downcast::<Pl0000>()` above; `noclip_including_ground` and `noclip_timer` lie outside `self`.
+        unsafe {
+            (&raw mut (*pl_ptr).noclip_including_ground).write(BOOL::from(enabled));
+            (&raw mut (*pl_ptr).noclip_timer).write(if enabled { duration.max(0.0) } else { 0.0 });
+        }
     }
 
     /// Airborne movement velocity vector.
+    #[deprecated(note = "moved to Pl0000::air_move_velocity")]
     pub fn air_move_velocity(&self) -> cVec3 {
-        self.air_move_velocity
+        self.character()
+            .and_then(IscObjChild::downcast::<Pl0000>)
+            .map_or(cVec3::ZERO, Pl0000::air_move_velocity)
     }
 }
 

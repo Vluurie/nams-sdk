@@ -52,6 +52,9 @@ Source: [em_base.rs](../../../../nams/nierbindings/src/gameext/enemy/em_base.rs)
 | `fn EmBase::set_receives_hits(&mut self, enabled: bool)` | Lets the enemy's damage receivers take hits again, or makes the damage check skip all of them so no hit lands on the enemy. |
 | `fn EmBase::control(&mut self)` |  |
 | `fn EmBase::control_by_player(&mut self, player: Option<&'static mut Pl0000>)` |  |
+| `fn EmBase::remote_control(&mut self, _scene: &mut Scene<'_>, player: &mut Pl0000, play_effect: bool, update_save: bool)` | Transfers control from `player` to this enemy, optionally playing the control effect and updating save data. |
+| `fn EmBase::is_action_locked(&self) -> bool` | Whether this enemy's actions are currently locked. |
+| `fn EmBase::destroy_child_entities(&mut self)` | Destroys child entities owned by this enemy. |
 | `fn EmBase::goRomeoJuliet(&mut self)` |  |
 | `fn EmBase::stopRomeoJuliet(&mut self)` |  |
 | `fn EmBase::can_be_taunted(&mut self) -> bool` | Whether the enemy is currently in a state where it can be taunted (alive, not stunned, not in a taunt-immune state). |
@@ -164,6 +167,64 @@ Source: [em_base.rs](../../../../nams/nierbindings/src/gameext/enemy/em_base.rs)
 | `fn EmBase::dodge_cooldown(&self) -> f32` | Remaining cooldown timer before this enemy may dodge again. |
 | `fn EmBase::stun_reenter_cooldown(&self) -> f32` | Remaining cooldown timer before this enemy may re-enter a stun state. |
 | `fn EmBase::gravity_suppression_timer(&self) -> f32` | Remaining timer during which gravity is suppressed on this enemy. |
+| `fn EmBase::activate(&mut self)` | Activates this enemy and refreshes visibility on its model, weapons, and attached equipment. |
+| `fn EmBase::apply_damage(&mut self, base_damage: i32, hit: Option<&mut cDmgHitWk>, damage_scale: f32) -> u32` | Applies scaled damage to this enemy through `vOnDamage` and returns the computed damage before intangibility clamping. |
+| `fn EmBase::start_hit_stop(&mut self, frames: i32, scale: f32, delay: i32)` | Starts or schedules hitstop on this enemy for `frames` frames at time `scale` after `delay` frames. |
+| `fn EmBase::try_attack(&mut self) -> bool` | Evaluates attack eligibility and starts an attack or controlled action when allowed. |
+| `fn EmBase::emit_sound_at_pos(&mut self, name: &CStr, mut pos: cVec4, attached: Option<&mut BehaviorAppBase>, bone_id: Option<u32>, flags: SoundEventFlags) -> u32` | Emits sound event `name` at world position `pos` through `vEmitSoundAtPos`, returning the sound handle or 0. |
+| `fn EmBase::fire_aimed_bullet_from_bone(&mut self, _scene: &mut Scene<'_>, bone_id: Option<u16>, mut local_offset: cVec4, speed_scale: f32, aim_at_target: bool, alt_weapon_type: bool, random_spread_rad: Option<f32>, out_muzzle_pos: Option<&mut cVec4>)` | Fires a bullet from `bone_id` (or the model transform when `None`), optionally aimed at the current target with random spread; advances the main RNG. |
+| `fn EmBase::spawn_shockwave_ring(&mut self, _scene: &mut Scene<'_>, mut position: cVec4, speed: f32, lifetime_frames: f32, mut rotation: cVec4, radius: f32, alt_weapon_type: bool)` | Spawns an expanding shockwave ring bullet owned by this enemy at `position`. |
+| `fn EmBase::fire_ring_spread_21_bullets(&mut self, _scene: &mut Scene<'_>, bone_id: Option<u16>, mut local_offset: cVec4, out_muzzle_pos: Option<&mut cVec4>)` | Fires a 21-bullet radial spread from `bone_id` (or the model transform when `None`), optionally writing the muzzle world position; advances the main RNG. |
+| `fn EmBase::fire_hover_flight_bullet(&mut self, _scene: &mut Scene<'_>)` | Fires a hover-flight bullet from bone `0xf01` of this enemy's primary class weapon when it is an `Em0030`; advances the main RNG. |
+| `fn EmBase::fire_controlled_weapon_shot(&mut self, _scene: &mut Scene<'_>)` | Fires a burst from this controlled enemy's primary class weapon, consuming ammo and emitting muzzle effects; advances the main RNG. |
+| `fn EmBase::fire_controlled_head_bullet(&mut self, _scene: &mut Scene<'_>)` | Fires a head-mounted bullet from bone 1 of this controlled enemy; advances the main RNG. |
+| `fn EmBase::fire_bone_130_bullet(&mut self, _scene: &mut Scene<'_>, mode: u32)` | Fires a bullet from bone `0x130` with weapon-type mode bit `mode & 1`; advances the main RNG. |
+| `fn EmBase::update_attached_laser_beam(&mut self, _scene: &mut Scene<'_>)` | Updates the attached laser beam entity's transform and state on this enemy. |
+| `fn EmBase::is_buddy_or_controlled_by_2b(&self) -> bool` | Whether this enemy is acting as a player buddy or is directly controlled by 2B. |
+| `fn EmBase::exp_base_attack_for_level(&self) -> i32` | Base attack value computed from this enemy's level table row, object variant, and damage-reduction shield. |
+| `fn EmBase::attack_damage_scale(&self) -> f32` | Outgoing attack damage multiplier from variant, corpse scale, buddy/control flags, and active taunt. |
+| `fn EmBase::set_gravity_pull_effect(&mut self, center: cVec3) -> bool` | Starts the 2-second gravity pull effect toward `center`; returns `false` when `center` is not finite. |
+| `fn EmBase::set_closest_avoid_entity(&mut self, _scene: &mut Scene<'_>, mut handle: EntityHandle)` | Updates the closest entity to avoid when `handle` is closer than the current one and resets the 0.2s avoid timer. |
+| `fn EmBase::emit_viewer_particle(&mut self, _scene: &mut Scene<'_>, effect_id: i32, propagate_em0030_parts: bool)` | Emits viewer particle `effect_id` on this enemy's viewer socket, optionally propagating to active `Em0030Parts`. |
+| `fn EmBase::spawn_footstep_particle(&mut self, footstep_type: i32, bone_id: Option<u16>, material_flags: u32)` | Spawns a footstep ground or water splash effect at `bone_id` (or model transform when `None`). |
+| `fn EmBase::update_time_scale(&mut self)` | Recomputes this enemy's time scale from animation state, difficulty, slow-motion blend, and hitstop state. |
+| `fn EmBase::update_controlled_ai_input(&mut self, _scene: &mut Scene<'_>)` | Refreshes the controlled player's `CharacterController` pointer and applies forced-move or talk-range stick input. |
+| `fn EmBase::update_aggro_target(&mut self, _scene: &mut Scene<'_>)` | Updates aggro awareness state and acquires or clears the current target handle. |
+| `fn EmBase::update_attack_hitboxes(&mut self, _scene: &mut Scene<'_>)` | Updates active melee/weapon attack hitboxes and attack alert flags for this enemy. |
+| `fn EmBase::update_ground_and_wall_collision(&mut self, _scene: &mut Scene<'_>)` | Runs ground and wall collision ray/capsule sweeps and penetration resolution for this enemy. |
+| `fn EmBase::update_gravity_and_trigger_push(&mut self, _scene: &mut Scene<'_>)` | Applies gravity acceleration and path-trigger push forces to this enemy. |
+| `fn EmBase::update_gravity_zone_and_ground_collision(&mut self, _scene: &mut Scene<'_>)` | Updates gravity zone orientation, ground ray collision, slope slide, and bone attachment for this enemy. |
+| `fn EmBase::update_slope_pitch_roll(&mut self, _scene: &mut Scene<'_>)` | Raycasts terrain under this enemy to align its slope pitch and roll angles. |
+| `fn EmBase::update_target_look_at_angles(&mut self, _scene: &Scene<'_>)` | Computes yaw and pitch angles from this enemy toward its current target's lock-on point. |
+| `fn EmBase::update_weapon_auto_fire(&mut self, _scene: &mut Scene<'_>)` | Ticks automatic weapon firing, ammo consumption, and bullet spawning for this enemy. |
+| `fn EmBase::update_combust_effect(&mut self, _scene: &mut Scene<'_>)` | Ticks burn damage, fire spread exposure, and combust particle decay on this enemy. |
+| `fn EmBase::update_group_formation_and_cooldowns(&mut self, _scene: &mut Scene<'_>)` | Updates coordinated enemy group membership, formation movement requests, and attack cooldowns. |
+| `fn EmBase::update_hijack_boost_effect(&mut self, _scene: &mut Scene<'_>)` | Ticks the hijack-boost buff timer and draws aggro from nearby enemies. |
+| `fn EmBase::update_hacked_and_subjugated_state(&mut self, _scene: &mut Scene<'_>)` | Updates remote-hacking progress, subjugated state transitions, and hijack interaction events. |
+| `fn EmBase::update_hacking_propagation_beam(&mut self, _scene: &mut Scene<'_>)` | Updates the hacking propagation beam projectiles and hacking gauge HUD for this enemy. |
+| `fn EmBase::update_player_controlled_enemy(&mut self, _scene: &mut Scene<'_>)` | Processes direct player control actions, self-destruct hold, and weapon firing on a controlled enemy. |
+| `fn EmBase::update_ridden_input(&mut self, _scene: &mut Scene<'_>)` | Reads movement and jump inputs from a player riding this enemy and handles dismount triggers. |
+| `fn EmBase::update_buddy_footprint_follow(&mut self, _scene: &mut Scene<'_>)` | Updates buddy path-following along the controlled player's recent footprint trail. |
+| `fn EmBase::update_controlled_enemy_camera(&mut self, _scene: &mut Scene<'_>)` | Updates manual lock-on and auto-target camera tracking while this enemy is player-controlled. |
+| `fn EmBase::update_electric_shield_attack(&mut self, _scene: &mut Scene<'_>)` | Ticks this enemy's electric shield hitbox and emits shield damage hits into the world. |
+| `fn EmBase::update_flashlight_taunt(&mut self, _scene: &mut Scene<'_>)` | Evaluates flashlight beam exposure from the player's pod to build and trigger flashlight taunt. |
+| `fn EmBase::update_footstep_sounds(&mut self, _scene: &mut Scene<'_>)` | Emits footstep sounds and particles based on animation sequence events and ground contact. |
+| `fn EmBase::is_player_buddy(&self) -> bool` | Whether this enemy is acting as a player-allied buddy. |
+| `fn EmBase::is_remotely_controlled(&self) -> bool` | Whether this enemy is currently under remote hijack control. |
+| `fn EmBase::hijacker_handle(&self) -> Option<EntityHandle>` | Handle of the entity currently hijacking this enemy, or `None` when unset. |
+| `fn EmBase::buddy_owner_handle(&self) -> Option<EntityHandle>` | Handle of the player owning this enemy as a buddy, or `None` when unset. |
+| `fn EmBase::mounted_rider_handle(&self) -> Option<EntityHandle>` | Handle of the rider mounted on this enemy, or `None` when unset. |
+| `fn EmBase::mount_entity_handle(&self) -> Option<EntityHandle>` | Handle of the mount entity this enemy is riding, or `None` when unset. |
+| `fn EmBase::taunt_timer(&self) -> f32` | Remaining taunt duration on this enemy in seconds. |
+| `fn EmBase::taunt_multiplier(&self) -> f32` | Damage multiplier currently active from taunt on this enemy. |
+| `fn EmBase::death_immunity_timer(&self) -> f32` | Remaining death-immunity floor timer on this enemy in seconds. |
+| `fn EmBase::zero_gravity_timer(&self) -> f32` | Remaining zero-gravity status timer on this enemy in seconds. |
+| `fn EmBase::is_hp_bar_hidden(&self) -> bool` | Whether the HP bar display is suppressed on this enemy. |
+| `fn EmBase::set_hp_bar_hidden(&mut self, hidden: bool)` | Enables or disables suppressing the HP bar display on this enemy. |
+| `fn EmBase::is_disappear_die(&self) -> bool` | Whether this enemy vanishes on death without playing a corpse death state. |
+| `fn EmBase::set_disappear_die(&mut self, disappear: bool)` | Enables or disables vanishing immediately on death for this enemy. |
+| `fn EmBase::suppresses_eye_fx(&self) -> bool` | Whether eye glow visual effects are suppressed on this enemy. |
+| `fn EmBase::set_suppress_eye_fx(&mut self, suppress: bool)` | Enables or disables suppressing eye glow visual effects on this enemy. |
 | `fn EnemySearchNav::owner_handle(&self) -> Option<EntityHandle>` | Owner entity handle tracked by this search navigation state, or `None` when unset. |
 | `fn EnemySearchNav::is_active(&self) -> bool` | Whether waypoint search navigation is currently active. |
 | `fn EnemySearchNav::has_direct_los(&self) -> bool` | Whether direct line-of-sight exists toward the search target. |
@@ -179,6 +240,10 @@ Source: [em_base.rs](../../../../nams/nierbindings/src/gameext/enemy/em_base.rs)
 | `fn EmBaseManagerImplement::any_hijacked_flagged(&mut self) -> bool` |  |
 | `fn EmBaseManagerImplement::active_enemies_mut(&mut self) -> &mut StaticArray<EntityHandle, 256>` | The manager's list of enemy handles, up to 256, for changes; resolve each handle before use. |
 | `fn EmBaseManagerImplement::active_enemies(&self) -> &StaticArray<EntityHandle, 256>` | The manager's list of enemy handles, up to 256; resolve each handle before use. |
+| `fn EmBaseManagerImplement::hostile_enemies(&self) -> &StaticArray<EntityHandle, 256>` | Currently tracked hostile enemy handles, up to 256; resolve each handle before use. |
+| `fn EmBaseManagerImplement::boosted_enemies(&self) -> &StaticArray<EntityHandle, 256>` | Currently tracked attack-boosted enemy handles, up to 256; resolve each handle before use. |
+| `fn EmBaseManagerImplement::any_enemy_aggressive(&self) -> bool` | Whether any managed enemy is currently flagged as aggressive. |
+| `fn EmBaseManagerImplement::any_enemy_in_battle(&self) -> bool` | Whether any managed enemy is currently flagged as in battle. |
 | `fn EmBaseManagerImplement::tauntable_enemies(&mut self, player_pos: &cVec3, squared_radius: f32) -> Vec<&'static mut EmBase>` | The listed enemies that resolve, are not hijacked, lie closer than the square root of `squared_radius` to `player_pos`, can be taunted and have at most 0.5 left on their taunt timer; empty while the manager's controlled-enemy handle resolves. |
 
 ## `nierbindings::gameext::enemy::em_variants`
@@ -189,6 +254,18 @@ Source: [em_variants.rs](../../../../nams/nierbindings/src/gameext/enemy/em_vari
 
 | Item | What it does |
 | --- | --- |
+| `enum Em0030SubUnitFilter` | Filter mode for counting active sub-units attached to an `Em0030`. |
+| `fn Em0030::part_handles(&self) -> impl Iterator<Item = EntityHandle> + '_` | Non-zero handles of attached sub-unit parts on this flyer. |
+| `fn Em0030::active_sub_unit_count(&mut self, filter: Em0030SubUnitFilter) -> i32` | Number of alive sub-unit parts matching `filter`. |
+| `fn Em0030::flight_mode(&self) -> i32` | Current flight behavior mode index. |
+| `fn Em0030::is_attached_to_transport(&self) -> bool` | Whether this flyer is currently attached to a transport unit. |
+| `fn Em0030Parts::is_alive(&self) -> bool` | Whether this sub-unit part is active and still has positive hit points. |
+| `fn Em0030Parts::part_hp(&self) -> i32` | Remaining hit points of this sub-unit part. |
+| `fn Em0030Parts::set_part_hp(&mut self, hp: i32)` | Sets the remaining hit points of this sub-unit part, clamped at zero. |
+| `fn Em0030Parts::owner_handle(&self) -> Option<EntityHandle>` | Handle of the owning flyer entity, or `None` when unset. |
+| `fn Em0030Parts::suicide_timer_remaining(&self) -> f32` | Remaining countdown before suicide detonation in seconds. |
+| `fn Em0030Parts::trigger_suicide_explosion(&mut self, _scene: &mut Scene<'_>)` | Triggers this sub-unit part's suicide explosion, hiding its mesh and playing its blast effect and sound. |
+| `fn Em0030Parts::fire_gun_bullet(&mut self, _scene: &mut Scene<'_>)` | Fires a gun bullet from this sub-unit part using its owner's weapon configuration. |
 | `fn Em0040::shield_hp_max(&self) -> i32` | Maximum hit points configured for each destructible shield part. |
 | `fn Em0040::shield_part_hp(&self) -> [i32; 3]` | Remaining hit points of the three destructible shield parts. |
 | `fn Em0040::is_moving_upper_body(&self) -> bool` | Whether upper-body yaw tracking is currently moving. |
@@ -196,9 +273,21 @@ Source: [em_variants.rs](../../../../nams/nierbindings/src/gameext/enemy/em_vari
 | `fn Em0040::head_retract_state(&self) -> i32` | Current head retraction state index. |
 | `fn Em0040::is_head_extend_requested(&self) -> bool` | Whether head extension has been requested. |
 | `fn Em0040::sub_handles(&self) -> impl Iterator<Item = EntityHandle> + '_` | Non-zero entity handles of sub-entities tracked by this enemy. |
+| `fn Em0040::set_shield_part_hp(&mut self, slot: usize, hp: i32) -> bool` | Sets remaining hit points for shield part `slot` (`0..3`), returning `false` when out of range. |
+| `fn Em0040::request_head_extend(&mut self, requested: bool)` | Sets whether head extension is requested on this enemy. |
+| `fn Em0040::paired_partner_handle(&self) -> Option<EntityHandle>` | Handle of the paired `Em0090` partner entity, or `None` when unset. |
+| `fn Em0060::rider_handle(&self) -> Option<EntityHandle>` | Handle of the rider entity mounted on this quadruped, or `None` when unset. |
+| `fn Em0061::mount_handle(&self) -> Option<EntityHandle>` | Handle of the quadruped mount entity ridden by this unit, or `None` when unset. |
+| `fn Em0090::partner_handle(&self) -> Option<EntityHandle>` | Handle of the paired partner entity, or `None` when unset. |
+| `fn Em0090::shield_part_hp(&self) -> [i32; 2]` | Remaining hit points of the two destructible shield parts. |
+| `fn Em0090::set_shield_part_hp(&mut self, slot: usize, hp: i32) -> bool` | Sets remaining hit points for shield part `slot` (`0..2`), returning `false` when out of range. |
+| `fn Em0090::try_partner_action(&mut self, _scene: &mut Scene<'_>) -> bool` | Attempts to start a paired partner action when a partner is linked and off cooldown; advances the main RNG. |
+| `fn Em0090::apply_shield_damage(&mut self, hit: &mut cDmgHitWk, damage: i32, slot: usize) -> bool` | Applies `damage` from `hit` to shield part `slot` (`0` or `1`), returning `false` when `slot` is out of range. |
+| `fn Em1080::release_corpse_body(&mut self, _scene: &mut Scene<'_>)` | Dismisses this registered corpse body, clearing active body registration and transitioning to its release state. |
+| `fn Em1080::set_corpse_visual_mode(&mut self, prev_mode: i32, mode: i32)` | Switches the corpse visual decay presentation from `prev_mode` to `mode`. |
 | `fn Em0120::part_hp(&self) -> &[i32; 30]` | Remaining hit points of the thirty destructible armor and weapon parts. |
 | `fn Em0120::is_part_broken(&self, index: usize) -> Option<bool>` | Whether destructible part `index` (`0..30`) is broken, or `None` when out of range. |
-| `fn Em0120::broken_part_count(&self) -> usize` | Number of destructible parts currently marked broken. |
+| `fn Em0120::broken_part_count(&self) -> usize` | Number of destructible parts currently broken. |
 | `fn Em0120::spawn_hatch_state(&self) -> i32` | Current spawn hatch state index. |
 | `fn Em0120::is_turret_hatch_opened(&self) -> bool` | Whether the turret hatch is open. |
 | `fn Em0120::is_part_damage_alert_active(&self) -> bool` | Whether the part damage alert state is active. |
@@ -233,7 +322,7 @@ Source: [em_variants.rs](../../../../nams/nierbindings/src/gameext/enemy/em_vari
 | `fn EndRollEnemy::fire_active_timer(&self) -> f32` | Remaining active firing timer. |
 | `fn EndRollEnemy::fire_pause_timer(&self) -> f32` | Remaining pause timer between firing bursts. |
 | `fn Em0010::companion_handle(&self) -> Option<EntityHandle>` | Linked companion entity handle, or `None` when unset. |
-| `fn Em0010::weapon_handle(&self) -> Option<EntityHandle>` | Equipped weapon entity handle, or `None` when unset. |
+| `fn Em0010::weapon_handle(&self) -> Option<EntityHandle>` | Linked squad companion entity handle, or `None` when unset. |
 | `fn Em0010::update_timer_duration(&self) -> f32` | Configured duration of the scripted update timer. |
 | `fn Em0010::update_timer_remaining(&self) -> f32` | Remaining time on the scripted update timer. |
 | `fn Em0010::restart_player_pos(&self) -> cVec3` | World position used when restarting the player for this encounter. |

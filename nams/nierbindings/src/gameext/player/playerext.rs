@@ -7,14 +7,17 @@
 //! Everything it does is a state of its state machine, and `custom_behavior::state` adds states
 //! of our own.
 
+use std::mem::transmute;
 use std::{
     ffi::CString,
     mem::zeroed,
     ptr::{from_mut, from_ref, null_mut},
 };
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::{
-    Effect::{EffectContainerId, EffectContainerKind, ParticleSocket},
+    Effect::{EffectContainerId, EffectContainerKind, EspEmitFlags, EspManagerType, ParticleSocket},
     Hw::{
         SaveData::{EPod, EWeapon, SaveData},
         cVec3,
@@ -22,13 +25,13 @@ use crate::bindings::{
     Math::Matrix4x4f,
     Math::cVec4,
     UI::{PollutionGaugeLevel, UIEtcHudManager},
-    app::Enums::{AnimationState, eObj},
+    app::Enums::{AnimationState, LimitAction, eObj},
     cModel::{
         Behavior::{
             BAB::{BehaviorAppBase, Pl0000::Pl0000},
             Behavior, BehaviorFunnel, BehaviorWeapon, BehaviorWpParent,
             EmBase::EmBase,
-            Entity, ParticleTargetInfo,
+            Entity, ParticleTargetInfo, SoundEventFlags, cObj,
         },
         BehaviorEx::ExLockOn,
         CharaterController::CCFlags,
@@ -37,24 +40,25 @@ use crate::bindings::{
     funcgen::Funcs::{
         self, AllocParticleEmitterMaybe, BehaviorWeapoin_FromHandle, GetMicrosoftUnixRand,
         GetPlayedCharacter, ModelIndex_EmitParticle, ParticleTargetInfo_AssignTarget,
-        ParticleTargetInfo_Emit, ParticleTargetInfo_SetActive, ParticleTargetInfo_SetSocket,
-        ParticleTargetInfo_SetTargetPos, ParticleTargetInfo_ctor, Pl0000_ClearMusicDistortion,
+        ParticleTargetInfo_AssignTargetObj, ParticleTargetInfo_Emit,
+        ParticleTargetInfo_SetSocket, ParticleTargetInfo_SetTag,
+        ParticleTargetInfo_ctor, Pl0000_ClearMusicDistortion,
         Pl0000_ConsumeLiquor, Pl0000_CurWeaponType, Pl0000_IsUninteractable, Pl0000_Kill,
         Pl0000_ResetPlayerAtPosRot, Pl0000_addRedGirl, Pl0000_changePlayer,
-        Pl0000_changePlayerFinal, Pl0000_clearForceEmpNoise, Pl0000_clearUIPollutionGauge,
-        Pl0000_clearWalkTarget, Pl0000_destroy_buddy, Pl0000_dispWeaponIn,
+        Pl0000_clearForceEmpNoise, Pl0000_clearUIPollutionGauge,
+        Pl0000_destroy_buddy, Pl0000_dispWeaponIn,
         Pl0000_dispWeaponInNoEff, Pl0000_dispWeaponOut, Pl0000_dispWeaponOutNoEff,
         Pl0000_endBehindFreeShooting, Pl0000_endPhaseEventFlightUnit, Pl0000_endTraining,
-        Pl0000_endVirusMode, Pl0000_endWeakMode, Pl0000_hasBuddy, Pl0000_initBehindFreeShooting,
+        Pl0000_endWeakMode, Pl0000_hasBuddy, Pl0000_initBehindFreeShooting,
         Pl0000_lostRedGirl, Pl0000_offTowerMode, Pl0000_onTowerMode, Pl0000_set2BBlackOut,
-        Pl0000_setAnimationStateAuto, Pl0000_setFlightUnitBlack, Pl0000_setFlightUnitWhite,
+        Pl0000_setAnimationStateAuto,
         Pl0000_setForceEmpNoise, Pl0000_setStateMosaic, Pl0000_setTurnTarget,
         Pl0000_setUIPollutionGaugeLv1, Pl0000_setUIPollutionGaugeLv2,
         Pl0000_setUIPollutionGaugeLv3, Pl0000_setUIPollutionGaugeLv4,
         Pl0000_setUIPollutionGaugeLv5, Pl0000_setUIPollutionGaugeLv6,
-        Pl0000_setUIPollutionGaugeLv7, Pl0000_setVirusMode, Pl0000_setWalkTarget,
+        Pl0000_setUIPollutionGaugeLv7, Pl0000_setWalkTarget,
         Pl0000_startLaserKill, Pl0000_startPhaseEventFlightUnit,
-        Pl0000_startPhaseEventFlightUnitNoWep, Pl0000_startTraining, Pl0000_startVirusLv1,
+        Pl0000_startTraining, Pl0000_startVirusLv1,
         Pl0000_startVirusLv2, Pl0000_startWeakMode, Pl0000_sync_to_hack_target,
         Pl0000_vMakeParticleTargetInfo, control_pl0000_entities_by_handle, setSceneEntity,
     },
@@ -66,17 +70,22 @@ use crate::bindings::Hw::SaveData::ChipId;
 use crate::bindings::cModel::Behavior::BAB::BehaviorFlightUnit;
 use crate::bindings::cModel::BehaviorEx::ExAtkCombo;
 use crate::bindings::cModel::cDmgHitWk;
-use crate::gameext::chactercontroller_ext::InputBuffer;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    EquipAccessory, ExDamage_GetDmgHitWkByIndex, Pl0000_AggregatePassiveSkillBonus,
+    ExDamage_GetDmgHitWkByIndex, GetControlledPlayer,
+    ParticleTargetInfo_ClearTargets, ParticleTargetInfo_EmitWithMatrix,
+    ParticleTargetInfo_SetDisplacement, ParticleTargetInfo_SetEmitFlags,
+    ParticleTargetInfo_SetEspManagerType, ParticleTargetInfo_SetLocalSpacePartsNo,
+    ParticleTargetInfo_SetPlayerControlled, ParticleTargetInfo_SetScale,
+    Pl0000_AggregatePassiveSkillBonus, Pl0000_ApplyEDrug, Pl0000_CanInteractWithEntity,
+    Pl0000_EquipAccessory,
     Pl0000_ClearItemBuffsAndVfx, Pl0000_ClearSelf_DestructWeakness, Pl0000_CureAllStatuses,
-    Pl0000_CureAudioAbnormalities,
-    Pl0000_CureControl, Pl0000_CureMosaicBlind, Pl0000_GetActiveMeleeAttackMultiplier,
-    Pl0000_GetActiveRangedAttackMultiplier, Pl0000_GetAttackMultiplier, Pl0000_GetBaseAttack,
-    Pl0000_GetChipLevel, Pl0000_GetFlightUnit, Pl0000_GetLockonProximityAnimSpeed,
-    Pl0000_GetWeaponsExAtkCombo, Pl0000_IsAutoChipsBuffActive, Pl0000_IsCooldownReductionActive,
-    Pl0000_IsGoldMultiplierActive, Pl0000_IsMeleeAttackMultiplierActive,
+    Pl0000_CureAudioAbnormalities, Pl0000_CureControl, Pl0000_CureMosaicBlind,
+    Pl0000_GetActiveMeleeAttackMultiplier, Pl0000_GetActiveRangedAttackMultiplier,
+    Pl0000_GetAttackMultiplier, Pl0000_GetBaseAttack, Pl0000_GetChipLevel, Pl0000_GetFlightUnit,
+    Pl0000_GetLockonProximityAnimSpeed, Pl0000_GetWeaponsExAtkCombo, Pl0000_IsAutoChipsBuffActive,
+    Pl0000_IsCooldownReductionActive, Pl0000_IsGoldMultiplierActive,
+    Pl0000_IsInNeutralOrGroundedMoveState, Pl0000_IsMeleeAttackMultiplierActive,
     Pl0000_IsMeleeDefenseMultiplierActive, Pl0000_IsMovementSpeedMultiplierActive,
     Pl0000_IsRangedAttackMultiplierActive, Pl0000_IsRangedDefenseMultiplierActive,
     Pl0000_IsRecoveredChipsActive, Pl0000_IsStaggerImmunityActive, Pl0000_IsType40BladeMaxLevel,
@@ -85,9 +94,15 @@ use crate::bindings::funcgen::Funcs::{
     Pl0000_SetMeleeDefenseMultiplier, Pl0000_SetMovementSpeedMultiplier,
     Pl0000_SetRangedAttackMultiplier, Pl0000_SetRangedDefenseMultiplier, Pl0000_SetStaggerImmunity,
     Pl0000_SetTutorialActionDone, Pl0000_StartMShield, Pl0000_StartPShield,
-    Pl0000_is_electricity_immune, Pl0000_offFlashLight, Pl0000_onFlashLight, Pl0000_vSetHitStop,
-    ShowMovementTutorialUI,
+    Pl0000_SyncRidingTransformToMount, Pl0000_TryRegisterNearbyEnemyHandle, Pl0000_WeaponsOperation,
+    Pl0000_changePlayerFinal, Pl0000_clearWalkTarget, Pl0000_endVirusMode, Pl0000_getBuddyIfIs2B,
+    Pl0000_is_electricity_immune, Pl0000_offFlashLight, Pl0000_onFlashLight,
+    Pl0000_setFlightUnitBlack, Pl0000_setFlightUnitWhite, Pl0000_setVirusMode,
+    Pl0000_startPhaseEventFlightUnitNoWep, Pl0000_vSetHitStop, ShowMovementTutorialUI,
+    cVec4_get_controlled_player_pos,
 };
+use crate::gameext::chactercontroller_ext::InputBuffer;
+use crate::gameext::threads::{CanPlay, Scene};
 
 /// Returns the [PlayerCharacterType] of the currently controlled player.
 pub fn controlled_character_type() -> crate::bindings::Hw::SaveData::PlayerCharacterType {
@@ -109,6 +124,15 @@ impl eObj {
     /// True only for `pl0000`, not for the other `pl000x` ids.
     pub const fn is_2b(self) -> bool {
         self.to_repr() == eObj::pl0000.to_repr()
+    }
+
+    /// Whether this object id is one of the playable character models (2B, A2, or 9S).
+    #[inline]
+    pub fn is_playable_character(self) -> bool {
+        matches!(
+            self,
+            eObj::pl0000 | eObj::pl0100 | eObj::pl0101 | eObj::pl0200 | eObj::pl0203
+        )
     }
 
     /// Spawns an entity with this eObj as the model index and the given constructor name.
@@ -169,23 +193,39 @@ impl ParticleTargetInfo {
     }
 
     /// Sets the particle socket.
+    #[allow(deprecated)]
     pub fn set_socket(&mut self, socket: &mut ParticleSocket) {
         unsafe {
             ParticleTargetInfo_SetSocket(self, socket);
         }
     }
 
+    /// Sets the tag integer assigned to effects emitted from this target info.
+    #[allow(deprecated)]
+    pub fn set_tag(&mut self, tag: i32) {
+        // SAFETY: `self` is a live `ParticleTargetInfo`, exclusively borrowed for the write.
+        unsafe { ParticleTargetInfo_SetTag(self, tag) };
+    }
+
+    /// Returns this target info with `tag` assigned for subsequent emits.
+    pub fn with_tag(mut self, tag: i32) -> Self {
+        self.set_tag(tag);
+        self
+    }
+
     /// Sets the target position.
+    #[allow(deprecated)]
     pub fn set_target_pos(&mut self, pos: &mut cVec4) {
         unsafe {
-            ParticleTargetInfo_SetTargetPos(self, pos.into());
+            ParticleTargetInfo_SetDisplacement(self, pos.into());
         }
     }
 
     /// Sets whether this particle info is active.
+    #[allow(deprecated)]
     pub fn set_active(&mut self, enabled: bool) {
         unsafe {
-            ParticleTargetInfo_SetActive(self, enabled as u32);
+            ParticleTargetInfo_SetPlayerControlled(self, enabled as u32);
         }
     }
 
@@ -198,6 +238,13 @@ impl ParticleTargetInfo {
         unsafe {
             ParticleTargetInfo_AssignTarget(self, entity, slot);
         }
+    }
+
+    /// Assigns the entity owned by `obj` as a target on this particle target info.
+    #[allow(deprecated)]
+    pub fn assign_target_obj(&mut self, obj: &mut cObj, slot: u8) {
+        // SAFETY: `self` and `obj` are live exclusive references for the call.
+        unsafe { ParticleTargetInfo_AssignTargetObj(self, obj, slot) };
     }
 
     /// Emits via ModelIndex::EmitParticle (used by dodge, combat effects).
@@ -236,6 +283,61 @@ impl ParticleTargetInfo {
         placement.w = cVec4::new(offset.x, offset.y, offset.z, 1.0);
         unsafe {
             AllocParticleEmitterMaybe(&mut target, particle_id, &mut placement, self);
+        }
+    }
+
+    /// Clears all target entities registered on this particle target info.
+    #[allow(deprecated)]
+    pub fn clear_targets(&mut self) {
+        unsafe { ParticleTargetInfo_ClearTargets(self) };
+    }
+
+    /// Sets the local-space bone or part index used when emitting effects.
+    #[allow(deprecated)]
+    pub fn set_local_space_parts_no(&mut self, parts_no: i16) {
+        unsafe { ParticleTargetInfo_SetLocalSpacePartsNo(self, parts_no) };
+    }
+
+    /// Selects which effect manager owns effects emitted from this target info.
+    #[allow(deprecated)]
+    pub fn set_esp_manager_type(&mut self, manager_type: EspManagerType) {
+        unsafe { ParticleTargetInfo_SetEspManagerType(self, manager_type) };
+    }
+
+    /// Returns this target info with `manager_type` selected for subsequent emits.
+    pub fn with_esp_manager_type(mut self, manager_type: EspManagerType) -> Self {
+        self.set_esp_manager_type(manager_type);
+        self
+    }
+
+    /// Sets the uniform scale multiplier applied to emitted effects.
+    #[allow(deprecated)]
+    pub fn set_scale(&mut self, scale: f32) {
+        unsafe { ParticleTargetInfo_SetScale(self, scale) };
+    }
+
+    /// Sets the emission flags applied to effects emitted from this target info.
+    #[allow(deprecated)]
+    pub fn set_emit_flags(&mut self, mut flags: EspEmitFlags) {
+        unsafe { ParticleTargetInfo_SetEmitFlags(self, &mut flags) };
+    }
+
+    /// Emits `effect_id` from `container` placed by `transform` using this target info.
+    #[allow(deprecated)]
+    pub fn emit_with_matrix(
+        &mut self,
+        mut container: EffectContainerId,
+        effect_id: i32,
+        transform: &Matrix4x4f,
+    ) {
+        // SAFETY: `transform` is live for the call and the callee only reads it.
+        unsafe {
+            ParticleTargetInfo_EmitWithMatrix(
+                &mut container,
+                effect_id,
+                from_ref(transform).cast_mut(),
+                self,
+            );
         }
     }
 }
@@ -535,6 +637,13 @@ impl Pl0000 {
     /// Remaining seconds of the E-Drug buff.
     pub fn e_drug_remaining(&self) -> f32 {
         self.e_drug_timer
+    }
+
+    /// Applies the E-Drug buff for `duration` seconds and emits its particle effect when its VFX cooldown allows.
+    #[allow(deprecated)]
+    pub fn apply_e_drug(&mut self, duration: f32) {
+        // SAFETY: `self` is a live `Pl0000`.
+        unsafe { Pl0000_ApplyEDrug(self, duration) };
     }
 
     /// Length in seconds the electricity immunity buff was last set to.
@@ -1000,6 +1109,14 @@ impl Pl0000 {
         unsafe { BehaviorWeapoin_FromHandle(handle).as_mut() }
     }
 
+    /// Read-only weapon in slot `slot` (0..5), or `None` when out of range or absent.
+    #[inline]
+    pub fn weapon_ref(&self, slot: usize) -> Option<&BehaviorWeapon> {
+        self.weapon_handle_arr_5
+            .get(slot)
+            .and_then(|h| h.get_behavior::<BehaviorWeapon>())
+    }
+
     /// The player's `BehaviorWpParent` for `slot` — `wp_parent_handle_arr_5` is the
     /// weapon-parent analogue of [`Self::weapon`]'s `weapon_handle_arr_5` (same 5-slot
     /// layout). RTTI-checked and null-/stale-handle-safe.
@@ -1082,13 +1199,13 @@ impl Pl0000 {
     /// Secondary sub-state parameter of the movement state machine.
     #[inline]
     pub fn sub_sub_state(&self) -> i32 {
-        self.sub_sub_state_0x678
+        self.sub_sub_state
     }
 
     /// Sets the secondary sub-state parameter of the movement state machine.
     #[inline]
     pub fn set_sub_sub_state(&mut self, value: i32) {
-        self.sub_sub_state_0x678 = value;
+        self.sub_sub_state = value;
     }
 
     /// Active primary sequence flag bitmask combined across playing clips.
@@ -1204,6 +1321,7 @@ impl Pl0000 {
     }
 
     /// Ends a walk or run toward a target point, which otherwise drives the character's movement until it is within 1 world unit of the point on the ground plane.
+    #[allow(deprecated)]
     pub fn clear_walk_target(&mut self) {
         unsafe {
             Pl0000_clearWalkTarget(self);
@@ -1273,12 +1391,14 @@ impl Pl0000 {
         self.set_animation_state(AnimationState::Neutral, 0, 0, 0);
     }
 
+    #[allow(deprecated)]
     pub fn set_virus_mode(&mut self) {
         unsafe {
             Pl0000_setVirusMode(self);
         }
     }
 
+    #[allow(deprecated)]
     pub fn end_virus_mode(&mut self) {
         unsafe {
             Pl0000_endVirusMode(self);
@@ -1458,7 +1578,7 @@ impl Pl0000 {
     /// Sets the accessory id the character wears to `accessory_id` and stores it for 2B, 9S or A2 by object id, or sets none when that id is worn already; ids 4 and 11 become none without their DLC, and 20 or more does nothing.
     #[allow(deprecated)]
     pub fn equip_accessory(&mut self, accessory_id: u32) {
-        unsafe { EquipAccessory(self, accessory_id) }
+        unsafe { Pl0000_EquipAccessory(self, accessory_id) }
     }
 
     /// Enables or disables the character's pod; a disabled pod starts no pod program, and the character's awake sets the flag again, disabled for A2 unless one scene state is set.
@@ -1518,6 +1638,22 @@ impl Pl0000 {
             .and_then(|h| h.get_behavior::<BehaviorFunnel>())
     }
 
+    /// Pod in slot `slot` (0..4), or `None` when out of range or absent.
+    #[inline]
+    pub fn pod(&self, slot: usize) -> Option<&BehaviorFunnel> {
+        self.pod_handle_arr_4
+            .get(slot)
+            .and_then(|h| h.get_behavior::<BehaviorFunnel>())
+    }
+
+    /// Mutable pod in slot `slot` (0..4), or `None` when out of range or absent.
+    #[inline]
+    pub fn pod_mut(&mut self, slot: usize) -> Option<&mut BehaviorFunnel> {
+        self.pod_handle_arr_4
+            .get(slot)
+            .and_then(|h| h.get_behavior_mut::<BehaviorFunnel>())
+    }
+
     /// Whether the pod's flashlight is on and `pos` lies in its cone: at most `range` ahead
     /// (0 = unlimited), no further sideways than `angle_deg` opens plus `near_radius`.
     pub fn flashlight_lights(
@@ -1554,6 +1690,7 @@ impl Pl0000 {
     }
 
     /// Sets player in a flight unit
+    #[allow(deprecated)]
     pub fn start_flight_unit(&mut self, with_weapons: bool) {
         unsafe {
             if with_weapons {
@@ -1588,6 +1725,7 @@ impl Pl0000 {
     }
 
     /// Sets flight unit to white
+    #[allow(deprecated)]
     pub fn set_flight_unit_white(&mut self) {
         unsafe {
             Pl0000_setFlightUnitWhite(self);
@@ -1595,6 +1733,7 @@ impl Pl0000 {
     }
 
     /// Sets flight unit to black
+    #[allow(deprecated)]
     pub fn set_flight_unit_black(&mut self) {
         unsafe {
             Pl0000_setFlightUnitBlack(self);
@@ -1618,6 +1757,7 @@ impl Pl0000 {
     }
 
     /// Changes the player to the next player
+    #[allow(deprecated)]
     pub fn change_to_player_final(&mut self, player: &mut Pl0000) {
         unsafe {
             Pl0000_changePlayerFinal(player);
@@ -1653,6 +1793,7 @@ impl Pl0000 {
 
     /// Applies one hit of `damage`, scaled by `damage_scale`, honouring invincibility, chips and
     /// death.
+    /// `level_diff` is passed as 0.
     pub fn apply_damage_player(
         &mut self,
         damage: i32,
@@ -1660,8 +1801,25 @@ impl Pl0000 {
         damage_scale: f32,
         param_5: i32,
     ) {
-        let f = self.vt().vApplyDamage;
-        unsafe { f(self, damage, param_3, damage_scale, param_5) }
+        self.apply_damage_full(damage, BOOL(param_3), damage_scale, BOOL(param_5), 0);
+    }
+
+    /// Applies one hit of `damage` with every argument the game's own callers pass: whether the
+    /// hit leaves at least 1 HP, its scale, whether it is a melee hit (picks the melee or ranged
+    /// defence chip and damage reduction) and the attacker's level minus this player's.
+    pub fn apply_damage_full(
+        &mut self,
+        damage: i32,
+        non_lethal: BOOL,
+        damage_scale: f32,
+        is_melee: BOOL,
+        level_diff: i32,
+    ) {
+        type ApplyDamage = unsafe extern "C" fn(*mut Pl0000, i32, BOOL, f32, BOOL, i32);
+        // SAFETY: the vtable slot takes six arguments including `level_diff`.
+        let f: ApplyDamage = unsafe { transmute(self.vt().vApplyDamage) };
+        // SAFETY: `self` is a live Pl0000 and the arguments are the slot's own types.
+        unsafe { f(self, damage, non_lethal, damage_scale, is_melee, level_diff) }
     }
 
     /// Plays the hit particle on `socket` and the hit sound for `dmg`.
@@ -1687,13 +1845,19 @@ impl Pl0000 {
     pub fn play_sound_related(&mut self, name: *const u8, flags: u32) -> u32 {
         let f = self.vt().vEmitSoundGlobal;
         let behavior: &mut Behavior = self;
-        unsafe { f(behavior, name.cast::<c_str>().cast_mut(), flags) }
+        unsafe {
+            f(
+                behavior,
+                name.cast::<c_str>().cast_mut(),
+                SoundEventFlags::new_unchecked(flags as i32),
+            )
+        }
     }
 
     /// Bit 9 of the object flags.
     pub fn vfunc_0x4d8(&mut self) -> u32 {
-        let f = self.vt().fp_0x4d8;
-        unsafe { f(self) }
+        let f = self.vt().vIsNoAttack;
+        u32::from(unsafe { f(self) }.get())
     }
 }
 
@@ -1709,6 +1873,95 @@ impl Pl0000 {
             .get()
             .then_some(out)
     }
+
+    /// Blocks all limited player actions for 0.2 seconds.
+    pub fn block_limited_actions_briefly(&mut self) {
+        // SAFETY: `LimitAction` is a `u32` bitmask enum; setting all bits blocks every action flag.
+        self.limited_action = unsafe { LimitAction::new_unchecked(u32::MAX) };
+        self.timer_of_limit_action = 0.2;
+    }
+
+    /// Whether this player's current animation state and sub-state equal `state` and `substate`.
+    pub fn is_in_state_and_substate(&self, state: AnimationState, substate: u32) -> bool {
+        self.state == state && self.sub_state == substate
+    }
+
+    /// Whether this player is grounded and in a neutral or standard locomotion state suitable for interactions.
+    #[allow(deprecated)]
+    pub fn is_in_neutral_or_grounded_move_state(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only reads its flags and state fields.
+        unsafe { Pl0000_IsInNeutralOrGroundedMoveState(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Synchronizes this riding player's transform, skeleton, and camera target to its active mount, dismounting if gone.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn sync_riding_transform_to_mount(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `Pl0000` and caller upholds the thread invariant.
+        unsafe { Pl0000_SyncRidingTransformToMount(self) };
+    }
+
+    /// Registers `enemy`'s handle in this player's nearby-enemy handle list when space remains and `enemy` is alive.
+    #[allow(deprecated)]
+    pub fn try_register_nearby_enemy(&mut self, enemy: &mut EmBase) {
+        // SAFETY: `self` and `enemy` are live references valid for the call.
+        unsafe { Pl0000_TryRegisterNearbyEnemyHandle(self, enemy) };
+    }
+
+    /// Whether this player has a level-4 Engine Blade (`wp0076`) equipped in any of the 4 weapon slots.
+    #[allow(deprecated)]
+    pub fn has_max_level_engine_blade(&self) -> bool {
+        // SAFETY: `self` is a live `Pl0000` and the callee only inspects equipped weapon slots and inventory levels.
+        unsafe { Pl0000_WeaponsOperation(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Whether this character is in range and orientation to interact with `target`.
+    #[allow(deprecated)]
+    pub fn can_interact_with_entity(
+        &self,
+        target: &Entity,
+        check_facing_angle: bool,
+        check_target_front: bool,
+        extra_range: f32,
+    ) -> bool {
+        // SAFETY: `self` and `target` are live references and the callee only reads them.
+        unsafe {
+            Pl0000_CanInteractWithEntity(
+                from_ref(self).cast_mut(),
+                from_ref(target).cast_mut(),
+                i32::from(check_facing_angle),
+                i32::from(check_target_front),
+                extra_range,
+            )
+        }
+        .get()
+    }
+}
+
+/// Entity of the currently controlled player, or `None` when none is controlled.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn controlled_player_entity(_scene: &Scene<'_>) -> Option<&'static mut Entity> {
+    // SAFETY: caller upholds the scene-thread invariant and the returned pointer is checked for null.
+    unsafe { GetControlledPlayer().as_mut() }
+}
+
+/// The active AI buddy of the controlled player when that buddy is 2B (`pl0000`), or `None`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn buddy_if_2b(_scene: &Scene<'_>) -> Option<&'static mut Pl0000> {
+    // SAFETY: caller upholds the thread invariant and return pointer is checked for null.
+    unsafe { Pl0000_getBuddyIfIs2B().as_mut() }
+}
+
+/// World position of the currently controlled player (or zero when none is controlled).
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn controlled_player_pos(_token: &impl CanPlay) -> cVec3 {
+    let mut out = cVec4::zero();
+    // SAFETY: `out` is a valid local vector and caller upholds the thread invariant.
+    unsafe { cVec4_get_controlled_player_pos(&mut out) };
+    out.into()
 }
 
 /// The character the player controls right now, `None` when there is none.

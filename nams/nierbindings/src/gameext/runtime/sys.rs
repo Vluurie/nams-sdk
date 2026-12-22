@@ -57,7 +57,7 @@ impl ResourceMutex {
     /// true when this call initialised it.
     #[allow(deprecated)]
     pub fn init(&mut self) -> bool {
-        unsafe { Hw_cCriticalSection_Init(self) != 0 }
+        unsafe { Hw_cCriticalSection_Init(self).get() }
     }
 
     /// Enters the mutex's critical section, waiting while another thread holds it (the same thread may enter again); does nothing when the mutex was never initialised.

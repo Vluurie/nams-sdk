@@ -142,7 +142,11 @@ impl HapSnapshot {
     /// The groups, lists and layouts of `container`, and the active scene states named after it.
     pub fn take_of(hap: &impl CanReadHap, container: ContainerId) -> Self {
         let system = HapSystem::get(hap);
-        let name = container.root_name();
+        let name = container.root_name().or_else(|| {
+            system
+                .groups_of(container)
+                .find_map(GroupRef::root_group_name)
+        });
         Self {
             world: WorldContext::take(hap),
             groups: system
@@ -172,6 +176,7 @@ impl GroupSnapshot {
             owner = group
                 .container()
                 .root_name()
+                .or_else(|| group.root_group_name())
                 .unwrap_or_else(|| String::from("core"));
         }
         Self {
@@ -204,6 +209,7 @@ impl ListSnapshot {
             owner = group
                 .container()
                 .root_name()
+                .or_else(|| group.root_group_name())
                 .unwrap_or_else(|| String::from("core"));
         }
         Self {

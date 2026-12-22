@@ -9,6 +9,7 @@ use std::ptr::{from_ref, null_mut};
 
 use crate::bindings::GameGlobals;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::cVec4;
 use crate::bindings::app::EntityLayout;
 use crate::bindings::app::Enums::eObj;
 use crate::bindings::cModel::Behavior::Behavior;
@@ -17,7 +18,7 @@ use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::funcgen::Funcs::{
     AssignMetaParamHandle, ReleaseMetaParamHandle, app_EntityLayout_GetByID,
     app_EntityLayout_GetState, app_EntityLayout_ctor, app_EntityLayout_get_by_scene_id,
-    hap_EntityLayoutAction_Allocate,
+    app_entity_layout_MatrixGet_get_rotation, hap_EntityLayoutAction_Allocate,
 };
 use crate::bindings::hap::Actions::Mixins::EntityLayout::EntityLayoutsMixin;
 use crate::bindings::hap::{EnemyGenerator, EntityLayoutAction, LayoutState, MetaParamHandle};
@@ -187,6 +188,26 @@ impl EntityLayout {
         } else {
             self.position
         }
+    }
+
+    /// Placement rotation in world space, combined with its parent matrix when one resolves.
+    #[allow(deprecated)]
+    pub fn world_rotation(&self) -> cVec3 {
+        // SAFETY: a layout's `mixin` pointer is null or its owning `EntityLayoutsMixin`.
+        let Some(mixin) = (unsafe { self.mixin.as_ref() }) else {
+            return self.rotation;
+        };
+        let mut local_rot = cVec4::from(self.rotation);
+        let mut out = cVec4::zero();
+        // SAFETY: `mixin.parent` and `local_rot` are read-only inputs and `out` is a valid output local.
+        unsafe {
+            app_entity_layout_MatrixGet_get_rotation(
+                from_ref(&mixin.parent).cast_mut(),
+                &mut out,
+                &mut local_rot,
+            );
+        }
+        out.into()
     }
 }
 

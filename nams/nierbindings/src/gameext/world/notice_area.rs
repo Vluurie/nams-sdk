@@ -4,6 +4,8 @@
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::HasVTable;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Behavior::Behavior;
@@ -142,6 +144,7 @@ impl<'t> NoticeAreaManagerRef<'t> {
     }
 
     /// Returns a read view when the notice area manager is allocated and initialized.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn get(_scene: &'t Scene<'_>) -> Option<Self> {
         // SAFETY: `&Scene` prevents concurrent mutation while querying the manager pointer.
@@ -208,8 +211,10 @@ impl<'t> NoticeAreaManagerMut<'t> {
     }
 
     /// Returns a write view when the notice area manager is allocated and initialized.
-    pub fn get(scene: &'t mut Scene<'_>) -> Option<Self> {
-        NoticeAreaManagerRef::get(&*scene).map(|inner| Self { inner })
+    #[with_unchecked]
+    pub fn get(_scene: &'t mut Scene<'_>) -> Option<Self> {
+        // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access.
+        unsafe { NoticeAreaManagerRef::get_unchecked() }.map(|inner| Self { inner })
     }
 
     /// A read view that cannot outlive this write view.

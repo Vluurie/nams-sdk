@@ -6,13 +6,19 @@
 //! comes back, with its position and normal. The camera keeps itself out of walls with this ray, and
 //! the ground under a point is the same ray cast straight down.
 
-use crate::bindings::Fw::RaycastHit;
+use std::ptr::from_ref;
+
+use nams_sdk_derive::with_unchecked;
+
+use crate::bindings::Fw::{Matrix4x4Ext, RaycastHit, RaytraceParam};
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    cEsp_RaycastSegmentPos, cEsp_RaycastSegmentPosNormal, raycast_geometry,
+    Raycast, cEsp_RaycastSegmentPos, cEsp_RaycastSegmentPosNormal, raycast_geometry,
 };
+use crate::gameext::threads::CanPlay;
+use crate::zeroed_unchecked;
 
 #[derive(Clone, Copy)]
 pub enum RaycastLayer {
@@ -126,4 +132,23 @@ pub fn raycast_effect_segment_with_normal(
     }
     .get();
     hit.then(|| (hit_pos.into(), hit_normal.into()))
+}
+
+/// Casts a collision ray from `start` to `end` configured by `param`, returning the hit transform matrix on contact.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn raycast_param(
+    _token: &impl CanPlay,
+    mut start: cVec3,
+    mut end: cVec3,
+    param: &RaytraceParam,
+) -> Option<Matrix4x4Ext> {
+    if !(start.is_finite() && end.is_finite()) {
+        return None;
+    }
+    // SAFETY: `Matrix4x4Ext` is plain numeric data initialized by `Raycast` before reading.
+    let mut hit: Matrix4x4Ext = unsafe { zeroed_unchecked() };
+    // SAFETY: `hit`, `start`, `end`, and `param` are valid for the call and caller upholds the thread invariant.
+    let ok = unsafe { Raycast(&mut hit, &mut start, &mut end, from_ref(param).cast_mut()) }.get();
+    ok.then_some(hit)
 }

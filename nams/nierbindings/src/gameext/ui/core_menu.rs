@@ -1,6 +1,5 @@
 use std::ffi::CStr;
 
-use crate::bindings::GameGlobals;
 use crate::bindings::UI::Layer::cUIRect;
 use crate::bindings::UI::MainMenuTabs::UICoreMenuItemLayout;
 use crate::bindings::UI::{
@@ -11,7 +10,6 @@ use crate::bindings::UI::{
 };
 use crate::bindings::funcgen::Funcs::{
     ButtonHelpBar_SetHelpId, GetCMsgCtrByIndex, UICoreMenuItemBg_SetItemTitleByCrc,
-    cUIParts_SetMSGTextByCRC,
     UICoreMenuItemDescription_SetTextByCrc, UICoreMenuItemDescription_SetTextByFormat,
     UICoreMenuItemHead_SetPercentage, UICoreMenuItemHead_SetSelectable,
     UICoreMenuItemLayout_DrawVirtualSelectedAnimation, UICoreMenuItemLayout_GetHeadUnderMouse,
@@ -24,15 +22,18 @@ use crate::bindings::funcgen::Funcs::{
     UICoreMenuItemScrollBar_set_scroll_distance, UICoreMenuItemScrollItem_SetBoxSprite,
     UICoreMenuItemScrollItem_SetLabelByCrc, UICoreMenuItemScrollItem_SetNewMark,
     UICoreMenuItemScrollItem_SetNewMarkImmediate, UICoreMenuItemScrollMenu_GetHoveredItemIndex,
-    UICoreMenuItemScrollMenu_GetItemHoveredByMouseMove, UICoreMenuItemScrollMenu_IsMouseOverAnyItem,
+    UICoreMenuItemScrollMenu_GetItemHoveredByMouseMove,
+    UICoreMenuItemScrollMenu_IsMouseOverAnyItem,
     UICoreMenuItemScrollMenu_PlayScrollAnimFromFraction,
     UICoreMenuItemScrollMenu_PoseScrollAnimAtFraction, UICoreMenuItemScrollMenu_ResetItems,
     UICoreMenuItemScrollMenu_ResetItemsAboveBelow, UICoreMenuItemScrollMenu_SetSelectedItem,
     UICoreMenuItemScrollMenu_SetVisibleItemCount, UICoreMenuItemScrollMenu_StopScrollAnimation,
     UIDrawTextOnButton, UIPauseMenu_ResetItemTitle, UIRenderShopTitelHash,
-    cUICtrl_GetLinkedCtrlImpl, cUICtrl_GetPartByIndex, cUIRect_IsMouseInside,
+    cUICtrl_GetLinkedCtrlImpl, cUICtrl_GetPartByIndex, cUIParts_SetMSGTextByCRC,
+    cUIRect_IsMouseInside,
 };
 use crate::bindings::hap::crc;
+use crate::bindings::{BOOL, GameGlobals};
 use crate::gameext::scenestate::CrcFromText;
 use crate::{c_str, game_globals};
 
@@ -318,7 +319,7 @@ impl UICoreMenuItemBg {
     /// Animates the pause menu background in when `shown`, else out, and records which; the animation is skipped while the background is not loaded.
     pub fn set_frame_shown(&mut self, shown: bool) {
         self.controller.play_animation_if_ready(frame_anim(shown));
-        self.int_0x594 = i32::from(shown);
+        self.play_dim_anim_on_load = BOOL::from(shown);
     }
 
     /// For `tab` 1 to 9, switches the background's title part on and shows text `CORE_PM_MENU_<tab + 1>` (two digits) of message table 0 as the item title; does nothing for other values.
@@ -553,12 +554,12 @@ impl GameGlobals {
                 continue;
             };
             if tab == current {
-                title.int_0x90 = 1;
+                title.is_selected = BOOL::TRUE;
                 bg.show_tab_title(tab);
             } else {
-                title.int_0x90 = 0;
-                if title.int_0x94 == 0 {
-                    title.int_0x94 = 1;
+                title.is_selected = BOOL::FALSE;
+                if !title.is_enabled.get() {
+                    title.is_enabled = BOOL::TRUE;
                 }
             }
         }

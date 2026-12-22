@@ -115,10 +115,16 @@ Source: [container.rs](../../../../nams/nierbindings/src/gameext/hap/container.r
 
 | Item | What it does |
 | --- | --- |
+| `const CUSTOM_QUEST_TAG` | Bit 30 marks a deterministic custom string quest identifier. |
+| `const CUSTOM_QUEST_HASH_MASK` | Hash mask keeping custom quest IDs positive, non-sub-quest, and outside unsaved ranges. |
+| `fn is_custom_quest_id(id: u32) -> bool` | Whether `id` is a tagged custom string quest identifier. |
+| `fn is_custom_quest_stem(name: &str) -> bool` | Whether `name` is a namespaced custom quest stem (`<mod>__<slug>`). |
+| `fn custom_quest_id(stem: &str) -> u32` | Deterministic tagged 32-bit identifier derived from a canonical custom quest stem. |
 | `enum ContainerId` | What a hap file belongs to. A room, phase, quest or grid has a root group below the global group, named after it; everything else is core. |
 | `fn ContainerId::of_quest(id: u32) -> Self` | The container of the quest with the raw `QuestId` `id`. |
-| `fn ContainerId::root_name(self) -> Option<String>` | The name of the root group: `r150`, `p200`, `q450`, `q450_1`, `g00123`; none for core. |
+| `fn ContainerId::root_name(self) -> Option<String>` | The name of the root group: `r150`, `p200`, `q450`, `q450_1`, `g00123`; none for core or custom tagged quests. |
 | `fn ContainerId::from_root_name(name: &str) -> Option<Self>` | The container whose root group is named `name`. |
+| `fn GroupRef::root_group_name(self) -> Option<String>` | The name of the top-level container group directly below the global root, if any. |
 | `fn GroupRef::container(self) -> ContainerId` | The container the group belongs to. |
 | `fn HapSystem::groups_of(self, container: ContainerId) -> impl Iterator<Item = GroupRef<'t>>` | The groups of `container`, in chain order. |
 | `fn HapSystem::lists_of(self, container: ContainerId) -> impl Iterator<Item = ListRef<'t>>` | The lists in the groups of `container`. |
@@ -320,6 +326,8 @@ Source: [fast_travel.rs](../../../../nams/nierbindings/src/gameext/hap/fast_trav
 | `fn fast_travel(_scene: &mut Scene<'_>, codename: &str) -> Result<(), FastTravelError>` | Starts a fast-travel jump to the named access point `codename`. |
 | `fn is_fast_travel_unlocked(codename: &str) -> bool` | Whether the access point `codename` is marked unlocked in the current save. |
 | `fn unlock_fast_travel(_scene: &mut Scene<'_>, codename: &str)` | Marks the access point `codename` as unlocked in the current save when known. |
+| `fn travel_to_hashed_key(_scene: &mut Scene<'_>, key: &HashedString) -> bool` | Starts a fast-travel jump directly to the access point identified by `key`. |
+| `fn set_save_flag_conditionally(_scene: &mut Scene<'_>, flag_name: &CStr)` | Sets the save flag named by `flag_name` conditionally on the scene thread. |
 
 ## `nierbindings::gameext::hap::grid`
 
@@ -352,7 +360,9 @@ Source: [group.rs](../../../../nams/nierbindings/src/gameext/hap/group.rs)
 | `struct GroupRef` | A group, readable while the token is borrowed. |
 | `fn GroupRef::handle(&self) -> GroupHandle` | A handle to this group by its id, which finds the group while it is loaded. |
 | `fn GroupRef::id(&self) -> u32` | The group's id: the `id` from its file, or for a group created at runtime, such as a grid's group, the crc32 of its name with bit 28 cleared. |
+| `fn GroupRef::slot_id(&self) -> u32` | The group's slot id in the group table. |
 | `fn GroupRef::name(&self) -> String` | The group's name: the `name` from its file, or the one it was created with at runtime. |
+| `fn GroupRef::full_name(&self) -> String` | The group's slash-separated path from its root parent down to this group. |
 | `fn GroupRef::owner(&self) -> String` | The group's `owner` text from its file. |
 | `fn GroupRef::comment(&self) -> String` | The group's `comment` text from its file. |
 | `fn GroupRef::priority(&self) -> i32` | The group's `priority` from its file. |
@@ -409,6 +419,7 @@ Source: [layouts.rs](../../../../nams/nierbindings/src/gameext/hap/layouts.rs)
 | `fn EntityLayout::owner_action_id(&self) -> Option<u32>` | Owning HAP action id when the layout belongs to a mixin attached to an action. |
 | `fn EntityLayout::state(&self) -> LayoutState` | How far the layout's object has got through being loaded. |
 | `fn EntityLayout::world_position(&self) -> cVec3` | Live entity position when spawned, otherwise the placement's authored world position. |
+| `fn EntityLayout::world_rotation(&self) -> cVec3` | Placement rotation in world space, combined with its parent matrix when one resolves. |
 | `fn HapSystem::loaded_layouts(self) -> impl Iterator<Item = &'t EntityLayout>` | Every layout built in memory, whether its action's list is active or not, in the order of the layout chain. |
 | `fn HapSystem::layout(self, id: u32) -> Option<&'t EntityLayout>` | The layout with `id`, as a puid finds it. |
 | `fn HapSystem::layout_by_id(self, id: u32) -> Option<&'t EntityLayout>` | The layout with `id`, falling back to a scan over loaded layouts when not indexed. |
@@ -491,6 +502,8 @@ Source: [mixins.rs](../../../../nams/nierbindings/src/gameext/hap/mixins.rs)
 | `fn LocationMixin::with_parent(&mut self, code: u32, id: u32, n_parts: u32) -> &mut Self` | Makes the location relative to the object with `id` among the objects of the class whose name has crc `code`; unchanged when that class owns no ids. |
 | `fn LocationMixin::get_parent_code(&self) -> u32` | The `code` of the class of the object the location is relative to; 0 when it has none. |
 | `fn Location::parent_matrix(&self) -> Option<Matrix4x4f>` | The world matrix of the object this location is given relative to, `None` when it names no parent or the parent does not resolve. |
+| `fn Location::world_position(&self) -> cVec4` | The location's position in world space, transformed by its parent matrix when one resolves. |
+| `fn Location::world_rotation(&self) -> cVec4` | The location's rotation in world space, combined with its parent matrix when one resolves. |
 | `unsafe fn ActionAreaMixin::init(&mut self, label: &'static CStr, action: &mut Action)` | Builds the mixin in place, named `label`, and links it into `action`. Safety: As for `Mixin_Action::link_to`. |
 | `fn ActionAreaMixin::contains_point(&self, point: [f32; 3]) -> bool` | Whether `point` lies inside any of the mixin's areas. |
 | `fn ActionAreaMixin::label(&self) -> Option<String>` | The XML element name of this area mixin, when set. |
@@ -502,6 +515,8 @@ Source: [mixins.rs](../../../../nams/nierbindings/src/gameext/hap/mixins.rs)
 | `enum LayoutDifficulty` | Difficulty enum for entity layouts |
 | `fn EntityLayoutsMixins::update_layout(&mut self, difficulty: i32, layout_index: usize, obj_id: i32, pos: cVec3, rot: cVec3, scale: [f32; 3], alias: &str, delay: f32, set_type: i32, set_rtn: i32, set_flag: i32, flags: u32)` | Overwrites the placement at `layout_index` of the difficulty set `difficulty` (0 `normal`, 1 `hard`, 2 `extream`) with the given object, position, rotation, scale, alias, delay, setup values and flags; an empty `alias` keeps the old one, and another difficulty or an index out of range does nothing. |
 | `fn EntityLayoutsMixins::total_layout_count(&self) -> usize` | How many placements the `normal`, `hard` and `extream` sets hold together. |
+| `fn BezierCurveMixinT_BezierCurveAction_MyNode::advance_along_curve(&self, distance: f32, progress: f32) -> (f32, cVec4)` | Advances along this curve by `distance` from `progress`, returning the new progress and sampled position. |
+| `fn BezierCurveMixinT_BezierCurveAction_MyNode::is_past_last_segment(&self, progress: f32) -> bool` | Whether `progress` has passed the final segment of this curve. |
 
 ## `nierbindings::gameext::hap::records`
 
@@ -607,6 +622,8 @@ Source: [token.rs](../../../../nams/nierbindings/src/gameext/hap/token.rs)
 
 | Item | What it does |
 | --- | --- |
+| `const TOKEN_CATEGORY_NAMES` | Known HAP token category names accepted by the group token chain. |
+| `fn token_category_name(code: u32) -> Option<&'static str>` | Resolves the canonical category name for a token category CRC32. |
 | `enum TokenMode` | What a group does when its tokens are checked against the current state. |
 | `fn TokenMode::of(flags: HapGroupFlags) -> Self` | The mode bits 4 and 5 of a group's `flags` select: 0 off when its tokens are absent, 1 off when present, 2 paused when present, 3 paused when absent. |
 | `enum TokenMatch` | What a token category says about a group's tokens of it. |

@@ -2,6 +2,8 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
@@ -9,6 +11,7 @@ use crate::bindings::funcgen::Funcs::{UIPlHudManager_QueueGoldNotice, notifyItem
 use crate::gameext::threads::CanTouchUi;
 
 /// Puts the line for `item` into the HUD's notification log, the obtained line or with `not_added` the line for an item that could not be added, plus a line for each quest that asks for the item; nothing while HUD requests are off, and no item is added.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn show_item_notice(_ui: &impl CanTouchUi, item: EItemId, not_added: bool) {
     // SAFETY: the callee takes the HUD lock and the quest lock itself, and any item id only finds no name.

@@ -60,12 +60,15 @@ Source: [attack_manager.rs](../../../../nams/nierbindings/src/gameext/damagesys/
 | `fn AttackManagerRef::active_count(self) -> usize` | Number of currently active attack slots. |
 | `fn AttackManagerRef::entries(self) -> &'t [AttackParameter; ATTACK_SLOT_COUNT]` | All attack parameter slots in the pool, including inactive entries. |
 | `struct AttackManagerMut` | Write view of the attack manager, valid while the `Scene` token is borrowed exclusively. |
-| `fn AttackManagerMut::get(scene: &'t mut Scene<'_>) -> Option<Self>` | Returns a write view when the attack manager is allocated and initialized. |
+| `fn AttackManagerMut::get(_scene: &'t mut Scene<'_>) -> Option<Self>` | Returns a write view when the attack manager is allocated and initialized. |
 | `fn AttackManagerMut::as_ref(&self) -> AttackManagerRef<'_>` | A read view that cannot outlive this write view. |
 | `fn AttackManagerMut::entries_mut(&mut self) -> &mut [AttackParameter; ATTACK_SLOT_COUNT]` | Mutable access to all attack parameter slots in the pool, including inactive entries. |
+| `fn AttackManagerMut::attack_param_mut(&mut self, index: i32) -> Option<&mut AttackParameter>` | Returns mutable access to the attack parameter slot at `index`, or `None` when out of range. |
 | `fn AttackManagerMut::slot_mut(&mut self, index: usize) -> Option<AttackSlotMut<'_>>` | Returns a write view of active attack slot `index`, or `None` if inactive or out of range. |
-| `fn AttackManagerMut::register_sphere(&mut self, owner: EntityHandle, mut center: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available. |
-| `fn AttackManagerMut::register_capsule(&mut self, owner: EntityHandle, mut start: cVec3, mut end: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a capsule attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_sphere_for(&mut self, owner: &mut cObj, mut center: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_sphere(&mut self, owner: EntityHandle, center: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a spherical attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_capsule_for(&mut self, owner: &mut cObj, mut start: cVec3, mut end: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a capsule attack hitbox owned by `owner`, returning its slot index if space is available. |
+| `fn AttackManagerMut::register_capsule(&mut self, owner: EntityHandle, start: cVec3, end: cVec3, radius: f32, spec: AttackDamageSpec) -> Option<usize>` | Registers a capsule attack hitbox owned by `owner`, returning its slot index if space is available. |
 | `fn AttackManagerMut::register_box(&mut self, owner: EntityHandle, mut center: cVec3, mut rotation_euler: cVec3, mut size: cVec3, spec: AttackDamageSpec) -> Option<usize>` | Registers an oriented box attack hitbox owned by `owner`, returning its slot index if space is available. |
 | `fn AttackManagerMut::attach_to_owner(&mut self, index: usize, parts_no: Option<i32>, offset: cVec3, rotation: cVec3) -> bool` | Attaches slot `index` to its owner entity or one of its bone parts. |
 | `fn AttackManagerMut::attach_capsule_to_owner(&mut self, index: usize, start_parts_no: Option<i32>, start_offset: cVec3, start_rotation: cVec3, end_parts_no: Option<i32>, end_offset: cVec3, end_rotation: cVec3) -> bool` | Attaches both capsule endpoints of slot `index` to its owner entity or its bone parts. |
@@ -81,6 +84,11 @@ Source: [cAtHit.rs](../../../../nams/nierbindings/src/gameext/damagesys/cAtHit.r
 | Item | What it does |
 | --- | --- |
 | `fn cAtHit::insert_sphere(&mut self, types: i32, owner: &mut cObj, pos: cVec3, radius: f32)` | Places this hit as a sphere of `radius` at `pos`, dealt by `owner`, and activates it for the current frame. |
+| `fn cAtHit::insert_directional_sphere(&mut self, types: i32, owner: &mut cObj, mut pos: cVec3, radius: f32, mut dir: cVec4)` | Places this hit as a directional sphere of `radius` at `pos` with knockback direction `dir`, dealt by `owner`, and registers it in the damage manager. |
+| `fn cAtHit::insert_obb(&mut self, types: i32, owner: &mut cObj, transform: &Matrix4x4f, mut size: cVec4)` | Places this hit as an oriented box of `size` at `transform`, dealt by `owner`, and registers it in the damage manager. |
+| `fn cAtHit::insert_obb_with_dir(&mut self, types: i32, owner: &mut cObj, transform: &Matrix4x4f, mut size: cVec4, mut dir: cVec4)` | Places this hit as an oriented box of `size` at `transform` with knockback direction `dir`, dealt by `owner`, and registers it in the damage manager. |
+| `fn cAtHit::insert_capsule(&mut self, types: i32, owner: &mut cObj, mut start: cVec4, mut end: cVec4, radius: f32)` | Places this hit as a capsule of `radius` from `start` to `end`, dealt by `owner`, and registers it in the damage manager. |
+| `fn cAtHit::remove_from_list(&mut self)` | Unregisters this attack body from the active attack list if present. |
 | `fn cAtHit::insert_in_world(&mut self, param2: i32, dealer_maybe: EntityHandle, location: &cVec3, param5: f32)` | `Self::insert_sphere` with the dealer given by handle, `param2` as `types` and `param5` as the radius; a handle that resolves to no object makes the call read through a null pointer. |
 | `fn cAtHit::set_params(&mut self, param1: u32, param2: i32, param3: i32, param4: f32, param5: i32, param6: i32)` |  |
 | `fn cAtHit::is_active(&self) -> bool` | Whether this attack body is active for collision checks. |
@@ -112,6 +120,12 @@ Source: [cAtHit.rs](../../../../nams/nierbindings/src/gameext/damagesys/cAtHit.r
 | `fn cAtHit::damage_receiver(&self) -> EntityHandle` | Entity handle of the damage receiver targeted by this attack body. |
 | `fn cAtHit::damage_dealer(&self) -> EntityHandle` | Entity handle of the damage dealer for this attack body. |
 | `fn cAtHit::hit_priority(&self) -> i32` | Priority used when resolving simultaneous hits. |
+| `fn cAtHit::set_hit_priority(&mut self, priority: i32)` | Sets the priority used when resolving simultaneous hits. |
+| `fn cAtHit::damage_mode(&self) -> i32` | Configured damage calculation mode of this attack body. |
+| `fn cAtHit::max_health_damage_ratio(&self) -> f32` | Configured fraction of target maximum health dealt when using max-health damage mode. |
+| `fn cAtHit::set_damage_mode(&mut self, damage_mode: i32, max_health_damage_ratio: f32)` | Sets the damage calculation mode and target maximum health ratio of this attack body. |
+| `fn cAtHit::set_fixed_damage_mode(&mut self, damage_mode: i32, fixed_damage: i32)` | Sets the damage calculation mode and fixed damage value of this attack body. |
+| `fn cAtHit::set_hit_effect(&mut self, effect_obj_id: i32, effect_id: i32)` | Sets the visual effect bank object id and effect id played when this attack hits. |
 | `fn cAtHit::ignores_reaction_thresholds(&self) -> bool` | Whether this attack ignores reaction damage thresholds on the receiver. |
 | `fn cAtHit::set_ignores_reaction_thresholds(&mut self, ignore: bool)` | Enables or disables ignoring reaction damage thresholds on the receiver. |
 | `fn cAtHit::ignores_hurtbox_groups_3_4(&self) -> bool` | Whether this attack skips hurtbox groups 3 and 4. |
@@ -167,4 +181,6 @@ Source: [hit_record.rs](../../../../nams/nierbindings/src/gameext/damagesys/hit_
 | `fn HitMut::set_hit_attr_flags(&mut self, flags: u32)` | Sets the attribute flags carried on the hit record. |
 | `fn HitMut::set_ignores_reaction_thresholds(&mut self, ignore: bool)` | Enables or disables ignoring reaction damage thresholds on the receiver. |
 | `fn HitMut::attack_is_active(&mut self) -> bool` | Whether the attack behind this hit is still registered in its attack list. |
+| `fn HitMut::active_attack_mut(&mut self) -> Option<&mut cAtHit>` | Mutable access to the attack body behind this hit while it is still registered in its attack list. |
 | `fn HitMut::cancel_attack_contact(&mut self)` | Clears the contact flag of the attack behind this hit while that attack is still registered. |
+| `fn cDmgHitWk::active_attack_mut(&mut self, _scene: &mut Scene<'_>) -> Option<&mut cAtHit>` | Mutable access to the attack body behind this hit while it is still registered in its attack list. |

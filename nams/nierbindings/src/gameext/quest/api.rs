@@ -6,11 +6,12 @@ use crate::bindings::BOOL;
 use crate::bindings::app::QuestId;
 use crate::bindings::app::QuestManager::{QuestCategory, QuestID, QuestStateValue, QuestStats};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     GetQuestStatistics, IsQuestComplete, IsQuestCompletedByString, QuestManager_clearQuestItem,
     QuestManager_getQuestClearRatePrecice, QuestManager_getQuestClearRateRounded,
     QuestTranslateSaveState, areQuestStageConditionsMet, getQuestIndexFromProgressInfo,
-    isItemRequiredByActiveQuest, isQuestCompletable,
+    isItemRequiredByActiveQuest, isQuestCompletable, isSubQuestActive,
 };
 use crate::gameext::quest::state_request::request_quest_state;
 
@@ -29,7 +30,7 @@ pub fn is_completed_by_string(quest_id_suffix: &CStr) -> bool {
 /// Whether a quest can transition into `quest_state`.
 pub fn is_completable(quest_id: QuestID, quest_state: QuestStateValue) -> bool {
     // SAFETY: `isQuestCompletable` reads quest message info and scene state.
-    unsafe { isQuestCompletable(quest_id, quest_state) != 0 }
+    unsafe { isQuestCompletable(quest_id, quest_state).get() }
 }
 
 /// Display state a quest's saved state maps to.
@@ -90,6 +91,13 @@ pub fn clear_stage_items(quest_id: u32, stage: i32) {
     unsafe {
         QuestManager_clearQuestItem(quest_id, stage);
     }
+}
+
+/// Whether sub-quest `quest_id` is currently active.
+#[allow(deprecated)]
+pub fn is_sub_quest_active(quest_id: QuestID) -> bool {
+    // SAFETY: `isSubQuestActive` reads global quest progress state.
+    unsafe { isSubQuestActive(quest_id) }.get()
 }
 
 /// Build a [`QuestID`] from its raw numeric id.

@@ -15,6 +15,7 @@ use crate::bindings::hap::Actions::{DocumentNode, DocumentRecord};
 use crate::gameext::document_archivez_ext::YaxArchive;
 use crate::gameext::scenestate::crc32;
 use crate::gameext::threads::{CanReadHap, Scene};
+use crate::lcg::with_state_kept;
 
 use super::system::HapSystem;
 
@@ -184,13 +185,9 @@ impl DetachedRecord {
         let mut owned = Self(Box::new(unsafe { zeroed() }));
         // SAFETY: `&mut Scene` grants exclusive access on the scene task; `archive` validates its
         // records in place, and the RNG state is restored after parsing.
-        let parsed = unsafe {
-            let rng_ptr = (*GameGlobals::ptr()).MAIN_RNG_LCG_STATE.as_ptr();
-            let rng = rng_ptr.read();
-            let ok = hap_Hap_DocumentRecord_ParseDoc(&raw mut *owned.0, archive.as_ptr());
-            rng_ptr.write(rng);
-            ok
-        };
+        let parsed = with_state_kept(|| unsafe {
+            hap_Hap_DocumentRecord_ParseDoc(&raw mut *owned.0, archive.as_ptr())
+        });
         parsed.then_some(owned)
     }
 

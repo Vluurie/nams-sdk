@@ -353,6 +353,18 @@ impl<T: 'static + Debug> Array<T> {
         self.truncate(0);
     }
 
+    /// Resets `count` to zero when storage is allocated and non-empty (matches the game's
+    /// inlined clear on arrays of plain values / pointers).
+    #[inline(always)]
+    pub fn clear_if_allocated(&mut self)
+    where
+        T: Copy,
+    {
+        if !self.p_items.is_null() && self.count != 0 {
+            self.count = 0;
+        }
+    }
+
     /// Drops every element and returns heap-allocated element storage to the allocator, leaving the
     /// array without capacity.
     ///
@@ -388,6 +400,17 @@ impl<T: 'static + Debug> Array<T> {
         }
         self.p_items = items;
         self.size = capacity;
+    }
+
+    /// Appends an element initialized in place by `init` when capacity remains.
+    pub fn push_with(&mut self, init: impl FnOnce(&mut T)) -> bool {
+        if self.p_items.is_null() || self.count >= self.size {
+            return false;
+        }
+        // SAFETY: `p_items` is non-null and `count < size`, within allocated storage.
+        unsafe { init(&mut *self.p_items.add(self.count)) };
+        self.count += 1;
+        true
     }
 
     pub fn truncate(&mut self, len: usize) {
@@ -562,7 +585,7 @@ impl Add<cVec3> for cVec3 {
             (*ptr).x = self.x + rhs.x;
             (*ptr).y = self.y + rhs.y;
             (*ptr).z = self.z + rhs.z;
-            (*ptr).float_0xc = self.float_0xc + rhs.float_0xc;
+            (*ptr).w = self.w + rhs.w;
 
             result.assume_init()
         }
@@ -579,7 +602,7 @@ impl Add<cVec4> for cVec3 {
             (*ptr).x = self.x + rhs.x;
             (*ptr).y = self.y + rhs.y;
             (*ptr).z = self.z + rhs.z;
-            (*ptr).float_0xc = self.float_0xc + rhs.w;
+            (*ptr).w = self.w + rhs.w;
 
             result.assume_init()
         }
@@ -626,7 +649,7 @@ impl Add<cVec3> for cVec4 {
             self.x + rhs.x,
             self.y + rhs.y,
             self.z + rhs.z,
-            self.w + rhs.float_0xc,
+            self.w + rhs.w,
         )
     }
 }
@@ -678,7 +701,7 @@ impl std::ops::Div<f32> for cVec3 {
             (*ptr).x = self.x / rhs;
             (*ptr).y = self.y / rhs;
             (*ptr).z = self.z / rhs;
-            (*ptr).float_0xc = self.float_0xc / rhs;
+            (*ptr).w = self.w / rhs;
 
             result.assume_init()
         }
@@ -740,7 +763,7 @@ impl std::ops::Sub<Self> for cVec3 {
             (*ptr).x = self.x - rhs.x;
             (*ptr).y = self.y - rhs.y;
             (*ptr).z = self.z - rhs.z;
-            (*ptr).float_0xc = self.float_0xc - rhs.float_0xc;
+            (*ptr).w = self.w - rhs.w;
 
             result.assume_init()
         }
@@ -756,7 +779,7 @@ impl std::ops::Sub<cVec4> for cVec3 {
             (*ptr).x = self.x - rhs.x;
             (*ptr).y = self.y - rhs.y;
             (*ptr).z = self.z - rhs.z;
-            (*ptr).float_0xc = self.float_0xc - rhs.w;
+            (*ptr).w = self.w - rhs.w;
 
             result.assume_init()
         }
@@ -772,7 +795,7 @@ impl std::ops::Sub<cVec3> for cVec4 {
             (*ptr).x = self.x - rhs.x;
             (*ptr).y = self.y - rhs.y;
             (*ptr).z = self.z - rhs.z;
-            (*ptr).w = self.w - rhs.float_0xc;
+            (*ptr).w = self.w - rhs.w;
 
             result.assume_init()
         }
@@ -928,7 +951,7 @@ impl cVec3 {
         res.x = x;
         res.y = y;
         res.z = z;
-        res.float_0xc = 1.0;
+        res.w = 1.0;
         res
     }
 
@@ -995,18 +1018,13 @@ impl cVec3 {
     }
 
     pub fn distance(&self, other: &Self) -> f32 {
-        (self.z - other.z)
-            .mul_add(
-                self.z - other.z,
-                (self.y - other.y).mul_add(self.y - other.y, (self.x - other.x).powi(2)),
-            )
-            .sqrt()
+        self.distance_squared(other).sqrt()
     }
     pub fn distance_squared(&self, other: &Self) -> f32 {
-        (self.z - other.z).mul_add(
-            self.z - other.z,
-            (self.y - other.y).mul_add(self.y - other.y, (self.x - other.x).powi(2)),
-        )
+        let dx = self.x - other.x;
+        let dy = self.y - other.y;
+        let dz = self.z - other.z;
+        dx * dx + dy * dy + dz * dz
     }
     pub fn distance_horizontal_plane(&self, other: &Self) -> f32 {
         ((self.x - other.x).powi(2) + (self.z - other.z).powi(2)).sqrt()

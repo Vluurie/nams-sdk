@@ -6,6 +6,8 @@ use std::f32::consts::PI;
 use std::marker::PhantomData;
 use std::ptr::{NonNull, null_mut};
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::{Matrix4x4f, cVec4};
@@ -14,13 +16,13 @@ use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::cModelWork::Camera::{
     CameraData, CameraMode, CameraState, cCameraGame, cCameraInstance,
 };
+use crate::bindings::funcgen::Funcs::{ResetCamera, cCameraGame_GetSpectatedUnit};
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     cCameraGame_FreezeCamera, cCameraGame_RequestCameraReset, cCameraGame_RequestLookAt,
     cCameraGame_SetAnimCamera, cCameraGame_SetViewAngleXMax, cCameraGame_SyncSpectatedUnitYaw,
     cCameraGame_TransformCameraByMatrix,
 };
-use crate::bindings::funcgen::Funcs::{ResetCamera, cCameraGame_GetSpectatedUnit};
 use crate::game_globals;
 use crate::gameext::threads::Scene;
 
@@ -33,6 +35,7 @@ pub struct CameraRef<'t> {
 
 impl<'t> CameraRef<'t> {
     /// Borrows the camera for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&*game_globals().cCameraGame),
@@ -120,6 +123,11 @@ impl<'t> CameraRef<'t> {
     /// Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1.
     pub fn world_to_screen(self, world_pos: cVec3) -> cVec4 {
         self.camera().world_to_screen(world_pos)
+    }
+
+    /// Unprojects `screen_pos` (viewport X/Y and depth Z) into world space, returning `None` when no camera instance is attached.
+    pub fn screen_to_world(self, screen_pos: cVec3) -> Option<cVec4> {
+        self.camera().screen_to_world(screen_pos)
     }
 
     /// Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side.
@@ -274,10 +282,30 @@ impl<'t> CameraRef<'t> {
         self.camera().skipCollisionAvoidance.get()
     }
 
+    /// Whether a HAP scripted camera request is active on this camera.
+    pub fn is_hap_camera_requested(self) -> bool {
+        self.camera().hapCameraRequest != 0
+    }
+
+    /// Whether the active HAP scripted camera follows a camera path.
+    pub fn uses_hap_camera_path(self) -> bool {
+        self.camera().hapCameraUsePath != 0
+    }
+
+    /// Whether camera geometry hit collision checks are disabled.
+    pub fn is_camera_hit_disabled(self) -> bool {
+        self.camera().disableCameraHit != 0
+    }
+
+    /// Fixed forward direction vector used in fixed-forward camera mode.
+    pub fn fixed_forward_direction(self) -> cVec4 {
+        self.camera().fixedForwardDirection
+    }
+
     /// Read view of the camera's configuration parameters.
     pub fn data(self) -> CameraDataRef<'t> {
         CameraDataRef {
-            ptr: NonNull::from(&self.camera().cameraData),
+            ptr: NonNull::from(&self.camera().camera_data_block.data),
             _token: PhantomData,
         }
     }
@@ -291,6 +319,7 @@ pub struct CameraMut<'t> {
 
 impl<'t> CameraMut<'t> {
     /// Borrows the camera for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&mut *game_globals().cCameraGame),
@@ -328,8 +357,18 @@ impl<'t> CameraMut<'t> {
     /// Turns the follow camera toward `position` (world units) by `rate` of the remaining angle, at most `max_step` radians per frame, while the point lies within `max_angle` radians of the view and neither input nor a turn-behind turns the camera.
     /// Acts in the next camera update only, so call it every frame; false when a value is not finite.
     #[allow(deprecated)]
-    pub fn look_at(&mut self, mut position: cVec3, max_angle: f32, rate: f32, max_step: f32) -> bool {
-        if !(position.is_finite() && max_angle.is_finite() && rate.is_finite() && max_step.is_finite()) {
+    pub fn look_at(
+        &mut self,
+        mut position: cVec3,
+        max_angle: f32,
+        rate: f32,
+        max_step: f32,
+    ) -> bool {
+        if !(position.is_finite()
+            && max_angle.is_finite()
+            && rate.is_finite()
+            && max_step.is_finite())
+        {
             return false;
         }
         // SAFETY: `&mut Scene` gives this view the only access to the camera, and the call copies `position` into it.
@@ -396,11 +435,7 @@ impl<'t> CameraMut<'t> {
         let (sx, cx) = pitch.sin_cos();
         let (sy, cy) = yaw.sin_cos();
         let (sz, cz) = roll.sin_cos();
-        let mut up = cVec3::new(
-            cz * sx * sy - sz * cy,
-            cz * cx,
-            cz * sx * cy + sz * sy,
-        );
+        let mut up = cVec3::new(cz * sx * sy - sz * cy, cz * cx, cz * sx * cy + sz * sy);
         // SAFETY: `&mut Scene` gives this view the only access to the camera; the call copies the three vectors and stores no owner.
         unsafe {
             cCameraGame_SetAnimCamera(
@@ -509,7 +544,8 @@ impl<'t> CameraMut<'t> {
 
     /// Sets the follow camera's view offset to `offset` for `seconds` seconds, over any added one.
     pub fn set_target_offset_override(&mut self, offset: cVec3, seconds: f32) {
-        self.camera_mut().set_target_offset_override(offset, seconds);
+        self.camera_mut()
+            .set_target_offset_override(offset, seconds);
     }
 
     /// Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass.
@@ -530,12 +566,27 @@ impl<'t> CameraMut<'t> {
         self.camera_mut().skipCollisionAvoidance = BOOL::from(skip);
     }
 
+    /// Enables or disables camera geometry hit collision checks.
+    pub fn set_camera_hit_disabled(&mut self, disabled: bool) {
+        self.camera_mut().disableCameraHit = i32::from(disabled);
+    }
+
     /// Write view of the camera's configuration parameters.
     pub fn data_mut(&mut self) -> CameraDataMut<'_> {
         CameraDataMut {
-            ptr: NonNull::from(&mut self.camera_mut().cameraData),
+            ptr: NonNull::from(&mut self.camera_mut().camera_data_block.data),
             _token: PhantomData,
         }
+    }
+}
+
+impl cCameraGame {
+    /// Moves and turns the eye, target, and up of the camera by `transform`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn transform_by_matrix(&mut self, _scene: &mut Scene<'_>, mut transform: Matrix4x4f) {
+        // SAFETY: `&mut Scene` gives exclusive scene-thread access to the camera, and the call only reads `transform`.
+        unsafe { cCameraGame_TransformCameraByMatrix(self, &mut transform) };
     }
 }
 

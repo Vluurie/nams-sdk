@@ -5,6 +5,8 @@
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::App::Death::CorpseRewardData;
 use crate::bindings::Hw::SaveData::{BodyData, ChipId};
 use crate::bindings::Hw::cVec3;
@@ -87,6 +89,7 @@ pub struct BodyManagerRef<'t> {
 
 impl<'t> BodyManagerRef<'t> {
     /// Borrows the body manager for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&*game_globals().g_BodyManager),
@@ -177,6 +180,7 @@ pub struct BodyManagerMut<'t> {
 
 impl<'t> BodyManagerMut<'t> {
     /// Borrows the body manager for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             ptr: NonNull::from(&mut *game_globals().g_BodyManager),

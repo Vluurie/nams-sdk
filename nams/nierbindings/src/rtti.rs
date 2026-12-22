@@ -2,14 +2,14 @@ use std::fmt;
 use std::iter::successors;
 
 use crate::bindings::{CLASS_NAMES, CLASS_PARENTS};
-use crate::hooks::class_order_of_vtable;
+use crate::hooks::{class_order_of_vtable, class_vtables};
 use crate::{VTClass, game_base};
 
 pub fn try_static_addr_of<E>(a: *const E) -> String {
     let staticptr = (a as usize).checked_sub(game_base());
 
     match staticptr {
-        Some(result) => format!("NieRAutomata.exe + 0x{:X?}", result),
+        Some(result) => format!("image + 0x{:X?}", result),
         None => format!("0x{:X?}", a as usize),
     }
 }
@@ -36,6 +36,11 @@ impl Class {
     /// game image, such as the copies custom behaviors run on.
     pub fn of_vtable(vtable: usize) -> Option<Self> {
         class_order_of_vtable(vtable).map(Self)
+    }
+
+    /// Every class of the game image that has a vtable, with that vtable's address.
+    pub fn with_vtables() -> impl Iterator<Item = (Self, usize)> {
+        class_vtables().map(|(vtable, order)| (Self(order), vtable))
     }
 
     /// The class's number in the tree.

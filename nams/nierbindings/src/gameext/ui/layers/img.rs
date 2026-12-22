@@ -9,7 +9,12 @@ impl PartMut<'_> {
     ///
     /// # Safety
     /// `tex` must stay alive until the part is cleared or the UI is gone.
-    pub unsafe fn set_runtime_texture(&mut self, tex: *mut cTexture, width: f32, height: f32) -> bool {
+    pub unsafe fn set_runtime_texture(
+        &mut self,
+        tex: *mut cTexture,
+        width: f32,
+        height: f32,
+    ) -> bool {
         match self.part_mut().layer_as_mut::<cUILayerImage>() {
             Some(layer) => {
                 layer.set_runtime_texture(tex, width, height);
@@ -49,7 +54,7 @@ impl From<&cUILayerImage> for IMGLayerData {
         data.textureFlags = img.textureFlags as u8;
         data.alphaFlag = img.alphaFlag;
         data.useCrop = img.useCrop;
-        data.animSpeed = f32::from_bits(img.animSpeed);
+        data.animSpeed = f32::from_bits(img.animSpeed as u32);
         data.frameCount = img.frameCount as f32;
         data.flipX = img.flipX;
         data.flipY = img.flipY;
@@ -79,7 +84,7 @@ impl cUILayerImage {
         self.textureFlags = u32::from(data.textureFlags != 0);
         self.useCrop = data.useCrop;
         self.alphaFlag = u8::from(data.alphaFlag != 0);
-        self.animSpeed = data.animSpeed.to_bits();
+        self.animSpeed = data.animSpeed.to_bits() as i32;
         self.frameCount = if data.frameCount > 1.0 {
             data.frameCount as i32
         } else {
@@ -266,11 +271,11 @@ impl cUILayerImage {
     }
 
     pub fn get_anim_speed(&self) -> f32 {
-        f32::from_bits(self.animSpeed)
+        f32::from_bits(self.animSpeed as u32)
     }
 
     pub fn set_anim_speed(&mut self, speed: f32) {
-        self.animSpeed = speed.to_bits();
+        self.animSpeed = speed.to_bits() as i32;
     }
 
     /// Whether the frame count is above 1, so a render-mode-2 image keeps each numbered sprite for more than one UI tick; it does not tell whether the image changes sprites.
@@ -291,6 +296,11 @@ impl cUILayerImage {
     /// Whether the layer holds a texture; without one it draws a stand-in texture whole and, outside render mode 1, is sized by its width and height.
     pub fn has_texture(&self) -> bool {
         !self.texture.is_null()
+    }
+
+    /// Raw pointer to the texture currently bound to the layer, or null when none is bound.
+    pub fn texture_raw(&self) -> *mut cTexture {
+        self.texture
     }
 
     /// Points the layer at `tex` (null for none) from the next render, keeping the atlas offset and source size of the previous picture; nothing keeps `tex` alive.

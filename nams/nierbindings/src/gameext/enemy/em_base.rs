@@ -7,14 +7,51 @@
 //! entity list and through the enemy manager, which keeps the handles of the active enemies and
 //! the one under the player's control.
 
-use std::ptr::{from_mut, null_mut};
+use std::ffi::CStr;
+use std::ptr::{from_mut, from_ref, null_mut};
 
-use crate::HasVTable;
+use nams_sdk_derive::with_unchecked;
+
+use crate::bindings::BOOL;
+use crate::bindings::Math::cVec4;
+use crate::bindings::cModel::Behavior::EmBase::RandomRange;
+use crate::bindings::cModel::Behavior::{Behavior, Entity, SoundEventFlags};
+use crate::bindings::cModel::CharaterController::CharacterController;
+use crate::bindings::cModel::cDmgHitWk;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    ApplyNodeShootingParamsToGun, EmBase_1406b7880, EmBase_1406faaa0, EmBase_ApplyCombustEffect,
+    EmBase_ApplyStunEffect, EmBase_CalculateDamage, EmBase_CanBeStunned, EmBase_ClearHateTarget,
+    EmBase_EmitViewerParticle, EmBase_EndVoltEffect, EmBase_FireAimedBulletFromBone,
+    EmBase_FireBone130Bullet, EmBase_FireControlledHeadBullet, EmBase_FireControlledWeaponShot,
+    EmBase_FireHoverFlightBullet, EmBase_FireRingSpread21Bullets, EmBase_GetAttackDamageScale,
+    EmBase_GetCharacterController, EmBase_GetExpInfoByLevel, EmBase_IsVoltEffectActive,
+    EmBase_OnAccBoostHijacked, EmBase_ResetRecoveryCollisionPositions,
+    EmBase_SetClosestAvoidEntity, EmBase_SetMoveLockTimer, EmBase_SetTargetHandle,
+    EmBase_SpawnFootstepParticle, EmBase_SpawnShockwaveRingBullet, EmBase_TryEnterStunState,
+    EmBase_UpdateAggroTarget, EmBase_UpdateAttachedLaserBeam, EmBase_UpdateAttackHitboxes,
+    EmBase_UpdateBuddyFootPrintFollow, EmBase_UpdateCombustEffect,
+    EmBase_UpdateControlledEnemyCamera, EmBase_UpdateElectricShieldAttack,
+    EmBase_UpdateFlashlightTaunt, EmBase_UpdateFootstepSounds, EmBase_UpdateGravityAndTriggerPush,
+    EmBase_UpdateGravityZoneAndGroundCollision, EmBase_UpdateGroundAndWallCollision,
+    EmBase_UpdateGroupFormationAndCooldowns, EmBase_UpdateHackedAndSubjugatedState,
+    EmBase_UpdateHackingPropagationBeam, EmBase_UpdateHijackBoostEffect,
+    EmBase_UpdatePlayerControlledEnemy, EmBase_UpdateRiddenInput, EmBase_UpdateSlopePitchRoll,
+    EmBase_UpdateTargetLookAtAngles, EmBase_UpdateWeaponAutoFire, EmBase_changeEnemy,
+    EmBase_changeNPC, EmBase_clearDispHpBar, EmBase_endCoverBoar, EmBase_endSleep,
+    EmBase_offAlwaysSuperArmor, EmBase_offHackingEnable, EmBase_onAlwaysSuperArmor,
+    EmBase_onHackingEnable, EmBase_setDieRtn, EmBase_setSandAppearWaitClear, EmBase_startSlide,
+    EmBase_update_bounds, IsPlayerOriginAttack, RandomRange_Init, RandomRange_Roll,
+    ResetShootingGuns, SpawnShootingBullet, SpawnShootingBulletBurst, UpdateShootingGuns,
+    UpdateShootingLaser, UpdateShootingLaserWeave, UpdateShootingWeaveAndFire,
+    remote_control_machines,
+};
+use crate::{CStrPtr, HasVTable};
 use crate::bindings::{
     Hw::cVec3,
     cModel::{
         Behavior::{
-            BAB::Pl0000::Pl0000,
+            BAB::{BehaviorAppBase, Pl0000::Pl0000},
             EmBase::{EmBase, EmBaseManagerImplement, EnemySearchNav},
         },
         BehaviorEx::Damage::ExDamage,
@@ -24,33 +61,13 @@ use crate::bindings::{
         EmBase_CanBeTaunted, EmBase_KillAfterHackOver, EmBase_OnHijacked,
         EmBase_SetupViewerPlacement, EmBase_activate_taunt, EmBase_vUpdateCameraAlpha,
         EmBaseManagerImplement_vHasControlledEnemy, EmBaseManagerImplement_vIsHijacked,
-        GetEmBaseManager, remote_control_machines,
+        GetEmBaseManager,
     },
 };
 use crate::gameext::get_player;
+use crate::gameext::threads::Scene;
 use crate::generics::StaticArray;
-use crate::bindings::cModel::Behavior::Entity;
-use crate::bindings::cModel::CharaterController::CharacterController;
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{
-    EmBase_GetCharacterController, EmBase_EndVoltEffect, EmBase_IsVoltEffectActive,
-    EmBase_ApplyCombustEffect, EmBase_ApplyStunEffect, EmBase_CanBeStunned, EmBase_TryEnterStunState,
-    EmBase_CalculateDamage, EmBase_ClearHateTarget, EmBase_OnAccBoostHijacked,
-    EmBase_ResetRecoveryCollisionPositions, EmBase_SetMoveLockTimer,
-    EmBase_SetTargetHandle, EmBase_changeEnemy, EmBase_changeNPC,
-    EmBase_clearDispHpBar, EmBase_setDieRtn, EmBase_update_bounds,
-    EmBase_endCoverBoar, EmBase_endSleep, EmBase_offAlwaysSuperArmor, EmBase_offHackingEnable,
-    EmBase_onAlwaysSuperArmor, EmBase_onHackingEnable, EmBase_setSandAppearWaitClear,
-    EmBase_startSlide,
-    ApplyNodeShootingParamsToGun, IsPlayerOriginAttack, RandomRange_Init, RandomRange_Roll,
-    ResetShootingGuns, SpawnShootingBullet, SpawnShootingBulletBurst, UpdateShootingGuns,
-    UpdateShootingLaser, UpdateShootingLaserWeave, UpdateShootingWeaveAndFire,
-};
-use crate::bindings::cModel::cDmgHitWk;
 use crate::zeroed_unchecked;
-use crate::bindings::BOOL;
-use crate::bindings::Math::cVec4;
-use crate::bindings::cModel::Behavior::EmBase::RandomRange;
 
 impl RandomRange {
     /// A range from `min` to `max` whose `value` is already drawn, in hundredths from the C runtime `rand`.
@@ -210,11 +227,7 @@ impl EmBase {
     #[allow(deprecated)]
     pub fn is_player_origin_attack(&self, hit: &cDmgHitWk) -> bool {
         unsafe {
-            IsPlayerOriginAttack(
-                (&raw const *self).cast_mut(),
-                (&raw const *hit).cast_mut(),
-            )
-            .get()
+            IsPlayerOriginAttack((&raw const *self).cast_mut(), (&raw const *hit).cast_mut()).get()
         }
     }
 
@@ -303,6 +316,7 @@ impl EmBase {
         self.exDamage.set_receives_hits(enabled);
     }
 
+    #[allow(deprecated)]
     pub fn control(&mut self) {
         let player = get_player().map_or(null_mut(), from_mut);
         // SAFETY: `player` is null or a live `Pl0000`, and the handle belongs to `self`.
@@ -311,12 +325,49 @@ impl EmBase {
         }
     }
 
+    #[allow(deprecated)]
     pub fn control_by_player(&mut self, player: Option<&'static mut Pl0000>) {
         let player = player.map_or(null_mut(), from_mut);
         // SAFETY: `player` is null or a live `Pl0000`, and the handle belongs to `self`.
         unsafe {
             remote_control_machines(player, &mut self.get_handle(), 0, 0);
         }
+    }
+
+    /// Transfers control from `player` to this enemy, optionally playing the control effect and updating save data.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn remote_control(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        player: &mut Pl0000,
+        play_effect: bool,
+        update_save: bool,
+    ) {
+        let mut handle = self.get_handle();
+        // SAFETY: `player` and `self` are live behaviors and caller upholds the thread invariant.
+        unsafe {
+            remote_control_machines(
+                player,
+                &mut handle,
+                i32::from(play_effect),
+                i32::from(update_save),
+            );
+        }
+    }
+
+    /// Whether this enemy's actions are currently locked.
+    pub fn is_action_locked(&self) -> bool {
+        let f = self.vt().vIsActionLocked;
+        // SAFETY: `self` is a live `EmBase` and `f` comes from its own vtable and only reads state.
+        unsafe { f(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Destroys child entities owned by this enemy.
+    pub fn destroy_child_entities(&mut self) {
+        let f = self.vt().vDestroyChildEntities;
+        // SAFETY: `self` is a live `EmBase` and `f` comes from its own vtable.
+        unsafe { f(self) };
     }
 
     pub fn goRomeoJuliet(&mut self) {
@@ -372,13 +423,13 @@ impl EmBase {
     /// Whether the enemy's class allows hacking it now: always true except for `Em1100` and `Em0030`, which decide from their own state.
     pub fn can_be_hacked(&mut self) -> bool {
         let f = self.vt().vCanBeHacked;
-        unsafe { f(self) != 0 }
+        unsafe { f(self).get() }
     }
 
     /// True only for `Em1100`, false for every other enemy class.
     pub fn has_hacking_charge_override(&mut self) -> bool {
         let f = self.vt().vHasHackingChargeOverride;
-        unsafe { f(self) != 0 }
+        unsafe { f(self).get() }
     }
 
     pub fn hacking_charge(&mut self) -> f32 {
@@ -403,8 +454,8 @@ impl EmBase {
 
     /// 1 for every enemy class but `Em3000`, which returns 0 while one of its own values is 4.
     pub fn hacking_flag_0x530(&mut self) -> i32 {
-        let f = self.vt().vHackingFlag_0x530;
-        unsafe { f(self) }
+        let f = self.vt().vRequiresHackingMinigame;
+        i32::from(unsafe { f(self) }.get())
     }
 
     /// The enemy's level through its class's level read, which for every enemy class returns the stored level.
@@ -940,6 +991,502 @@ impl EmBase {
     pub fn gravity_suppression_timer(&self) -> f32 {
         self.gravity_suppression_timer
     }
+
+    /// Activates this enemy and refreshes visibility on its model, weapons, and attached equipment.
+    pub fn activate(&mut self) {
+        let f = self.vt().vActivate;
+        // SAFETY: `self` is a live `EmBase` and `f` comes from its own vtable.
+        unsafe { f(self) };
+    }
+
+    /// Applies scaled damage to this enemy through `vOnDamage` and returns the computed damage before intangibility clamping.
+    pub fn apply_damage(
+        &mut self,
+        base_damage: i32,
+        hit: Option<&mut cDmgHitWk>,
+        damage_scale: f32,
+    ) -> u32 {
+        let f = self.vt().vOnDamage;
+        let hit_ptr = hit.map_or(null_mut(), from_mut);
+        // SAFETY: `self` is a live `EmBase`, `hit_ptr` is null or valid for the call, and `f` is its own vtable slot.
+        unsafe { f(self, base_damage, hit_ptr, damage_scale) }
+    }
+
+    /// Starts or schedules hitstop on this enemy for `frames` frames at time `scale` after `delay` frames.
+    pub fn start_hit_stop(&mut self, frames: i32, scale: f32, delay: i32) {
+        let f = self.vt().vSetHitStop;
+        let behavior: &mut Behavior = self;
+        // SAFETY: `behavior` is a live `EmBase` viewed as `Behavior` and `f` is its own vtable slot.
+        unsafe { f(behavior, frames.max(0), scale, delay.max(0)) };
+    }
+
+    /// Evaluates attack eligibility and starts an attack or controlled action when allowed.
+    pub fn try_attack(&mut self) -> bool {
+        let f = self.vt().vTryAttack;
+        // SAFETY: `self` is a live `EmBase` and `f` comes from its own vtable.
+        unsafe { f(self) }.get()
+    }
+
+    /// Emits sound event `name` at world position `pos` through `vEmitSoundAtPos`, returning the sound handle or 0.
+    pub fn emit_sound_at_pos(
+        &mut self,
+        name: &CStr,
+        mut pos: cVec4,
+        attached: Option<&mut BehaviorAppBase>,
+        bone_id: Option<u32>,
+        flags: SoundEventFlags,
+    ) -> u32 {
+        let f = self.vt().vEmitSoundAtPos;
+        let attached_ptr = attached.map_or(null_mut(), from_mut);
+        let bone = bone_id.unwrap_or(u32::MAX);
+        // SAFETY: `self` is a live `EmBase`, `name` is NUL-terminated, `pos` is a local vector, and `f` is its own vtable slot.
+        unsafe { f(self, name.as_cptr(), &mut pos, attached_ptr, bone, flags) }
+    }
+
+    /// Fires a bullet from `bone_id` (or the model transform when `None`), optionally aimed at the current target with random spread; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_aimed_bullet_from_bone(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        bone_id: Option<u16>,
+        mut local_offset: cVec4,
+        speed_scale: f32,
+        aim_at_target: bool,
+        alt_weapon_type: bool,
+        random_spread_rad: Option<f32>,
+        out_muzzle_pos: Option<&mut cVec4>,
+    ) {
+        let bone = bone_id.map_or(-1, i32::from);
+        let (apply_spread, spread_rad) = match random_spread_rad {
+            Some(rad) => (BOOL::TRUE, rad),
+            None => (BOOL::FALSE, 0.0),
+        };
+        let out_ptr = out_muzzle_pos.map_or(null_mut(), from_mut);
+        // SAFETY: `self` is a live `EmBase`, caller upholds the thread invariant, and pointers are valid or null.
+        unsafe {
+            EmBase_FireAimedBulletFromBone(
+                self,
+                bone,
+                &mut local_offset,
+                speed_scale,
+                BOOL::from(aim_at_target),
+                BOOL::from(alt_weapon_type),
+                out_ptr,
+                apply_spread,
+                spread_rad,
+            );
+        }
+    }
+
+    /// Spawns an expanding shockwave ring bullet owned by this enemy at `position`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn spawn_shockwave_ring(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        mut position: cVec4,
+        speed: f32,
+        lifetime_frames: f32,
+        mut rotation: cVec4,
+        radius: f32,
+        alt_weapon_type: bool,
+    ) {
+        // SAFETY: `self` is a live `EmBase`, caller upholds the thread invariant, and vector pointers are valid locals.
+        unsafe {
+            EmBase_SpawnShockwaveRingBullet(
+                self,
+                &mut position,
+                speed,
+                lifetime_frames,
+                &mut rotation,
+                radius,
+                BOOL::from(alt_weapon_type),
+            );
+        }
+    }
+
+    /// Fires a 21-bullet radial spread from `bone_id` (or the model transform when `None`), optionally writing the muzzle world position; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_ring_spread_21_bullets(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        bone_id: Option<u16>,
+        mut local_offset: cVec4,
+        out_muzzle_pos: Option<&mut cVec4>,
+    ) {
+        let bone = bone_id.map_or(-1, i32::from);
+        let out_ptr = out_muzzle_pos.map_or(null_mut(), from_mut);
+        // SAFETY: `self` is a live `EmBase`, caller upholds the thread invariant, and pointers are valid or null.
+        unsafe { EmBase_FireRingSpread21Bullets(self, bone, &mut local_offset, out_ptr) };
+    }
+
+    /// Fires a hover-flight bullet from bone `0xf01` of this enemy's primary class weapon when it is an `Em0030`; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_hover_flight_bullet(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_FireHoverFlightBullet(self) };
+    }
+
+    /// Fires a burst from this controlled enemy's primary class weapon, consuming ammo and emitting muzzle effects; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_controlled_weapon_shot(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_FireControlledWeaponShot(self) };
+    }
+
+    /// Fires a head-mounted bullet from bone 1 of this controlled enemy; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_controlled_head_bullet(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_FireControlledHeadBullet(self) };
+    }
+
+    /// Fires a bullet from bone `0x130` with weapon-type mode bit `mode & 1`; advances the main RNG.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_bone_130_bullet(&mut self, _scene: &mut Scene<'_>, mode: u32) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_FireBone130Bullet(self, mode) };
+    }
+
+    /// Updates the attached laser beam entity's transform and state on this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_attached_laser_beam(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateAttachedLaserBeam(self) };
+    }
+
+    /// Whether this enemy is acting as a player buddy or is directly controlled by 2B.
+    pub fn is_buddy_or_controlled_by_2b(&self) -> bool {
+        self.is_player_buddy.get() || self.is_2b_controlled.get()
+    }
+
+    /// Base attack value computed from this enemy's level table row, object variant, and damage-reduction shield.
+    #[allow(deprecated)]
+    pub fn exp_base_attack_for_level(&self) -> i32 {
+        // SAFETY: `self` is a live `EmBase` and the callee only reads its level row and flags.
+        unsafe { EmBase_GetExpInfoByLevel(from_ref(self).cast_mut()) }
+    }
+
+    /// Outgoing attack damage multiplier from variant, corpse scale, buddy/control flags, and active taunt.
+    #[allow(deprecated)]
+    pub fn attack_damage_scale(&self) -> f32 {
+        // SAFETY: `self` is a live `EmBase` and the callee only reads its own state and global flags.
+        unsafe { EmBase_GetAttackDamageScale(from_ref(self).cast_mut()) }
+    }
+
+    /// Starts the 2-second gravity pull effect toward `center`; returns `false` when `center` is not finite.
+    pub fn set_gravity_pull_effect(&mut self, center: cVec3) -> bool {
+        if !center.is_finite() {
+            return false;
+        }
+        self.gravity_pull_timer = 2.0;
+        self.gravity_pull_center = cVec4::new(center.x, center.y, center.z, 1.0);
+        true
+    }
+
+    /// Updates the closest entity to avoid when `handle` is closer than the current one and resets the 0.2s avoid timer.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_closest_avoid_entity(&mut self, _scene: &mut Scene<'_>, mut handle: EntityHandle) {
+        // SAFETY: `self` is a live `EmBase`, `handle` is a valid local, and caller upholds the thread invariant.
+        unsafe { EmBase_SetClosestAvoidEntity(self, &mut handle) };
+    }
+
+    /// Emits viewer particle `effect_id` on this enemy's viewer socket, optionally propagating to active `Em0030Parts`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn emit_viewer_particle(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        effect_id: i32,
+        propagate_em0030_parts: bool,
+    ) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_EmitViewerParticle(self, effect_id, BOOL::from(propagate_em0030_parts)) };
+    }
+
+    /// Spawns a footstep ground or water splash effect at `bone_id` (or model transform when `None`).
+    #[allow(deprecated)]
+    pub fn spawn_footstep_particle(
+        &mut self,
+        footstep_type: i32,
+        bone_id: Option<u16>,
+        material_flags: u32,
+    ) {
+        let bone = bone_id.map_or(-1, i32::from);
+        // SAFETY: `self` is a live `EmBase` and the callee bounds-checks the bone index.
+        unsafe { EmBase_SpawnFootstepParticle(self, footstep_type, bone, material_flags) };
+    }
+
+    /// Recomputes this enemy's time scale from animation state, difficulty, slow-motion blend, and hitstop state.
+    #[allow(deprecated)]
+    pub fn update_time_scale(&mut self) {
+        // SAFETY: `self` is a live `EmBase`.
+        unsafe { EmBase_1406faaa0(self) };
+    }
+
+    /// Refreshes the controlled player's `CharacterController` pointer and applies forced-move or talk-range stick input.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_controlled_ai_input(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_1406b7880(self) };
+    }
+
+    /// Updates aggro awareness state and acquires or clears the current target handle.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_aggro_target(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateAggroTarget(self) };
+    }
+
+    /// Updates active melee/weapon attack hitboxes and attack alert flags for this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_attack_hitboxes(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateAttackHitboxes(self) };
+    }
+
+    /// Runs ground and wall collision ray/capsule sweeps and penetration resolution for this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_ground_and_wall_collision(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateGroundAndWallCollision(self) };
+    }
+
+    /// Applies gravity acceleration and path-trigger push forces to this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_gravity_and_trigger_push(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateGravityAndTriggerPush(self) };
+    }
+
+    /// Updates gravity zone orientation, ground ray collision, slope slide, and bone attachment for this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_gravity_zone_and_ground_collision(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateGravityZoneAndGroundCollision(self) };
+    }
+
+    /// Raycasts terrain under this enemy to align its slope pitch and roll angles.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_slope_pitch_roll(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateSlopePitchRoll(self) };
+    }
+
+    /// Computes yaw and pitch angles from this enemy toward its current target's lock-on point.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_target_look_at_angles(&mut self, _scene: &Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateTargetLookAtAngles(self) };
+    }
+
+    /// Ticks automatic weapon firing, ammo consumption, and bullet spawning for this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_weapon_auto_fire(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateWeaponAutoFire(self) };
+    }
+
+    /// Ticks burn damage, fire spread exposure, and combust particle decay on this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_combust_effect(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateCombustEffect(self) };
+    }
+
+    /// Updates coordinated enemy group membership, formation movement requests, and attack cooldowns.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_group_formation_and_cooldowns(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateGroupFormationAndCooldowns(self) };
+    }
+
+    /// Ticks the hijack-boost buff timer and draws aggro from nearby enemies.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_hijack_boost_effect(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateHijackBoostEffect(self) };
+    }
+
+    /// Updates remote-hacking progress, subjugated state transitions, and hijack interaction events.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_hacked_and_subjugated_state(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateHackedAndSubjugatedState(self) };
+    }
+
+    /// Updates the hacking propagation beam projectiles and hacking gauge HUD for this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_hacking_propagation_beam(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateHackingPropagationBeam(self) };
+    }
+
+    /// Processes direct player control actions, self-destruct hold, and weapon firing on a controlled enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_player_controlled_enemy(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdatePlayerControlledEnemy(self) };
+    }
+
+    /// Reads movement and jump inputs from a player riding this enemy and handles dismount triggers.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_ridden_input(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateRiddenInput(self) };
+    }
+
+    /// Updates buddy path-following along the controlled player's recent footprint trail.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_buddy_footprint_follow(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateBuddyFootPrintFollow(self) };
+    }
+
+    /// Updates manual lock-on and auto-target camera tracking while this enemy is player-controlled.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_controlled_enemy_camera(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateControlledEnemyCamera(self) };
+    }
+
+    /// Ticks this enemy's electric shield hitbox and emits shield damage hits into the world.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_electric_shield_attack(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateElectricShieldAttack(self) };
+    }
+
+    /// Evaluates flashlight beam exposure from the player's pod to build and trigger flashlight taunt.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_flashlight_taunt(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateFlashlightTaunt(self) };
+    }
+
+    /// Emits footstep sounds and particles based on animation sequence events and ground contact.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_footstep_sounds(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `EmBase` and caller upholds the thread invariant.
+        unsafe { EmBase_UpdateFootstepSounds(self) };
+    }
+
+    /// Whether this enemy is acting as a player-allied buddy.
+    pub fn is_player_buddy(&self) -> bool {
+        self.is_player_buddy.get()
+    }
+
+    /// Whether this enemy is currently under remote hijack control.
+    pub fn is_remotely_controlled(&self) -> bool {
+        self.is_remotely_controlled.get()
+    }
+
+    /// Handle of the entity currently hijacking this enemy, or `None` when unset.
+    pub fn hijacker_handle(&self) -> Option<EntityHandle> {
+        self.hijacker_handle
+            .is_some()
+            .then_some(self.hijacker_handle)
+    }
+
+    /// Handle of the player owning this enemy as a buddy, or `None` when unset.
+    pub fn buddy_owner_handle(&self) -> Option<EntityHandle> {
+        self.buddy_owner_player_handle
+            .is_some()
+            .then_some(self.buddy_owner_player_handle)
+    }
+
+    /// Handle of the rider mounted on this enemy, or `None` when unset.
+    pub fn mounted_rider_handle(&self) -> Option<EntityHandle> {
+        self.mounted_rider_handle
+            .is_some()
+            .then_some(self.mounted_rider_handle)
+    }
+
+    /// Handle of the mount entity this enemy is riding, or `None` when unset.
+    pub fn mount_entity_handle(&self) -> Option<EntityHandle> {
+        self.mount_entity_handle
+            .is_some()
+            .then_some(self.mount_entity_handle)
+    }
+
+    /// Remaining taunt duration on this enemy in seconds.
+    pub fn taunt_timer(&self) -> f32 {
+        self.taunt_timer
+    }
+
+    /// Damage multiplier currently active from taunt on this enemy.
+    pub fn taunt_multiplier(&self) -> f32 {
+        self.taunt_multiplier
+    }
+
+    /// Remaining death-immunity floor timer on this enemy in seconds.
+    pub fn death_immunity_timer(&self) -> f32 {
+        self.death_immunity_timer
+    }
+
+    /// Remaining zero-gravity status timer on this enemy in seconds.
+    pub fn zero_gravity_timer(&self) -> f32 {
+        self.zero_gravity_timer
+    }
+
+    /// Whether the HP bar display is suppressed on this enemy.
+    pub fn is_hp_bar_hidden(&self) -> bool {
+        self.display_hp_bar_off.get()
+    }
+
+    /// Enables or disables suppressing the HP bar display on this enemy.
+    pub fn set_hp_bar_hidden(&mut self, hidden: bool) {
+        self.display_hp_bar_off = BOOL::from(hidden);
+    }
+
+    /// Whether this enemy vanishes on death without playing a corpse death state.
+    pub fn is_disappear_die(&self) -> bool {
+        self.disappear_die.get()
+    }
+
+    /// Enables or disables vanishing immediately on death for this enemy.
+    pub fn set_disappear_die(&mut self, disappear: bool) {
+        self.disappear_die = BOOL::from(disappear);
+    }
+
+    /// Whether eye glow visual effects are suppressed on this enemy.
+    pub fn suppresses_eye_fx(&self) -> bool {
+        self.suppress_eye_fx.get()
+    }
+
+    /// Enables or disables suppressing eye glow visual effects on this enemy.
+    pub fn set_suppress_eye_fx(&mut self, suppress: bool) {
+        self.suppress_eye_fx = BOOL::from(suppress);
+    }
 }
 
 impl EnemySearchNav {
@@ -1024,6 +1571,26 @@ impl EmBaseManagerImplement {
     /// The manager's list of enemy handles, up to 256; resolve each handle before use.
     pub fn active_enemies(&self) -> &StaticArray<EntityHandle, 256> {
         &self.all_enemies
+    }
+
+    /// Currently tracked hostile enemy handles, up to 256; resolve each handle before use.
+    pub fn hostile_enemies(&self) -> &StaticArray<EntityHandle, 256> {
+        &self.hostile_enemies
+    }
+
+    /// Currently tracked attack-boosted enemy handles, up to 256; resolve each handle before use.
+    pub fn boosted_enemies(&self) -> &StaticArray<EntityHandle, 256> {
+        &self.boosted_enemies
+    }
+
+    /// Whether any managed enemy is currently flagged as aggressive.
+    pub fn any_enemy_aggressive(&self) -> bool {
+        self.any_enemy_aggressive != 0
+    }
+
+    /// Whether any managed enemy is currently flagged as in battle.
+    pub fn any_enemy_in_battle(&self) -> bool {
+        self.any_enemy_in_battle != 0
     }
 
     /// The listed enemies that resolve, are not hijacked, lie closer than the square root of `squared_radius` to `player_pos`, can be taunted and have at most 0.5 left on their taunt timer; empty while the manager's controlled-enemy handle resolves.

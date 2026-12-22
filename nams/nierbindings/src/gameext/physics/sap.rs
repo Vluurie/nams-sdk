@@ -18,23 +18,26 @@ use std::mem::zeroed;
 use std::ops::ControlFlow;
 use std::ptr::null_mut;
 
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    cObjHit_GetBehavior, cObjHit_Init, cObjHit_IsCollisionActive, cObjHit_SetCapsuleVerticalBounds,
+};
 use crate::{
     bindings::{
         Hw::{SAP_CollisionManager, cVec3},
         Math::cVec4,
         cModel::{
-            Behavior::Entity, Entity::EntityHandle, HitPrimType, SAPAxis, SAPEndpoint, SAPNode,
-            cHitPrim, cObjHit,
+            Behavior::{Behavior, Entity},
+            Entity::EntityHandle,
+            HitPrimType, SAPAxis, SAPEndpoint, SAPNode, cHitPrim, cObjHit,
         },
         funcgen::Funcs::{
-            SAPAxis_InsertEndpoints, cHitPrim_RecalcWorldPositions,
-            cObjHit_InitCapsule, cObjHit_DoCollision, cObjHit_ctor, cObjHit_dtor,
+            SAPAxis_InsertEndpoints, cHitPrim_RecalcWorldPositions, cObjHit_DoCollision,
+            cObjHit_InitCapsule, cObjHit_ctor, cObjHit_dtor,
         },
     },
     game_globals,
 };
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::cObjHit_IsCollisionActive;
 
 impl cHitPrim {
     /// Geometric primitive shape kind of this hit volume.
@@ -79,7 +82,9 @@ impl cHitPrim {
 
     /// Entity handle this hit primitive is attached to, or `None` when detached.
     pub fn attached_entity(&self) -> Option<EntityHandle> {
-        self.attached_entity.is_some().then_some(self.attached_entity)
+        self.attached_entity
+            .is_some()
+            .then_some(self.attached_entity)
     }
 
     /// Skeleton bone index this hit primitive follows, or `None` when unbound.
@@ -264,6 +269,84 @@ impl cObjHit {
                 }
             }
         }
+    }
+}
+
+impl cObjHit {
+    /// Initializes a hit capsule attached to the given bone.
+    #[allow(deprecated)]
+    pub fn init_capsule_on_bone(
+        &mut self,
+        entity: &mut Entity,
+        mut center: cVec4,
+        radius: f32,
+        height: f32,
+        bone_index: i32,
+        hit_group: i16,
+        attack_type: i32,
+        flags: i32,
+    ) {
+        // SAFETY: `self` and `entity` are valid mutable references and `center` is a valid local.
+        unsafe {
+            cObjHit_InitCapsule(
+                self,
+                entity,
+                &mut center,
+                radius,
+                height,
+                bone_index,
+                hit_group,
+                attack_type,
+                flags,
+            )
+        };
+    }
+
+    /// Updates a vertical capsule's local start offset, radius, and height and refreshes its world bounds.
+    #[allow(deprecated)]
+    pub fn set_capsule_vertical_bounds(
+        &mut self,
+        mut start_pos: cVec4,
+        radius: f32,
+        height: f32,
+    ) -> bool {
+        unsafe { cObjHit_SetCapsuleVerticalBounds(self, &mut start_pos, radius, height) }.get()
+    }
+
+    /// Initializes a segment hit body on `entity` from `position` along `direction` with radius `radius` and registers it in the SAP.
+    #[allow(deprecated)]
+    #[allow(clippy::too_many_arguments)]
+    pub fn init_segment(
+        &mut self,
+        entity: &mut Entity,
+        mut position: cVec4,
+        radius: f32,
+        mut direction: cVec3,
+        bone_idx: i32,
+        hit_group: i16,
+        attack_type: i32,
+        hit_flags: u32,
+    ) -> bool {
+        unsafe {
+            cObjHit_Init(
+                self,
+                entity,
+                &mut position,
+                radius,
+                &mut direction,
+                bone_idx,
+                hit_group,
+                attack_type,
+                hit_flags,
+            )
+        }
+        .get()
+    }
+
+    /// Resolves the owning behavior for this hit object's entity handle, or `None` when unloaded.
+    #[allow(deprecated)]
+    pub fn owner_behavior_mut(&mut self) -> Option<&mut Behavior> {
+        unsafe { cObjHit_GetBehavior(self).as_mut() }
     }
 }
 

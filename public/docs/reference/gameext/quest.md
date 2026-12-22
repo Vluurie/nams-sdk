@@ -20,6 +20,7 @@ Source: [api.rs](../../../../nams/nierbindings/src/gameext/quest/api.rs)
 | `fn statistics() -> QuestStats` | Aggregate quest counters (req / done / fin / completable / ...). |
 | `fn request_state(quest_id: QuestID) -> bool` | Request a quest to advance to its next state; returns `true` if accepted. |
 | `fn clear_stage_items(quest_id: u32, stage: i32)` | Remove a quest stage's required items from the player inventory. |
+| `fn is_sub_quest_active(quest_id: QuestID) -> bool` | Whether sub-quest `quest_id` is currently active. |
 | `fn quest_id(raw: i32) -> QuestID` | Build a `QuestID` from its raw numeric id. |
 
 ## `nierbindings::gameext::quest::loader`

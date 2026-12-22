@@ -63,9 +63,8 @@ use crate::bindings::cModel::Behavior::DATHeader;
 use crate::bindings::cModel::Collision::COLHdr;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    FileRead_Manager_useCountDown,
-    FileRead_Manager_requestEnd, FileRead_Manager_findWork,
-    FileRead_Manager_getData, FileRead_Manager_useCountUp, FileRead_Manager_isReadEnd,
+    FileRead_Manager_findWork, FileRead_Manager_getData, FileRead_Manager_isReadEnd,
+    FileRead_Manager_requestEnd, FileRead_Manager_useCountDown, FileRead_Manager_useCountUp,
     FileSystem_FileExists, FileSystem_GetSize, GetGameFileParts, GetGameFileSize, Hw_cFmerge_Set,
     load_subfile,
 };

@@ -10,10 +10,19 @@ Source: [access_points.rs](../../../../nams/nierbindings/src/gameext/world/acces
 
 | Item | What it does |
 | --- | --- |
+| `enum TransporterState` | Active state of a `BehaviorTransporterBa` access point. |
 | `fn BehaviorLibraryAccessPoint::can_interact(&self) -> bool` | Whether this library access point is active and open for interaction. |
 | `fn BehaviorLibraryAccessPoint::target_handle(&self) -> Option<EntityHandle>` | Handle of the entity currently linked to this library access point, or `None` when unset. |
 | `fn BehaviorTransporterBa::request_activate(&mut self)` | Requests activation of this transporter access point. |
 | `fn BehaviorTransporterBa::clear_activate_request(&mut self)` | Clears any pending activation request on this transporter access point. |
+| `fn BehaviorTransporterBa::transporter_state(&self) -> Option<TransporterState>` | Current transporter state machine phase, or `None` for another state. |
+| `fn BehaviorTransporterBa::is_jammed(&self) -> bool` | Whether the jammed barrier effect is currently shown on this access point. |
+| `fn BehaviorTransporterBa::is_marker_shown(&self) -> bool` | Whether the unlocked fast-travel marker effect is currently shown on this access point. |
+| `fn BehaviorTransporterBa::location_name(&self) -> Option<String>` | Fast-travel codename of this access point, or `None` when empty. |
+| `fn BehaviorTransporterBa::is_unlocked(&self, _scene: &Scene<'_>) -> bool` | Whether this access point's fast-travel location is unlocked in the active save. |
+| `fn BehaviorTransporterBa::is_ready_to_unlock(&mut self, _token: &impl CanPlay) -> bool` | Whether this access point's fast-travel entry is ready to be unlocked. |
+| `fn BehaviorTransporterBa::is_access_prompt_skipped(&self) -> bool` | Whether the access interaction prompt is skipped on this access point. |
+| `fn BehaviorTransporterBa::set_skip_access_prompt(&mut self, skip: bool)` | Sets whether the access interaction prompt is skipped on this access point. |
 | `fn BaAccess::is_initially_disabled(&self) -> bool` | Whether this access point starts disabled until enabled by an event. |
 | `fn BaAccess::access_icon_type(&self) -> i32` | Interaction prompt icon type configured on this access point. |
 | `fn Ba2014::owner_handle(&self) -> Option<EntityHandle>` | Entity handle of the actor this prop is attached to, or `None` when unset. |
@@ -42,6 +51,17 @@ Source: [animals.rs](../../../../nams/nierbindings/src/gameext/world/animals.rs)
 | `fn BaAnimal::is_feed_interact_active(&self) -> bool` | Whether this animal is currently interacting with a placed feed item. |
 | `fn BaAnimal::feed_item_pos(&self) -> cVec3` | World position of the currently tracked feed item. |
 | `fn BaAnimal::clear_ride_interaction_target(&mut self, _scene: &mut Scene<'_>)` | Releases any active feed or ride interaction target from the player item manager and resets target fields. |
+| `fn BaAnimal::spawn_footstep_particles(&mut self, _scene: &mut Scene<'_>, kind: i32)` | Emits footstep particles for active foot sequence flags using terrain `kind`. |
+| `fn BaAnimal::spawn_footstep_particle(&mut self, _scene: &mut Scene<'_>, call_id: i32, bone_id: i32, floor_attribute: u32, socket: &mut ParticleSocket)` | Spawns one footstep particle `call_id` at `bone_id` for `floor_attribute` into `socket`. |
+| `fn BaAnimal::apply_damage_hit(&mut self, _scene: &mut Scene<'_>, hit: &mut cDmgHitWk, show_hud: bool) -> bool` | Applies `hit` damage to this animal, optionally showing HUD feedback, and returns whether damage was applied. |
+| `fn BaAnimal::should_ignore_damage_from(&self, _scene: &Scene<'_>, hit: &cDmgHitWk) -> bool` | Whether incoming `hit` should be ignored by this animal. |
+| `fn BaAnimal::dismount_rider(&mut self, _scene: &mut Scene<'_>) -> bool` | Dismounts any active rider from this rideable animal, returning `false` when unridden or unrideable. |
+| `fn BaAnimal::is_grounded(&self) -> bool` | Whether this animal is standing on the ground. |
+| `fn BaAnimal::velocity(&self) -> cVec3` | Current linear velocity vector of this animal. |
+| `fn BaAnimal::set_velocity(&mut self, velocity: cVec3)` | Sets the linear velocity vector of this animal. |
+| `fn BaAnimal::is_gravity_disabled(&self) -> bool` | Whether gravity simulation is currently disabled on this animal. |
+| `fn BaAnimal::set_gravity_disabled(&mut self, disabled: bool)` | Enables or disables gravity simulation on this animal. |
+| `fn BaAnimal::mesh_fade_alpha(&self) -> f32` | Current mesh fade alpha applied to this animal. |
 | `fn Baa000::start_flee_from(&mut self, threat_pos: cVec3) -> bool` | Starts fleeing away from `threat_pos`, stepping the shared RNG once; returns false when `threat_pos` is not finite. |
 | `fn Baa000::init_corpse_state(&mut self)` | Transitions this boar into its corpse state, clearing ride interaction and updating animations. |
 | `fn Baa000::is_threat_in_view_range(&mut self, _scene: &Scene<'_>) -> bool` | Refreshes the nearest player or buddy threat handle and reports whether it lies within the 120-degree front cone, 3 world units vertically, and 15 world units distance. |
@@ -50,6 +70,9 @@ Source: [animals.rs](../../../../nams/nierbindings/src/gameext/world/animals.rs)
 | `fn Baa000::turn_toward_point(&mut self, target: cVec3, rate: f32, max_step: f32) -> bool` | Rotates this boar's yaw toward `target` using `rate` and `max_step` radians; false when any input is not finite. |
 | `fn Baa000::find_safe_flee_position(&mut self, _scene: &Scene<'_>, start_pos: cVec3, dir: cVec3) -> Option<cVec3>` | Raycasts 15 world units along `dir` from `start_pos` (recursing if blocked) to find a safe flee destination; `None` on non-finite inputs or failure. |
 | `fn Baa010::set_move_target(&mut self, target: cVec3) -> bool` | Sets this moose's movement destination to `target` and rolls a fresh idle duration (250..320 frames) via RNG; false when `target` is not finite. |
+| `fn Baa010::dismount_rider(&mut self, _scene: &mut Scene<'_>)` | Dismounts any rider from this moose and runs moose-specific dismount cleanup. |
+| `fn Baa010::apply_ridden_velocity(&mut self, speed: f32, instant: bool, fast_damp: bool) -> bool` | Applies forward ridden velocity at `speed` with optional immediate speed snap or fast damping; false when `speed` is not finite. |
+| `fn Baa000::apply_ridden_velocity(&mut self, speed: f32, instant: bool, fast_damp: bool) -> bool` | Applies forward ridden velocity at `speed` with optional immediate speed snap or fast damping; false when `speed` is not finite. |
 | `fn Baa020::is_flock_leader(&self) -> bool` | Whether this bird acts as the leader of its flock. |
 | `fn Baa020::flock_member_count(&self) -> usize` | Number of flock members configured on this bird leader, clamped to the handle array length. |
 | `fn Baa020::flock_handles(&self) -> &[EntityHandle]` | Slice of registered flock member handles tracked by this bird leader. |
@@ -70,6 +93,7 @@ Source: [animals.rs](../../../../nams/nierbindings/src/gameext/world/animals.rs)
 | `fn AnimalRespawnMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the animal respawn manager for changes on the scene thread. |
 | `fn AnimalRespawnMut::as_ref(&self) -> AnimalRespawnRef<'_>` | A read view that cannot outlive this write view. |
 | `fn AnimalRespawnMut::forget_all(&mut self)` | Forgets every watched animal and every pending respawn: animals already gone stay gone, and living ones are not brought back once they are gone. |
+| `fn AnimalRespawnMut::register_tracked(&mut self, handle: EntityHandle) -> bool` | Registers `handle` with the animal respawn manager when it resolves to a `BaAnimal`, returning `true` if tracked. |
 | `fn BehaviorFish::anchor_entity_handle(&self) -> Option<EntityHandle>` | Anchor entity handle bound to this swimming fish, or `None` when unset. |
 | `fn BehaviorFish::child_entity_handle(&self) -> Option<EntityHandle>` | Child entity handle linked to this swimming fish, or `None` when unset. |
 | `fn BehaviorFish::velocity(&self) -> cVec3` | Current swimming velocity vector of this fish. |
@@ -166,6 +190,8 @@ Source: [elevator.rs](../../../../nams/nierbindings/src/gameext/world/elevator.r
 | `fn Ba0210::is_opened_saved(&self) -> bool` | Whether this elevator's unlocked state has been saved. |
 | `fn Ba0210::move_delay_duration(&self) -> f32` | Configured delay duration before this elevator begins moving. |
 | `fn Ba0210::move_delay_timer(&self) -> f32` | Remaining delay timer before this elevator begins moving. |
+| `fn ElevatorAction::request_floor(&mut self, floor: i32, arrive_time: f32, is_ride: bool)` | Requests this elevator action to move to `floor` over `arrive_time` seconds, with `is_ride` indicating an active passenger ride. |
+| `fn ElevatorAction::warp_companion(&mut self)` | Warps the active companion entity into this elevator action's cab. |
 
 ## `nierbindings::gameext::world::footprints`
 
@@ -196,6 +222,7 @@ Source: [gad.rs](../../../../nams/nierbindings/src/gameext/world/gad.rs)
 
 | Item | What it does |
 | --- | --- |
+| `fn GadManager::set_manual_filter_override(&mut self, _scene: &mut Scene<'_>, filter: HackingFilter, transition_secs: f32)` | Sets or clears the manual post-process filter override with a blend duration of `transition_secs` seconds. |
 | `struct FogLayerSnapshot` | Owned copy of one fog layer configuration. |
 | `struct GadRef` | Read view of graphics-adjust manager state safe to inspect while rendering runs. |
 | `fn GadRef::of(_scene: &'t Scene<'_>) -> Self` | Borrows graphics-adjust state for reading on the scene thread. |
@@ -282,6 +309,8 @@ Source: [gad_area.rs](../../../../nams/nierbindings/src/gameext/world/gad_area.r
 | --- | --- |
 | `const PRIM_TYPE_HEXAHEDRON` |  |
 | `struct Hexahedron` |  |
+| `fn PrimAtData::contains_point(&mut self, mut point: cVec4) -> bool` | Returns whether the given point lies outside this area primitive. |
+| `fn PrimAtHexahedronHigh::init_default_box(&mut self)` | Initializes this hexahedron volume to the default unit box. |
 | `fn PrimAtHexahedron::read_volume(&self) -> Hexahedron` |  |
 | `fn PrimAtHexahedron::write_volume(&mut self, volume: &Hexahedron)` |  |
 | `fn PrimAtHexahedron::refresh_edge_cache(&mut self)` |  |
@@ -315,6 +344,7 @@ Source: [gad_area.rs](../../../../nams/nierbindings/src/gameext/world/gad_area.r
 | `fn MapFilterMut::remove_filters(&mut self, name: &CStr) -> usize` | Removes every graphic adjust entry of this room named `name` and returns the count removed. |
 | `fn loaded_map_filters() -> Vec<&'static mut MapFilter>` |  |
 | `fn find_map_filter(room_id: i32) -> Option<&'static mut MapFilter>` |  |
+| `fn set_zone_filter(_scene: &mut Scene<'_>, zone_no: i32, ga_name: &CStr, suspend: bool)` | Suspends or unsuspends graphic adjust filter `ga_name` in zone `zone_no`. |
 
 ## `nierbindings::gameext::world::gad_xml`
 
@@ -439,6 +469,13 @@ Source: [map.rs](../../../../nams/nierbindings/src/gameext/world/map.rs)
 | `const fn hex_literal_to_decimal(mut value: i32) -> i32` | Decodes a BCD-encoded grid coordinate (e.g. `0x13` -> `13`). |
 | `const fn decimal_literal_to_hex(value: i32) -> i32` | Encodes a linear decimal grid coordinate into BCD (e.g. `13` -> `0x13`). |
 | `const fn grid_has_layout(grid_nr: i32) -> bool` | Whether a grid carries layout data (`wd2` and `wd4` have none). |
+| `fn is_position_in_ready_highres_grid(_token: &impl CanPlay, mut pos: cVec3) -> bool` | Whether `pos` lies inside a ready high-resolution map grid (or streaming is not fully enabled). |
+| `fn is_in_flashlight_zone(_token: &impl CanPlay, mut pos: cVec3) -> bool` | Whether `pos` lies inside an active flashlight trigger volume. |
+| `fn find_closest_point_on_active_path_curve(_token: &impl CanPlay, pos: cVec3, check_active: bool, check_area: bool) -> Option<cVec3>` | Finds the closest point on an active path trigger curve near `pos`, returning `None` when none overlaps or `pos` is not finite. |
+| `fn find_hit_disabled_area<'t>(_token: &'t impl CanPlay, mut pos: cVec3) -> Option<&'t Action>` | Returns the active hit-disabled area action overlapping `pos`, or `None` when outside any disabled area. |
+| `fn find_recovery_area<'t>(_token: &'t impl CanPlay, pos: cVec3) -> Option<&'t RecoveryArea>` | Returns the active recovery area overlapping `pos`, or `None` when outside any recovery area. |
+| `fn find_no_animal_area<'t>(_token: &'t impl CanPlay, pos: cVec3) -> Option<&'t NoAnimalArea>` | Returns the active no-animal area overlapping `pos`, or `None` when outside any no-animal area. |
+| `fn RecoveryState::start_fade(&mut self, _scene: &mut Scene<'_>)` | Starts the fade-out recovery transition on this recovery state. |
 | `const fn GridTile::q(&self) -> i32` | BCD-encoded `q` coordinate. |
 | `const fn GridTile::r(&self) -> i32` | BCD-encoded `r` coordinate. |
 | `const fn GridTile::center(&self) -> cVec3` | World-space center of this tile. |
@@ -562,7 +599,7 @@ Source: [notice_area.rs](../../../../nams/nierbindings/src/gameext/world/notice_
 | `fn NoticeAreaManagerRef::active_count(self) -> usize` | Number of currently active notice areas. |
 | `fn NoticeAreaManagerRef::query_flags(self, mut pos: cVec3, radius: f32) -> NoticeAreaFlags` | Returns the combined flags of all active notice areas overlapping the sphere `(pos, radius)`. |
 | `struct NoticeAreaManagerMut` | Write view of the notice area manager, valid while the `Scene` token is borrowed exclusively. |
-| `fn NoticeAreaManagerMut::get(scene: &'t mut Scene<'_>) -> Option<Self>` | Returns a write view when the notice area manager is allocated and initialized. |
+| `fn NoticeAreaManagerMut::get(_scene: &'t mut Scene<'_>) -> Option<Self>` | Returns a write view when the notice area manager is allocated and initialized. |
 | `fn NoticeAreaManagerMut::as_ref(&self) -> NoticeAreaManagerRef<'_>` | A read view that cannot outlive this write view. |
 | `fn NoticeAreaManagerMut::register(&mut self, owner: EntityHandle, mut pos: cVec3, radius: f32, flags: NoticeAreaFlags, duration: f32, delay: f32) -> bool` | Registers a world-space notice area owned by `owner` and initializes its world position. |
 | `fn NoticeAreaManagerMut::register_attached(&mut self, owner: EntityHandle, mut pos: cVec3, radius: f32, flags: NoticeAreaFlags, duration: f32, delay: f32, parts_no: Option<i32>, mut offset: cVec3, mut rotation: cVec3) -> bool` | Registers a notice area attached to `owner` (or one of its bone parts) and initializes its world position. |
@@ -637,20 +674,28 @@ Source: [world_items.rs](../../../../nams/nierbindings/src/gameext/world/world_i
 | `fn BehaviorDropItem::was_picked_up(&self) -> bool` | Whether a player collected this drop. |
 | `fn BehaviorDropItem::is_drop_effect_suppressed(&self) -> bool` | Whether the glowing drop particle effect is suppressed for this item. |
 | `fn BehaviorDropItem::set_drop_effect_suppressed(&mut self, suppressed: bool)` | Sets whether the glowing drop particle effect is suppressed for this item. |
+| `fn BehaviorItem::item_id(&self) -> EItemId` | Item identifier granted when this world item is collected. |
+| `fn BehaviorItem::set_item_id(&mut self, item: EItemId)` | Sets the item identifier granted when this world item is collected. |
 | `fn BehaviorItem::source(&self) -> EntityHandle` | Handle of the object this item was dropped from, kept from the moment the drop was spawned; empty for an item that was not spawned as a drop. |
 | `fn BehaviorItem::is_in_attract_range(&mut self) -> bool` | Whether the played character is currently within this item's magnet attraction range. |
 | `fn BehaviorItem::is_in_pickup_range(&mut self) -> bool` | Whether the played character is currently within this item's pickup collection range. |
+| `fn BehaviorItem::attract_to_player(&mut self)` | Pulls this world item toward the played character. |
 | `fn BehaviorDrop::vanish_time_left(&self) -> f32` | Seconds of game time until the drop fades out; it counts down only while the drop idles. |
 | `fn BehaviorDrop::set_vanish_time_left(&mut self, seconds: f32)` | Sets the seconds of game time until the drop fades out, at least 0. |
 | `fn BehaviorDrop::activate(&mut self)` | Activates the drop's idle state, visibility, pickup particle effect, and gravity registration. |
 | `fn BehaviorDrop::velocity(&self) -> cVec3` | Current linear velocity vector of this bouncing world drop. |
 | `fn BehaviorDrop::bounce_count(&self) -> i32` | Number of ground bounces completed by this world drop. |
+| `fn BehaviorDrop::spin_model(&mut self)` | Advances the idle spin rotation of this world drop's model. |
+| `fn BehaviorDrop::apply_pickup_effect(&mut self)` | Applies the pickup reward and feedback effect for this world drop. |
+| `fn BehaviorDrop::update_gravity_and_bounce(&mut self) -> bool` | Steps gravity and ground bounce physics on this world drop, returning whether it settled on the ground. |
 | `struct DropRoll` | One roll of an enemy's drop table. |
 | `fn roll_enemy_drops(_scene: &Scene<'_>, enemy: &mut BehaviorAppBase) -> Option<DropRoll>` | Rolls the drop table row of `enemy`, with the played character's drop rate chip counted in, and spawns or grants nothing; `None` when no row matches the enemy or no character is played; steps the main RNG once per roll. |
 | `fn spawn_drop_item(_scene: &mut Scene<'_>, item: EItemId, source: &mut BehaviorAppBase) -> bool` | Spawns a drop of `item` at `source`; false only for an invalid item id, true even when nothing spawned; for an enemy on a shooting path `item` is ignored: the call steps the main RNG and one time in six spawns object 0x70010 at the enemy instead. |
 | `fn active_drop_count(_scene: &Scene<'_>) -> usize` | Number of active world item drops currently registered with the drop manager. |
 | `fn has_active_drop_within_radius(_scene: &Scene<'_>, pos: cVec3, radius: f32) -> bool` | Whether any active world item drop lies strictly within `radius` world units of `pos`; false when inputs are non-finite or non-positive. |
 | `fn reset_drop_pickup_count(_scene: &mut Scene<'_>)` | Resets the drop manager's accumulated item pickup counter to zero. |
+| `fn clear_active_drops(_scene: &mut Scene<'_>)` | Clears all active world drops and pickups registered with the drop manager. |
+| `fn clear_secondary_drops(_scene: &mut Scene<'_>)` | Clears secondary world drops registered with the drop manager. |
 
 ## `nierbindings::gameext::world::yorha_units`
 

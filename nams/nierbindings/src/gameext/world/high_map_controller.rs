@@ -18,7 +18,7 @@
 //!                                           map object released, files given back
 //! ```
 //!
-//! NAMS widens the ring: with `high_grids` in `lodmod.toml` the controller keeps up to four rings,
+//! NAMS widens the ring: with extended grid rings enabled the controller keeps up to four rings,
 //! and the heaps the slots draw from grow with it.
 
 use std::ptr::{self, null_mut};

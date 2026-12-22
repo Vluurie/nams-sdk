@@ -4,14 +4,21 @@
 //! them but fights on no side. Devola is one.
 
 use std::marker::PhantomData;
-use std::ptr::NonNull;
+use std::ptr::{NonNull, from_ref};
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::{
     BOOL,
     Hw::cVec3,
     Math::cVec4,
     cModel::{
-        Behavior::{BAB::NPC, EmBase::EmBase, StateMachine::ENpcState},
+        Behavior::{
+            BAB::{NPC, Player::BoneAttachment},
+            EmBase::EmBase,
+            Entity,
+            StateMachine::ENpcState,
+        },
         Entity::{BoneLookAtController, EntityHandle},
         NPC::NPCManagerImplement,
     },
@@ -20,9 +27,11 @@ use crate::bindings::{
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetActiveFollowNpcBehavior, GetNPCManager, NPCManagerImplement_vGetMainNpcState,
-    NPCManagerImplement_vGetPartnerNpcState, NPC_IsPl1020ActiveFollowable, NPC_ResetAtPosRot,
-    NPC_SetTarget, NPC_TeleportAndResetWaypoint, NPC_changeSetTypeFollow, NPC_changeSetTypeIdle,
+    BoneAttachment_AttachToEntityBone, BoneAttachment_CopyFrom, BoneAttachment_GetTargetEntity,
+    BoneAttachment_RegisterOwner, BoneAttachment_Reset, GetActiveFollowNpcBehavior, GetNPCManager,
+    NPCManagerImplement_vGetMainNpcState, NPCManagerImplement_vGetPartnerNpcState,
+    NPC_IsHackingEnabled, NPC_IsPl1020ActiveFollowable, NPC_ResetAtPosRot, NPC_SetTarget,
+    NPC_TeleportAndResetWaypoint, NPC_changeSetTypeFollow, NPC_changeSetTypeIdle,
     NPC_vIsPartnerControlled, NPC_vRequestMove, NPC_vRequestPath, NPC_vRequestRoute,
     NPC_vRequestTurn, NPC_vShowModel, StateMachineNodeArray_HasState,
 };
@@ -37,6 +46,7 @@ pub struct NpcManagerRef<'t> {
 
 impl<'t> NpcManagerRef<'t> {
     /// Borrows the NPC manager on the scene thread; `None` before allocation or after shutdown.
+    #[with_unchecked]
     #[allow(deprecated)]
     pub fn of(_scene: &'t Scene<'_>) -> Option<Self> {
         // SAFETY: `&Scene` excludes scene setup/shutdown races while reading the manager pointer.
@@ -75,7 +85,7 @@ impl<'t> NpcManagerRef<'t> {
 
     /// Registered main NPC handle, or `None` when unset.
     pub fn main_npc_handle(self) -> Option<EntityHandle> {
-        let handle = self.mgr().handle;
+        let handle = self.mgr().main_npc_handle;
         handle.is_some().then_some(handle)
     }
 
@@ -107,6 +117,31 @@ impl<'t> NpcManagerRef<'t> {
     pub fn partner_npc_state(self) -> i32 {
         // SAFETY: `&Scene` prevents concurrent mutations and the callee only reads one integer field.
         unsafe { NPCManagerImplement_vGetPartnerNpcState(self.ptr.as_ptr()) }
+    }
+}
+
+/// Write view of the NPC manager tracking active NPC handles, main NPC, and partner NPC.
+pub struct NpcManagerMut<'t> {
+    inner: NpcManagerRef<'t>,
+}
+
+impl<'t> NpcManagerMut<'t> {
+    /// Borrows the NPC manager for mutation on the scene thread; `None` before allocation or after shutdown.
+    #[with_unchecked]
+    pub fn of(_scene: &'t mut Scene<'_>) -> Option<Self> {
+        // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access while reading the manager pointer.
+        let inner = unsafe { NpcManagerRef::of_unchecked() }?;
+        Some(Self { inner })
+    }
+
+    /// A read view that cannot outlive this write view.
+    pub fn as_ref(&self) -> NpcManagerRef<'_> {
+        self.inner
+    }
+
+    /// Raw mutable pointer to the underlying `NPCManagerImplement`.
+    pub fn as_mut_ptr(&mut self) -> *mut NPCManagerImplement {
+        self.inner.ptr.as_ptr()
     }
 }
 
@@ -363,5 +398,140 @@ impl NPC {
     /// Mutable embedded head look-at controller of this NPC.
     pub fn head_look_at_mut(&mut self) -> &mut BoneLookAtController {
         &mut self.head_look_at_ctrl
+    }
+
+    /// Whether hacking interaction is enabled on this NPC.
+    #[allow(deprecated)]
+    pub fn is_hacking_enabled(&self) -> bool {
+        // SAFETY: `self` is a live `NPC` and the callee only reads its hacking-enabled flag.
+        unsafe { NPC_IsHackingEnabled(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Remaining scanner highlight duration on this NPC in seconds.
+    pub fn scanner_highlight_remaining(&self) -> f32 {
+        self.scanner_highlight_timer
+    }
+
+    /// Triggers or extends the scanner highlight glow on this NPC for `secs` seconds, clamped at zero.
+    pub fn trigger_scanner_highlight(&mut self, secs: f32) {
+        self.scanner_highlight_timer = secs.max(0.0);
+    }
+
+    /// Whether the lock-on targetable override flag is set on this NPC.
+    pub fn lockon_targetable_override(&self) -> bool {
+        self.lockon_targetable_override.get()
+    }
+
+    /// Sets the lock-on targetable override applied each update when talk is enabled.
+    pub fn set_lockon_targetable_override(&mut self, targetable: bool) {
+        self.lockon_targetable_override = BOOL::from(targetable);
+    }
+
+    /// Whether the scripted connect-walk transition has finished on this NPC.
+    pub fn is_connect_walk_done(&self) -> bool {
+        self.connect_walk_done.get()
+    }
+
+    /// Whether ground snapping is disabled on this NPC.
+    pub fn is_ground_snap_disabled(&self) -> bool {
+        self.disable_ground_snap.get()
+    }
+
+    /// Enables or disables ground snapping on this NPC.
+    pub fn set_ground_snap_disabled(&mut self, disabled: bool) {
+        self.disable_ground_snap = BOOL::from(disabled);
+    }
+
+    /// Gravity acceleration applied to this NPC.
+    pub fn gravity_accel(&self) -> f32 {
+        self.gravity_accel
+    }
+
+    /// Sets the gravity acceleration applied to this NPC.
+    pub fn set_gravity_accel(&mut self, accel: f32) {
+        self.gravity_accel = accel;
+    }
+
+    /// Whether this NPC is currently riding an elevator.
+    pub fn is_riding_elevator(&self) -> bool {
+        self.elevator_ride_active.get()
+    }
+
+    /// Handle of the elevator entity this NPC is riding, or `None` when unset.
+    pub fn elevator_entity_handle(&self) -> Option<EntityHandle> {
+        self.elevator_entity_handle
+            .is_some()
+            .then_some(self.elevator_entity_handle)
+    }
+
+    /// Embedded bone attachment state of this NPC.
+    pub fn bone_attachment(&self) -> &BoneAttachment {
+        &self.bone_attachment
+    }
+
+    /// Mutable embedded bone attachment state of this NPC.
+    pub fn bone_attachment_mut(&mut self) -> &mut BoneAttachment {
+        &mut self.bone_attachment
+    }
+}
+
+impl BoneAttachment {
+    /// Handle of the owning entity using this bone attachment, or `None` when unset.
+    pub fn owner_handle(&self) -> Option<EntityHandle> {
+        self.owner.is_some().then_some(self.owner)
+    }
+
+    /// Handle of the target entity this bone attachment follows, or `None` when unset.
+    pub fn target_handle(&self) -> Option<EntityHandle> {
+        self.target.is_some().then_some(self.target)
+    }
+
+    /// Live target entity resolved from [`Self::target_handle`], or `None` when unset or gone.
+    #[allow(deprecated)]
+    pub fn target_entity(&self) -> Option<&Entity> {
+        // SAFETY: `self` is a live `BoneAttachment` and the callee resolves its target handle without mutating it.
+        unsafe { BoneAttachment_GetTargetEntity(from_ref(self).cast_mut()).as_ref() }
+    }
+
+    /// Mutable [`Self::target_entity`].
+    #[allow(deprecated)]
+    pub fn target_entity_mut(&mut self) -> Option<&mut Entity> {
+        // SAFETY: `self` is a live `BoneAttachment` and the resolved entity pointer is checked for null.
+        unsafe { BoneAttachment_GetTargetEntity(self).as_mut() }
+    }
+
+    /// Bone index on the target entity used for attachment.
+    pub fn bone_idx(&self) -> i32 {
+        self.bone_idx
+    }
+
+    /// Whether this bone attachment is currently disabled.
+    pub fn is_disabled(&self) -> bool {
+        self.disabled.get()
+    }
+
+    /// Copies bone attachment target, bone index, offset, and disable flags from `other`.
+    #[allow(deprecated)]
+    pub fn copy_from(&mut self, other: &BoneAttachment) {
+        // SAFETY: `self` is exclusively borrowed and `other` is only read by the copy.
+        unsafe { BoneAttachment_CopyFrom(self, from_ref(other).cast_mut()) };
+    }
+
+    /// Resets this bone attachment's transform matrices, displacement, and target handle.
+    #[allow(deprecated)]
+    pub fn reset(&mut self) {
+        unsafe { BoneAttachment_Reset(self) }
+    }
+
+    /// Attaches this bone attachment to `bone_id` on `entity`.
+    #[allow(deprecated)]
+    pub fn attach_to_entity_bone(&mut self, entity: &mut Entity, bone_id: i32) {
+        unsafe { BoneAttachment_AttachToEntityBone(self, entity, bone_id) }
+    }
+
+    /// Registers `owner` as the owning entity for this bone attachment, returning whether registration succeeded.
+    #[allow(deprecated)]
+    pub fn register_owner(&mut self, owner: &mut Entity) -> bool {
+        unsafe { BoneAttachment_RegisterOwner(self, owner) }.get()
     }
 }

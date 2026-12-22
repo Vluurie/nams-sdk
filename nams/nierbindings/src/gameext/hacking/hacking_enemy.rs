@@ -2,9 +2,13 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 use std::marker::PhantomData;
-use std::ptr::NonNull;
+use std::ptr::{NonNull, from_ref, null_mut};
 
-use crate::bindings::EnemyHacking::HackingEnemyManagerImplement;
+use nams_sdk_derive::with_unchecked;
+
+use crate::HasVTable;
+use crate::bindings::Effect::ParticleSocket;
+use crate::bindings::EnemyHacking::{HackingEnemyManager, HackingEnemyManagerImplement};
 use crate::bindings::GameGlobals;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::app::Enums::eObj;
@@ -12,16 +16,112 @@ use crate::bindings::cModel::Behavior::BAB::Hacking::{HackingBomb, HackingEnemy}
 use crate::bindings::cModel::Behavior::BAB::Player::BehaviorStateFlags;
 use crate::bindings::cModel::Behavior::BehaviorHackingGround;
 use crate::bindings::cModel::Behavior::BehaviorHackingGroundFlat;
+use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Entity::EntityHandle;
+use crate::bindings::cModel::cDmgHitWk;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetHackingEnemyManager, HackingEnemy_disableDamage, HackingEnemy_enableDamage,
-    HackingEnemy_setDieRtn, isHackingBgObjId,
+    BehaviorHackingGround_EmitHazardParticle, GetHackingEnemyManager,
+    HackingEnemy_ApplyPlayerHitstop, HackingEnemy_FireBulletPattern, HackingEnemy_GetTargetPos,
+    HackingEnemy_SetTargetHandle, HackingEnemy_UpdateAimDirection, HackingEnemy_disableDamage,
+    HackingEnemy_enableDamage, HackingEnemy_setDieRtn, HackingEnemy_updateDeath, isHackingBgObjId,
 };
 use crate::bindings::hap::HackingState;
 use crate::bindings::lib::Game::{GAME_FLAGS_BITS_1, STA_FLAGS_BITS_0};
 use crate::gameext::threads::Scene;
 use crate::generics::StaticArray;
+
+impl HackingEnemyManager {
+    /// Registers `entity` with this hacking enemy manager.
+    pub fn register_entity(&mut self, entity: &mut Entity) {
+        let f = self.vt().vRegister;
+        // SAFETY: `self` is a live `HackingEnemyManager`, `entity` is valid, and `f` comes from its own vtable.
+        unsafe { f(self, entity) };
+    }
+}
+
+impl HackingEnemy {
+    /// Triggers the hacking enemy death routine on this enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_die_rtn(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `HackingEnemy` and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_setDieRtn(self) };
+    }
+
+    /// Disables damage reception and displays the shield effect on this hacking enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn disable_damage(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `HackingEnemy` and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_disableDamage(self) };
+    }
+
+    /// Applies player hitstop freeze frames triggered by `hit` on this hacking enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn apply_player_hitstop(&mut self, _scene: &mut Scene<'_>, hit: &mut cDmgHitWk) {
+        // SAFETY: `self` and `hit` are live and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_ApplyPlayerHitstop(self, hit) };
+    }
+
+    /// Sets the target entity `handle` and target bone index (`-1` for none) on this hacking enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_target_handle(
+        &mut self,
+        _scene: &mut Scene<'_>,
+        mut handle: EntityHandle,
+        target_bone_id: i32,
+    ) {
+        // SAFETY: `self` is a live `HackingEnemy`, `handle` is a valid local, and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_SetTargetHandle(self, &mut handle, target_bone_id) };
+    }
+
+    /// Advances the death animation and cleanup sequence on this hacking enemy.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_death(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `HackingEnemy` and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_updateDeath(self) };
+    }
+
+    /// Fires this hacking enemy's configured bullet pattern using `spawn_offset`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn fire_bullet_pattern(&mut self, _scene: &mut Scene<'_>, mut spawn_offset: cVec3) {
+        if !spawn_offset.is_finite() {
+            return;
+        }
+        // SAFETY: `self` is a live `HackingEnemy`, `spawn_offset` is a valid local, and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_FireBulletPattern(self, &mut spawn_offset) };
+    }
+
+    /// Updates this hacking enemy's aim direction toward its current target.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn update_aim_direction(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `HackingEnemy` and `&mut Scene` or caller upholds scene-thread invariants.
+        unsafe { HackingEnemy_UpdateAimDirection(self) };
+    }
+
+    /// Resolves the world-space position of this hacking enemy's current target.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn target_pos(&self, _scene: &Scene<'_>) -> cVec3 {
+        let mut out = cVec3::ZERO;
+        // SAFETY: `self` is a live `HackingEnemy`, `out` is a valid local, and `&Scene` or caller prevents concurrent entity mutation.
+        unsafe { HackingEnemy_GetTargetPos(from_ref(self).cast_mut(), &mut out) };
+        out
+    }
+
+    /// Returns whether `obj_id` is a hacking background object ID.
+    #[allow(deprecated)]
+    pub fn is_hacking_bg_obj_id(obj_id: eObj) -> bool {
+        // SAFETY: pure lookup on `obj_id`.
+        unsafe { isHackingBgObjId(obj_id) }
+    }
+}
 
 const OBJ_HACKING_NON_TARGET_CORE: u32 = 0x40003;
 const OBJ_HACKING_BLOCK_A: u32 = 0x40015;
@@ -75,6 +175,16 @@ impl<'t> HackingSessionRef<'t> {
     /// Whether hacking gameplay is active or transitioning in or out.
     pub fn is_active_or_transitioning(self) -> bool {
         self.is_gameplay_active() || self.is_transitioning()
+    }
+
+    /// Whether the humanoid-hacking game flag is currently set.
+    pub fn is_hacking_humanoid(self) -> bool {
+        // SAFETY: `GameGlobals::ptr()` points to initialized globals and `&Scene` prevents concurrent mutation.
+        unsafe {
+            (*(*GameGlobals::ptr()).g_GameFlagSets.as_ptr())
+                .GAME_FLAGS_1
+                .contains(GAME_FLAGS_BITS_1::GAME_HACKING_HUMANOID)
+        }
     }
 }
 
@@ -342,6 +452,24 @@ impl BehaviorHackingGround {
     /// Elapsed telegraph warning timer in seconds.
     pub fn sign_timer(&self) -> f32 {
         self.sign_timer
+    }
+
+    /// Emits hazard particle `effect_id` on `socket` across `mesh_indices`.
+    #[allow(deprecated)]
+    pub fn emit_hazard_particle(
+        &mut self,
+        socket: &mut ParticleSocket,
+        effect_id: i32,
+        mesh_indices: &[u8],
+    ) {
+        let count = i32::try_from(mesh_indices.len()).unwrap_or(i32::MAX);
+        let ptr = if count == 0 {
+            null_mut()
+        } else {
+            mesh_indices.as_ptr().cast_mut()
+        };
+        // SAFETY: `self` and `socket` are live, and `ptr` is null when `count == 0` or valid for `count` bytes.
+        unsafe { BehaviorHackingGround_EmitHazardParticle(self, socket, effect_id, ptr, count) };
     }
 }
 

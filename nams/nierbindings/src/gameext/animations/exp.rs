@@ -138,11 +138,17 @@ impl ExpFile {
         let records_at = r.u32_at(8)? as usize;
         let count = r.u32_at(12)? as usize;
         let curves_at = r.u32_at(16)? as usize;
+        if !r.fits(records_at, count, EXP_RECORD_SIZE) {
+            return None;
+        }
         let records = (0..count)
             .map(|i| {
                 let at = records_at + i * EXP_RECORD_SIZE;
-                let start = at + r.u32_at(at + 8)? as usize;
-                let end = expression_end(&r, start, 0)? + EXP_WORD_SIZE;
+                let start = at.checked_add(r.u32_at(at + 8)? as usize)?;
+                let end = expression_end(&r, start, 0)?.checked_add(EXP_WORD_SIZE)?;
+                if end > bytes.len() {
+                    return None;
+                }
                 Some(ExpRecord {
                     part_no: r.i16_at(at)?,
                     channel: unsafe { ExpChannel::new_unchecked(r.u8_at(at + 2)?) },

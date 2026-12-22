@@ -118,6 +118,37 @@ impl BxmNode {
     pub fn from_bytes(data: &[u8]) -> Result<Self, BxmError> {
         parse_bxm(data)
     }
+
+    /// Formats the element tree as an indented UTF-8 XML document.
+    pub fn to_xml(&self) -> String {
+        let mut writer =
+            XmlWriter::with_prefix("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n", ' ', 2);
+        write_xml_node(self, &mut writer, 0);
+        writer.into_string()
+    }
+}
+
+fn write_xml_node(node: &BxmNode, writer: &mut XmlWriter, depth: usize) {
+    if depth > MAX_DEPTH {
+        return;
+    }
+    let attrs: Vec<(&str, &str)> = node
+        .attributes
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect();
+    if node.children.is_empty() && node.value.is_empty() {
+        writer.empty(&node.name, &attrs);
+        return;
+    }
+    writer.start(&node.name, &attrs);
+    if !node.value.is_empty() {
+        writer.text(&node.value);
+    }
+    for child in &node.children {
+        write_xml_node(child, writer, depth + 1);
+    }
+    writer.end(&node.name);
 }
 
 #[derive(Debug)]

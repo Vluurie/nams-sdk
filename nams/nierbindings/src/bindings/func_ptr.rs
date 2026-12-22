@@ -366,6 +366,189 @@ pub type AttackManager_vSetSphereAttach = unsafe extern "C" fn(
     *mut crate::bindings::Hw::cVec3,
 );
 pub type AttackManager_vUpdate = unsafe extern "C" fn(*mut crate::bindings::sys::AttackManager);
+pub type Ba0104_vAddBlendChild = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    *mut crate::c_str,
+    u32,
+    i32,
+    i32,
+    i32,
+    f32,
+    crate::bindings::Animation::Motion::MotionNodeFlags,
+    u32,
+) -> i32;
+pub type Ba0104_vGetAnimSlotDuration = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+) -> f32;
+pub type Ba0104_vGetAnimSlotTime = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+) -> f32;
+pub type Ba0104_vHasAnimFlagTrackLayer = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+) -> crate::bindings::BOOL;
+pub type Ba0104_vHasAnimSlotNode = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    i32,
+) -> crate::bindings::BOOL;
+pub type Ba0104_vHasSeqFlagBit = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+    u8,
+) -> u32;
+pub type Ba0104_vIsAnimSlotFinished = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+) -> crate::bindings::BOOL;
+pub type Ba0104_vLoadSeqFile = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    *mut crate::c_str,
+    u32,
+) -> i32;
+pub type Ba0104_vMakeNodeGridBlend = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    *mut crate::c_str,
+    u32,
+    f32,
+    crate::bindings::Animation::Motion::MotionNodeFlags,
+    i32,
+) -> i32;
+pub type Ba0104_vMakeNodeRingBlend = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    *mut crate::c_str,
+    u32,
+    f32,
+    crate::bindings::Animation::Motion::MotionNodeFlags,
+    i32,
+) -> i32;
+pub type Ba0104_vPlayAnim0004 = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+);
+pub type Ba0104_vSetAnimBlendPoint = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+    f32,
+    f32,
+    f32,
+);
+pub type Ba0104_vSetAnimSpeed = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+    f32,
+);
+pub type Ba0104_vSetMotionCameraMode = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    crate::bindings::BOOL,
+);
+pub type Ba0104_vSetSeqFlagLayerBit = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u8,
+    crate::bindings::BOOL,
+);
+pub type Ba0104_vStopAnimSlot = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0104,
+    u32,
+    f32,
+);
+pub type Ba0105_vEmitLiftMoveEndSound = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0105,
+);
+pub type Ba0105_vEmitLiftMoveStartSound = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0105,
+);
+pub type Ba0210_vCheckInteractCondition =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210) -> i32;
+pub type Ba0210_vIsOutsideAreaA = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210,
+    *mut crate::bindings::Math::cVec4,
+) -> i32;
+pub type Ba0210_vIsOutsideAreaB = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210,
+    *mut crate::bindings::Math::cVec4,
+) -> i32;
+pub type Ba0210_vIsPlayerOutsideElevatorCab = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210,
+) -> crate::bindings::BOOL;
+pub type Ba0210_vIsPointInsideElevatorZone = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210,
+    *mut crate::bindings::Math::cVec4,
+) -> crate::bindings::BOOL;
+pub type Ba0210_vPlayAnimSlot75 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vPlayAnimSlot77 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vPlayAnimSlot78 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vPlayAnimSlot79 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vPlayDoorAnim =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateElevatorLightsAndFx =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateElevatorTriggerBoxes =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateState69 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateState70 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateState71 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateState72 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0210_vUpdateState73 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBa::Ba0210);
+pub type Ba0601_vUpdateOnCheckState = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba0601,
+);
+pub type Ba1004_vUpdatePlayerElevatorRide = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba1004,
+);
+pub type Ba2014_vComputeInteractTransform = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::Ba2014,
+    *mut crate::bindings::Managers::Parsing::Xml::PrimAtData::PrimAtHexahedronHigh,
+    *mut crate::bindings::Math::cVec4,
+    f32,
+    f32,
+    f32,
+    *mut crate::bindings::Math::Matrix4x4f,
+);
+pub type BaAccess_vUpdateInteractionPrompt = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::BaAccess,
+);
+pub type BaAccess_vUpdateState68 = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorGuimmick::BaAccess,
+);
+pub type BaAnimal_vGetRiderEntity =
+    unsafe extern "C" fn(
+        *mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal,
+    ) -> *mut crate::bindings::cModel::Behavior::Entity;
+pub type BaAnimal_vOnAttackNearTrigger = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal,
+    *mut crate::bindings::cModel::cDmgHitWk,
+);
+pub type BaAnimal_vOnDamageHit = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal,
+    *mut crate::bindings::cModel::cDmgHitWk,
+);
+pub type BaAnimal_vOnStateReset =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal, i32);
+pub type BaAnimal_vProcessDamageHits =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal);
+pub type BaAnimal_vResetTimeScale =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal);
+pub type BaAnimal_vSpawnFootstepParticles =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal, i32);
+pub type BaAnimal_vUpdateBehavior =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal);
+pub type BaAnimal_vUpdateStateMachine =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal, u32);
+pub type BaAnimal_vUpdateStateMotion =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BaAnimal::BaAnimal);
+pub type BaBreakable_vIsAlive = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BaBreakable,
+) -> crate::bindings::BOOL;
 pub type Behavior_SetAnimationState = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::Behavior,
     crate::bindings::app::Enums::AnimationState,
@@ -380,9 +563,35 @@ pub type Behavior_SetAnimationState_conflict = unsafe extern "C" fn(
     crate::bindings::undefined4,
     crate::bindings::undefined4,
 );
+pub type BehaviorAnim_vDropItemTable =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
 pub type BehaviorAnim_vMethod = unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vPlayAnim0000 = unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vPlayAnim0001 = unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vPlayAnim0002 = unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vPlayAnim0003 = unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vUpdateState68 =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vUpdateState69 =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vUpdateState70 =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
+pub type BehaviorAnim_vUpdateState71 =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAnim);
 pub type BehaviorAppBase_v82 =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
+pub type BehaviorAppBase_vAddBlendChild =
+    unsafe extern "C" fn(
+        *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+        *mut crate::c_str,
+        u32,
+        i32,
+        i32,
+        i32,
+        f32,
+        crate::bindings::Animation::Motion::MotionNodeFlags,
+        u32,
+    ) -> crate::bindings::Animation::Motion::HandledWorkAnimHandle;
 pub type BehaviorAppBase_vBoolStub = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
 ) -> crate::bindings::BOOL;
@@ -390,7 +599,13 @@ pub type BehaviorAppBase_vCanBeTalkedTo =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase) -> i32;
 pub type BehaviorAppBase_vCancelAnimation =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, u32, f32);
+pub type BehaviorAppBase_vCheckAnimDone = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+    u32,
+) -> crate::bindings::BOOL;
 pub type BehaviorAppBase_vClearNpcFlags =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
+pub type BehaviorAppBase_vDebugDrawAnimName =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
 pub type BehaviorAppBase_vEnableNpcFlags =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
@@ -427,6 +642,10 @@ pub type BehaviorAppBase_vGetVoiceObjId = unsafe extern "C" fn(
     -> crate::bindings::app::Enums::eObj;
 pub type BehaviorAppBase_vGoToNeutralState =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
+pub type BehaviorAppBase_vHasAnimationPlaying = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+    i32,
+) -> crate::bindings::BOOL;
 pub type BehaviorAppBase_vHeal =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, i32);
 pub type BehaviorAppBase_vHurt = unsafe extern "C" fn(
@@ -454,6 +673,9 @@ pub type BehaviorAppBase_vIsNpc =
 pub type BehaviorAppBase_vIsPathOrRouteRequested = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
 ) -> crate::bindings::BOOL;
+pub type BehaviorAppBase_vIsPlayerControlled = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+) -> crate::bindings::BOOL;
 pub type BehaviorAppBase_vIsSeqFlagLayerEnabled = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     u32,
@@ -474,6 +696,15 @@ pub type BehaviorAppBase_vLoadSeqFile = unsafe extern "C" fn(
     *mut crate::c_str,
     u32,
 ) -> i32;
+pub type BehaviorAppBase_vMakeNodeGridBlend =
+    unsafe extern "C" fn(
+        *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+        *mut crate::c_str,
+        u32,
+        f32,
+        crate::bindings::Animation::Motion::MotionNodeFlags,
+        i32,
+    ) -> crate::bindings::Animation::Motion::HandledWorkAnimHandle;
 pub type BehaviorAppBase_vMakeNodeRingBlend = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     *mut crate::c_str,
@@ -527,6 +758,8 @@ pub type BehaviorAppBase_vRequestMotion = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     *mut crate::bindings::hap::HashedString,
 );
+pub type BehaviorAppBase_vRequestMotionCamera =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, u32);
 pub type BehaviorAppBase_vRequestMove = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     *mut crate::bindings::Math::cVec4,
@@ -554,10 +787,23 @@ pub type BehaviorAppBase_vRequestTurn = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     *mut crate::bindings::hap::Puid,
 );
+pub type BehaviorAppBase_vRotateTowardPoint = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+    *mut crate::bindings::Hw::cVec3,
+    f32,
+    f32,
+);
 pub type BehaviorAppBase_vSearchOn =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, u32) -> bool;
 pub type BehaviorAppBase_vSetAnimationSpeed =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, u32, f32);
+pub type BehaviorAppBase_vSetBlendPoint = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+    u32,
+    f32,
+    f32,
+    f32,
+) -> i32;
 pub type BehaviorAppBase_vSetLevel =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase, i32) -> bool;
 pub type BehaviorAppBase_vSetSeqFlagLayer =
@@ -574,6 +820,16 @@ pub type BehaviorAppBase_vUpdateTalkState =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
 pub type BehaviorAppBase_vVoidStub =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase);
+pub type BehaviorAutoDoor_vIsOpen =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAutoDoor) -> crate::bindings::BOOL;
+pub type BehaviorAutoDoor_vSetKeylockMeshVisible =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAutoDoor, i32);
+pub type BehaviorAutoDoor_vToggleOpen =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAutoDoor);
+pub type BehaviorAutoDoor_vUpdateDoorState =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAutoDoor);
+pub type BehaviorAutoDoor_vUpdateStateLogic =
+    unsafe extern "C" fn(*mut crate::bindings::hap::BehaviorAutoDoor);
 pub type BehaviorBa_vPlayAnimation = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorBa,
     *mut crate::c_str,
@@ -584,9 +840,52 @@ pub type BehaviorBa_vPlayAnimation = unsafe extern "C" fn(
     f32,
     f32,
 ) -> i32;
+pub type BehaviorBg_vFadeOutOrEmitEffect = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBg::BehaviorBg,
+    crate::bindings::BOOL,
+);
+pub type BehaviorBg_vSetEffectHidden = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBg::BehaviorBg,
+    crate::bindings::BOOL,
+);
+pub type BehaviorCommunBase_vStartCommunAnim = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorCommunBase::BehaviorCommunBase,
+    i32,
+);
+pub type BehaviorCommunBase_vStopCommun = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorCommunBase::BehaviorCommunBase,
+);
+pub type BehaviorCommunChara_vHide = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorCommunBase :: BehaviorCommunChara :: BehaviorCommunChara) ;
+pub type BehaviorCommunChara_vShow = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorCommunBase :: BehaviorCommunChara :: BehaviorCommunChara) ;
+pub type BehaviorCommunHair_vHide = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorCommunBase :: BehaviorCommunHair :: BehaviorCommunHair) ;
+pub type BehaviorCommunHair_vShow = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorCommunBase :: BehaviorCommunHair :: BehaviorCommunHair) ;
 pub type BehaviorDropItem_vEnterPickedUpState =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDropItem);
+pub type BehaviorDrop_vActivateDrop =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vApplyPickupEffect =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vEnterFallState =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
 pub type BehaviorDrop_vMethod =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vSpinDropModel =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStateIdle =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStatePickup =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStateSpawnLaunch =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStateTerminate =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStateVanish =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vStateWaitPickup =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vUpdateLayoutParent =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
+pub type BehaviorDrop_vUpdateState =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorDrop);
 pub type BehaviorHackingAnim_vDropItemTable = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorHacking :: BehaviorHackingAnim :: BehaviorHackingAnim) ;
 pub type BehaviorHackingAnim_vHasOpenSceneState = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorHacking :: BehaviorHackingAnim :: BehaviorHackingAnim) -> crate :: bindings :: BOOL ;
@@ -599,6 +898,17 @@ pub type BehaviorHackingAnim_vUpdateClosed = unsafe extern "C" fn (* mut crate :
 pub type BehaviorHackingAnim_vUpdateClosing = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorHacking :: BehaviorHackingAnim :: BehaviorHackingAnim) ;
 pub type BehaviorHackingAnim_vUpdateOpened = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorHacking :: BehaviorHackingAnim :: BehaviorHackingAnim) ;
 pub type BehaviorHackingAnim_vUpdateOpening = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: BehaviorHacking :: BehaviorHackingAnim :: BehaviorHackingAnim) ;
+pub type BehaviorHackingGround_vUpdateAttachedEntityTransform = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorHackingGround,
+    *mut crate::bindings::cModel::Entity::EntityHandle,
+    f32,
+);
+pub type BehaviorHackingGround_vUpdateGridMeshesAndEffects =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorHackingGround);
+pub type BehaviorHackingGround_vUpdateHazardAttack =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorHackingGround);
+pub type BehaviorHackingGround_vUpdateHazardState =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorHackingGround);
 pub type BehaviorHacking_vAcceptsHackingCharge = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BehaviorHacking::BehaviorHacking,
 ) -> crate::bindings::BOOL;
@@ -622,6 +932,12 @@ pub type BehaviorItem_vIsInAttractRange = unsafe extern "C" fn(
 pub type BehaviorItem_vIsInPickupRange = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorItem,
 ) -> crate::bindings::BOOL;
+pub type BehaviorSetItemCorpse_vSetVariantMesh = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorSetItemCorpse,
+    i32,
+);
+pub type BehaviorSetItemFeed_vStateConsumeDespawn =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorSetItemFeed);
 pub type BehaviorSetItem_OnPickup =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorSetItem);
 pub type BehaviorSetItem_vApplyPickupEffect =
@@ -636,6 +952,50 @@ pub type BehaviorSetItem_vStateVanish =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorSetItem);
 pub type BehaviorSetItem_vUpdateState =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorItem::BehaviorSetItem);
+pub type BehaviorTransporterBa_vCheckAccessPrompt = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vClearActivateRequest = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vPlayIdleAnimation = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vPlayOpenAnim = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vRequestActivate = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStartLeaveTransport = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateAccess = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateBooting = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateEnterTransport = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateIdle = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateLeaveTransport = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorTransporterBa_vStateStartTransport = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBa::BehaviorParentedBa::BehaviorTransporterBa,
+);
+pub type BehaviorWeapon_vEmitSoundAtPos = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorWeapon,
+    *mut crate::c_str,
+    *mut crate::bindings::Math::cVec4,
+    *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
+    u32,
+    crate::bindings::cModel::Behavior::SoundEventFlags,
+) -> u32;
 pub type Behavior_FinalizeSkeletonAndCollision =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior);
 pub type Behavior_v4 =
@@ -673,6 +1033,11 @@ pub type Behavior_vEmitSoundAtPos = unsafe extern "C" fn(
     crate::bindings::cModel::Behavior::SoundEventFlags,
     u32,
 ) -> u32;
+pub type Behavior_vEmitSoundGlobal = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::Behavior,
+    *mut crate::c_str,
+    crate::bindings::cModel::Behavior::SoundEventFlags,
+) -> u32;
 pub type Behavior_vEventRno = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::Behavior,
     *mut crate::bindings::hap::Actions::PhaseAssetHandle,
@@ -689,10 +1054,12 @@ pub type Behavior_vGetAccessAnimationState =
 pub type Behavior_vGetChildEntityByObjId =
     unsafe extern "C" fn(
         *mut crate::bindings::cModel::Behavior::Behavior,
-        crate::bindings::undefined8,
+        *mut (),
         crate::bindings::app::Enums::eObj,
+        i32,
     ) -> *mut crate::bindings::cModel::Behavior::Entity;
-pub type Behavior_vGetDowncastList = unsafe extern "C" fn() -> *mut ();
+pub type Behavior_vGetDowncastList =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> *mut ();
 pub type Behavior_vGetEffectLevel =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> i32;
 pub type Behavior_vGetHackingStageLabel =
@@ -705,6 +1072,8 @@ pub type Behavior_vGetMainBoneId =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> i32;
 pub type Behavior_vGetMaxHealth =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> i32;
+pub type Behavior_vGetTimeScale =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> f32;
 pub type Behavior_vIsA2 =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> crate::bindings::BOOL;
 pub type Behavior_vIsAlive =
@@ -742,6 +1111,8 @@ pub type Behavior_vOnPhaseLeave = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::Behavior,
     *mut crate::bindings::hap::Actions::PhaseAssetHandle,
 );
+pub type Behavior_vOnSpawn =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior) -> crate::bindings::BOOL;
 pub type Behavior_vPlayHitEffectAndSound = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::Behavior,
     *mut crate::bindings::Effect::ParticleSocket,
@@ -776,8 +1147,10 @@ pub type Behavior_vSetCollisionOff =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior);
 pub type Behavior_vSetCollisionOn =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior);
+pub type Behavior_vSetHitStop =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior, i32, f32, i32);
 pub type Behavior_vSetHitStop_maybe =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior, u32, f32, i32);
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior, i32, f32, i32);
 pub type Behavior_vSetSuspend =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::Behavior, i32);
 pub type Behavior_vSetSuspendedByFlag =
@@ -1034,6 +1407,23 @@ pub type Bg6001_vUpdateOffHacked =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorHacking::Bg6001);
 pub type Bg6001_vUpdatePlayerNearEffect =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorHacking::Bg6001);
+pub type BgAccess_vPushInteractActEvent =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::BgAccess);
+pub type BgAccess_vStateAccessed =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::BgAccess);
+pub type BgAccess_vStateWaitAccess =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::BgAccess);
+pub type BgLegendalyWp_vGiveLegendaryWeapon = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BehaviorBg::BgLegendalyWp,
+) -> crate::bindings::BOOL;
+pub type BgLegendalyWp_vStateOpenAndGrantWeapon =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::BgLegendalyWp);
+pub type Bgb001_vStateAccessed =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::Bgb001);
+pub type Bgb001_vUpdateInteractArea =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::Bgb001);
+pub type Bunker_vHide =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BehaviorBg::Bunker);
 pub type CCallbackBase_vGetCallbackSizeBytes =
     unsafe extern "C" fn(*mut crate::bindings::steam::CCallbackBase) -> i32;
 pub type CCallbackBase_vRun =
@@ -1319,6 +1709,23 @@ pub type EffectControllerMakeFn =
     unsafe extern "C" fn(
         *mut crate::bindings::Effect::EffectObjectPool,
     ) -> *mut crate::bindings::Effect::ControllerNormalImpl;
+pub type Em0030Parts_vIsAlive = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::Em0030Parts,
+) -> crate::bindings::BOOL;
+pub type Em1050_vSlot0x6d8 =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::Em1050);
+pub type Em1050_vTerminateWithTimer =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::Em1050);
+pub type Em3000_vCalcAndApplyPartDamage = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::Em3000,
+    i32,
+    *mut crate::bindings::cModel::cDmgHitWk,
+) -> u32;
+pub type Em8800Parts_vOnStateEvent =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Em8800Parts, i32);
+pub type Em9000Parts_vIsPartAlive = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::Em9000Parts,
+) -> crate::bindings::BOOL;
 pub type EmBaseManager_vAddExpToControlled = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBaseManagerImplement,
     i32,
@@ -1528,10 +1935,18 @@ pub type EmBase_vCanApplyNetEffect = unsafe extern "C" fn(
 pub type EmBase_vCanApplyVoltEffect = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
 ) -> crate::bindings::BOOL;
-pub type EmBase_vCanBeHacked =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
-pub type EmBase_vCanDodge =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vCanBeHacked = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
+pub type EmBase_vCanDespawn = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
+pub type EmBase_vCanDodge = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
+pub type EmBase_vCanEnterNoticeState = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vCanEnterNoticeState_maybe =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
 pub type EmBase_vCustomStateLogic =
@@ -1556,6 +1971,8 @@ pub type EmBase_vEmitSoundAtPos = unsafe extern "C" fn(
     u32,
     crate::bindings::cModel::Behavior::SoundEventFlags,
 ) -> u32;
+pub type EmBase_vGetAttackRange =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> f32;
 pub type EmBase_vGetAttackRange_maybe =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> f32;
 pub type EmBase_vGetFloat_0x2c180 =
@@ -1570,26 +1987,32 @@ pub type EmBase_vGetViewerCounterTotal =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
 pub type EmBase_vGetViewerViewDistance =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> f32;
-pub type EmBase_vHackingFlag_0x530 =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
-pub type EmBase_vHasHackingChargeOverride =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vHackingFlag_0x530 = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
+pub type EmBase_vHasHackingChargeOverride = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vInitDamageWork =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vInitLockOn =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
-pub type EmBase_vIsActionLocked =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vIsActionLocked = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vIsAggressive = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
 ) -> crate::bindings::BOOL;
-pub type EmBase_vIsAttackAllowed =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase, i32) -> i32;
+pub type EmBase_vIsAttackAllowed = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+    i32,
+) -> crate::bindings::BOOL;
 pub type EmBase_vIsInBattle = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
 ) -> crate::bindings::BOOL;
-pub type EmBase_vIsShieldSprintState =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vIsShieldSprintState = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vNeutralTargetHook_maybe =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
 pub type EmBase_vOnCrcSignal =
@@ -1614,17 +2037,21 @@ pub type EmBase_vOnHijacked =
 pub type EmBase_vOnHitPreCheck = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
     *mut crate::bindings::cModel::cDmgHitWk,
-) -> i32;
+) -> crate::bindings::BOOL;
 pub type EmBase_vOnLeaveAnimationState = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
     crate::bindings::app::Enums::AnimationState,
 );
+pub type EmBase_vOnState8eHook = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vPostStateUpdate =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vPreUpdateHook =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
-pub type EmBase_vProcessDamageHits =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vProcessDamageHits = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vSetChildEntityParam =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase, f32);
 pub type EmBase_vSetDieRtn =
@@ -1643,18 +2070,27 @@ pub type EmBase_vState0x7cMotion =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vState0x8eHook_maybe =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vState0x9fLogic =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
+pub type EmBase_vState0x9fMotion =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vStunStateLogic =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vStunStateMotion =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
-pub type EmBase_vTryAttack =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+pub type EmBase_vTryAttack = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vTryDodge = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
     *mut crate::bindings::cModel::cDmgHitWk,
-) -> i32;
-pub type EmBase_vTrySpecialAction =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase) -> i32;
+) -> crate::bindings::BOOL;
+pub type EmBase_vTryPartnerAction = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
+pub type EmBase_vTrySpecialAction = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::EmBase::EmBase,
+) -> crate::bindings::BOOL;
 pub type EmBase_vUpdateAttackFlags =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::EmBase);
 pub type EmBase_vUpdateCameraAlpha =
@@ -1728,6 +2164,8 @@ pub type EntityLayoutsMixin_vValidateTypeID = unsafe extern "C" fn(
     crate::bindings::lib::TypeId,
 ) -> bool;
 pub type EspLightRegisterFn = unsafe extern "C" fn(*mut crate::bindings::Effect::EspEntry);
+pub type Et0022_vUpdateAttackPattern =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Hacking::Et0022);
 pub type EventDataHolder_vClear = unsafe extern "C" fn(*mut crate::bindings::Hw::DataHolderBase);
 pub type EventDataHolder_vFree = unsafe extern "C" fn(
     *mut crate::bindings::Hw::DataHolderBase,
@@ -2069,6 +2507,20 @@ pub type FDD_vShutdown = unsafe extern "C" fn(*mut crate::bindings::Hw::cGraphic
 pub type FDOT_vFree = unsafe extern "C" fn(*mut crate::bindings::Hw::cOtManager, u8);
 pub type FDOT_vIsSlotSkipped =
     unsafe extern "C" fn(*mut crate::bindings::Hw::cOtManager, u8, u8) -> i32;
+pub type FD_AllocatorProxy_vAlloc = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::BehaviorEx::AllocatorProxy_CoreByHeap,
+    u64,
+) -> *mut ();
+pub type FD_AllocatorProxy_vFree =
+    unsafe extern "C" fn(
+        *mut crate::bindings::cModel::BehaviorEx::AllocatorProxy_CoreByHeap,
+        u32,
+    )
+        -> *mut crate::bindings::cModel::BehaviorEx::AllocatorProxy_CoreByHeap;
+pub type FD_AllocatorProxy_vFreeMem = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::BehaviorEx::AllocatorProxy_CoreByHeap,
+    *mut (),
+);
 pub type FD_BaseWorker_IsWorkerThreadRunning = unsafe extern "C" fn(
     *mut crate::bindings::Effect::Enlighten::Enlighten_IUpdateManagerWorker,
 ) -> bool;
@@ -2928,6 +3380,85 @@ pub type FD_ID3D11DeviceChild_GetDevice =
     unsafe extern "C" fn(crate::ID3D11Resource, *mut crate::ID3D11Device);
 pub type FD_ID3D11Texture2D_GetDesc =
     unsafe extern "C" fn(crate::ID3D11Texture2D, *mut crate::D3D11_TEXTURE2D_DESC);
+pub type FD_ITfCompartmentMgr_GetCompartment = *mut ();
+pub type FD_ITfComposition_EndComposition =
+    unsafe extern "C" fn(*mut crate::bindings::Hw::Ime::ITfComposition, u32) -> i32;
+pub type FD_ITfComposition_GetRange = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfComposition,
+    *mut *mut crate::bindings::Hw::Ime::ITfRange,
+) -> i32;
+pub type FD_ITfContext_GetDocumentMgr = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfContext,
+    *mut *mut crate::bindings::Hw::Ime::ITfDocumentMgr,
+) -> i32;
+pub type FD_ITfContext_GetSelection = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfContext,
+    u32,
+    u32,
+    u32,
+    *mut crate::bindings::Hw::Ime::TF_SELECTION,
+    *mut u32,
+) -> i32;
+pub type FD_ITfContext_RequestEditSession = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfContext,
+    u32,
+    *mut crate::bindings::Hw::Ime::ITfEditSession,
+    u32,
+    *mut i32,
+) -> i32;
+pub type FD_ITfContext_SetSelection = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfContext,
+    u32,
+    u32,
+    *mut crate::bindings::Hw::Ime::TF_SELECTION,
+) -> i32;
+pub type FD_ITfDocumentMgr_GetTop = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfDocumentMgr,
+    *mut *mut crate::bindings::Hw::Ime::ITfContext,
+) -> i32;
+pub type FD_ITfEditSession_DoEditSession =
+    unsafe extern "C" fn(*mut crate::bindings::Hw::Ime::ITfEditSession, u32) -> i32;
+pub type FD_ITfEditSession_vFree =
+    unsafe extern "C" fn(
+        *mut crate::bindings::Hw::Ime::ITfEditSession,
+        u32,
+    ) -> *mut crate::bindings::Hw::Ime::ITfEditSession;
+pub type FD_ITfRange_Collapse =
+    unsafe extern "C" fn(*mut crate::bindings::Hw::Ime::ITfRange, u32, i32) -> i32;
+pub type FD_ITfRange_CompareEnd = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    u32,
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    i32,
+    *mut i32,
+) -> i32;
+pub type FD_ITfRange_CompareStart = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    u32,
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    i32,
+    *mut i32,
+) -> i32;
+pub type FD_ITfRange_SetText = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    u32,
+    u32,
+    *mut crate::c_wstr,
+    i32,
+) -> i32;
+pub type FD_ITfRange_ShiftEndToRange = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    u32,
+    *mut crate::bindings::Hw::Ime::ITfRange,
+    i32,
+) -> i32;
+pub type FD_ITfSource_AdviseSink = *mut ();
+pub type FD_ITfSource_UnadviseSink =
+    unsafe extern "C" fn(*mut crate::bindings::Hw::Ime::ITfSource, u32) -> i32;
+pub type FD_ITfThreadMgr_GetFocus = unsafe extern "C" fn(
+    *mut crate::bindings::Hw::Ime::ITfThreadMgr,
+    *mut *mut crate::bindings::Hw::Ime::ITfDocumentMgr,
+) -> i32;
 pub type FD_IUnknown_AddRef = unsafe extern "C" fn(*mut ()) -> u32;
 pub type FD_IUnknown_Release = unsafe extern "C" fn(*mut ()) -> u32;
 pub type FD_PuidCaller_call = unsafe extern "C" fn(
@@ -4839,6 +5370,11 @@ pub type FD_ScriptExport_vFree =
         *mut crate::bindings::hap::Script_Export_Functions,
         u64,
     ) -> *mut crate::bindings::hap::Script_Export_Functions;
+pub type FD_SharedCoreImpl_vDestroySelf_ =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::BehaviorEx::SharedCoreImpl_AllocatorByHeap);
+pub type FD_SharedCoreImpl_vDisposeObject =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::BehaviorEx::SharedCoreImpl_AllocatorByHeap);
+pub type FD_SharedCoreImpl_vFree = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: BehaviorEx :: SharedCoreImpl_AllocatorByHeap , u32) -> * mut crate :: bindings :: cModel :: BehaviorEx :: SharedCoreImpl_AllocatorByHeap ;
 pub type FD_StateMachineContext_vFree = unsafe extern "C" fn (* mut crate :: bindings :: cModel :: Behavior :: StateMachine :: StateMachineContext , u32) -> * mut crate :: bindings :: cModel :: Behavior :: StateMachine :: StateMachineContext ;
 pub type FD_StateMachineContext_vGetDowncastList = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::StateMachine::StateMachineContext,
@@ -4860,6 +5396,9 @@ pub type FD_TbbThreadGroup_dtor =
         *mut crate::bindings::Effect::Enlighten::Enlighten_TbbThreadGroup,
         u32,
     ) -> *mut crate::bindings::Effect::Enlighten::Enlighten_TbbThreadGroup;
+pub type FD_Tsf_AddRef = *mut ();
+pub type FD_Tsf_QueryInterface = *mut ();
+pub type FD_Tsf_Release = *mut ();
 pub type FD_UIExtensionFactory =
     unsafe extern "C" fn(
         *mut crate::bindings::UI::Extend::cUIExtAllocator,
@@ -4968,6 +5507,7 @@ pub type FD_UpdateManager_ThisOnly =
     unsafe extern "C" fn(*mut crate::bindings::Effect::Enlighten::Enlighten_IUpdateManager);
 pub type FD_UpdateManager_Update =
     unsafe extern "C" fn(*mut crate::bindings::Effect::Enlighten::Enlighten_IUpdateManager);
+pub type FD_WWiseUserCallback = unsafe extern "C" fn(i32, u32, *mut crate::c_str);
 pub type FD_WaypointLinkNodeArray_vFree =
     unsafe extern "C" fn(
         *mut crate::bindings::cModel::Route::WaypointLinkNodeArray,
@@ -5889,6 +6429,13 @@ pub type IAkLowLevelIOHook_vGetDeviceData =
     unsafe extern "C" fn(*mut crate::bindings::Hw::IAkLowLevelIOHook) -> u32;
 pub type IAkLowLevelIOHook_vGetDeviceDesc =
     unsafe extern "C" fn(*mut crate::bindings::Hw::IAkLowLevelIOHook, *mut ());
+pub type It0004_vStateAppear = unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::It0004);
+pub type It0004_vStateGateFail =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::It0004);
+pub type It0004_vStateGatePass =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::It0004);
+pub type It0004_vStateTerminate =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::It0004);
 pub type JobFn = unsafe extern "C" fn(*mut (), *mut ());
 pub type LocationMixin_vFree = unsafe extern "C" fn(
     *mut crate::bindings::hap::LocationMixin,
@@ -6099,6 +6646,8 @@ pub type MultiConditionMixin_vValidateTypeID = unsafe extern "C" fn(
     *mut crate::bindings::hap::ConditionMixins::MultiConditionMixin,
     crate::bindings::lib::TypeId,
 ) -> bool;
+pub type NPC_vHideModel = unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::NPC);
+pub type NPC_vShowModel = unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::NPC);
 pub type NoticeAreaManager_vClearAll =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::EmBase::NoticeAreaManager);
 pub type NoticeAreaManager_vDebugDraw =
@@ -6146,35 +6695,37 @@ pub type PhaseTaskFn = unsafe extern "C" fn(*mut (), *mut ());
 pub type Pl0000_FlagEvaluation = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000,
 ) -> crate::bindings::BOOL;
-pub type Pl0000_v154_sound_rel = unsafe extern "C" fn(
+pub type Pl0000_vApplyDamage = unsafe extern "C" fn(
+    *mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000,
+    i32,
+    crate::bindings::BOOL,
+    f32,
+    crate::bindings::BOOL,
+    i32,
+);
+pub type Pl0000_vDeactivate =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
+pub type Pl0000_vEmitSoundWithCharacterSuffix = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000,
     *mut crate::c_str,
     *mut crate::bindings::Math::cVec4,
     *mut crate::bindings::cModel::Behavior::BAB::BehaviorAppBase,
     u32,
     crate::bindings::cModel::Behavior::SoundEventFlags,
-) -> i32;
-pub type Pl0000_v156 =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
-pub type Pl0000_vApplyDamage = unsafe extern "C" fn(
+) -> u32;
+pub type Pl0000_vIsNoAttack = unsafe extern "C" fn(
     *mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000,
-    i32,
-    i32,
-    f32,
-    i32,
-);
-pub type Pl0000_vDeactivate =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
+) -> crate::bindings::BOOL;
 pub type Pl0000_vOnDealDamage =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000, i32);
 pub type Pl0000_vOnKillEnemy =
+    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
+pub type Pl0000_vUpdateNpcCameraFade =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
 pub type Pl0000_vUpdateTransparency =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000);
 pub type Pl0000_vmethod_106 =
     unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000) -> i32;
-pub type Pl0000_vmethod_155 =
-    unsafe extern "C" fn(*mut crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000) -> u32;
 pub type PuidMixin_collect_ids = unsafe extern "C" fn(
     *mut crate::bindings::hap::PuidMixin,
     *mut crate::generics::Array<u32>,

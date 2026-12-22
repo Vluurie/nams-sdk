@@ -4,6 +4,8 @@
 
 use std::marker::PhantomData;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::App::Death::PlayerDeathStep;
 use crate::bindings::app::Enums::AnimationState;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
@@ -43,6 +45,7 @@ pub struct PlayerDeathRef<'t> {
 
 impl<'t> PlayerDeathRef<'t> {
     /// Borrows the death sequence for reading on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         Self {
             _token: PhantomData,
@@ -79,6 +82,7 @@ pub struct PlayerDeathMut<'t> {
 
 impl<'t> PlayerDeathMut<'t> {
     /// Borrows the death sequence for changes on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
             _token: PhantomData,
@@ -102,4 +106,12 @@ impl<'t> PlayerDeathMut<'t> {
         unsafe { DeathManager_Start() };
         true
     }
+}
+
+/// Starts the death sequence unconditionally on the scene thread.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn start_death_sequence(_scene: &mut Scene<'_>) {
+    // SAFETY: `&mut Scene` keeps parallel phases out while starting the death sequence.
+    unsafe { DeathManager_Start() };
 }

@@ -1,8 +1,11 @@
 //! Chips equipped on a playable character.
 
+use std::ptr::from_ref;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::SaveData::{ChipId, ChipSet, PlayerInventoryWithCounters};
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
+use crate::bindings::cModel::SkillParams;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     Pl0000_AggregatePassiveSkillBonus, Pl0000_EndOverclockEffect,
@@ -13,6 +16,8 @@ use crate::bindings::funcgen::Funcs::{
     PlayerInventory_GetUnlockedHackingStageId, PlayerInventory_HasMultipleChipsEquippedInSet,
     PlayerInventory_HasWeaponAtLevel, PlayerInventory_IsArchiveSlotCategoryHeader,
     PlayerInventory_IsFastTravelAvailable, PlayerInventory_IsHackingStageStatusOne,
+    SkillParams_GetSecondValueBySkill, SkillParams_GetTypeFlagById, SkillParams_GetValueBySkill,
+    SkillParams_getSkillValueByLevel,
 };
 use crate::bindings::lib::StaticArrays::PassiveSkill;
 
@@ -63,6 +68,13 @@ impl Pl0000 {
     pub fn refresh_chip_effects(&mut self) {
         // SAFETY: `self` is a live `Pl0000`.
         unsafe { Pl0000_UpdateChipEffects(self, BOOL::FALSE) }
+    }
+
+    /// Recomputes equipped plug-in chip bonuses and optionally ticks timed chip effects.
+    #[allow(deprecated)]
+    pub fn update_chip_effects(&mut self, tick: bool) {
+        // SAFETY: `self` is a live `Pl0000`.
+        unsafe { Pl0000_UpdateChipEffects(self, BOOL::from(tick)) }
     }
 
     /// Starts only the Overclock look, sound, music, flag and countdown on this character; the slow motion is started separately with `SloMoMut::start`.
@@ -205,5 +217,35 @@ impl PlayerInventoryWithCounters {
                 slot_index,
             )
         }
+    }
+}
+
+impl SkillParams {
+    /// Parameter value for `skill_id` at `level_index` (clamped to 0..=3), or zero when absent.
+    #[allow(deprecated)]
+    pub fn value_at_level(&self, skill_id: i32, level_index: i32) -> i32 {
+        // SAFETY: `self` is a live `SkillParams` table and the callee only reads its entries.
+        unsafe { SkillParams_getSkillValueByLevel(from_ref(self).cast_mut(), skill_id, level_index) }
+    }
+
+    /// Primary passive skill parameter value for `skill_id`, or zero when absent.
+    #[allow(deprecated)]
+    pub fn value_by_skill(&self, skill_id: i32) -> i32 {
+        // SAFETY: `self` is a live `SkillParams` table and the callee only reads its passive skill table.
+        unsafe { SkillParams_GetValueBySkill(from_ref(self).cast_mut(), skill_id) }
+    }
+
+    /// Secondary passive skill parameter value for `skill_id`, or zero when absent.
+    #[allow(deprecated)]
+    pub fn second_value_by_skill(&self, skill_id: i32) -> i32 {
+        // SAFETY: `self` is a live `SkillParams` table and the callee only reads its passive skill table.
+        unsafe { SkillParams_GetSecondValueBySkill(from_ref(self).cast_mut(), skill_id) }
+    }
+
+    /// Type flag stored for `skill_id`, or zero when absent.
+    #[allow(deprecated)]
+    pub fn type_flag_by_id(&self, skill_id: i32) -> i32 {
+        // SAFETY: `self` is a live `SkillParams` table and the callee only reads its entries.
+        unsafe { SkillParams_GetTypeFlagById(from_ref(self).cast_mut(), skill_id) }
     }
 }

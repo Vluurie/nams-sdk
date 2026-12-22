@@ -1,8 +1,8 @@
-//! Vanilla fullscreen UI filter effects (CRT, glitch, grey overlays) driven by
-//! `UI_FILTER_DATA`.
+//! Fullscreen UI filter effects (CRT, glitch, grey overlays).
 
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    UIGlobalFilterData_EnalbeFilterByFlag, UIGlobalFilterData_ResetFilter,
+    UIGlobalFilterData_EnableFilterByFlag, UIGlobalFilterData_ResetFilter,
 };
 use crate::game_globals;
 
@@ -12,9 +12,10 @@ pub fn ui_global_filter_flags() -> u32 {
 }
 
 /// Requests the glitch screen filter at `level`, 0, 1 or 2, in place of the level asked before; any other value, `u32::MAX` included, removes the request.
+#[allow(deprecated)]
 pub fn set_ui_glitch_level(level: u32) {
     unsafe {
-        UIGlobalFilterData_EnalbeFilterByFlag(game_globals().UI_FILTER_DATA.as_ptr(), level as i32);
+        UIGlobalFilterData_EnableFilterByFlag(game_globals().UI_FILTER_DATA.as_ptr(), level as i32);
     }
 }
 

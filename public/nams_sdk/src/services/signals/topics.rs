@@ -26,3 +26,6 @@ pub const SAVE_DELETED: SignalTopic<SaveSlotSignal> = SignalTopic::new("game.sav
 pub const PAUSE_CHANGED: SignalTopic<PauseSignal> = SignalTopic::new("game.pause_changed");
 pub const DIFFICULTY_CHANGED: SignalTopic<DifficultyChangedSignal> =
     SignalTopic::new("game.difficulty_changed");
+pub const SHOP_STOCK_LOADED: SignalTopic<ShopStockSignal> = SignalTopic::new("shop.stock_loaded");
+pub const LANGUAGE_CHANGED: SignalTopic<LanguageChangedSignal> =
+    SignalTopic::new("game.language_changed");

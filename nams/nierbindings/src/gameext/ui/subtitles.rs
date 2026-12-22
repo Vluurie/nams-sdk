@@ -1,7 +1,9 @@
 use crate::bindings::BOOL;
 use crate::bindings::UI::{UIPhaseEventList, UISubtitleEvent};
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     UIPhaseEventList_SetSubtitleVisible, UIPhaseEventList_SetSubtitleVisibleAnimated,
+    UIPhaseEventList_ShowSubtitle,
 };
 use crate::bindings::lib::Game::STA_FLAGS_BITS_0;
 use crate::game_globals;
@@ -56,5 +58,12 @@ impl UIPhaseEventList {
     /// while no caption is on screen.
     pub fn set_subtitle_visible_animated(&mut self, visible: bool) {
         unsafe { UIPhaseEventList_SetSubtitleVisibleAnimated(self, BOOL::from(visible)) }
+    }
+
+    /// Creates or reveals the subtitle caption and increments its normal or weak reference count.
+    #[allow(deprecated)]
+    pub fn show_subtitle(&mut self, weak: bool) {
+        // SAFETY: `self` is a live `UIPhaseEventList`, exclusively borrowed for the call.
+        unsafe { UIPhaseEventList_ShowSubtitle(self, BOOL::from(weak)) };
     }
 }

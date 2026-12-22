@@ -1,7 +1,7 @@
 //! `SZSA` — EffectSizeSinAnimation.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, Entry};
+use crate::gameext::est::{Entry, byte_array};
 
 /// One axis of a sin animation.
 #[derive(Debug, Clone, Copy)]

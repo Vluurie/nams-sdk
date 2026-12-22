@@ -26,7 +26,7 @@
     clippy::transmute_int_to_non_zero,
     unnecessary_transmutes,
     clippy::todo,
-    clippy::unimplemented,
+    clippy::unimplemented
 )]
 #![allow(non_camel_case_types, non_snake_case, non_upper_case_globals)]
 
@@ -87,9 +87,13 @@ macro_rules! impl_pod {
                 D: serde::Deserializer<'de>,
             {
                 let bytes = <Vec<u8> as serde::Deserialize>::deserialize(deserializer)?;
-                let t: [u8; std::mem::size_of::<Self>()] = bytes.try_into().map_err(|v: Vec<u8>| {
-                    <D::Error as serde::de::Error>::invalid_length(v.len(), &"the size of the type")
-                })?;
+                let t: [u8; std::mem::size_of::<Self>()] =
+                    bytes.try_into().map_err(|v: Vec<u8>| {
+                        <D::Error as serde::de::Error>::invalid_length(
+                            v.len(),
+                            &"the size of the type",
+                        )
+                    })?;
                 unsafe { Ok(std::mem::transmute_copy(&t)) }
             }
         }
@@ -518,16 +522,7 @@ pub mod bindings {
     const _: () = assert!(size_of::<OVERLAPPED>() == 0x20);
 
     #[repr(transparent)]
-    #[derive(
-        Clone,
-        Copy,
-        Default,
-        PartialEq,
-        Eq,
-        Hash,
-        serde::Serialize,
-        serde::Deserialize,
-    )]
+    #[derive(Clone, Copy, Default, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
     pub struct BOOL(pub i32);
     const _: () = assert!(size_of::<BOOL>() == 4);
 
@@ -654,6 +649,19 @@ impl Debug for HapGroupRootEntry {
     }
 }
 
+impl Debug for HandleContentTableEntry {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("HandleContentTableEntry")
+            .finish_non_exhaustive()
+    }
+}
+
+impl Debug for RankingWorkRequest {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("RankingWorkRequest").finish_non_exhaustive()
+    }
+}
+
 static mut MOD_HEAP: cHeapInfo = cHeapInfo::new();
 static mut INITED: bool = false;
 
@@ -689,8 +697,10 @@ use bindings::{
     GAME_GLOBALS,
     Hw::{EMemDeviceType, cHeapInfo},
     cModel::Entity::EntityList,
-    hap::HapGroupRootEntry,
+    hap::{HandleContentTableEntry, HapGroupRootEntry},
+    online::RankingWorkRequest,
 };
+use bytemuck::cast_slice;
 use encoding_rs::SHIFT_JIS;
 use std::ptr::null_mut;
 use std::{
@@ -719,6 +729,7 @@ mod nierbindings {
 
 pub mod abi;
 pub mod hooks;
+pub mod lcg;
 pub mod paths;
 pub mod rtti;
 pub mod types;
@@ -1100,6 +1111,21 @@ impl<const N: usize> CStrBuf<N> {
     pub fn as_mut_cptr(&mut self) -> *mut cstr {
         self.0.as_mut_ptr() as *mut cstr
     }
+
+    /// Copies `src` into the buffer as a NUL-terminated string, truncating to fit and zeroing any trailing bytes.
+    pub fn set_from_str(&mut self, src: &str) {
+        self.0.set_from_str(src);
+    }
+
+    /// Borrows the NUL-terminated C string stored in the buffer, or an empty string if no NUL terminator is present.
+    pub fn as_c_str(&self) -> &CStr {
+        CStr::from_bytes_until_nul(cast_slice(self.0.as_slice())).unwrap_or(c"")
+    }
+
+    /// Decodes the NUL-terminated prefix of the buffer as UTF-8.
+    pub fn to_str(&self) -> Result<&str, Utf8Error> {
+        self.0.to_str()
+    }
 }
 
 impl<const N: usize> Default for CStrBuf<N> {
@@ -1111,6 +1137,44 @@ impl<const N: usize> Default for CStrBuf<N> {
 impl<const N: usize> CStrPtr for CStrBuf<N> {
     fn as_cptr(&self) -> *mut cstr {
         self.0.as_ptr().cast::<cstr>().cast_mut()
+    }
+}
+
+/// Passes a `&str`, `&CStr`, `&CString`, or `&CStrBuf<N>` to an FFI call expecting a NUL-terminated C string.
+pub trait CStrArg {
+    fn with_cptr<R>(self, f: impl FnOnce(*mut cstr) -> R) -> Option<R>;
+}
+
+impl CStrArg for &CStr {
+    fn with_cptr<R>(self, f: impl FnOnce(*mut cstr) -> R) -> Option<R> {
+        Some(f(self.as_cptr()))
+    }
+}
+
+impl CStrArg for &CString {
+    fn with_cptr<R>(self, f: impl FnOnce(*mut cstr) -> R) -> Option<R> {
+        Some(f(self.as_cptr()))
+    }
+}
+
+impl<const N: usize> CStrArg for &CStrBuf<N> {
+    fn with_cptr<R>(self, f: impl FnOnce(*mut cstr) -> R) -> Option<R> {
+        Some(f(self.as_cptr()))
+    }
+}
+
+impl CStrArg for &str {
+    fn with_cptr<R>(self, f: impl FnOnce(*mut cstr) -> R) -> Option<R> {
+        if self.contains('\0') {
+            return None;
+        }
+        if self.len() < 128 {
+            let mut buf = CStrBuf::<128>::new();
+            buf.set_from_str(self);
+            return Some(f(buf.as_cptr()));
+        }
+        let c = CString::new(self).ok()?;
+        Some(f(c.as_cptr()))
     }
 }
 
@@ -1434,10 +1498,6 @@ pub trait HasVTable {
     fn vt(&self) -> &Self::VTable {
         unsafe { &**(self as *const Self as *const *const Self::VTable) }
     }
-}
-
-pub fn init_game() {
-    init_game_at(crate::bindings::GameFuncs::new() as *const _ as usize);
 }
 
 /// Sets the base of the game globals, as the host hands it to a plugin.

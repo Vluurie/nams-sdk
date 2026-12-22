@@ -3,7 +3,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use crate::bindings::cModel::Behavior::BAB::VTableBehavior;
 use crate::bindings::cModel::Behavior::Behavior;
-use crate::bindings::func_ptr::vAwake;
+use crate::bindings::func_ptr::Behavior_vOnSpawn;
 
 use super::base::BehaviorBase;
 use super::class::{BehaviorLayout, FreeFn, SpawnFn, base_vtable};
@@ -29,7 +29,7 @@ where
         let free: FreeFn = free::<B>;
         let spawn: SpawnFn = on_spawn::<B>;
         vtable.vFree = free;
-        vtable.vOnSpawn = transmute::<SpawnFn, vAwake>(spawn);
+        vtable.vOnSpawn = transmute::<SpawnFn, Behavior_vOnSpawn>(spawn);
         vtable.vPreUpdate = pre_update::<B>;
         vtable.vUpdate = update::<B>;
         B::install(&mut *slots.get::<<B::Base as BehaviorBase>::VTable>());

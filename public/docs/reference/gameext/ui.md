@@ -166,6 +166,9 @@ Source: [core.rs](../../../../nams/nierbindings/src/gameext/ui/core.rs)
 | `fn LayerType::from_type_name(name: &[c_char; 4]) -> Self` | The layer type a part's tag names, such as `LOC\0` or `IMG\0`. |
 | `unsafe trait UILayerDowncast` | A layer struct and the tag a part carries when its layer is one. Safety: `LAYER_TYPE` must be the tag of parts whose `layer` really points at a `Self`. |
 | `fn cUIParts::layer_as_mut<T: UILayerDowncast>(&mut self) -> Option<&mut T>` | The part's layer as `T`, writable, when the part's tag names `T`; `None` otherwise or when the part has no layer. |
+| `fn cUIParts::set_custom_texture_uv(&mut self, texture: &mut cTexture, mut uv_min: [f32; 2], mut uv_max: [f32; 2]) -> bool` | Binds a custom texture and normalized UV rectangle onto an image or nine-grid part. |
+| `fn cUIParts::clear_custom_texture(&mut self) -> bool` | Detaches any custom texture bound to an image or nine-grid part. |
+| `fn cUIParts::uses_texture(&self, texture: *const cTexture) -> bool` | Whether an image or nine-grid part currently points at `texture`. |
 | `fn cUIParts::get_linked_impl_mut(&mut self) -> Option<&mut cUICtrlImpl>` | The controller a container part links, parsed or not, writable; `None` for other parts or when it links none. |
 | `fn cUICtrlImpl::is_setup_done(&self) -> bool` | Whether the controller has parsed its layout. |
 | `fn cUICtrlImpl::parts(&self) -> &[cUIParts]` | The parts of a parsed controller; empty before the parse. |
@@ -420,6 +423,10 @@ Source: [etc_hud.rs](../../../../nams/nierbindings/src/gameext/ui/etc_hud.rs)
 | --- | --- |
 | `fn UIEtcHudManager::with<R>(f: impl FnOnce(&mut UIEtcHudManager) -> R) -> Option<R>` | Runs `f` on the manager under the HUD lock; `None` while the HUD takes no requests. |
 | `fn UIEtcHudManager::add_hp_gauge_request(&mut self, mut handle: EntityHandle, boss: bool)` | Requests an HP gauge over `handle`, the boss gauge when `boss` is set. It hides 30 s after the last request; past 40 m it only shows for 2 s after a request. |
+| `fn UIEtcHudManager::can_show_floating_number(&self, mut handle: EntityHandle, max_distance: f32) -> bool` | Whether floating damage or recovery numbers may be shown for `handle` within `max_distance` world units. |
+| `fn EntityHandle::request_target_icon(mut self, _ui: &impl CanTouchUi)` | Requests a HUD objective target icon over this entity when HUD requests are enabled. |
+| `fn EntityHandle::update_hacking_gauge_hud(mut self, _ui: &impl CanTouchUi, progress: f32, state: i32, style: i32)` | Updates the hacking progress gauge HUD for this entity with `progress`, `state`, and `style`. |
+| `fn EntityHandle::set_hud_marker_mode(mut self, _ui: &impl CanTouchUi, enabled: bool)` | Sets whether the HUD marker mode is enabled for this entity. |
 
 ## `nierbindings::gameext::ui::extension`
 
@@ -487,7 +494,7 @@ Source: [floating_numbers.rs](../../../../nams/nierbindings/src/gameext/ui/float
 
 ## `nierbindings::gameext::ui::global_filter`
 
-Vanilla fullscreen UI filter effects (CRT, glitch, grey overlays) driven by `UI_FILTER_DATA`.
+Fullscreen UI filter effects (CRT, glitch, grey overlays).
 
 Source: [global_filter.rs](../../../../nams/nierbindings/src/gameext/ui/global_filter.rs)
 
@@ -720,6 +727,7 @@ Source: [img.rs](../../../../nams/nierbindings/src/gameext/ui/layers/img.rs)
 | `fn cUILayerImage::get_texture_hash(&self) -> u32` | The hash of the atlas texture the UI file names; the texture is looked up from it when the UI is created and whenever the sprite changes. |
 | `fn cUILayerImage::get_sprite_id(&self) -> u32` | The id of the sprite the UI file names on that texture; it stays when sprite keys or a render-mode-2 series show other sprites. |
 | `fn cUILayerImage::has_texture(&self) -> bool` | Whether the layer holds a texture; without one it draws a stand-in texture whole and, outside render mode 1, is sized by its width and height. |
+| `fn cUILayerImage::texture_raw(&self) -> *mut cTexture` | Raw pointer to the texture currently bound to the layer, or null when none is bound. |
 | `fn cUILayerImage::set_texture_raw(&mut self, tex: *mut cTexture)` | Points the layer at `tex` (null for none) from the next render, keeping the atlas offset and source size of the previous picture; nothing keeps `tex` alive. |
 | `fn cUILayerImage::set_runtime_texture(&mut self, tex: *mut cTexture, width: f32, height: f32)` | Point the layer at a runtime texture of the given pixel size and make it sample the whole texture (source size = texture size, no atlas offset or crop) so UVs resolve to 0..1. Use for a full-frame runtime surface. |
 | `fn cUILayerImage::get_atlas_offset(&self) -> (f32, f32)` | Where the picture's region starts on the texture, in texture pixels. |
@@ -861,6 +869,7 @@ Source: [nine_grid.rs](../../../../nams/nierbindings/src/gameext/ui/layers/nine_
 | `fn cUILayer9Grid::get_texture_hash(&self) -> u32` | The hash of the atlas texture the UI file names; the texture is looked up from it when the UI is created and whenever the sprite changes. |
 | `fn cUILayer9Grid::get_sprite_id(&self) -> u32` | The id of the sprite the UI file names on that texture; it stays when sprite keys show other sprites. |
 | `fn cUILayer9Grid::has_texture(&self) -> bool` | Whether the layer holds a texture; without one the middle takes the center size even with sprite size on. |
+| `fn cUILayer9Grid::texture_raw(&self) -> *mut cTexture` | Raw pointer to the texture currently bound to the layer, or null when none is bound. |
 | `fn cUILayer9Grid::get_atlas_offset(&self) -> (f32, f32)` | Where the picture's region starts on the texture, in texture pixels. |
 | `fn cUILayer9Grid::set_atlas_offset(&mut self, x: f32, y: f32)` | Moves the start of the picture's region on the texture, in texture pixels, from the next render. |
 | `fn cUILayer9Grid::get_texture_flags(&self) -> u8` |  |
@@ -1015,7 +1024,7 @@ Source: [map.rs](../../../../nams/nierbindings/src/gameext/ui/map.rs)
 | `fn MinimapRef::active_sos_count(self) -> usize` | Number of active SOS widget slots on the minimap. |
 | `fn MinimapRef::active_in_anim_count(self) -> usize` | Number of active in-animation target widget slots on the minimap. |
 | `struct MinimapMut` | Write view of the HUD minimap manager, scoped to the scene thread. |
-| `fn MinimapMut::of(scene: &'t mut Scene<'_>) -> Self` | Borrows the HUD minimap manager for mutation on the scene thread. |
+| `fn MinimapMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the HUD minimap manager for mutation on the scene thread. |
 | `fn MinimapMut::as_ref(&self) -> MinimapRef<'_>` | A read view that cannot outlive this write view. |
 | `fn MinimapMut::can_show(&mut self) -> bool` | Evaluates whether the minimap can currently be shown and updates its message-window block bit. |
 | `fn MinimapMut::set_force_show(&mut self, force: bool)` | Sets or clears the force-show flag on the minimap manager. |
@@ -1047,7 +1056,7 @@ Source: [map.rs](../../../../nams/nierbindings/src/gameext/ui/map.rs)
 | `fn PauseMapRef::selected_category(self) -> Option<MapIconCategory>` | Currently selected iconlist category on the map page, if any. |
 | `fn PauseMapRef::active_ui_icon_count(self) -> usize` | Number of projected icons currently collected by the map-page UI. |
 | `struct PauseMapMut` | Write view of the 3D pause map and map-page UI managers, scoped to the scene thread. |
-| `fn PauseMapMut::of(scene: &'t mut Scene<'_>) -> Self` | Borrows the pause-map managers for mutation on the scene thread. |
+| `fn PauseMapMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the pause-map managers for mutation on the scene thread. |
 | `fn PauseMapMut::as_ref(&self) -> PauseMapRef<'_>` | A read view that cannot outlive this write view. |
 | `fn PauseMapMut::set_request(&mut self, request: PauseMapRequest)` | Writes a pending mode request to the 3D pause-map controller. |
 | `fn PauseMapMut::set_category_hidden(&mut self, category: MapIconCategory, hidden: bool)` | Shows or hides all icons in `category` in the map icon filter. |
@@ -1184,6 +1193,7 @@ Source: [message_windows.rs](../../../../nams/nierbindings/src/gameext/ui/messag
 | `fn cUIMessageWindowManager::pod_talk_speaker(&self) -> SpeakerIndex` | Active speaker portrait index shown by the pod talk window. |
 | `fn cUIMessageWindowManager::pod_talk_fade_id(&self) -> i32` | Active fade identifier of the pod talk window. |
 | `fn cUIMessageWindowManager::has_window_work(&self, kind: MessageWindowKind) -> bool` | Whether message window `kind` currently owns an allocated UI work object. |
+| `fn cUIMessageWindowManager::abort_all_windows(&mut self)` | Aborts all six managed message windows (talk, playable, hacking, center, novel, and pod talk). |
 | `fn cUIMessageWindow::window_kind(&self) -> Option<MessageWindowKind>` | Which message window subclass this window is. |
 | `fn cUIMessageWindow::selection_window(&self) -> Option<SelectionWindow>` | Which selection window this window is; `None` for windows that hold no selection. |
 | `fn cUIMessageWindow::takes_choice(&self) -> bool` | Whether the window waits in its selection state and its input lock has run out. |
@@ -1318,6 +1328,7 @@ Source: [subtitles.rs](../../../../nams/nierbindings/src/gameext/ui/subtitles.rs
 | `fn UIPhaseEventList::has_subtitle(&self) -> bool` | Whether a caption is currently on screen. |
 | `fn UIPhaseEventList::set_subtitle_visible(&mut self, visible: bool)` | Shows or hides the subtitle immediately, creating it if needed. |
 | `fn UIPhaseEventList::set_subtitle_visible_animated(&mut self, visible: bool)` | Shows or hides the subtitle through its fade animation. Does nothing while no caption is on screen. |
+| `fn UIPhaseEventList::show_subtitle(&mut self, weak: bool)` | Creates or reveals the subtitle caption and increments its normal or weak reference count. |
 
 ## `nierbindings::gameext::ui::system_work`
 
@@ -1373,6 +1384,8 @@ Source: [text.rs](../../../../nams/nierbindings/src/gameext/ui/text.rs)
 | `const MENU_LOC_SLOT` | The localization slot menu and dialog strings are looked up in. |
 | `fn localize(hash: u32) -> Option<String>` | Resolve a localized string by its hash into an owned Rust `String`. Returns `None` if the hash has no entry in the current language. |
 | `fn TextLoadManager::localize(&mut self, hash: u32, bank: u32) -> Option<String>` | The text with key hash `hash` in loaded text table `bank`, 0 to 37; `None` for a hash of 0, a bank past 37, a table not loaded or a key the table lacks. |
+| `fn TextLoadManager::misc_texture_ptr(&mut self, handle: u32) -> Option<NonNull<cTexture>>` | Returns the loaded misc texture for `handle`, or `None` when unloaded or evicting. |
+| `fn misc_texture_ptr(handle: u32) -> Option<NonNull<cTexture>>` | Returns the loaded misc texture for `handle`, or `None` when unloaded or evicting. |
 | `fn localize_dat(name: &str) -> Option<String>` | Resolve a localized string by its DAT string id (e.g. `"CORE_PSV_SKILL_HELP_999"`). |
 | `fn format_body(text: &str) -> String` | `text` run through the dialog body formatter, which wraps words and fits lines. The buffer it writes into is large enough that it cannot overflow. |
 | `fn spawn_message_dialog(text: &str, dialog_type: i32) -> i32` | Spawn a menu message dialog showing `text` and return its dialog handle. `dialog_type` selects the button-set (e.g. `1` = OK-only). |

@@ -2,6 +2,8 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::HasVTable;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
@@ -101,6 +103,7 @@ impl EmBase {
 }
 
 /// Makes every enemy within `radius` meters of `pos` try to notice its current target.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn notice_enemies_in_radius(_scene: &mut Scene<'_>, mut pos: cVec3, radius: f32) {
     // SAFETY: `&mut Scene` keeps the enemies out of parallel updates; the callee locks the enemy list.

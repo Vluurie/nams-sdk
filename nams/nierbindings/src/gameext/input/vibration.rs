@@ -2,6 +2,8 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use nams_sdk_derive::with_unchecked;
+
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{SetUserVibration, StopUserVibration};
 use crate::gameext::threads::CanWriteInput;
@@ -17,6 +19,7 @@ pub enum VibrationMotor {
 }
 
 /// Ramps `motor` of the pad of `user` (0..4, 0 is the player) linearly from `start` to `end` strength (each clamped to 0..1) over `frames` frames from the next pad poll, replacing that motor's ramp, and returns false when `user` is 4 or more or has no pad; `frames` 0 or less stops that motor, and the next poll drops the ramp while the vibration setting is off, the keyboard and mouse are in use, the pad is unplugged, the window is minimized or under the overlay, or the window is inactive without play in background.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn start_vibration(
     _input: &mut impl CanWriteInput,
@@ -36,10 +39,11 @@ pub fn start_vibration(
             frames.clamp(0, i32::MAX - 1),
         )
     };
-    written != 0
+    written.get()
 }
 
 /// Stops both motors of the pad of `user` (0..4, 0 is the player) at the next pad poll and returns false when `user` is 4 or more or has no pad.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn stop_vibration(_input: &mut impl CanWriteInput, user: u32) -> bool {
     // SAFETY: the callee range-checks `user`; the input token keeps every lane and the pad poll out.

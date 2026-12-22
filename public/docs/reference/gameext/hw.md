@@ -71,7 +71,7 @@ Source: [compute_buffer.rs](../../../../nams/nierbindings/src/gameext/hw/graphic
 | `fn cComputeBufferHandle::recreate(&mut self, initial_data: *mut (), heap: &mut cHeapInfo, desc: &mut cComputeBufferSetDesc) -> bool` | Destroys the buffer this handle owns and creates a new one as `desc` describes, filled from `initial_data`; false, with the handle left empty, without graphics, when an immutable buffer gets no data, for an unsupported view setting, or when creation fails. |
 | `fn cSelectCubeTexManager::get() -> &'static mut Self` | The global manager of the cube map selection compute pass, which writes one output entry per screen pixel. |
 | `fn cSelectCubeTexManager::next_input_ring(&mut self) -> &mut cComputeBufferHandle` | The input ring buffer the next cube map slot upload replaces; panics when the ring index is past the three rings. |
-| `fn cSelectCubeTexManager::upload_cube_map_slots(&mut self, slots: *mut EnlightenCubeMapSlot)` | The game's upload: slot count comes from `m_aCubeMapCounts[m_iQualityLevel]`. |
+| `fn cSelectCubeTexManager::upload_cube_map_slots(&mut self, slots: *mut EnlightenCubeMapSlot)` | The game's upload: slot count comes from `m_aCubeMapCounts`m_iQualityLevel``. |
 | `fn cSelectCubeTexManager::init_buffers(&mut self, blob: *mut (), size: u32, slot_count: u32) -> bool` | Creates the compute shader, three zeroed input rings of `slot_count` slots and one output entry per screen pixel. |
 
 ## `nierbindings::gameext::hw::graphics::constant_buffer`

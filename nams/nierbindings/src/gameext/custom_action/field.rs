@@ -68,10 +68,7 @@ pub trait ActionField: Sized {
     fn release(&mut self) {}
 }
 
-fn read_with(
-    name: &'static CStr,
-    read: impl FnOnce(&CStr) -> bool,
-) -> Result<(), ParseError> {
+fn read_with(name: &'static CStr, read: impl FnOnce(&CStr) -> bool) -> Result<(), ParseError> {
     if read(name) {
         Ok(())
     } else {
@@ -88,7 +85,6 @@ pub(super) fn read_if_present(name: &'static CStr, read: Option<bool>) -> Result
 }
 
 impl ActionField for i32 {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(0);
     }
@@ -108,7 +104,6 @@ impl ActionField for i32 {
 }
 
 impl ActionField for f32 {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(0.0);
     }
@@ -129,7 +124,6 @@ impl ActionField for f32 {
 
 /// Stored as `0`/`1` in the package.
 impl ActionField for bool {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(false);
     }
@@ -196,7 +190,6 @@ pub fn read_record<R: ActionRecord>(
 
 /// A `<size>`-prefixed list: one record per `value` element. A missing list reads as empty.
 impl<T: ActionRecord> ActionField for Vec<T> {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(Vec::new());
     }
@@ -278,7 +271,6 @@ const FLOAT_RANGE_START: FloatRange = FloatRange { min: 0.0, max: 0.0 };
 
 /// An `id`/hex value.
 impl ActionField for u32 {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(ID_START);
     }
@@ -291,7 +283,9 @@ impl ActionField for u32 {
     ) -> Result<(), ParseError> {
         let default = initial.copied().unwrap_or(ID_START).cast_signed();
         let mut raw = self.cast_signed();
-        read_with(name, |name| archive.read_id_property_or(name, &mut raw, default))?;
+        read_with(name, |name| {
+            archive.read_id_property_or(name, &mut raw, default)
+        })?;
         *self = raw.cast_unsigned();
         Ok(())
     }
@@ -303,7 +297,6 @@ impl ActionField for u32 {
 
 /// `x`/`y`/`z` of a vector element; reading sets `w` to `1.0`.
 impl ActionField for cVec4 {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(VEC4_START);
     }
@@ -315,13 +308,14 @@ impl ActionField for cVec4 {
         initial: Option<&Self>,
     ) -> Result<(), ParseError> {
         let default = initial.copied().unwrap_or(VEC4_START);
-        read_with(name, |name| archive.read_vector_property_or(name, self, default))
+        read_with(name, |name| {
+            archive.read_vector_property_or(name, self, default)
+        })
     }
 }
 
 /// A position, angle or direction: `x`/`y`/`z` of a vector element.
 impl ActionField for cVec3 {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(VEC3_START);
     }
@@ -335,7 +329,9 @@ impl ActionField for cVec3 {
         let initial = initial.copied().unwrap_or(VEC3_START);
         let default = cVec4::new(initial.x, initial.y, initial.z, 1.0);
         let mut read = cVec4::new(self.x, self.y, self.z, 1.0);
-        read_with(name, |name| archive.read_vector_property_or(name, &mut read, default))?;
+        read_with(name, |name| {
+            archive.read_vector_property_or(name, &mut read, default)
+        })?;
         if archive.has_data() {
             *self = cVec3::new(read.x, read.y, read.z);
         }
@@ -345,7 +341,6 @@ impl ActionField for cVec3 {
 
 /// `min` and `max` children.
 impl ActionField for IntRange {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(INT_RANGE_START);
     }
@@ -360,13 +355,14 @@ impl ActionField for IntRange {
             min: range.min,
             max: range.max,
         });
-        read_with(name, |name| archive.read_int_range_property_or(name, self, &mut default))
+        read_with(name, |name| {
+            archive.read_int_range_property_or(name, self, &mut default)
+        })
     }
 }
 
 /// `min` and `max` children.
 impl ActionField for FloatRange {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(FLOAT_RANGE_START);
     }
@@ -389,7 +385,6 @@ impl ActionField for FloatRange {
 
 /// A scene state: `label` and an optional `value`.
 impl ActionField for State {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(unsafe { zeroed() });
     }
@@ -406,7 +401,6 @@ impl ActionField for State {
 
 /// A `puid`: the `code` of an object and its `id`.
 impl ActionField for Puid {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(unsafe { zeroed() });
     }
@@ -423,7 +417,6 @@ impl ActionField for Puid {
 
 /// Text kept as an engine string.
 impl ActionField for HashedString {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(HashedStr::new("").map_or_else(HashedString::empty, HashedStr::into_handle));
     }
@@ -445,7 +438,6 @@ impl ActionField for HashedString {
 
 /// Text kept as a Rust string.
 impl ActionField for String {
-
     fn init(slot: &mut MaybeUninit<Self>, _action: &mut Action, _label: &'static CStr) {
         slot.write(String::new());
     }
@@ -460,7 +452,9 @@ impl ActionField for String {
         if !archive.has_data() {
             let mut text =
                 HashedStr::new(self).map_or_else(HashedString::empty, HashedStr::into_handle);
-            return read_with(name, |name| archive.read_hashed_string_element(name, &mut text));
+            return read_with(name, |name| {
+                archive.read_hashed_string_element(name, &mut text)
+            });
         }
         let mut text = HashedStr::new("").map_or_else(HashedString::empty, HashedStr::into_handle);
         if archive.read_hashed_string_element(name, &mut text) {

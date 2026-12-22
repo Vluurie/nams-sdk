@@ -5,7 +5,7 @@
 //! readings share one slot.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, f32_array, Entry};
+use crate::gameext::est::{Entry, byte_array, f32_array};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EffectFreeVecWork {

@@ -27,7 +27,7 @@ Source: [base.rs](../../../../nams/nierbindings/src/gameext/custom_behavior/base
 | Item | What it does |
 | --- | --- |
 | `unsafe trait BehaviorBase` | Native behavior base class a custom behavior can extend. Safety: `Self::Class` must be a `Behavior` subclass whose vtable matches `Self::VTable` and has at least `VTABLE_SLOTS` entries, and `new` must construct `Self::Class` in place. |
-| `trait BaseClass` | The marker of a game behavior class, which `#[base]` names by the class itself. |
+| `trait BaseClass` | The marker of a game behavior class, which `#`base`` names by the class itself. |
 
 ### `class.rs`
 
@@ -38,7 +38,7 @@ Source: [class.rs](../../../../nams/nierbindings/src/gameext/custom_behavior/cla
 | `type BehaviorVTable` |  |
 | `unsafe trait BehaviorLayout` | What `#[derive(CustomBehavior)]` generates. Safety: Only the derive implements it. The struct is `#[repr(C)]` with the base as its first field, `init_fields` initialises every other field, and `drop_fields` drops exactly those. |
 | `unsafe extern "C" fn construct<B: BehaviorLayout>(heap: *mut cHeapInfo) -> *mut Behavior` | Allocates the behavior on `heap`, constructs its base where it lies and writes its fields. Safety: `heap` must be null or point to a valid, mutable `cHeapInfo` with `B::Base`'s class state initialized. |
-| `trait AttachExtension` | An extension a behavior embeds as a field marked `#[attach]`, entered into the behavior's extension map while the object is built, before its base spawns and fills the map. The base detaches it after the fields are dropped, so the derive refuses a type that needs dropping. |
+| `trait AttachExtension` | An extension a behavior embeds as a field marked `#`attach``, entered into the behavior's extension map while the object is built, before its base spawns and fills the map. The base detaches it after the fields are dropped, so the derive refuses a type that needs dropping. |
 
 ### `hooks.rs`
 

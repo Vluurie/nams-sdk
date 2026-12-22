@@ -2,7 +2,7 @@
 
 use crate::gameext::bytes::{Patch, Reader};
 use crate::gameext::est::effect_size_sin_animation::SinAxis;
-use crate::gameext::est::{byte_array, Entry};
+use crate::gameext::est::{Entry, byte_array};
 
 #[derive(Debug, Clone, Copy, Default)]
 pub struct EffectPosSinAnimation {

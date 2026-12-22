@@ -10,6 +10,7 @@ Source: [camera_instance.rs](../../../../nams/nierbindings/src/gameext/camera/ca
 | --- | --- |
 | `fn cCameraInstance::near(&self) -> f32` | Distance from the camera to the near clip plane in world units, one of the values the projection matrix is built from. |
 | `fn cCameraInstance::far(&self) -> f32` | Distance from the camera to the far clip plane in world units, one of the values the projection matrix is built from. |
+| `fn cCameraInstance::fov(&self) -> f32` | The vertical field of view in radians the projection matrix is built from; the camera stores it when it commits its view. |
 | `fn cCameraInstance::view(&self) -> &Matrix4x4f` | World-to-view matrix, a right-handed look-at from the eye to the target, rebuilt at every matrix update. |
 | `fn cCameraInstance::view_inverse(&self) -> &Matrix4x4f` | Inverse of the view matrix, the camera's placement in the world; its last row is the eye position. |
 | `fn cCameraInstance::projection(&self) -> &Matrix4x4f` | Perspective projection matrix built from the vertical field of view, the aspect ratio and the near and far planes. |
@@ -55,6 +56,7 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraRef::pitch_max(self) -> Option<f32>` | The highest pitch in radians the camera input may turn to, while that limit's timer runs. |
 | `fn CameraRef::instance(self) -> Option<&'t cCameraInstance>` | The rendered view with its matrices, eye position and axes, `None` when none is attached. |
 | `fn CameraRef::world_to_screen(self, world_pos: cVec3) -> cVec4` | Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1. |
+| `fn CameraRef::screen_to_world(self, screen_pos: cVec3) -> Option<cVec4>` | Unprojects `screen_pos` (viewport X/Y and depth Z) into world space, returning `None` when no camera instance is attached. |
 | `fn CameraRef::is_on_screen(self, pos: cVec3, margin: f32) -> bool` | Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side. |
 | `fn CameraRef::interp_speed_override(self) -> Option<f32>` | The per-frame blend factor toward the camera goal, forced while its timer runs. |
 | `fn CameraRef::spectate_target(self) -> Option<EntityHandle>` | The entity the camera follows in place of its normal target, while that order's timer runs. |
@@ -84,6 +86,10 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraRef::side_shift_offset(self) -> f32` | Lateral side-shift offset currently applied to the camera. |
 | `fn CameraRef::boss_limit_active(self) -> (bool, bool)` | Whether horizontal and vertical boss camera angle limits are enabled. |
 | `fn CameraRef::collision_avoidance_skipped(self) -> bool` | Whether geometry collision avoidance is currently skipped. |
+| `fn CameraRef::is_hap_camera_requested(self) -> bool` | Whether a HAP scripted camera request is active on this camera. |
+| `fn CameraRef::uses_hap_camera_path(self) -> bool` | Whether the active HAP scripted camera follows a camera path. |
+| `fn CameraRef::is_camera_hit_disabled(self) -> bool` | Whether camera geometry hit collision checks are disabled. |
+| `fn CameraRef::fixed_forward_direction(self) -> cVec4` | Fixed forward direction vector used in fixed-forward camera mode. |
 | `fn CameraRef::data(self) -> CameraDataRef<'t>` | Read view of the camera's configuration parameters. |
 | `struct CameraMut` | Write view of the camera, valid while the scene token is borrowed exclusively. |
 | `fn CameraMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the camera for changes on the scene thread. |
@@ -114,7 +120,9 @@ Source: [camera_view.rs](../../../../nams/nierbindings/src/gameext/camera/camera
 | `fn CameraMut::request_collision_avoidance(&mut self)` | Asks the camera's next update to run its collision pass once, which moves the eye in front of level geometry between the target and the eye; that update clears the request also on the paths that skip the pass. |
 | `fn CameraMut::set_sway(&mut self, active: bool, amplitude_scale: f32, speed_scale: f32)` | Configures idle camera sway activation, amplitude scale, and speed scale. |
 | `fn CameraMut::set_skip_collision_avoidance(&mut self, skip: bool)` | Enables or disables skipping geometry collision avoidance on the camera. |
+| `fn CameraMut::set_camera_hit_disabled(&mut self, disabled: bool)` | Enables or disables camera geometry hit collision checks. |
 | `fn CameraMut::data_mut(&mut self) -> CameraDataMut<'_>` | Write view of the camera's configuration parameters. |
+| `fn cCameraGame::transform_by_matrix(&mut self, _scene: &mut Scene<'_>, mut transform: Matrix4x4f)` | Moves and turns the eye, target, and up of the camera by `transform`. |
 | `struct CameraDataRef` | Read view of camera distance, field of view, dialogue, and combat framing parameters. |
 | `fn CameraDataRef::default_distance(self) -> f32` | Base follow distance in world units. |
 | `fn CameraDataRef::active_distance(self) -> f32` | Current effective follow distance in world units. |
@@ -167,7 +175,15 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | --- | --- |
 | `fn camera_vertical_turn_speed() -> f32` | How fast the camera turns up and down, from the camera options: 0.1 at setting 0 up to 1 at setting 10, then 0.2 more for every step above. |
 | `fn camera_horizontal_turn_speed() -> f32` | How fast the camera turns sideways, from the camera options: 0.1 at setting 0 up to 1 at setting 10, then 0.2 more for every step above. While hacking, a setting below 4 counts as 4. |
+| `fn camera_standard_distance_scale() -> f32` | Standard camera distance multiplier derived from the camera distance option (clamped during hacking). |
+| `fn camera_combat_distance_scale() -> f32` | Combat camera distance multiplier derived from the combat camera distance option (clamped during hacking). |
+| `fn camera_pursuit_speed_scale() -> f32` | Follow camera pursuit speed multiplier derived from the pursuit speed option. |
+| `fn camera_auto_enemy_tracking_enabled() -> bool` | Whether automatic enemy camera tracking is enabled in user camera settings. |
+| `fn camera_vertical_auto_adjust_scale() -> f32` | Vertical auto-adjust camera speed multiplier derived from user camera settings. |
+| `fn camera_horizontal_auto_adjust_scale() -> f32` | Horizontal auto-adjust camera speed multiplier derived from user camera settings. |
+| `fn camera_zoom_speed_scale() -> f32` | Camera zoom speed multiplier derived from user camera settings. |
 | `fn calc_inverse_view_proj()` | Calculates the inverse_view_projection from camera position, target point and up vector |
+| `fn calc_inverse_view_proj_ex(_scene: &mut Scene<'_>, save_previous_matrix: bool, update_sub_camera: bool)` | Calculates the inverse view-projection matrix from camera position, target point and up vector, optionally saving the previous matrix and updating the sub-camera. |
 | `fn reset_camera()` | Turns the camera behind the unit it follows in its next update: pitch 0, yaw that unit's yaw + π, shown the next 4 frames without easing. Does nothing when the camera follows no unit. |
 | `fn AutoLockonStruct::get_enemy_handles(&self) -> Vec<EntityHandle>` | Returns the entity handle of every node in the "fight" list — the auto-lockon targets (enemies, plus the players registered for lock-on). Walks the intrusive linked list from `fight_list_start` to `fight_list_end`. |
 | `fn AutoLockonStruct::prevent_last_enemy_death(&mut self, em: &mut EmBase, same_enabled_type_only: bool)` | Keeps `em` alive at 1 health when no other enemy in the lock-on list is alive, enabled and not suspended. With `same_enabled_type_only` only enemies with `em`'s `enabled_type` count. Does nothing when the list's lock is not initialized. |
@@ -176,6 +192,15 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn AutoLockonStruct::find_nearest_entity_within_range(&self, ref_entity: &Entity, max_dist: f32) -> Option<&Entity>` | Nearest tracked lock-on entity within `max_dist` world units of `ref_entity`; `None` when uninitialized, `max_dist` is invalid, or none lies in range. |
 | `fn AutoLockonStruct::find_nearest_entity_in_local_space(&self, ref_entity: &Entity) -> Option<&Entity>` | Nearest tracked lock-on entity in the local coordinate space of `ref_entity`, or `None` when uninitialized or none matches. |
 | `fn AutoLockonStruct::is_lockon_disable_expired(&self) -> bool` | Whether the lock-on disable timer has expired on this lock-on list. |
+| `fn AutoLockonStruct::count_enemies_in_radius(&self, _token: &impl CanPlay, mut pos: cVec3, radius: f32, exclude_friendly_and_npc: bool, exclude_animals: bool, include_untargetable: bool, filter_obj_id: Option<eObj>, require_hostile_check: bool) -> u32` | Counts living enemies in the lock-on list within `radius` meters of `pos`, filtered by the given flags and optional `filter_obj_id`. |
+| `fn AutoLockonStruct::find_best_target_in_cone_excluding(&self, _token: &impl CanPlay, mut search_dir: cVec3, mut origin: cVec3, max_distance: f32, max_cone_angle_rad: f32, target_list_mode: u32, excluded: &[EntityHandle], check_line_of_sight: bool) -> Option<EntityHandle>` | Finds the tightest-angle target in the lock-on cone from `origin` along `search_dir`, skipping handles in `excluded`. |
+| `fn AutoLockonStruct::find_entity_by_obj_id(&self, _token: &impl CanPlay, obj_id: eObj, exclude: Option<EntityHandle>) -> Option<EntityHandle>` | Finds the first entity in the enemy lock-on list matching `obj_id`, optionally skipping `exclude`. |
+| `fn AutoLockonStruct::show_damage_number_at_position(&mut self, _scene: &mut Scene<'_>, damage: i32, target: Option<&mut Entity>, mut position: cVec3, is_critical: bool)` | Displays a floating damage number of `damage` at `position`, optionally linked to `target` and styled as critical. |
+| `fn AutoLockonStruct::show_damage_number(&mut self, _scene: &mut Scene<'_>, damage: i32, target: Option<&mut Entity>, bone_id: i32, mut lockon_offset: cVec3, is_critical: bool)` | Displays a floating damage number of `damage` on `target` at `bone_id` with `lockon_offset`, optionally styled as critical. |
+| `fn AutoLockonStruct::can_lock_on_to(&self, _token: &impl CanPlay, obj_id: eObj) -> bool` | Whether `obj_id` is eligible for extended lock-on targeting. |
+| `fn AutoLockonStruct::find_nearest_fight_list_enemy(&self, _token: &impl CanPlay, mut pos: cVec3, radius: f32, exclude: Option<EntityHandle>, include_untargetable: bool) -> Option<EntityHandle>` | Finds the nearest enemy in the fight list within `radius` world units of `pos`, optionally skipping `exclude`. |
+| `fn AutoLockonStruct::raise_combat_alert_timer(&mut self, frames: i32)` | Raises the combat alert timer to at least `frames` frames. |
+| `fn AutoLockonStruct::disable_temporarily(&mut self, duration_secs: f32)` | Disables auto-lockon searches for `duration_secs` seconds, clamped at zero. |
 | `fn CameraInterpParams::fov_override(&self) -> f32` | Field-of-view override in degrees, or negative when inactive. |
 | `fn CameraInterpParams::interp_rate_override(&self) -> f32` | Interpolation rate override, or negative when inactive. |
 | `fn CameraInterpParams::follow_lead_enabled(&self) -> f32` | Follow-lead enable factor. |
@@ -276,6 +301,12 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn cCameraGame::set_view_offset_add(&mut self, mut offset: cVec3, seconds: f32)` | Adds `offset` in world units to the follow camera's view offset for `seconds` seconds. |
 | `fn cCameraGame::target_offset_override(&self) -> Option<cVec3>` | The follow camera's forced view offset in world units while its timer runs. |
 | `fn cCameraGame::set_target_offset_override(&mut self, mut offset: cVec3, seconds: f32)` | Sets the follow camera's view offset to `offset` for `seconds` seconds, over any added one. |
+| `fn cCameraGame::reset_camera_shake(&mut self)` | Resets active camera shake axes and shake state on this camera. |
+| `fn cCameraGame::reset_follow_params_and_fov(&mut self)` | Resets follow camera parameters and field of view back to their defaults. |
+| `fn cCameraGame::copy_cam_params(&mut self)` | Copies active camera parameters into this camera's runtime working state. |
+| `fn cCameraGame::set_lockon_follow_rate_scale(&mut self, rate_scale: f32)` | Sets the lock-on camera follow rate scale factor, ignoring non-finite values. |
+| `fn cCameraGame::reset_slide_offsets(&mut self)` | Resets camera slide offset timers and offset vectors to zero. |
+| `fn cCameraApp::view_state(&self) -> &UsedInCharacterController` | The view the camera is drawn with: eye position, look-at target and up vector (shake, sway and roll included once the camera has committed its view), view angles and orbit distance. |
 | `fn cCameraApp::view_state_mut(&mut self) -> &mut UsedInCharacterController` | The editable view state of this camera: eye position, look-at target, up vector, view angles and orbit distance. Changes only become visible after `commit_cam_block`. |
 | `fn cCameraApp::sync_viewangles(&mut self)` | Recomputes the view angles (pitch and yaw from the eye→target direction, roll from the up vector) after the eye or target moved. |
 | `fn cCameraApp::sync_viewangles_and_distance(&mut self)` | Same as `sync_viewangles`, and additionally recomputes the orbit distance from the eye→target length. |
@@ -291,8 +322,11 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn cCameraBase::field_of_view(&mut self) -> Option<f32>` | The vertical field of view of the camera instance in radians, `None` when no instance is attached. |
 | `fn cCameraBase::aspect_ratio(&mut self) -> Option<f32>` | The width-to-height aspect ratio the camera instance's projection uses, `None` when no instance is attached. |
 | `fn cCameraBase::world_to_screen(&self, mut world_pos: cVec3) -> cVec4` | Projects `world_pos` onto the camera's viewport: x and y in viewport pixels from the top left, z the projected depth 0..1, w the distance in front of the camera along its view axis in world units; (0, 0, 0, 1) when the depth falls outside 0..1. |
+| `fn cCameraBase::try_world_to_screen(&mut self, mut world_pos: cVec3) -> Option<cVec4>` | Projects `world_pos` onto the camera's viewport, returning `None` when non-finite or when projected depth falls outside `0..=1`. |
+| `fn cCameraBase::is_in_viewport(&mut self, world_pos: cVec3) -> bool` | Whether `world_pos` projects within the viewport bounds (`0..=width`, `0..=height`) in front of the camera. |
 | `fn cCameraBase::is_on_screen(&self, pos: cVec3, margin: f32) -> bool` | Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side. |
 | `fn cCameraBase::is_behind(&self, pos: cVec3) -> bool` | Whether `pos` lies behind the camera plane. |
+| `fn cCameraBase::screen_to_world(&self, mut screen_pos: cVec3) -> Option<cVec4>` | Unprojects `screen_pos` (viewport X/Y and depth Z) into world space, returning `None` when no camera instance is attached. |
 
 ## `nierbindings::gameext::camera::frame_capture`
 
@@ -327,4 +361,5 @@ Source: [screen_size.rs](../../../../nams/nierbindings/src/gameext/camera/screen
 
 | Item | What it does |
 | --- | --- |
+| `fn screen_width(_ui: &impl CanTouchUi) -> i32` | Current virtual UI screen width in UI units. |
 | `fn virtual_screen_size(_ui: &impl CanTouchUi) -> Option<(i32, i32)>` | Width and height of the virtual screen in UI units: 1600 by 900 at 16:9, the width grown for a wider display and the height for a narrower one, narrower than 5:4 counting as 5:4; `None` before the graphics start. |

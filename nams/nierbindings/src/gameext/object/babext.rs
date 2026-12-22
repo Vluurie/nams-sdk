@@ -9,19 +9,28 @@
 //! way a layout scatters props.
 
 use std::{
+    ffi::CStr,
     mem::{transmute, transmute_copy},
-    ptr::from_ref,
+    ptr::{from_mut, from_ref, null_mut},
 };
+
+use nams_sdk_derive::with_unchecked;
 
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
+    BehaviorAppBase_CheckBehaviorFlag, BehaviorAppBase_ClearMoveRequest,
     BehaviorAppBase_ClearPathRequest, BehaviorAppBase_ClearRouteRequest,
-    BehaviorAppBase_InitHealth, BehaviorAppBase_SetHealth, BehaviorAppBase_SetMaxHealth,
-    BehaviorAppBase_setLevel, BehaviorAppBase_vHeal, BehaviorAppBase_vHurt,
+    BehaviorAppBase_ClearTurnRequest, BehaviorAppBase_HasMotion, BehaviorAppBase_InitHealth,
+    BehaviorAppBase_SetHealth, BehaviorAppBase_SetMaxHealth, BehaviorAppBase_doDrops,
+    BehaviorAppBase_setLevel, BehaviorAppBase_vHeal, BehaviorAppBase_vHurt, EmParts_SetOwnerEntity,
+    EmParts_SetSingleBoneAttach, EmParts_SyncBonesAndResetModel, EmParts_SyncBonesToOwner,
 };
-use crate::bindings::funcgen::Funcs::{BehaviorInstance_SetupInstance, PlaySoundWithCharacterSuffix};
+use crate::bindings::funcgen::Funcs::{
+    BehaviorInstance_SetupInstance, PlaySoundWithCharacterSuffix,
+};
+use crate::gameext::threads::Scene;
 use crate::{
-    AsCStrSafe, HasVTable,
+    AsCStrSafe, CStrPtr, HasVTable,
     bindings::{
         BOOL,
         Hw::{SoundSourceType, cVec3},
@@ -33,7 +42,7 @@ use crate::{
                 BehaviorBg::BehaviorStgBg,
                 BehaviorInstance, BehaviorInstanceInstance, BehaviorTowerControl,
                 EmBase::NoticeAreaFlags,
-                ParticleTargetInfo, SoundEventFlags,
+                Entity, ParticleTargetInfo, SoundEventFlags,
             },
             Entity::EntityHandle,
         },
@@ -109,7 +118,7 @@ impl BehaviorAppBase {
     }
 
     pub fn request_motion_camera(&mut self, suppress: bool) {
-        let request = self.vt().request_motion_camera;
+        let request = self.vt().vRequestMotionCamera;
         unsafe { request(self, u32::from(suppress)) }
     }
 
@@ -170,10 +179,7 @@ impl BehaviorInstance {
             return &[];
         }
         unsafe {
-            std::slice::from_raw_parts(
-                transmute_copy(&self.instances),
-                self.instance_count as _,
-            )
+            std::slice::from_raw_parts(transmute_copy(&self.instances), self.instance_count as _)
         }
     }
 
@@ -259,6 +265,31 @@ impl EmParts {
     pub fn is_tick_anim_enabled(&self) -> bool {
         self.tick_anim_enabled.get()
     }
+
+    /// Assigns `entity` as this part's owner entity, or does nothing when `None`.
+    #[allow(deprecated)]
+    pub fn set_owner_entity(&mut self, entity: Option<&mut Entity>) {
+        let entity_ptr = entity.map_or(null_mut(), from_mut);
+        unsafe { EmParts_SetOwnerEntity(self, entity_ptr) }
+    }
+
+    /// Copies bone transforms from this part's owner entity onto this part.
+    #[allow(deprecated)]
+    pub fn sync_bones_to_owner(&mut self) {
+        unsafe { EmParts_SyncBonesToOwner(self) }
+    }
+
+    /// Synchronizes bones to the owner entity and resets this part's model work state.
+    #[allow(deprecated)]
+    pub fn sync_bones_and_reset_model(&mut self) {
+        unsafe { EmParts_SyncBonesAndResetModel(self) }
+    }
+
+    /// Enables single-bone attachment aligning `attach_self_bone_id` to `attach_owner_bone_id` on the owner.
+    #[allow(deprecated)]
+    pub fn set_single_bone_attach(&mut self, attach_owner_bone_id: i32, attach_self_bone_id: i32) {
+        unsafe { EmParts_SetSingleBoneAttach(self, attach_owner_bone_id, attach_self_bone_id) }
+    }
 }
 
 impl BehaviorAppBase {
@@ -274,7 +305,7 @@ impl BehaviorAppBase {
 
     /// Whether this actor is currently in a talking dialogue state.
     pub fn is_talking(&self) -> bool {
-        self.is_talking.get()
+        unsafe { (self.vt().vIsTalking)(from_ref(self).cast_mut()) }.get()
     }
 
     /// Animation playback speed multiplier of this actor.
@@ -378,25 +409,24 @@ impl BehaviorAppBase {
     /// Rotates the actor toward `target` (a world position) at `rate`, clamped to `min_angle`.
     #[inline(always)]
     pub fn rotate_towards(&mut self, mut target: cVec3, rate: f32, min_angle: f32) {
-        let f = self.vt().rotates_conditionally;
+        let f = self.vt().vRotateTowardPoint;
         // SAFETY: `target` is a local non-aliasing `cVec3` valid for the call.
         unsafe { f(self, &mut target, rate, min_angle) }
     }
 
-    /// Vtable slot `rotates_conditionally` — rotates the actor toward `target`
-    /// (a world position) at `rate`, clamped to `min_angle`.
+    /// Rotates the actor toward `target` (a world position) at `rate`, clamped to `min_angle`.
     ///
     /// # Safety
     /// `target` must point to a readable `cVec3` valid for the duration of the call.
     #[inline(always)]
     pub unsafe fn rotate_conditionally(&mut self, target: *mut cVec3, rate: f32, min_angle: f32) {
-        let f = self.vt().rotates_conditionally;
+        let f = self.vt().vRotateTowardPoint;
         // SAFETY: caller guarantees `target` points to a readable `cVec3`.
         unsafe { f(self, target, rate, min_angle) }
     }
 
     pub fn vfunc_0x3e0(&mut self) {
-        let f = self.vt().fp_0x3e0;
+        let f = self.vt().vUpdateTalkState;
         unsafe { f(self) }
     }
 
@@ -409,12 +439,10 @@ impl BehaviorAppBase {
     #[inline(always)]
     /// Returns true if the pl0000 is controlled by the KBM / Controller and not an AI buddy
     pub fn is_player_controlled(&self) -> bool {
-        unsafe { ((&(*self.vt)).vIsPlayerControlled)(self as *const _ as _) != 0 }
+        unsafe { ((&(*self.vt)).vIsPlayerControlled)(self as *const _ as _).get() }
     }
 
-    /// `cObj::get_ptr` vtable slot — returns the RTTI class-info pointer used by
-    /// [`crate::bindings::funcgen::Funcs::DowncastListContains`] to test class
-    /// membership.
+    /// Returns the RTTI class-info pointer used to test class membership.
     #[inline(always)]
     pub fn get_rtti_ptr(&mut self) -> *mut i64 {
         let f = self.vt().vGetDowncastList;
@@ -435,5 +463,77 @@ impl BehaviorAppBase {
     pub fn clear_route_request(&mut self) {
         // SAFETY: `self` is a live `BehaviorAppBase`, exclusively borrowed for the call.
         unsafe { BehaviorAppBase_ClearRouteRequest(self) };
+    }
+
+    /// Whether animation sequence behavior flag `bit` (`0..64`) is set on this actor.
+    #[allow(deprecated)]
+    pub fn has_seq_flag(&self, bit: u8) -> bool {
+        if bit >= 64 {
+            return false;
+        }
+        // SAFETY: `self` is a live `BehaviorAppBase`, `bit < 64` keeps the word index in range, and the callee only reads flags.
+        unsafe { BehaviorAppBase_CheckBehaviorFlag(from_ref(self).cast_mut(), i32::from(bit)) }
+            .get()
+    }
+
+    /// First non-zero argument stored in animation sequence flag slot `slot` (`0..4`), or 0 when none is set.
+    pub fn first_non_zero_seq_flag_arg(&self, slot: u32) -> i32 {
+        let Some(args) = self.seq_flag_args.get(slot as usize) else {
+            return 0;
+        };
+        let count = usize::try_from(self.seq_flag_arg_counts[slot as usize])
+            .unwrap_or(0)
+            .min(args.len());
+        args[..count]
+            .iter()
+            .copied()
+            .find(|&arg| arg != 0)
+            .map_or(0, i32::from)
+    }
+
+    /// Lower 32 animation sequence behavior flag bits on this actor.
+    pub fn seq_flags_0(&self) -> u32 {
+        self.seq_flags_0
+    }
+
+    /// Upper 32 animation sequence behavior flag bits on this actor.
+    pub fn seq_flags_1(&self) -> u32 {
+        self.seq_flags_1
+    }
+
+    /// Elapsed talking dialogue frame counter on this actor.
+    pub fn talking_frames(&self) -> i32 {
+        self.talking_frames
+    }
+
+    /// Whether this actor reports its NPC behavior flag through its class implementation.
+    pub fn is_npc_flag(&self) -> bool {
+        unsafe { (self.vt().vIsNpc)(from_ref(self).cast_mut()) != 0 }
+    }
+
+    /// Triggers this actor's item drop table roll and returns whether drops were spawned.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn do_drops(&mut self, _scene: &mut Scene<'_>) -> bool {
+        // SAFETY: `self` is a live `BehaviorAppBase` and `&mut Scene` serializes entity spawning.
+        unsafe { BehaviorAppBase_doDrops(self) }.get()
+    }
+
+    /// Clears any pending movement request and resets the requested move target on this actor.
+    #[allow(deprecated)]
+    pub fn clear_move_request(&mut self) {
+        unsafe { BehaviorAppBase_ClearMoveRequest(self) }
+    }
+
+    /// Clears any pending turn request and resets the requested turn target on this actor.
+    #[allow(deprecated)]
+    pub fn clear_turn_request(&mut self) {
+        unsafe { BehaviorAppBase_ClearTurnRequest(self) }
+    }
+
+    /// Whether this actor's animation manager contains a motion clip named `name`.
+    #[allow(deprecated)]
+    pub fn has_motion(&mut self, name: &CStr) -> bool {
+        unsafe { BehaviorAppBase_HasMotion(self, name.as_cptr()) }.get()
     }
 }

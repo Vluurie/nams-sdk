@@ -226,6 +226,7 @@ Source: [tasks.rs](../../../nams_sdk/src/services/tasks.rs) (re-exported from `n
 | `enum RenderTaskError` |  |
 | `struct TaskApi` | Queues one-shot closures from any thread to run on the scene task or presentation thread. Both queues drain even when the plugin registers no frame or render callbacks. |
 | `fn TaskApi::add_task<F: FnOnce() + Send + 'static>(&self, task: F)` | Runs `task` once on the scene task at the start of the next frame, before `set_pre_update`. |
+| `fn TaskApi::add_scene_task<F: FnOnce(&mut Scene<'_>) + Send + 'static>(&self, task: F)` | Runs `task` once on the scene task at the start of the next frame with a `&mut Scene` token, before `set_pre_update`. |
 | `fn TaskApi::add_render_task<F: FnOnce(&BackBufferView) + Send + 'static>(&self, task: F) -> Result<(), RenderTaskError>` | Runs `task` once on the presentation thread with the active frame's `BackBufferView`. |
 
 ### `text.rs`
@@ -295,7 +296,7 @@ Source: [payloads.rs](../../../nams_sdk/src/services/signals/payloads.rs)
 | `const QUEST_FLAG_CHANGED` | Bitmask flags on `QuestStateSignal::flags`. |
 | `const QUEST_FLAG_SUB_QUEST` |  |
 | `const QUEST_FLAG_INITIALIZED` |  |
-| `struct QuestStateSignal` | Payload for `super::QUEST_STATE_CHANGED`. |
+| `struct QuestStateSignal` | Payload for `QUEST_STATE_CHANGED`. |
 | `fn QuestStateSignal::changed(&self) -> bool` |  |
 | `fn QuestStateSignal::is_sub_quest(&self) -> bool` |  |
 | `fn QuestStateSignal::is_initialized(&self) -> bool` |  |
@@ -304,36 +305,36 @@ Source: [payloads.rs](../../../nams_sdk/src/services/signals/payloads.rs)
 | `const SCENE_STATE_FLAG_RESTORE` |  |
 | `const SCENE_STATE_FLAG_GROUP_CLEAR` |  |
 | `const SCENE_STATE_FLAG_FULL_CLEAR` |  |
-| `struct SceneStateSignal` | Payload for `super::SCENE_STATE_SET` and `super::SCENE_STATE_CLEARED`. |
+| `struct SceneStateSignal` | Payload for `SCENE_STATE_SET` and `SCENE_STATE_CLEARED`. |
 | `fn SceneStateSignal::active(&self) -> bool` |  |
 | `fn SceneStateSignal::is_restore(&self) -> bool` |  |
 | `fn SceneStateSignal::is_group_clear(&self) -> bool` |  |
 | `fn SceneStateSignal::is_full_clear(&self) -> bool` |  |
 | `fn SceneStateSignal::name(&self) -> &str` |  |
-| `struct ScenarioFlagSignal` | Payload for `super::SCENARIO_FLAG_CHANGED`. |
+| `struct ScenarioFlagSignal` | Payload for `SCENARIO_FLAG_CHANGED`. |
 | `fn ScenarioFlagSignal::value(&self) -> bool` |  |
 | `fn ScenarioFlagSignal::old_value(&self) -> bool` |  |
 | `fn ScenarioFlagSignal::name(&self) -> &str` |  |
-| `struct ScenarioVarSignal` | Payload for `super::SCENARIO_VAR_CHANGED`. |
+| `struct ScenarioVarSignal` | Payload for `SCENARIO_VAR_CHANGED`. |
 | `fn ScenarioVarSignal::name(&self) -> &str` |  |
-| `struct HapSignalEvent` | Payload for `super::HAP_SIGNAL` and per-name HAP signal subscriptions. |
+| `struct HapSignalEvent` | Payload for `HAP_SIGNAL` and per-name HAP signal subscriptions. |
 | `fn HapSignalEvent::name(&self) -> &str` |  |
-| `struct AccessPointSignal` | Payload for `super::ACCESS_POINT_UNLOCKED` and `super::FAST_TRAVEL_STARTED`. |
+| `struct AccessPointSignal` | Payload for `ACCESS_POINT_UNLOCKED` and `FAST_TRAVEL_STARTED`. |
 | `fn AccessPointSignal::is_first_unlock(&self) -> bool` |  |
 | `fn AccessPointSignal::codename(&self) -> &str` |  |
-| `struct EndingSignal` | Payload for `super::ENDING_UNLOCKED`. |
+| `struct EndingSignal` | Payload for `ENDING_UNLOCKED`. |
 | `fn EndingSignal::new(ending_letter: u8, flag_bit: u32, is_new: bool) -> Self` |  |
 | `fn EndingSignal::letter(&self) -> char` |  |
 | `fn EndingSignal::is_new(&self) -> bool` |  |
-| `struct AchievementSignal` | Payload for `super::ACHIEVEMENT_UNLOCKED`. |
+| `struct AchievementSignal` | Payload for `ACHIEVEMENT_UNLOCKED`. |
 | `fn AchievementSignal::new(achievement: Achievement_ALL) -> Self` |  |
-| `struct SessionLaunchSignal` | Payload for `super::NEW_GAME` and `super::CONTINUE_GAME`. |
+| `struct SessionLaunchSignal` | Payload for `NEW_GAME` and `CONTINUE_GAME`. |
 | `fn SessionLaunchSignal::new(slot: i32, difficulty: Difficulty, is_new_game: bool) -> Self` |  |
 | `fn SessionLaunchSignal::is_new_game(&self) -> bool` |  |
-| `struct BackToTitleSignal` | Payload for `super::BACK_TO_TITLE`. |
+| `struct BackToTitleSignal` | Payload for `BACK_TO_TITLE`. |
 | `fn BackToTitleSignal::new(from_gameplay: bool) -> Self` |  |
 | `fn BackToTitleSignal::from_gameplay(&self) -> bool` |  |
-| `struct SaveSlotSignal` | Payload for `super::SAVE_DELETED`. |
+| `struct SaveSlotSignal` | Payload for `SAVE_DELETED`. |
 | `fn SaveSlotSignal::new(slot: i32) -> Self` |  |
 | `const PAUSE_KIND_UNKNOWN` | Pause category codes on `PauseSignal::kind`. |
 | `const PAUSE_KIND_MAIN_MENU` |  |
@@ -342,11 +343,16 @@ Source: [payloads.rs](../../../nams_sdk/src/services/signals/payloads.rs)
 | `const PAUSE_KIND_SHORTCUT` |  |
 | `const PAUSE_KIND_CORPSE` |  |
 | `const PAUSE_KIND_MOD_MENU` |  |
-| `struct PauseSignal` | Payload for `super::PAUSE_CHANGED`. |
+| `struct PauseSignal` | Payload for `PAUSE_CHANGED`. |
 | `fn PauseSignal::new(paused: bool, kind: u32) -> Self` |  |
 | `fn PauseSignal::paused(&self) -> bool` |  |
-| `struct DifficultyChangedSignal` | Payload for `super::DIFFICULTY_CHANGED`. |
+| `struct DifficultyChangedSignal` | Payload for `DIFFICULTY_CHANGED`. |
 | `fn DifficultyChangedSignal::new(old_difficulty: Difficulty, new_difficulty: Difficulty) -> Self` |  |
+| `struct ShopStockSignal` | Payload for `SHOP_STOCK_LOADED`. |
+| `fn ShopStockSignal::shop_name(&self) -> &str` |  |
+| `fn ShopStockSignal::state_name(&self) -> &str` |  |
+| `struct LanguageChangedSignal` | Payload for `LANGUAGE_CHANGED`. |
+| `fn LanguageChangedSignal::new(old_language: CoreLanguage, new_language: CoreLanguage) -> Self` |  |
 
 ## `nams_sdk::services::signals::topics`
 
@@ -370,6 +376,8 @@ Source: [topics.rs](../../../nams_sdk/src/services/signals/topics.rs)
 | `const SAVE_DELETED` |  |
 | `const PAUSE_CHANGED` |  |
 | `const DIFFICULTY_CHANGED` |  |
+| `const SHOP_STOCK_LOADED` |  |
+| `const LANGUAGE_CHANGED` |  |
 
 ## `nams_sdk::services::ui`
 

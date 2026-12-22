@@ -10,9 +10,10 @@ use crate::bindings::GameGlobals;
 use crate::bindings::Hw::cHeapInfo;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Hap_Init, Hap_reset, HapHeap_Allocate, HapSystem_GenerateUniqueActionID, HapSystem_LoadActionIntoSystem, hap_Hap_CleanupAllActions,
-    hap_Hap_CleanupAllGroupContent, hap_Hap_create_action_on_parse, hap_Hap_is_enabled,
-    hap_Hap_read_hap_doc, hap_Hap_write_hap_doc,
+    Hap_Init, Hap_reset, HapHeap_Allocate, HapSystem_GenerateUniqueActionID,
+    HapSystem_LoadActionIntoSystem, hap_Hap_CleanupAllActions, hap_Hap_CleanupAllGroupContent,
+    hap_Hap_create_action_on_parse, hap_Hap_is_enabled, hap_Hap_read_hap_doc,
+    hap_Hap_write_hap_doc,
     lib_DynamicArray_lt_hap_Action_ptr_hap_configure_Allocator_gt__ResetArray,
     theSystem_handlePendingHaps, theSystem_invalidate_caches,
 };
@@ -32,13 +33,11 @@ use super::system::HapSystem;
 pub struct ListHandle(u32);
 
 impl ListHandle {
-
     /// Names the list that carries the id `id`; nothing is looked up until `get`.
     pub const fn new(id: u32) -> Self {
         Self(id)
     }
 
-    
     /// The list id the handle names, as `ListRef::id` reports it.
     pub const fn id(self) -> u32 {
         self.0
@@ -165,7 +164,8 @@ impl ListMut<'_> {
     pub fn actions_mut<'a>(&'a mut self) -> impl Iterator<Item = ActionMut<'a>> {
         let list: ListRef<'a> = self.inner;
         // SAFETY: the view holds `&mut Scene` for `'a`, and a list holds each action once.
-        list.actions().map(|action| unsafe { ActionMut::of(action) })
+        list.actions()
+            .map(|action| unsafe { ActionMut::of(action) })
     }
 
     fn set_runtime_disabled(&mut self, off: bool) {
@@ -292,9 +292,16 @@ impl ListMut<'_> {
 
 /// `wanted`, or the next free list id after it when a list already has it.
 fn free_list_id(system: &System, wanted: u32) -> u32 {
-    let lists = || system.active_haps.as_slice().iter().chain(system.pending_haps.as_slice());
+    let lists = || {
+        system
+            .active_haps
+            .as_slice()
+            .iter()
+            .chain(system.pending_haps.as_slice())
+    };
     // SAFETY: the system's arrays hold live lists or null.
-    let taken = |id: u32| lists().any(|&list| unsafe { list.as_ref() }.is_some_and(|list| list.id == id));
+    let taken =
+        |id: u32| lists().any(|&list| unsafe { list.as_ref() }.is_some_and(|list| list.id == id));
     let mut state = wanted;
     let mut id = wanted;
     while taken(id) {

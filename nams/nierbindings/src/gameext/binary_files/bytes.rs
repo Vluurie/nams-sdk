@@ -1,10 +1,13 @@
-//! Little-endian reading and writing for the game's binary formats.
+//! Little-endian reading and writing for NieR:Automata binary formats.
 //!
 //! Three shapes, matching how the formats are actually built:
 //! [`Reader`] walks a buffer, [`Writer`] appends to one, and [`Patch`] writes
 //! at fixed offsets in a buffer whose size is known up front.
 
 use std::mem::size_of;
+use std::str::from_utf8;
+
+use encoding_rs::{SHIFT_JIS, UTF_16BE, UTF_16LE};
 
 /// Reads little-endian values from a buffer, either at an offset or by
 /// walking forward. Every read is bounds-checked and returns `None` past the
@@ -23,6 +26,28 @@ macro_rules! reader_at {
             };
             match rest.first_chunk::<{ size_of::<$ty>() }>() {
                 Some(bytes) => Some(<$ty>::from_le_bytes(*bytes)),
+                None => None,
+            }
+        }
+
+        pub const fn $walk(&mut self) -> Option<$ty> {
+            let Some(value) = self.$name(self.pos) else {
+                return None;
+            };
+            self.pos += size_of::<$ty>();
+            Some(value)
+        }
+    )*};
+}
+
+macro_rules! reader_be_at {
+    ($($name:ident, $walk:ident -> $ty:ty;)*) => {$(
+        pub const fn $name(&self, at: usize) -> Option<$ty> {
+            let Some((_, rest)) = self.data.split_at_checked(at) else {
+                return None;
+            };
+            match rest.first_chunk::<{ size_of::<$ty>() }>() {
+                Some(bytes) => Some(<$ty>::from_be_bytes(*bytes)),
                 None => None,
             }
         }
@@ -65,6 +90,15 @@ impl<'a> Reader<'a> {
         self
     }
 
+    /// Advances by `count` bytes when all `count` bytes remain; returns `None` without moving otherwise.
+    pub const fn skip_checked(&mut self, count: usize) -> Option<()> {
+        if self.bytes(count).is_some() {
+            Some(())
+        } else {
+            None
+        }
+    }
+
     /// The size of the whole buffer in bytes, whatever the read position.
     pub const fn len(&self) -> usize {
         self.data.len()
@@ -91,6 +125,36 @@ impl<'a> Reader<'a> {
         i64_at, i64 -> i64;
         f32_at, f32 -> f32;
         f64_at, f64 -> f64;
+    }
+
+    reader_be_at! {
+        be_u16_at, be_u16 -> u16;
+        be_i16_at, be_i16 -> i16;
+        be_u32_at, be_u32 -> u32;
+        be_i32_at, be_i32 -> i32;
+        be_u64_at, be_u64 -> u64;
+        be_i64_at, be_i64 -> i64;
+        be_f32_at, be_f32 -> f32;
+        be_f64_at, be_f64 -> f64;
+    }
+
+    /// Reads a 16-bit IEEE-754 half-precision float at byte `at` and converts it to `f32`.
+    pub const fn f16_at(&self, at: usize) -> Option<f32> {
+        let Some(bits) = self.u16_at(at) else {
+            return None;
+        };
+        Some(f16_to_f32(bits))
+    }
+
+    /// Reads a fixed `N`-byte array starting at byte `at`; `None` when it runs past the end.
+    pub const fn array_at<const N: usize>(&self, at: usize) -> Option<[u8; N]> {
+        let Some(slice) = self.bytes_at(at, N) else {
+            return None;
+        };
+        match slice.first_chunk::<N>() {
+            Some(arr) => Some(*arr),
+            None => None,
+        }
     }
 
     /// The `len` bytes starting at byte `at`, without moving the read position; `None` when they run past the end.
@@ -124,28 +188,54 @@ impl<'a> Reader<'a> {
         }
     }
 
-    /// The next `count` little-endian `f32` values, moving the read position past them; `None` when one runs past the end, with the position left after the last value that fit.
+    /// Whether `count` records of `stride` bytes starting at `at` fit inside the buffer without overflow.
+    pub const fn fits(&self, at: usize, count: usize, stride: usize) -> bool {
+        let Some(bytes) = count.checked_mul(stride) else {
+            return false;
+        };
+        let Some(end) = at.checked_add(bytes) else {
+            return false;
+        };
+        end <= self.data.len()
+    }
+
+    /// The next `count` little-endian `f32` values, moving the read position past them; `None` when one runs past the end, leaving the position unchanged.
     pub fn f32s(&mut self, count: usize) -> Option<Vec<f32>> {
+        if !self.fits(self.pos, count, size_of::<f32>()) {
+            return None;
+        }
         (0..count).map(|_| self.f32()).collect()
     }
 
     /// `count` little-endian `u32` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end.
     pub fn u32s_at(&self, at: usize, count: usize) -> Option<Vec<u32>> {
+        if !self.fits(at, count, size_of::<u32>()) {
+            return None;
+        }
         (0..count).map(|i| self.u32_at(at + i * 4)).collect()
     }
 
-    /// The next `count` little-endian `u32` values, moving the read position past them; `None` when one runs past the end, with the position left after the last value that fit.
+    /// The next `count` little-endian `u32` values, moving the read position past them; `None` when one runs past the end, leaving the position unchanged.
     pub fn u32s(&mut self, count: usize) -> Option<Vec<u32>> {
+        if !self.fits(self.pos, count, size_of::<u32>()) {
+            return None;
+        }
         (0..count).map(|_| self.u32()).collect()
     }
 
     /// `count` little-endian `u16` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end.
     pub fn u16s_at(&self, at: usize, count: usize) -> Option<Vec<u16>> {
+        if !self.fits(at, count, size_of::<u16>()) {
+            return None;
+        }
         (0..count).map(|i| self.u16_at(at + i * 2)).collect()
     }
 
     /// `count` little-endian `f32` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end.
     pub fn f32s_at(&self, at: usize, count: usize) -> Option<Vec<f32>> {
+        if !self.fits(at, count, size_of::<f32>()) {
+            return None;
+        }
         (0..count).map(|i| self.f32_at(at + i * 4)).collect()
     }
 
@@ -161,7 +251,30 @@ impl<'a> Reader<'a> {
         let Some((text, _)) = raw.split_at_checked(end) else {
             return None;
         };
-        match std::str::from_utf8(text) {
+        match from_utf8(text) {
+            Ok(text) => Some(text),
+            Err(_) => None,
+        }
+    }
+
+    /// A NUL-terminated UTF-8 string starting at `at`, stopping at NUL, `max_len` bytes, or EOF.
+    pub const fn cstr_until(&self, at: usize, max_len: usize) -> Option<&'a str> {
+        let Some((_, tail)) = self.data.split_at_checked(at) else {
+            return None;
+        };
+        let limit = if tail.len() < max_len {
+            tail.len()
+        } else {
+            max_len
+        };
+        let mut end = 0;
+        while end < limit && tail[end] != 0 {
+            end += 1;
+        }
+        let Some((text, _)) = tail.split_at_checked(end) else {
+            return None;
+        };
+        match from_utf8(text) {
             Ok(text) => Some(text),
             Err(_) => None,
         }
@@ -240,7 +353,9 @@ impl Writer {
 
     /// Appends `count` zero bytes.
     pub fn zeros(&mut self, count: usize) -> &mut Self {
-        self.data.resize(self.data.len() + count, 0);
+        if let Some(next_len) = self.data.len().checked_add(count) {
+            self.data.resize(next_len, 0);
+        }
         self
     }
 
@@ -252,18 +367,22 @@ impl Writer {
         self.zeros(cap - take)
     }
 
-    /// Pads to the next multiple of `align`.
+    /// Pads to the next multiple of `align` (no-op when `align <= 1`).
     pub fn align(&mut self, align: usize) -> &mut Self {
-        let pad = self.data.len().next_multiple_of(align) - self.data.len();
-        self.zeros(pad)
+        if align <= 1 {
+            return self;
+        }
+        if let Some(aligned) = self.data.len().checked_next_multiple_of(align) {
+            self.zeros(aligned - self.data.len());
+        }
+        self
     }
 }
 
 /// Writes little-endian values at fixed offsets in an already-sized buffer,
 /// for formats whose layout is computed before the content is filled in.
 ///
-/// Writing past the end is ignored rather than panicking, so a miscomputed
-/// offset shows up as a wrong file instead of a crash inside the game.
+/// Writing past the end is ignored rather than panicking.
 #[derive(Debug)]
 pub struct Patch<'a> {
     data: &'a mut [u8],
@@ -321,7 +440,10 @@ impl<'a> Patch<'a> {
     /// Writes `values` as little-endian `f32` values one after the other from byte `at`; a value that does not fit before the end is dropped, the ones before it are written.
     pub fn f32s(&mut self, at: usize, values: &[f32]) -> &mut Self {
         for (i, v) in values.iter().enumerate() {
-            self.f32(at + i * 4, *v);
+            let Some(off) = i.checked_mul(4).and_then(|d| at.checked_add(d)) else {
+                break;
+            };
+            self.f32(off, *v);
         }
         self
     }
@@ -330,4 +452,145 @@ impl<'a> Patch<'a> {
     pub fn bool_u8(&mut self, at: usize, value: bool) -> &mut Self {
         self.u8(at, u8::from(value))
     }
+}
+
+/// Compares two byte slices for equality in `const` contexts.
+pub const fn eq_bytes(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut i = 0;
+    while i < a.len() {
+        if a[i] != b[i] {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+/// Reads bit `bit` in MSB-first order from 32-bit `words`; `false` when out of bounds.
+pub const fn msb_bit_get(words: &[u32], bit: usize) -> bool {
+    let idx = bit >> 5;
+    if idx >= words.len() {
+        return false;
+    }
+    (words[idx] & (0x8000_0000u32 >> (bit & 31))) != 0
+}
+
+/// Sets or clears bit `bit` in MSB-first order inside 32-bit `words`; `false` when out of bounds.
+pub const fn msb_bit_set(words: &mut [u32], bit: usize, value: bool) -> bool {
+    let idx = bit >> 5;
+    if idx >= words.len() {
+        return false;
+    }
+    let mask = 0x8000_0000u32 >> (bit & 31);
+    if value {
+        words[idx] |= mask;
+    } else {
+        words[idx] &= !mask;
+    }
+    true
+}
+
+/// Reads bit `bit` in LSB-first order from `bytes`; `false` when out of bounds.
+pub const fn lsb_byte_bit_get(bytes: &[u8], bit: usize) -> bool {
+    let idx = bit >> 3;
+    if idx >= bytes.len() {
+        return false;
+    }
+    (bytes[idx] & (1u8 << (bit & 7))) != 0
+}
+
+/// Sets or clears bit `bit` in LSB-first order inside `bytes`; `false` when out of bounds.
+pub const fn lsb_byte_bit_set(bytes: &mut [u8], bit: usize, value: bool) -> bool {
+    let idx = bit >> 3;
+    if idx >= bytes.len() {
+        return false;
+    }
+    let mask = 1u8 << (bit & 7);
+    if value {
+        bytes[idx] |= mask;
+    } else {
+        bytes[idx] &= !mask;
+    }
+    true
+}
+
+/// Converts an IEEE-754 binary16 bit pattern to `f32`.
+pub const fn f16_to_f32(bits: u16) -> f32 {
+    let sign = (((bits >> 15) & 1) as u32) << 31;
+    let exp = ((bits >> 10) & 0x1F) as u32;
+    let mant = (bits & 0x3FF) as u32;
+    let out = if exp == 0 {
+        if mant == 0 {
+            sign
+        } else {
+            let mut m = mant;
+            let mut e = 127i32 - 14;
+            while (m & 0x400) == 0 {
+                m <<= 1;
+                e -= 1;
+            }
+            m &= 0x3FF;
+            sign | ((e as u32) << 23) | (m << 13)
+        }
+    } else if exp == 31 {
+        sign | (0xFF << 23) | (mant << 13)
+    } else {
+        sign | ((exp + 112) << 23) | (mant << 13)
+    };
+    f32::from_bits(out)
+}
+
+/// Decodes little-endian UTF-16 code units from `bytes` up to the first NUL unit.
+pub fn decode_utf16_le(bytes: &[u8]) -> String {
+    let units: Vec<u16> = bytes
+        .chunks_exact(2)
+        .filter_map(|pair| <[u8; 2]>::try_from(pair).ok().map(u16::from_le_bytes))
+        .take_while(|&unit| unit != 0)
+        .collect();
+    String::from_utf16_lossy(&units)
+}
+
+/// Decodes text bytes by detecting UTF-8/UTF-16 BOMs, BOM-less UTF-16, strict UTF-8, or Shift-JIS.
+pub fn decode_text_bytes(bytes: &[u8]) -> (String, &'static str) {
+    if let Some(rest) = bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]) {
+        return (String::from_utf8_lossy(rest).into_owned(), "UTF-8 BOM");
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFF, 0xFE]) {
+        let (decoded, _) = UTF_16LE.decode_without_bom_handling(rest);
+        return (decoded.into_owned(), "UTF-16 LE");
+    }
+    if let Some(rest) = bytes.strip_prefix(&[0xFE, 0xFF]) {
+        let (decoded, _) = UTF_16BE.decode_without_bom_handling(rest);
+        return (decoded.into_owned(), "UTF-16 BE");
+    }
+    if bytes.len() >= 4 && bytes.len() % 2 == 0 {
+        let sample = &bytes[..bytes.len().min(256)];
+        let pairs = sample.len() / 2;
+        let mut even_zero = 0usize;
+        let mut odd_zero = 0usize;
+        for chunk in sample.chunks_exact(2) {
+            if chunk[0] == 0 {
+                even_zero += 1;
+            }
+            if chunk[1] == 0 {
+                odd_zero += 1;
+            }
+        }
+        if odd_zero * 4 >= pairs && even_zero * 8 < pairs {
+            let (decoded, _) = UTF_16LE.decode_without_bom_handling(bytes);
+            return (decoded.into_owned(), "UTF-16 LE");
+        }
+        if even_zero * 4 >= pairs && odd_zero * 8 < pairs {
+            let (decoded, _) = UTF_16BE.decode_without_bom_handling(bytes);
+            return (decoded.into_owned(), "UTF-16 BE");
+        }
+    }
+    if let Ok(text) = from_utf8(bytes) {
+        return (text.to_owned(), "UTF-8");
+    }
+    let (decoded, _) = SHIFT_JIS.decode_without_bom_handling(bytes);
+    (decoded.into_owned(), "Shift-JIS")
 }

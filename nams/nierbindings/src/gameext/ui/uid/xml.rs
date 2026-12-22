@@ -12,8 +12,8 @@ use crate::gameext::ui::extension::ExtensionType;
 
 use super::{
     Channel, EXTENSION_BYTES, FIELDS, FieldDef, FieldKind, FieldName, Key, OFFSET_DEPTH,
-    OFFSET_LAYER_ID, OFFSET_PARENT, OFFSET_TYPE, Place, SpriteTable, Track, UidAnimation,
-    UidError, UidExtension, UidFile, UidLayer,
+    OFFSET_LAYER_ID, OFFSET_PARENT, OFFSET_TYPE, Place, SpriteTable, Track, UidAnimation, UidError,
+    UidExtension, UidFile, UidLayer,
 };
 
 const DEFAULT_FRAME_DURATION: f32 = 1.0 / 60.0;
@@ -76,7 +76,11 @@ impl UidFile {
         } else {
             push_attr(&mut root, "frameDuration", &self.frame_duration.to_string());
         }
-        push_attr(&mut root, "alignment", &format!("{:#x}", self.alignment_flags));
+        push_attr(
+            &mut root,
+            "alignment",
+            &format!("{:#x}", self.alignment_flags),
+        );
         let reserved = self.reserved();
         if *reserved != [0; 4] {
             let text = format!(
@@ -157,7 +161,9 @@ impl UidFile {
         } else if let Some(val) = root.get_attr("fps") {
             let fps = parse_f32(val, "fps")?;
             if !(fps.is_finite() && fps > 0.0) {
-                return Err(UidXmlError::Invalid("fps must be finite and positive".into()));
+                return Err(UidXmlError::Invalid(
+                    "fps must be finite and positive".into(),
+                ));
             }
             if (fps - 60.0).abs() == 0.0 {
                 DEFAULT_FRAME_DURATION
@@ -271,20 +277,12 @@ impl Tag {
     }
 
     fn write_start(&self, writer: &mut XmlWriter) {
-        let pairs: Vec<(&str, &str)> = self
-            .attrs
-            .iter()
-            .map(|(k, v)| (*k, v.as_str()))
-            .collect();
+        let pairs: Vec<(&str, &str)> = self.attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
         writer.start(self.name, &pairs);
     }
 
     fn write_empty(&self, writer: &mut XmlWriter) {
-        let pairs: Vec<(&str, &str)> = self
-            .attrs
-            .iter()
-            .map(|(k, v)| (*k, v.as_str()))
-            .collect();
+        let pairs: Vec<(&str, &str)> = self.attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
         writer.empty(self.name, &pairs);
     }
 }
@@ -315,7 +313,9 @@ fn parse_layer_type(name: &str) -> Result<LayerType, UidXmlError> {
         "counter" | "str" | "STR" => Ok(LayerType::Str),
         "text" | "txt" | "TXT" => Ok(LayerType::Txt),
         "mask" | "msk" | "MSK" => Ok(LayerType::Msk),
-        other => Err(UidXmlError::Invalid(format!("unknown layer type '{other}'"))),
+        other => Err(UidXmlError::Invalid(format!(
+            "unknown layer type '{other}'"
+        ))),
     }
 }
 
@@ -704,16 +704,18 @@ fn apply_byte_diff(buf: &mut [u8], spec: &str, label: &str) -> Result<(), UidXml
             )));
         }
         let byte_count = hex_s.len() / 2;
-        if off.checked_add(byte_count).is_none_or(|end| end > buf.len()) {
+        if off
+            .checked_add(byte_count)
+            .is_none_or(|end| end > buf.len())
+        {
             return Err(UidXmlError::Invalid(format!(
                 "{label} patch at 0x{off:x} (+{byte_count}) exceeds buffer ({})",
                 buf.len()
             )));
         }
         for idx in 0..byte_count {
-            let byte = u8::from_str_radix(&hex_s[idx * 2..idx * 2 + 2], 16).map_err(|_| {
-                UidXmlError::Invalid(format!("{label} invalid hex in '{hex_s}'"))
-            })?;
+            let byte = u8::from_str_radix(&hex_s[idx * 2..idx * 2 + 2], 16)
+                .map_err(|_| UidXmlError::Invalid(format!("{label} invalid hex in '{hex_s}'")))?;
             buf[off + idx] = byte;
         }
     }
@@ -739,9 +741,7 @@ fn find_sprite_hints<'a>(
                 .map(|t| t.name.as_str());
         }
         if spr_name.is_none() && sprite_id != 0 {
-            spr_name = table
-                .find(texture_hash, sprite_id)
-                .map(|s| s.name.as_str());
+            spr_name = table.find(texture_hash, sprite_id).map(|s| s.name.as_str());
         }
         if tex_name.is_some() && (sprite_id == 0 || spr_name.is_some()) {
             break;
@@ -812,7 +812,9 @@ fn write_layer(
         }
         LayerType::Txt if layer.blob().len() >= TXT_RENDER_FLAGS_PASS0_OFFSET + 4 => {
             let reader = Reader::new(layer.blob());
-            let enabled2 = reader.u8_at(TXT_ENABLED2_OFFSET).unwrap_or(DEFAULT_TXT_ENABLED2);
+            let enabled2 = reader
+                .u8_at(TXT_ENABLED2_OFFSET)
+                .unwrap_or(DEFAULT_TXT_ENABLED2);
             if enabled2 != DEFAULT_TXT_ENABLED2 {
                 push_attr(&mut elem, "enabled2", &enabled2.to_string());
                 Patch::new(rebuilt.blob_mut()).u8(TXT_ENABLED2_OFFSET, enabled2);
@@ -852,7 +854,9 @@ fn write_layer(
         let dur = layer.get(FieldName::RandomDuration, slot).unwrap_or(0.0) as f32;
         let cyc = layer.get(FieldName::RandomCycles, slot).unwrap_or(0.0) as i32;
         let amp = layer.get(FieldName::RandomAmplitude, slot).unwrap_or(0.0) as f32;
-        let mode = layer.get(FieldName::RandomInterpolation, slot).unwrap_or(0.0) as u32;
+        let mode = layer
+            .get(FieldName::RandomInterpolation, slot)
+            .unwrap_or(0.0) as u32;
         if dur.to_bits() != 0 || cyc != 0 || amp.to_bits() != 0 || mode != 0 {
             random_slots.push((slot, dur, cyc, amp, mode));
             let _ = rebuilt.set(FieldName::RandomDuration, slot, f64::from(dur));
@@ -887,7 +891,11 @@ fn write_layer(
 
     for (slot, dur, cyc, amp, mode) in random_slots {
         let mut r = Tag::new("random");
-        push_attr(&mut r, "channel", &channel_name(Channel::from_index(u32::from(slot))));
+        push_attr(
+            &mut r,
+            "channel",
+            &channel_name(Channel::from_index(u32::from(slot))),
+        );
         if dur.to_bits() != 0 {
             push_attr(&mut r, "duration", &dur.to_string());
         }
@@ -976,16 +984,22 @@ fn write_extension(writer: &mut XmlWriter, ext: &UidExtension) {
 fn write_track(writer: &mut XmlWriter, track: &Track) {
     let mut elem = Tag::new("track");
     push_attr(&mut elem, "channel", &channel_name(track.channel));
-    push_attr(&mut elem, "window", &format!("{} {}", track.start, track.end));
+    push_attr(
+        &mut elem,
+        "window",
+        &format!("{} {}", track.start, track.end),
+    );
     if track.wrap {
         push_attr(&mut elem, "wrap", "true");
     }
 
     let values: Vec<f32> = track.keys.iter().map(|key| track.value(key)).collect();
-    let (auto_min, auto_max) = values.iter().copied().fold(
-        (f32::INFINITY, f32::NEG_INFINITY),
-        |(lo, hi), v| (lo.min(v), hi.max(v)),
-    );
+    let (auto_min, auto_max) = values
+        .iter()
+        .copied()
+        .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
+            (lo.min(v), hi.max(v))
+        });
     let auto_exact = !values.is_empty() && {
         let auto_track = Track::new(track.channel, auto_min, auto_max, track.start, track.end);
         auto_track.min().to_bits() == track.min().to_bits()
@@ -1013,7 +1027,11 @@ fn write_track(writer: &mut XmlWriter, track: &Track) {
                 .zip(&values)
                 .all(|(k, &v)| range_track.fraction_of(v) == k.fraction);
         if range_exact {
-            push_attr(&mut elem, "range", &format!("{} {}", track.min(), track.max()));
+            push_attr(
+                &mut elem,
+                "range",
+                &format!("{} {}", track.min(), track.max()),
+            );
         } else {
             push_attr(&mut elem, "min", &track.min().to_string());
             push_attr(&mut elem, "scale", &track.scale().to_string());
@@ -1287,14 +1305,16 @@ fn parse_field_scalar(def: &FieldDef, token: &str) -> Result<f64, UidXmlError> {
         FieldKind::I32 => Ok(f64::from(parse_i32(token, label)?)),
         FieldKind::U16 => {
             let v = parse_u32(token, label)?;
-            let v = u16::try_from(v)
-                .map_err(|_| UidXmlError::Invalid(format!("{label}: '{token}' out of u16 range")))?;
+            let v = u16::try_from(v).map_err(|_| {
+                UidXmlError::Invalid(format!("{label}: '{token}' out of u16 range"))
+            })?;
             Ok(f64::from(v))
         }
         FieldKind::I16 => {
             let v = parse_i32(token, label)?;
-            let v = i16::try_from(v)
-                .map_err(|_| UidXmlError::Invalid(format!("{label}: '{token}' out of i16 range")))?;
+            let v = i16::try_from(v).map_err(|_| {
+                UidXmlError::Invalid(format!("{label}: '{token}' out of i16 range"))
+            })?;
             Ok(f64::from(v))
         }
         FieldKind::U8 => {
@@ -1374,16 +1394,32 @@ fn parse_random_unit(node: &BxmNode, layer: &mut UidLayer) -> Result<(), UidXmlE
     }
     let slot = slot as u8;
     if let Some(val) = node.get_attr("duration") {
-        layer.set(FieldName::RandomDuration, slot, f64::from(parse_f32(val, "duration")?))?;
+        layer.set(
+            FieldName::RandomDuration,
+            slot,
+            f64::from(parse_f32(val, "duration")?),
+        )?;
     }
     if let Some(val) = node.get_attr("cycles") {
-        layer.set(FieldName::RandomCycles, slot, f64::from(parse_i32(val, "cycles")?))?;
+        layer.set(
+            FieldName::RandomCycles,
+            slot,
+            f64::from(parse_i32(val, "cycles")?),
+        )?;
     }
     if let Some(val) = node.get_attr("amplitude") {
-        layer.set(FieldName::RandomAmplitude, slot, f64::from(parse_f32(val, "amplitude")?))?;
+        layer.set(
+            FieldName::RandomAmplitude,
+            slot,
+            f64::from(parse_f32(val, "amplitude")?),
+        )?;
     }
     if let Some(val) = node.get_attr("mode") {
-        layer.set(FieldName::RandomInterpolation, slot, f64::from(parse_u32(val, "mode")?))?;
+        layer.set(
+            FieldName::RandomInterpolation,
+            slot,
+            f64::from(parse_u32(val, "mode")?),
+        )?;
     }
     Ok(())
 }
@@ -1415,7 +1451,10 @@ fn parse_track(node: &BxmNode) -> Result<Track, UidXmlError> {
                     "<track> window expects 'start end'".into(),
                 ));
             }
-            (parse_f32(parts[0], "window.start")?, parse_f32(parts[1], "window.end")?)
+            (
+                parse_f32(parts[0], "window.start")?,
+                parse_f32(parts[1], "window.end")?,
+            )
         }
         None => match (pairs.first(), pairs.last()) {
             (Some(&(first_t, _)), Some(&(last_t, _))) => (first_t, last_t),
@@ -1428,29 +1467,32 @@ fn parse_track(node: &BxmNode) -> Result<Track, UidXmlError> {
         None => false,
     };
 
-    let (min, scale) = if let (Some(min_s), Some(scale_s)) =
-        (node.get_attr("min"), node.get_attr("scale"))
-    {
-        (parse_f32(min_s, "track.min")?, parse_f32(scale_s, "track.scale")?)
-    } else if let Some(range_s) = node.get_attr("range") {
-        let parts: Vec<&str> = range_s.split_whitespace().collect();
-        if parts.len() != 2 {
-            return Err(UidXmlError::Invalid(
-                "<track> range expects 'min max'".into(),
-            ));
-        }
-        let lo = parse_f32(parts[0], "range.min")?;
-        let hi = parse_f32(parts[1], "range.max")?;
-        (lo, (hi - lo) / 65535.0)
-    } else if !pairs.is_empty() {
-        let (lo, hi) = pairs.iter().fold(
-            (f32::INFINITY, f32::NEG_INFINITY),
-            |(lo, hi), &(_, v)| (lo.min(v), hi.max(v)),
-        );
-        (lo, (hi - lo) / 65535.0)
-    } else {
-        (0.0, 0.0)
-    };
+    let (min, scale) =
+        if let (Some(min_s), Some(scale_s)) = (node.get_attr("min"), node.get_attr("scale")) {
+            (
+                parse_f32(min_s, "track.min")?,
+                parse_f32(scale_s, "track.scale")?,
+            )
+        } else if let Some(range_s) = node.get_attr("range") {
+            let parts: Vec<&str> = range_s.split_whitespace().collect();
+            if parts.len() != 2 {
+                return Err(UidXmlError::Invalid(
+                    "<track> range expects 'min max'".into(),
+                ));
+            }
+            let lo = parse_f32(parts[0], "range.min")?;
+            let hi = parse_f32(parts[1], "range.max")?;
+            (lo, (hi - lo) / 65535.0)
+        } else if !pairs.is_empty() {
+            let (lo, hi) = pairs
+                .iter()
+                .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), &(_, v)| {
+                    (lo.min(v), hi.max(v))
+                });
+            (lo, (hi - lo) / 65535.0)
+        } else {
+            (0.0, 0.0)
+        };
 
     let helper = Track::from_parts(channel, min, scale, start, end, wrap, Vec::new());
     let raw_fracs: Option<Vec<u16>> = match node.get_attr("fractions") {
@@ -1483,7 +1525,9 @@ fn parse_track(node: &BxmNode) -> Result<Track, UidXmlError> {
         })
         .collect();
 
-    Ok(Track::from_parts(channel, min, scale, start, end, wrap, keys))
+    Ok(Track::from_parts(
+        channel, min, scale, start, end, wrap, keys,
+    ))
 }
 
 fn parse_animation(node: &BxmNode) -> Result<UidAnimation, UidXmlError> {
@@ -1618,7 +1662,10 @@ mod tests {
 
         let built_before = file.build().unwrap();
         let xml = file.to_xml().unwrap();
-        assert!(!xml.contains("<raw"), "clean UID should emit no <raw>:\n{xml}");
+        assert!(
+            !xml.contains("<raw"),
+            "clean UID should emit no <raw>:\n{xml}"
+        );
 
         let parsed = UidFile::from_xml(&xml).unwrap();
         let built_after = parsed.build().unwrap();

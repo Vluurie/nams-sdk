@@ -3,11 +3,11 @@ use std::mem::zeroed;
 use crate::bindings::app::EntityLayout;
 use crate::bindings::funcgen::Funcs::lib_DynamicArray_lt_hap_ActionVariable_gt__Insert;
 use crate::bindings::hap::Actions::ActionVariable;
-use crate::bindings::hap::ScriptAction;
-use crate::bindings::hap::IsActionChildClass;
-use crate::bindings::hap::ScriptLibraryAction;
 use crate::bindings::hap::Hap;
 use crate::bindings::hap::HashedString;
+use crate::bindings::hap::IsActionChildClass;
+use crate::bindings::hap::ScriptAction;
+use crate::bindings::hap::ScriptLibraryAction;
 use crate::bindings::lib::variants::Variant;
 use crate::gameext::HashedStr;
 impl ScriptAction {

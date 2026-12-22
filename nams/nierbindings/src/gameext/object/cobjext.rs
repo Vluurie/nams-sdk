@@ -6,18 +6,29 @@
 //! how the rest of the engine reaches it. The class descriptors hang off its vtable, so every
 //! downcast to a more specific class starts here.
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::AsCStrSafe;
+use crate::bindings::Effect::ParticleSocket;
+use crate::bindings::Hw::cVec3;
 use crate::bindings::cModel::Behavior::BAB::Player::BehaviorStateFlags;
 use crate::bindings::cModel::Behavior::EntityInfoExt;
 use crate::bindings::cModel::Behavior::{Behavior, ParticleTargetInfo};
 use crate::bindings::cModel::cModelWork::cMesh2InfoFlag;
-use crate::bindings::funcgen::Funcs::{
-    cObj_ApplyObjectParams, cObj_GetScaledFrametime, cObj_lerp_turn_towards,
-};
+use crate::bindings::funcgen::Funcs::{cObj_ApplyObjectParams, cObj_GetScaledFrametime};
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::cObj_SetAnimBlendPoint;
+use crate::bindings::funcgen::Funcs::{
+    QueryBehaviorLayoutUserSlotBit, ToggleBehaviorLayoutUserSlotBit, cObj_EmitEffectSimple,
+    Entity_GetAnimationManager, cObj_EmitParticle, cObj_EmitParticleAt, cObj_EmitParticleAtPos, cObj_GetEffectOwnerObjId,
+    cObj_GetRoomId, cObj_HasEffectSst, cObj_IsHeavyOrBossEnemyObj, cObj_MarkSceneIdAsSaved,
+    cObj_ReadSavedSceneFloatProperty, cObj_ReadSavedSceneIntProperty, cObj_RecordLayoutSaveBit,
+    cObj_ReplaceSocketParticle, cObj_ReplaceSocketParticleWithTag, cObj_has_saved_id,
+    cObj_lerp_turn_towards, eObj_IsAlwaysShowDamageNumberEnemy,
+};
 use crate::bindings::funcgen::Funcs::{cObj_ClearLayoutUserSlotBits, eObj_IsBgd};
+use crate::gameext::animations::AnimSlot;
 use crate::gameext::entityhandleext;
+use crate::gameext::threads::{CanPlay, Scene};
 use crate::hooks::class_order_of_vtable;
 use crate::{
     VTClass,
@@ -28,12 +39,13 @@ use crate::{
             Entity::EntityHandle,
             cModel,
         },
-        func_ptr::{Behavior_vEmitSound, vAwake},
+        func_ptr::{Behavior_vEmitSound, Behavior_vOnSpawn},
         funcgen::Funcs::{Entity_GetTimeScale, Entity_SetTimeScale},
     },
-    c_char, game_globals,
+    CStrPtr, c_char, game_globals,
 };
 use std::any::TypeId;
+use std::ffi::CString;
 use std::{
     ffi::CStr,
     mem::{transmute, transmute_copy},
@@ -117,13 +129,14 @@ where
 
 impl cObj {
     /// Turns the yaw toward `target_angle_rad` by `rate` times the time scale of the remaining angle (at most all of it), but at most `max_step` times the time scale radians; with a full step and `max_step` of π or more it sets the yaw outright.
+    #[allow(deprecated)]
     pub fn lerp_turn_towards(&mut self, target_angle_rad: f32, rate: f32, max_step: f32) {
         unsafe { cObj_lerp_turn_towards(self, target_angle_rad, rate, max_step) };
     }
 
     /// Applies a parsed `ObjectParam.bxm` blob to this object.
     pub fn apply_object_params(&mut self, object_param_bxm: *mut ()) {
-        unsafe { cObj_ApplyObjectParams(self, object_param_bxm) };
+        unsafe { cObj_ApplyObjectParams(self, object_param_bxm.cast()) };
     }
 
     /// Sets the 3D animation blend-space coordinates on blend slot `slot`, ignoring non-finite values.
@@ -132,8 +145,12 @@ impl cObj {
         if !(blend_x.is_finite() && blend_y.is_finite() && blend_z.is_finite()) {
             return;
         }
-        // SAFETY: `self` is a live `cObj` and the callee null-checks entity info and animation binding.
-        unsafe { cObj_SetAnimBlendPoint(self, slot, blend_x, blend_y, blend_z) };
+        if let Some(anim_slot) = AnimSlot::from_raw(slot as i32)
+            && !self.entity_info.is_null()
+            && let Some(am) = unsafe { Entity_GetAnimationManager(self.entity_info).as_mut() }
+        {
+            am.set_blend_point(anim_slot, blend_x, blend_y, blend_z);
+        }
     }
 
     /// Whether the model may be shown, decided from the object's state flags alone.
@@ -148,7 +165,7 @@ impl cObj {
 
     /// Pushes a visibility decision down to the mesh work and the model info.
     pub fn apply_model_visibility(&mut self, visible: bool) {
-        if self.modelInfoExt.int_0x40 == 0 {
+        if !self.modelInfoExt.m_bVisible.get() {
             return;
         }
         self.cMesh2Info
@@ -208,6 +225,157 @@ impl cObj {
         pti.emit_targeted(effect_id as i32);
     }
 
+    /// Emits `effect_id` from this object's own effect bank using `info`, defaulting target 0 to this object when unset.
+    #[allow(deprecated)]
+    pub fn emit_particle(&mut self, effect_id: i32, info: &mut ParticleTargetInfo) {
+        // SAFETY: `self` and `info` are live exclusive references valid for the emit call.
+        unsafe { cObj_EmitParticle(self, effect_id, info) };
+    }
+
+    /// Fades out existing effects on `socket` and emits `effect_id` from this object's effect bank onto `socket`.
+    #[allow(deprecated)]
+    pub fn replace_socket_particle(&mut self, socket: &mut ParticleSocket, effect_id: i32) {
+        // SAFETY: `self` and `socket` are live exclusive references valid for the call.
+        unsafe { cObj_ReplaceSocketParticle(self, socket, effect_id) };
+    }
+
+    /// Emits `effect_no` from this object's effect bank at world `offset` using `info`.
+    #[allow(deprecated)]
+    pub fn emit_particle_at(
+        &mut self,
+        effect_no: i32,
+        mut offset: cVec3,
+        info: &mut ParticleTargetInfo,
+    ) {
+        unsafe { cObj_EmitParticleAt(self, effect_no, &mut offset, info) }
+    }
+
+    /// Emits `effect_no` from this object's effect bank at world `offset` with default target info.
+    #[allow(deprecated)]
+    pub fn emit_particle_at_pos(&mut self, effect_no: i32, mut offset: cVec3) {
+        unsafe { cObj_EmitParticleAtPos(self, effect_no, &mut offset) }
+    }
+
+    /// Emits `effect_no` from this object's effect bank at its transform with default settings.
+    #[allow(deprecated)]
+    pub fn emit_effect_simple(&mut self, effect_no: i32) {
+        unsafe { cObj_EmitEffectSimple(self, effect_no) }
+    }
+
+    /// Fades out existing effects on `socket` and emits effect `tag` tagged with `tag` onto `socket`.
+    #[allow(deprecated)]
+    pub fn replace_socket_particle_with_tag(&mut self, socket: &mut ParticleSocket, tag: i32) {
+        unsafe { cObj_ReplaceSocketParticleWithTag(self, socket, tag) }
+    }
+
+    /// Whether this object's effect bank contains an effect entry matching `sst_id`.
+    #[allow(deprecated)]
+    pub fn has_effect_sst(&self, sst_id: i32) -> bool {
+        unsafe { cObj_HasEffectSst(from_ref(self).cast_mut(), sst_id) }.get()
+    }
+
+    /// Object identifier whose effect archive owns particles emitted for this object.
+    #[allow(deprecated)]
+    pub fn effect_owner_obj_id(&self) -> eObj {
+        unsafe { cObj_GetEffectOwnerObjId(from_ref(self).cast_mut()) }
+    }
+
+    /// Whether this object belongs to the heavy or boss enemy object set.
+    #[allow(deprecated)]
+    pub fn is_heavy_or_boss_enemy(&self) -> bool {
+        unsafe { cObj_IsHeavyOrBossEnemyObj(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Room identifier resolved from this object's map grid cell.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn room_id(&self, _scene: &Scene<'_>) -> i32 {
+        // SAFETY: `self` is a live `cObj` and `&Scene` excludes concurrent map phase changes.
+        unsafe { cObj_GetRoomId(from_ref(self).cast_mut()) }
+    }
+
+    /// Reads a saved scene float property named `prop_name` for this object, or `None` when absent.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn read_saved_scene_float_property(
+        &self,
+        _token: &impl CanPlay,
+        prop_name: &str,
+    ) -> Option<f32> {
+        let c_name = CString::new(prop_name).ok()?;
+        let mut out = 0.0f32;
+        // SAFETY: `self` is a live `cObj`, caller upholds the thread invariant, and `c_name` is NUL-terminated.
+        let ok = unsafe {
+            cObj_ReadSavedSceneFloatProperty(
+                &mut out,
+                from_ref(self).cast_mut(),
+                c_name.as_cptr(),
+            )
+        };
+        ok.then_some(out)
+    }
+
+    /// Reads a saved scene integer property named `path` for this object, or `None` when absent.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn read_saved_scene_int_property(
+        &self,
+        _token: &impl CanPlay,
+        path: &CStr,
+    ) -> Option<i32> {
+        let mut out = 0i32;
+        // SAFETY: `self` is a live `cObj`, caller upholds the thread invariant, and `path` is NUL-terminated.
+        let ok = unsafe {
+            cObj_ReadSavedSceneIntProperty(&mut out, from_ref(self).cast_mut(), path.as_cptr())
+        };
+        ok.then_some(out)
+    }
+
+    /// Whether this object's layout scene id is recorded in the saved layout scene id list.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn has_saved_scene_id(&self, _token: &impl CanPlay) -> bool {
+        // SAFETY: `self` is a live `cObj` and caller upholds the thread invariant for reading saved layout ids.
+        unsafe { cObj_has_saved_id(from_ref(self).cast_mut()) }
+    }
+
+    /// Marks this object's layout scene id as saved in the persistent scene id list.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn mark_scene_id_as_saved(&mut self, _token: &impl CanPlay) -> bool {
+        // SAFETY: `self` is a live `cObj` and caller upholds the thread invariant; callee locks the save-bit mutex.
+        unsafe { cObj_MarkSceneIdAsSaved(self) }
+    }
+
+    /// Records this object's layout save bit in the persistent layout scene id set.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn record_layout_save_bit(&mut self, _token: &impl CanPlay) -> bool {
+        // SAFETY: `self` is a live `cObj` and caller upholds the thread invariant; callee locks the save-bit mutex.
+        unsafe { cObj_RecordLayoutSaveBit(self) }
+    }
+
+    /// Sets or clears persistent layout user slot bit `slot` (`0..4`) on this object's layout entry.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn set_saved_layout_user_slot_bit(
+        &mut self,
+        _token: &impl CanPlay,
+        slot: u32,
+        value: bool,
+    ) -> bool {
+        // SAFETY: `self` is a live `cObj` and caller upholds the thread invariant; callee bounds-checks `slot`.
+        unsafe { ToggleBehaviorLayoutUserSlotBit(self, slot, value) }
+    }
+
+    /// Whether persistent layout user slot bit `slot` (`0..4`) is set on this object's layout entry.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn query_saved_layout_user_slot_bit(&self, _token: &impl CanPlay, slot: i32) -> bool {
+        // SAFETY: `self` is a live `cObj` and caller upholds the thread invariant; callee bounds-checks `slot`.
+        unsafe { QueryBehaviorLayoutUserSlotBit(from_ref(self).cast_mut(), slot) }
+    }
+
     /// Emits a sound on this player. `name` must be a null-terminated byte string (e.g. `b"pl0100_avoidance\0"`).
     /// returns the sound handle or 0
     pub fn emit_sound_simple(&self, name: impl AsCStrSafe) -> u32 {
@@ -240,7 +408,9 @@ impl cObj {
     }
 
     pub fn v_awake(&mut self) {
-        unsafe { transmute::<vAwake, extern "C" fn(&cObj)>((&(*self.vt)).vOnSpawn)(self) }
+        unsafe {
+            transmute::<Behavior_vOnSpawn, extern "C" fn(&cObj)>((&(*self.vt)).vOnSpawn)(self)
+        }
     }
 
     /// `Some(self as E)` when this object's class is `E` or derives from it, decided by
@@ -327,7 +497,7 @@ impl cObj {
     /// animation manager is already freed, so it must not be updated again.
     #[inline]
     pub fn is_terminated(&self) -> bool {
-        self.flag_0x5c4 & 2 != 0
+        self.unload_flags & 2 != 0
     }
 
     ///Gets the [EntityHandle] of the [cObj]
@@ -382,6 +552,13 @@ impl cObj {
     pub fn entity_layout(&self) -> Option<&EntityLayout> {
         (self.scene_state_id >= 0x80)
             .then(|| EntityLayout::from_id(self.scene_state_id))
+            .flatten()
+    }
+
+    /// Mutable [`EntityLayout`] when this object came from a layout (`scene_state_id >= 0x80`).
+    pub fn entity_layout_mut(&mut self) -> Option<&mut EntityLayout> {
+        (self.scene_state_id >= 0x80)
+            .then(|| EntityLayout::from_id_mut(self.scene_state_id))
             .flatten()
     }
 }
@@ -529,6 +706,18 @@ impl eObj {
         unsafe { eObj_IsBgd(self).get() }
     }
 
+    /// Whether this is a `pl` (player character) object id (`(raw & 0xf0000) == 0x10000`).
+    pub const fn is_pl(self) -> bool {
+        (self.to_repr() & 0xf0000) == 0x10000
+    }
+
+    /// Whether this object id always displays floating damage numbers regardless of distance.
+    #[allow(deprecated)]
+    pub fn always_shows_damage_numbers(self) -> bool {
+        // SAFETY: reads only `self` and global state flags.
+        unsafe { eObj_IsAlwaysShowDamageNumberEnemy(self) }.get()
+    }
+
     /// Two-letter name prefix of this object's category, `None` for an id outside every category.
     pub const fn prefix(self) -> Option<&'static str> {
         let category = self.to_repr() & OBJ_PREFIX_MASK;
@@ -543,8 +732,7 @@ impl eObj {
         None
     }
 
-    /// Whether this object's category is one added on top of `OBJ_BASE_ARRAY`, which no vanilla
-    /// code knows.
+    /// Whether this object's category is one added outside the built-in object categories.
     pub const fn is_added_category(self) -> bool {
         let category = self.to_repr() & OBJ_PREFIX_MASK;
         let mut index = 0;

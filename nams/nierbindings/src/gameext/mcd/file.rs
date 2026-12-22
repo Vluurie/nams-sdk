@@ -325,6 +325,9 @@ impl McdFile {
     }
 
     fn parse_symbols(r: &Reader<'_>, off: u32, cnt: u32) -> Result<Vec<McdSymbol>, McdError> {
+        if !r.fits(off as usize, cnt as usize, SYMBOL) {
+            return Err(McdError::Truncated);
+        }
         (0..cnt as usize)
             .map(|i| {
                 let at = off as usize + i * SYMBOL;
@@ -339,6 +342,9 @@ impl McdFile {
     }
 
     fn parse_glyphs(r: &Reader<'_>, off: u32, cnt: u32) -> Result<Vec<McdGlyph>, McdError> {
+        if !r.fits(off as usize, cnt as usize, GLYPH) {
+            return Err(McdError::Truncated);
+        }
         (0..cnt as usize)
             .map(|i| {
                 let at = off as usize + i * GLYPH;
@@ -361,6 +367,9 @@ impl McdFile {
     }
 
     fn parse_fonts(r: &Reader<'_>, off: u32, cnt: u32) -> Result<Vec<McdFont>, McdError> {
+        if !r.fits(off as usize, cnt as usize, FONT) {
+            return Err(McdError::Truncated);
+        }
         (0..cnt as usize)
             .map(|i| {
                 let at = off as usize + i * FONT;
@@ -377,7 +386,13 @@ impl McdFile {
     }
 
     fn parse_messages(r: &Reader<'_>, off: u32, cnt: u32) -> Result<Vec<McdMessage>, McdError> {
+        if !r.fits(off as usize, cnt as usize, MESSAGE) {
+            return Err(McdError::Truncated);
+        }
         let lines = |line_off: usize, line_cnt: usize| -> Option<Vec<McdLine>> {
+            if !r.fits(line_off, line_cnt, LINE) {
+                return None;
+            }
             (0..line_cnt)
                 .map(|l| {
                     let at = line_off + l * LINE;
@@ -385,7 +400,11 @@ impl McdFile {
                     let words = r.u32_at(at + 8)? as usize;
                     // A line holds `words` 16-bit words: pairs of code and kerning, then the
                     // terminator word.
-                    let letters = (0..words.wrapping_sub(1) / 2)
+                    let letter_count = words.saturating_sub(1) / 2;
+                    if !r.fits(letters_off, letter_count, 4) {
+                        return None;
+                    }
+                    let letters = (0..letter_count)
                         .map(|k| {
                             let at = letters_off + k * 4;
                             Some(McdLetter {
@@ -403,6 +422,9 @@ impl McdFile {
                 .collect()
         };
         let paragraphs = |para_off: usize, para_cnt: usize| -> Option<Vec<McdParagraph>> {
+            if !r.fits(para_off, para_cnt, PARAGRAPH) {
+                return None;
+            }
             (0..para_cnt)
                 .map(|p| {
                     let at = para_off + p * PARAGRAPH;
@@ -429,6 +451,9 @@ impl McdFile {
     }
 
     fn parse_events(r: &Reader<'_>, off: u32, cnt: u32) -> Result<Vec<McdEvent>, McdError> {
+        if !r.fits(off as usize, cnt as usize, EVENT) {
+            return Err(McdError::Truncated);
+        }
         (0..cnt as usize)
             .map(|i| {
                 let at = off as usize + i * EVENT;

@@ -429,8 +429,8 @@ Source: [effect_resource.rs](../../../../nams/nierbindings/src/gameext/effects/e
 | `fn EffectResource::remove_sst(&mut self, effect_id: i32) -> Result<(), String>` | Takes effect `effect_id` out of this entry and hands its node back to the pool, leaving the effect's bytes where they are and running effects untouched; `Err` when the entry holds no effect under that number. |
 | `fn EffectResource::get_or_register(target: EffectContainerId) -> Result<&'static mut Self, String>` | The entry for `target`, registering an empty one when none exists. |
 | `fn EffectResource::unregister(&mut self)` | Hands the entry back. The engine releases its nodes and pool slot. |
-| `fn EffectContainerId::new(kind: EffectContainerKind, id: i32) -> Self` | The container of kind `kind` and number `id`, the key banks are looked up by. |
-| `fn EffectContainerId::room(room_id: u32) -> Self` | The container of the bank of room `room_id`. |
+| `const fn EffectContainerId::new(kind: EffectContainerKind, id: i32) -> Self` | The container of kind `kind` and number `id`, the key banks are looked up by. |
+| `const fn EffectContainerId::room(room_id: u32) -> Self` | The container of the bank of room `room_id`. |
 | `struct EffectSocket` | Owns a socket and the controller every emitted effect gets chained onto. |
 | `fn EffectSocket::create() -> Option<Self>` | A new socket with an effect controller of its own from the controller pool; `None` when the pool is not set up yet or gives no controller. |
 | `fn EffectSocket::running(&self) -> Vec<&'static mut cEspBase>` | Every effect on the list of the socket's controller, newest first; empty when the socket has no controller. |
@@ -516,8 +516,18 @@ Source: [particlesocketext.rs](../../../../nams/nierbindings/src/gameext/effects
 | `fn ParticleSocket::fade_out_with(&mut self, length: f32, delay: f32, flag: i32)` | Starts the fade-out of every effect on this socket and detaches nothing: each effect waits `delay`, then fades over `length`, both counted down once per effect update; with `flag` 0 an effect that sets its own vanish times keeps those and effects marked to ignore fades are skipped. |
 | `fn ParticleSocket::is_active(&self) -> bool` | True when the socket has a controller with at least one effect on its list. |
 | `fn ParticleSocket::fade_out_effects(&mut self, duration: f32, delay: f32)` | Starts the fade-out of the effects on this socket: each waits `delay`, then fades over `duration`, both counted down once per effect update; an effect that sets its own vanish times keeps those, and effects marked to ignore fades are skipped. |
+| `fn ParticleSocket::destroy_effects(&mut self)` | Immediately kills and unlinks every non-persistent effect attached to this socket. |
+| `fn ParticleSocket::destroy_effects_by_tag(&mut self, tag: i32)` | Immediately kills and unlinks non-persistent effects on this socket carrying `tag`. |
+| `fn ParticleSocket::has_tagged_effect(&self, tag: i32) -> bool` | Whether this socket has any active effect carrying `tag`. |
+| `fn ParticleSocket::fade_out_tagged(&mut self, tag: i32, length: f32, delay: f32)` | Starts fading out effects on this socket carrying `tag` over `length` after `delay`. |
 | `fn ParticleSocket::set_color(&mut self, color: cVec4)` | Tints the socket's effects: where they are drawn their colour and alpha are multiplied by `color` (RGBA, 1.0 keeps a channel); does nothing while the socket has no controller. |
 | `fn ParticleSocket::controller_mut(&mut self) -> Option<&mut ControllerBase>` | The controller of this socket, once the first emit into it created one. |
+| `fn ParticleSocket::destroy_all_effects(&mut self)` | Destroys and unlinks every effect attached to this socket, including persistent effects. |
+| `fn ParticleSocket::reset_controller(&mut self)` | Resets this socket's effect controller when one is attached. |
+| `fn ParticleSocket::create_controller(&mut self) -> bool` | Allocates and initializes an effect controller for this socket from the controller pool when none exists yet. |
+| `fn ParticleSocket::effect_count(&self) -> i32` | Number of active effects currently attached to this socket, or zero without a controller. |
+| `fn ParticleSocket::destroy(&mut self)` | Releases this socket's effect controller back to the pool and clears its handle. |
+| `fn kill_all_subscreen_effects(_scene: &mut Scene<'_>)` | Immediately kills all active effects owned by the sub-screen effect manager. |
 | `fn ControllerBase::destroy(&mut self)` |  |
 | `fn ControllerBase::add_to_effect_chain(&mut self, esp: &mut cEspBase)` | Puts `esp` at the head of this controller's effect list under the list's lock and counts it; it is not taken off a list it is already on. |
 | `fn ControllerBase::for_each_effect(&mut self, mut f: impl FnMut(&mut cEspBase))` | Runs `f` on every effect on this controller's list, head first, with the list's lock held. |

@@ -5,18 +5,30 @@
 //! the object's WMB, and whatever one model changes about it is kept per mesh beside that data, so
 //! a single copy can hide a part or recolor it without touching the others.
 
+use std::ffi::CString;
 use std::mem::{transmute, transmute_copy};
+use std::ptr::from_ref;
 use std::slice;
 
+use nams_sdk_derive::with_unchecked;
+
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    ModelInfoExt_SetAlpha, cMesh2Info_ModifyAllMaterialFlags, cMesh2Info_SetMeshShow,
+    cModel_FacingToPointAngleDifference, cModel_IsBuddyInFrontHemisphere, cModel_IsFacingHighLedge,
+    cModel_IsPointInFrontHemisphere, cModel_StorePositionLayoutState,
+};
 use crate::bindings::{
+    BOOL,
     Effect::Enlighten::Geo_GeoGuid,
     Hw::{self, cVec3},
     Math::cVec4,
     cModel::{
-        Behavior::{ModelInfo, ModelnfoMode},
+        Behavior::{ModelInfo, ModelInfoRef, ModelnfoMode},
         cModel,
         cModelWork::{
-            GuidWords, cBoneExt, cMesh2, cMesh2Info, cModelData, cModelEnlightenSystemRef,
+            GuidWords, cBoneExt, cMesh2, cMesh2Info, cMesh2InfoFlag, cModelData,
+            cModelEnlightenSystemRef,
         },
     },
     func_ptr::Behavior_FinalizeSkeletonAndCollision,
@@ -26,6 +38,7 @@ use crate::bindings::{
     },
     hap::MapResolutionType,
 };
+use crate::gameext::threads::{CanPlay, Scene};
 use crate::{AsCString, CStrPtr};
 
 pub fn get_grid_nr(x: i32, z: i32, lowres: bool) -> u32 {
@@ -49,7 +62,7 @@ impl cModel {
     pub fn update_physics(&mut self) {
         unsafe {
             transmute::<Behavior_FinalizeSkeletonAndCollision, unsafe extern "C" fn(*mut cModel)>(
-                (&*self.vt).reset_model_maybe,
+                (&*self.vt).vFinalizeSkeletonAndCollision,
             )(self)
         }
     }
@@ -112,7 +125,13 @@ impl cModel {
 
     /// Whether `pos` lies in the cone ahead of the model: at most `range` along the facing
     /// (0 = unlimited) and no further sideways than `angle_deg` opens plus `near_radius`.
-    pub fn in_forward_cone(&self, pos: cVec3, angle_deg: f32, range: f32, near_radius: f32) -> bool {
+    pub fn in_forward_cone(
+        &self,
+        pos: cVec3,
+        angle_deg: f32,
+        range: f32,
+        near_radius: f32,
+    ) -> bool {
         let to = pos - self.get_pos();
         let (sin, cos) = self.get_rot().sin_cos();
         let along = to.x * sin + to.z * cos;
@@ -132,6 +151,16 @@ impl cMesh2 {
     pub const fn set_color(&mut self, color: cVec4) {
         self.m_vColor = color;
         self.m_bUpdate = 1;
+    }
+
+    /// Whether this mesh is marked visible.
+    pub fn is_visible(&self) -> bool {
+        self.m_bShow != 0
+    }
+
+    /// Shows or hides this mesh.
+    pub fn set_visible(&mut self, visible: bool) {
+        self.m_bShow = visible as i32;
     }
 }
 
@@ -161,6 +190,61 @@ impl cModel {
 
     pub fn get_tint(&self) -> Option<cVec4> {
         unsafe { self.modelInfoExt.p_model_info.as_ref() }.map(|m| m.get_tint())
+    }
+
+    /// Current tint alpha of this model, or `None` when no `ModelInfo` is attached.
+    pub fn alpha(&self) -> Option<f32> {
+        self.get_tint().map(|tint| tint.w)
+    }
+
+    /// Sets this model's tint alpha without modifying RGB tint channels, returning `false` when no `ModelInfo` is attached.
+    #[allow(deprecated)]
+    pub fn set_alpha(&mut self, alpha: f32) -> bool {
+        // SAFETY: `self` is a live `cModel` and the callee null-checks `p_model_info`.
+        unsafe { ModelInfoExt_SetAlpha(&mut self.modelInfoExt.base, alpha) }.get()
+    }
+
+    /// Signed yaw angle in radians from this model's facing toward `target_pos`.
+    #[allow(deprecated)]
+    pub fn angle_to(&self, mut target_pos: cVec3) -> f32 {
+        // SAFETY: `self` is a live `cModel`, `target_pos` is a local, and the callee only reads both.
+        unsafe { cModel_FacingToPointAngleDifference(from_ref(self).cast_mut(), &mut target_pos) }
+    }
+
+    /// Whether `point` lies strictly in front of this model's horizontal facing hemisphere.
+    #[allow(deprecated)]
+    pub fn is_point_in_front_hemisphere(&self, mut point: cVec3) -> bool {
+        // SAFETY: `self` is a live `cModel`, `point` is a local, and the callee only reads both.
+        unsafe { cModel_IsPointInFrontHemisphere(from_ref(self).cast_mut(), &mut point) }.get()
+    }
+
+    /// Whether the played character's active buddy (or Pascal fallback) lies in this model's front hemisphere.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn is_buddy_in_front_hemisphere(&self, _scene: &Scene<'_>) -> bool {
+        // SAFETY: `self` is a live `cModel` and `&Scene` guarantees safe read access to player and buddy entities.
+        unsafe { cModel_IsBuddyInFrontHemisphere(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Whether a probe 1 m forward and 2 m up finds a drop greater than 10 m ahead of this model.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn is_facing_high_ledge(&self, _token: &impl CanPlay) -> bool {
+        // SAFETY: `self` is a live `cModel` and caller upholds the thread invariant.
+        unsafe { cModel_IsFacingHighLedge(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Saves this model's current XYZ position into its layout state properties (`trans_X`/`Y`/`Z`).
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn store_position_layout_state(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `cModel` and caller upholds the thread invariant.
+        unsafe { cModel_StorePositionLayoutState(self) };
+    }
+
+    /// Adds `offset` to this model's world position.
+    pub fn offset_position(&mut self, offset: cVec3) {
+        self.model_transform_0x10.position.add_assign(&offset);
     }
 }
 
@@ -212,6 +296,16 @@ impl cMesh2Info {
         }
     }
 
+    /// Shows or hides every mesh whose name contains `substr` as a substring.
+    #[allow(deprecated)]
+    pub fn set_meshes_matching_visible(&mut self, substr: &str, visible: bool) {
+        let Ok(c_name) = CString::new(substr) else {
+            return;
+        };
+        // SAFETY: `self` is a live `cMesh2Info` and `c_name` is a NUL-terminated string valid for the call.
+        unsafe { cMesh2Info_SetMeshShow(self, c_name.as_cptr(), BOOL::from(visible)) };
+    }
+
     /// Hides the first mesh of each name in `names`, skipping names the model lacks.
     pub fn hide_meshes(&mut self, names: &[&str]) {
         for name in names {
@@ -242,6 +336,54 @@ impl cMesh2Info {
             true
         }
     }
+
+    /// Whether frustum culling is enabled on this mesh info.
+    pub fn is_frustum_culling_enabled(&self) -> bool {
+        self.m_Flags.contains(cMesh2InfoFlag::FRUSTUM_CULLING)
+    }
+
+    /// Enables or disables frustum culling on this mesh info.
+    pub fn set_frustum_culling(&mut self, enabled: bool) {
+        self.m_Flags
+            .set_flag(cMesh2InfoFlag::FRUSTUM_CULLING, enabled);
+    }
+
+    /// Shows or hides the mesh at `index`, returning `false` when `index` is out of range.
+    pub fn set_mesh_visible_at(&mut self, index: usize, visible: bool) -> bool {
+        let Some(mesh) = self.meshes_mut().get_mut(index) else {
+            return false;
+        };
+        mesh.set_visible(visible);
+        true
+    }
+
+    /// Hides the mesh at each index in `indices`, skipping out-of-range indices.
+    pub fn hide_meshes_at(&mut self, indices: &[usize]) {
+        for &index in indices {
+            self.set_mesh_visible_at(index, false);
+        }
+    }
+
+    /// Shows the mesh at each index in `indices`, skipping out-of-range indices.
+    pub fn show_meshes_at(&mut self, indices: &[usize]) {
+        for &index in indices {
+            self.set_mesh_visible_at(index, true);
+        }
+    }
+
+    /// Copies per-mesh visibility flags pairwise from `src` into this mesh info.
+    pub fn copy_mesh_visibility_from(&mut self, src: &cMesh2Info) {
+        for (src_mesh, dst_mesh) in src.meshes().iter().zip(self.meshes_mut().iter_mut()) {
+            dst_mesh.m_bShow = src_mesh.m_bShow;
+        }
+    }
+
+    /// Enables or disables shadow casting across all material draw records of this mesh info.
+    #[allow(deprecated)]
+    pub fn set_all_materials_cast_shadow(&mut self, enable: bool) {
+        // SAFETY: `self` is a live `cMesh2Info` whose material draw records are valid for the loop.
+        unsafe { cMesh2Info_ModifyAllMaterialFlags(self, BOOL::from(enable)) };
+    }
 }
 
 impl cModelData {
@@ -267,5 +409,14 @@ impl GuidWords {
             lo: (u64::from(self.w0) << 32) | u64::from(self.w1),
             hi: (u64::from(self.w2) << 32) | u64::from(self.w3),
         }
+    }
+}
+
+impl ModelInfoRef {
+    /// Sets the tint alpha on this model info.
+    #[allow(deprecated)]
+    pub fn set_alpha(&mut self, alpha: f32) -> bool {
+        // SAFETY: `self` is a live `ModelInfoRef`.
+        unsafe { ModelInfoExt_SetAlpha(self, alpha) }.get()
     }
 }

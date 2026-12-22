@@ -24,13 +24,17 @@ use std::ffi::CStr;
 use std::marker::PhantomData;
 use std::ptr::{NonNull, null_mut};
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
-use crate::bindings::Managers::Parsing::Xml::PrimAtData::PrimAtHexahedron;
+use crate::bindings::Managers::Parsing::Xml::PrimAtData::{PrimAtHexahedron, PrimAtHexahedronHigh};
 use crate::bindings::Math::cVec4;
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{PrimAtData_IsOutside, SetMapFilter};
-use crate::bindings::sys::{GraphicAdjustInfo, MapFilter};
+use crate::bindings::funcgen::Funcs::{
+    PrimAtData_InitDefaultBox, PrimAtData_IsOutside, SetMapFilter, SetZoneFilter,
+};
+use crate::bindings::sys::{GraphicAdjustInfo, MapFilter, PrimAtData};
 use crate::gameext::threads::Scene;
 use crate::gameext::world::loaded_rooms::RoomLoadState;
 use crate::{CCharArrayExt, CStrPtr, game_globals};
@@ -42,6 +46,24 @@ pub struct Hexahedron {
     pub points: [[f32; 2]; 4],
     pub top: f32,
     pub bottom: f32,
+}
+
+impl PrimAtData {
+    /// Returns whether the given point lies outside this area primitive.
+    #[allow(deprecated)]
+    pub fn contains_point(&mut self, mut point: cVec4) -> bool {
+        // SAFETY: `self` is a valid mutable `PrimAtData` and `point` is a valid local.
+        unsafe { PrimAtData_IsOutside(self, &mut point) != 0 }
+    }
+}
+
+impl PrimAtHexahedronHigh {
+    /// Initializes this hexahedron volume to the default unit box.
+    #[allow(deprecated)]
+    pub fn init_default_box(&mut self) {
+        // SAFETY: `self` is a live `PrimAtHexahedronHigh`, exclusively borrowed for initialization.
+        unsafe { PrimAtData_InitDefaultBox(self) };
+    }
 }
 
 impl PrimAtHexahedron {
@@ -402,4 +424,12 @@ pub fn find_map_filter(room_id: i32) -> Option<&'static mut MapFilter> {
         .MAP_FILTER_ARR_16
         .iter_mut()
         .find(|f| f.room_id == room_id)
+}
+
+/// Suspends or unsuspends graphic adjust filter `ga_name` in zone `zone_no`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn set_zone_filter(_scene: &mut Scene<'_>, zone_no: i32, ga_name: &CStr, suspend: bool) {
+    // SAFETY: `ga_name` is NUL-terminated and `&mut Scene` or caller guarantees exclusive scene access.
+    unsafe { SetZoneFilter(zone_no, ga_name.as_cptr(), BOOL::from(suspend)) };
 }

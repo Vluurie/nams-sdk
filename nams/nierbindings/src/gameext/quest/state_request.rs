@@ -1,7 +1,7 @@
 use crate::bindings::app::QuestId;
-use crate::gameext::quest::scene_names::quest_name_from_id;
+use crate::gameext::HashedStr;
 use crate::gameext::scenestate::{
-    active_scene_state_for_name, scene_state_defined, set_scene_state,
+    scene_state_defined, set_scene_state, with_active_scene_state,
 };
 
 /// Make a quest available by activating its `REQ` scene state. Returns `true` if
@@ -12,17 +12,20 @@ pub fn request_quest_state(quest_id: Option<&mut QuestId>) -> bool {
         return false;
     };
 
-    let raw: i32 = unsafe { std::mem::transmute_copy(quest_id) };
-    if raw == -1 {
+    if u32::from(*quest_id) == u32::MAX {
         return false;
     }
 
-    let name = quest_name_from_id(raw);
-
-    if active_scene_state_for_name(&name).is_some() {
+    let quest_name = HashedStr::from_quest_id(*quest_id);
+    let name_crc = quest_name.as_ref().map_or(0, |s| u32::from(s.crc()));
+    if with_active_scene_state(name_crc, |_| ()).is_some() {
         return true;
     }
 
+    let name = quest_name
+        .as_ref()
+        .and_then(HashedStr::to_str)
+        .unwrap_or("");
     let req = format!("{name}/REQ");
     if !scene_state_defined(&req) {
         return false;

@@ -46,8 +46,8 @@ Source: [version.rs](../../../nams_sdk/src/abi/version.rs) (re-exported from `na
 
 | Item | What it does |
 | --- | --- |
-| `const SDK_CORE_VERSION` | NAMS and a plugin talk only when both carry the same value. Bumped only when the head of `super::HostApi`, `super::PluginApi` or `crate::services::HostServices` changes. |
-| `struct RefusalDetail` | Optional structured diagnostic attached to a refused `super::PluginApi`. |
+| `const SDK_CORE_VERSION` | NAMS and a plugin talk only when both carry the same value. Bumped only when the head of `HostApi`, `PluginApi` or `services::HostServices` changes. |
+| `struct RefusalDetail` | Optional structured diagnostic attached to a refused `PluginApi`. |
 | `const fn RefusalDetail::new(component: &'static CStr, kind: u32, expected: u32, actual: u32) -> Self` |  |
 | `const SDK_VERSION` | The `nams_sdk` version this plugin was built with, packed by `packed_version`. |
 | `const fn packed_version(version: &str) -> u32` | Packs `major.minor.patch` as `major << 16 \| minor << 8 \| patch`. |

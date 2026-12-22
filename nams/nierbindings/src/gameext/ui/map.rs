@@ -5,6 +5,8 @@
 use std::marker::PhantomData;
 use std::ptr::{NonNull, null_mut};
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::Matrix4x4f;
@@ -597,6 +599,7 @@ pub struct MinimapRef<'t> {
 
 impl<'t> MinimapRef<'t> {
     /// Borrows the HUD minimap manager for read-only inspection on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         let ptr = NonNull::from(&game_globals().UI_PL_HUD_MANAGER.minimap_manager);
         Self {
@@ -716,9 +719,11 @@ pub struct MinimapMut<'t> {
 
 impl<'t> MinimapMut<'t> {
     /// Borrows the HUD minimap manager for mutation on the scene thread.
-    pub fn of(scene: &'t mut Scene<'_>) -> Self {
+    #[with_unchecked]
+    pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
-            inner: MinimapRef::of(&*scene),
+            // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access.
+            inner: unsafe { MinimapRef::of_unchecked() },
         }
     }
 
@@ -775,6 +780,7 @@ pub struct PauseMapRef<'t> {
 
 impl<'t> PauseMapRef<'t> {
     /// Borrows the pause-map managers for read-only inspection on the scene thread.
+    #[with_unchecked]
     pub fn of(_scene: &'t Scene<'_>) -> Self {
         let globals = game_globals();
         Self {
@@ -935,9 +941,11 @@ pub struct PauseMapMut<'t> {
 
 impl<'t> PauseMapMut<'t> {
     /// Borrows the pause-map managers for mutation on the scene thread.
-    pub fn of(scene: &'t mut Scene<'_>) -> Self {
+    #[with_unchecked]
+    pub fn of(_scene: &'t mut Scene<'_>) -> Self {
         Self {
-            inner: PauseMapRef::of(&*scene),
+            // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access.
+            inner: unsafe { PauseMapRef::of_unchecked() },
         }
     }
 

@@ -2,11 +2,6 @@
 pub struct GameFuncs {}
 unsafe impl std::marker::Send for GameFuncs {}
 unsafe impl std::marker::Sync for GameFuncs {}
-impl GameFuncs {
-    pub fn parent() -> &'static str {
-        "noparent"
-    }
-}
 mod globals {
     use crate::hooks::GlobalRef;
     use std::mem::offset_of;
@@ -49,6 +44,7 @@ mod globals {
         pub g_DofManager: GlobalRef<crate::bindings::Hw::Texture::cDofManager>,
         pub g_bEnlightenDirLightCmdB60: GlobalRef<bool>,
         pub g_flEnlightenLightColorScale: GlobalRef<f32>,
+        pub g_PodProgramSlotToEquipIds: GlobalRef<[i32; 18]>,
         pub g_ArchivePictureItemIds:
             GlobalRef<[crate::bindings::cModel::Behavior::BAB::EItemId; 9]>,
         pub g_PlayerItemManager: GlobalRef<crate::bindings::Hw::PlayerItemManager>,
@@ -106,6 +102,7 @@ mod globals {
         pub g_StateObject_FastTravel: GlobalRef<crate::bindings::hap::FastTravel>,
         pub g_StateObject_SceneState:
             GlobalRef<crate::bindings::hap::scene_state::SceneStateSystem>,
+        pub g_CharNameMap: GlobalRef<crate::bindings::hap::AliasNameMap>,
         pub G_MRUBY: GlobalRef<crate::bindings::mruby::GlobalMruby>,
         pub g_GroupImpl: GlobalRef<*mut crate::bindings::hap::GroupImpl>,
         pub g_EntityLayoutsMixins:
@@ -129,6 +126,7 @@ mod globals {
         pub pEntityList: GlobalRef<*mut crate::bindings::cModel::Entity::EntityList>,
         pub g_SceneEntitySystem: GlobalRef<crate::bindings::cModel::Entity::SceneEntitySystem>,
         pub g_GameFlagSets: GlobalRef<crate::bindings::lib::Game::GameFlagSets>,
+        pub g_DebugFlags: GlobalRef<crate::bindings::lib::Game::DebugFlagSets>,
         pub CoreFileHandler: GlobalRef<crate::bindings::sys::CoreFileHandler>,
         pub g_TimeScaleManager: GlobalRef<crate::bindings::Effect::TimeScaleManager>,
         pub g_SceneTimeScaleInfo: GlobalRef<*mut crate::bindings::cModel::Behavior::EntityInfoExt>,
@@ -157,11 +155,13 @@ mod globals {
         pub g_LadderManager: GlobalRef<*mut crate::bindings::cModel::LadderManagerImplement>,
         pub g_SystemDialogActiveKind: GlobalRef<i32>,
         pub g_SystemDialogNextKind: GlobalRef<i32>,
+        pub BUF_CHAPTER_DATA: GlobalRef<*mut crate::bindings::app::QuestManager::ChapterDataHeader>,
         pub PLAYER_DEATH_PROCESS_STEP: GlobalRef<crate::bindings::App::Death::PlayerDeathStep>,
         pub PLAYER_DEATH_SUB_STEP: GlobalRef<i32>,
         pub SET_PAUSE_MENU_OPTION: GlobalRef<crate::bindings::Managers::PauseManagerState>,
         pub pPlayerFootPrintManager:
             GlobalRef<*mut crate::bindings::cModel::PlayerFootPrintManagerImplement>,
+        pub WEAPON_PARAM_TABLE: GlobalRef<crate::bindings::cModel::Behavior::BAB::WeaponParamTable>,
         pub g_MapSystemFullyEnabled: GlobalRef<crate::bindings::BOOL>,
         pub DAT_handle_controlled_player: GlobalRef<crate::bindings::cModel::Entity::EntityHandle>,
         pub cWetObjectManager: GlobalRef<crate::bindings::cModel::cWetObjectManager>,
@@ -178,10 +178,14 @@ mod globals {
         pub g_PauseMapManager: GlobalRef<crate::bindings::UI::PauseMapManager>,
         pub g_MarkerManager: GlobalRef<crate::bindings::UI::MarkerManager>,
         pub g_EntityObjReadKeeper: GlobalRef<crate::bindings::app::EntityObjReadKeeper>,
+        pub LIGHT_SOURCES_LIST: GlobalRef<crate::bindings::Hw::AllLightSources>,
         pub g_SlotHub: GlobalRef<crate::bindings::Hw::SlotHub>,
+        pub g_HackingManager: GlobalRef<crate::bindings::hap::HackingManager>,
         pub MAP_FILTER_ARR_16: GlobalRef<[crate::bindings::sys::MapFilter; 16]>,
         pub ItemManager: GlobalRef<crate::bindings::Hw::ItemManager>,
         pub WEAPON_INFO_TABLE: GlobalRef<crate::bindings::cModel::Behavior::BAB::WeaponInfoTable>,
+        pub g_ActivePodSkillIds:
+            GlobalRef<crate::bindings::cModel::Behavior::BAB::Player::ActiveSkillIdSlots>,
         pub g_PSkillInfoTable:
             GlobalRef<crate::bindings::cModel::Behavior::BAB::Player::SkillTable>,
         pub g_ItemCompositionTable:
@@ -194,7 +198,7 @@ mod globals {
         pub g_ObjReadManager: GlobalRef<crate::bindings::app::cObjReadManager>,
         pub g_NumPhaseData: GlobalRef<crate::bindings::undefined4>,
         pub m_pPhaseData: GlobalRef<*mut crate::bindings::hap::PhaseData>,
-        pub g_keyboardMouseInUse: GlobalRef<crate::bindings::undefined4>,
+        pub g_keyboardMouseInUse: GlobalRef<crate::bindings::BOOL>,
         pub g_GraphicWorkHeap: GlobalRef<crate::bindings::Hw::cHeapInfo>,
         pub g_GlobalHeap: GlobalRef<crate::bindings::Hw::cHeapInfo>,
         pub g_SceneWorkHeap: GlobalRef<crate::bindings::Hw::cHeapInfo>,
@@ -268,7 +272,7 @@ mod globals {
         pub g_MotionNodeHandles: GlobalRef<crate::bindings::Animation::Motion::HandleManage>,
         pub g_ShaderLibrary: GlobalRef<crate::bindings::cModel::cModelWork::cShaderLibrary>,
         pub g_GraphicsGlobals: GlobalRef<crate::bindings::Hw::Graphics::cGraphicsGlobals>,
-        pub MAIN_RNG_LCG_STATE: GlobalRef<crate::bindings::undefined4>,
+        pub(crate) MAIN_RNG_LCG_STATE: GlobalRef<crate::bindings::undefined4>,
         pub g_PadDeviceStates:
             GlobalRef<[crate::bindings::cModel::CharaterController::PadDeviceState; 4]>,
         pub g_KeyboardHardwareState:
@@ -305,6 +309,7 @@ mod globals {
         g_DofManager: GlobalRef::new(),
         g_bEnlightenDirLightCmdB60: GlobalRef::new(),
         g_flEnlightenLightColorScale: GlobalRef::new(),
+        g_PodProgramSlotToEquipIds: GlobalRef::new(),
         g_ArchivePictureItemIds: GlobalRef::new(),
         g_PlayerItemManager: GlobalRef::new(),
         g_UIUpdatePaused: GlobalRef::new(),
@@ -357,6 +362,7 @@ mod globals {
         g_pMrubyImplRoot: GlobalRef::new(),
         g_StateObject_FastTravel: GlobalRef::new(),
         g_StateObject_SceneState: GlobalRef::new(),
+        g_CharNameMap: GlobalRef::new(),
         G_MRUBY: GlobalRef::new(),
         g_GroupImpl: GlobalRef::new(),
         g_EntityLayoutsMixins: GlobalRef::new(),
@@ -377,6 +383,7 @@ mod globals {
         pEntityList: GlobalRef::new(),
         g_SceneEntitySystem: GlobalRef::new(),
         g_GameFlagSets: GlobalRef::new(),
+        g_DebugFlags: GlobalRef::new(),
         CoreFileHandler: GlobalRef::new(),
         g_TimeScaleManager: GlobalRef::new(),
         g_SceneTimeScaleInfo: GlobalRef::new(),
@@ -401,10 +408,12 @@ mod globals {
         g_LadderManager: GlobalRef::new(),
         g_SystemDialogActiveKind: GlobalRef::new(),
         g_SystemDialogNextKind: GlobalRef::new(),
+        BUF_CHAPTER_DATA: GlobalRef::new(),
         PLAYER_DEATH_PROCESS_STEP: GlobalRef::new(),
         PLAYER_DEATH_SUB_STEP: GlobalRef::new(),
         SET_PAUSE_MENU_OPTION: GlobalRef::new(),
         pPlayerFootPrintManager: GlobalRef::new(),
+        WEAPON_PARAM_TABLE: GlobalRef::new(),
         g_MapSystemFullyEnabled: GlobalRef::new(),
         DAT_handle_controlled_player: GlobalRef::new(),
         cWetObjectManager: GlobalRef::new(),
@@ -419,10 +428,13 @@ mod globals {
         g_PauseMapManager: GlobalRef::new(),
         g_MarkerManager: GlobalRef::new(),
         g_EntityObjReadKeeper: GlobalRef::new(),
+        LIGHT_SOURCES_LIST: GlobalRef::new(),
         g_SlotHub: GlobalRef::new(),
+        g_HackingManager: GlobalRef::new(),
         MAP_FILTER_ARR_16: GlobalRef::new(),
         ItemManager: GlobalRef::new(),
         WEAPON_INFO_TABLE: GlobalRef::new(),
+        g_ActivePodSkillIds: GlobalRef::new(),
         g_PSkillInfoTable: GlobalRef::new(),
         g_ItemCompositionTable: GlobalRef::new(),
         g_LoopElevatorManager: GlobalRef::new(),
@@ -510,7 +522,7 @@ mod globals {
         g_HapGroupRootEntry: GlobalRef::new(),
     };
     #[doc = r" The byte offset of every field of `GameGlobals`, in field order."]
-    static FIELD_OFFSETS: [u32; 226usize] = [
+    static FIELD_OFFSETS: [u32; 234usize] = [
         offset_of!(GameGlobals, mrb_data__type_action) as u32,
         offset_of!(GameGlobals, mrb_data__type__PUID) as u32,
         offset_of!(GameGlobals, mrb_data__type_EntityPuid) as u32,
@@ -534,6 +546,7 @@ mod globals {
         offset_of!(GameGlobals, g_DofManager) as u32,
         offset_of!(GameGlobals, g_bEnlightenDirLightCmdB60) as u32,
         offset_of!(GameGlobals, g_flEnlightenLightColorScale) as u32,
+        offset_of!(GameGlobals, g_PodProgramSlotToEquipIds) as u32,
         offset_of!(GameGlobals, g_ArchivePictureItemIds) as u32,
         offset_of!(GameGlobals, g_PlayerItemManager) as u32,
         offset_of!(GameGlobals, g_UIUpdatePaused) as u32,
@@ -586,6 +599,7 @@ mod globals {
         offset_of!(GameGlobals, g_pMrubyImplRoot) as u32,
         offset_of!(GameGlobals, g_StateObject_FastTravel) as u32,
         offset_of!(GameGlobals, g_StateObject_SceneState) as u32,
+        offset_of!(GameGlobals, g_CharNameMap) as u32,
         offset_of!(GameGlobals, G_MRUBY) as u32,
         offset_of!(GameGlobals, g_GroupImpl) as u32,
         offset_of!(GameGlobals, g_EntityLayoutsMixins) as u32,
@@ -606,6 +620,7 @@ mod globals {
         offset_of!(GameGlobals, pEntityList) as u32,
         offset_of!(GameGlobals, g_SceneEntitySystem) as u32,
         offset_of!(GameGlobals, g_GameFlagSets) as u32,
+        offset_of!(GameGlobals, g_DebugFlags) as u32,
         offset_of!(GameGlobals, CoreFileHandler) as u32,
         offset_of!(GameGlobals, g_TimeScaleManager) as u32,
         offset_of!(GameGlobals, g_SceneTimeScaleInfo) as u32,
@@ -630,10 +645,12 @@ mod globals {
         offset_of!(GameGlobals, g_LadderManager) as u32,
         offset_of!(GameGlobals, g_SystemDialogActiveKind) as u32,
         offset_of!(GameGlobals, g_SystemDialogNextKind) as u32,
+        offset_of!(GameGlobals, BUF_CHAPTER_DATA) as u32,
         offset_of!(GameGlobals, PLAYER_DEATH_PROCESS_STEP) as u32,
         offset_of!(GameGlobals, PLAYER_DEATH_SUB_STEP) as u32,
         offset_of!(GameGlobals, SET_PAUSE_MENU_OPTION) as u32,
         offset_of!(GameGlobals, pPlayerFootPrintManager) as u32,
+        offset_of!(GameGlobals, WEAPON_PARAM_TABLE) as u32,
         offset_of!(GameGlobals, g_MapSystemFullyEnabled) as u32,
         offset_of!(GameGlobals, DAT_handle_controlled_player) as u32,
         offset_of!(GameGlobals, cWetObjectManager) as u32,
@@ -648,10 +665,13 @@ mod globals {
         offset_of!(GameGlobals, g_PauseMapManager) as u32,
         offset_of!(GameGlobals, g_MarkerManager) as u32,
         offset_of!(GameGlobals, g_EntityObjReadKeeper) as u32,
+        offset_of!(GameGlobals, LIGHT_SOURCES_LIST) as u32,
         offset_of!(GameGlobals, g_SlotHub) as u32,
+        offset_of!(GameGlobals, g_HackingManager) as u32,
         offset_of!(GameGlobals, MAP_FILTER_ARR_16) as u32,
         offset_of!(GameGlobals, ItemManager) as u32,
         offset_of!(GameGlobals, WEAPON_INFO_TABLE) as u32,
+        offset_of!(GameGlobals, g_ActivePodSkillIds) as u32,
         offset_of!(GameGlobals, g_PSkillInfoTable) as u32,
         offset_of!(GameGlobals, g_ItemCompositionTable) as u32,
         offset_of!(GameGlobals, g_LoopElevatorManager) as u32,
@@ -739,7 +759,7 @@ mod globals {
         offset_of!(GameGlobals, g_HapGroupRootEntry) as u32,
     ];
     #[doc = r" The binding ID of every field of `GameGlobals`, in field order."]
-    static FIELD_IDS: [u64; 226usize] = [
+    static FIELD_IDS: [u64; 234usize] = [
         4216687775660354672u64,
         15037437170554759494u64,
         11754383225177283603u64,
@@ -763,6 +783,7 @@ mod globals {
         8065371294844583351u64,
         16853757234119116736u64,
         15331867855024219372u64,
+        3074203475522518105u64,
         7038431895036976945u64,
         13438257799820729750u64,
         7772354699852563414u64,
@@ -815,6 +836,7 @@ mod globals {
         7606684979383141674u64,
         14200697397200150953u64,
         14239581850150226269u64,
+        15046981012163519845u64,
         1072616889273168268u64,
         16421203615508048603u64,
         9323022435211164243u64,
@@ -835,6 +857,7 @@ mod globals {
         6434839433721432146u64,
         12467658292477487274u64,
         2251318052616472780u64,
+        15206001183341771501u64,
         10551603056605640936u64,
         9286291117638262212u64,
         8617585195554369492u64,
@@ -859,10 +882,12 @@ mod globals {
         10039804722469283080u64,
         17596772802541183568u64,
         15354728697553254420u64,
+        17187077312636535761u64,
         5837849889873190957u64,
         7046130177506541833u64,
         14883058237552490237u64,
         3742154524227751577u64,
+        3851970653086550673u64,
         6087900762546958749u64,
         5525744682516011068u64,
         13481093898477593632u64,
@@ -877,10 +902,13 @@ mod globals {
         4392108335276600913u64,
         12731486343800965947u64,
         16883858940042595894u64,
+        5880068135834944449u64,
         8321788772179430088u64,
+        11332160929255786330u64,
         14705790541575049556u64,
         13572358214676747615u64,
         1208099871064115600u64,
+        11872269079613945930u64,
         9378615132392309043u64,
         1312190832526768134u64,
         7878434723736896023u64,
@@ -987,24 +1015,3 @@ mod globals {
     }
 }
 pub use globals::{GAME_GLOBALS, GameGlobals, global_slots};
-impl GameFuncs {
-    pub fn new() -> &'static mut Self {
-        unsafe {
-            let game = windows::Win32::System::LibraryLoader::GetModuleHandleA(
-                windows::core::PCSTR(b"game.bin\0".as_ptr()),
-            );
-            let a = if let Ok(h) = game {
-                h.0 as usize
-            } else {
-                windows::Win32::System::LibraryLoader::GetModuleHandleA(windows::core::PCSTR(
-                    0 as *const u8,
-                ))
-                .unwrap()
-                .0 as usize
-            };
-            let p = a as *mut GameFuncs;
-            let gam = &mut *p;
-            gam
-        }
-    }
-}

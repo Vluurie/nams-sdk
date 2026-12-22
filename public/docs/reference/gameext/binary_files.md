@@ -109,6 +109,7 @@ Source: [bxm_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/b
 | `fn BxmNode::set_attr(&mut self, key: &str, value: impl Into<String>)` | Sets the first attribute named `key` to `value`, or adds it after the others when the element has none. |
 | `fn BxmNode::to_bytes(&self) -> Vec<u8>` | The element tree as a BXM file: magic `BXM\0`, big-endian tables, every distinct string once in Shift-JIS, and 8-byte data entries once the strings pass 0xFFFE bytes. |
 | `fn BxmNode::from_bytes(data: &[u8]) -> Result<Self, BxmError>` | Reads a BXM file (magic `BXM\0` or `XML\0`) into an element tree, strings decoded as UTF-8 or else Shift-JIS; `Err` when it is under 16 bytes, has another magic, holds no node or an entry pointing outside the file, or nests deeper than 256 levels. |
+| `fn BxmNode::to_xml(&self) -> String` | Formats the element tree as an indented UTF-8 XML document. |
 | `enum BxmError` |  |
 | `unsafe fn read_bxm_buffer(ptr: *const u8) -> Option<&'static [u8]>` | Safety: `ptr` must point to a valid BXM buffer in game memory whose declared size (from its header) stays within the loaded resource. |
 | `fn parse_bxm(buf: &[u8]) -> Result<BxmNode, BxmError>` | Reads a BXM file into a tree with `BinaryXml`, which checks the whole document first. |
@@ -124,7 +125,7 @@ Source: [bxm_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/b
 
 ## `nierbindings::gameext::binary_files::bytes`
 
-Little-endian reading and writing for the game's binary formats.
+Little-endian reading and writing for NieR:Automata binary formats.
 
 Source: [bytes.rs](../../../../nams/nierbindings/src/gameext/binary_files/bytes.rs)
 
@@ -136,18 +137,23 @@ Source: [bytes.rs](../../../../nams/nierbindings/src/gameext/binary_files/bytes.
 | `const fn Reader::pos(&self) -> usize` | The byte offset the next walking read starts at. |
 | `const fn Reader::seek(&mut self, pos: usize) -> &mut Self` | Moves the read position to byte `pos`; a position past the end is kept and every walking read then returns `None`. |
 | `const fn Reader::skip(&mut self, count: usize) -> &mut Self` | Moves the read position `count` bytes forward, stopping at `usize::MAX` instead of overflowing. |
+| `const fn Reader::skip_checked(&mut self, count: usize) -> Option<()>` | Advances by `count` bytes when all `count` bytes remain; returns `None` without moving otherwise. |
 | `const fn Reader::len(&self) -> usize` | The size of the whole buffer in bytes, whatever the read position. |
 | `const fn Reader::is_empty(&self) -> bool` | True when the buffer holds no bytes at all, whatever the read position. |
 | `const fn Reader::remaining(&self) -> usize` | The bytes from the read position to the end of the buffer, 0 when the position is past the end. |
+| `const fn Reader::f16_at(&self, at: usize) -> Option<f32>` | Reads a 16-bit IEEE-754 half-precision float at byte `at` and converts it to `f32`. |
+| `const fn Reader::array_at<const N: usize>(&self, at: usize) -> Option<[u8; N]>` | Reads a fixed `N`-byte array starting at byte `at`; `None` when it runs past the end. |
 | `const fn Reader::bytes_at(&self, at: usize, len: usize) -> Option<&'a [u8]>` | The `len` bytes starting at byte `at`, without moving the read position; `None` when they run past the end. |
 | `const fn Reader::bytes(&mut self, len: usize) -> Option<&'a [u8]>` | The next `len` bytes, moving the read position past them; `None` without moving when they run past the end. |
 | `const fn Reader::tag(&mut self) -> Option<[u8; 4]>` | The next 4 bytes as a four-character tag such as a file magic, moving the read position past them; `None` without moving when fewer than 4 are left. |
-| `fn Reader::f32s(&mut self, count: usize) -> Option<Vec<f32>>` | The next `count` little-endian `f32` values, moving the read position past them; `None` when one runs past the end, with the position left after the last value that fit. |
+| `const fn Reader::fits(&self, at: usize, count: usize, stride: usize) -> bool` | Whether `count` records of `stride` bytes starting at `at` fit inside the buffer without overflow. |
+| `fn Reader::f32s(&mut self, count: usize) -> Option<Vec<f32>>` | The next `count` little-endian `f32` values, moving the read position past them; `None` when one runs past the end, leaving the position unchanged. |
 | `fn Reader::u32s_at(&self, at: usize, count: usize) -> Option<Vec<u32>>` | `count` little-endian `u32` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end. |
-| `fn Reader::u32s(&mut self, count: usize) -> Option<Vec<u32>>` | The next `count` little-endian `u32` values, moving the read position past them; `None` when one runs past the end, with the position left after the last value that fit. |
+| `fn Reader::u32s(&mut self, count: usize) -> Option<Vec<u32>>` | The next `count` little-endian `u32` values, moving the read position past them; `None` when one runs past the end, leaving the position unchanged. |
 | `fn Reader::u16s_at(&self, at: usize, count: usize) -> Option<Vec<u16>>` | `count` little-endian `u16` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end. |
 | `fn Reader::f32s_at(&self, at: usize, count: usize) -> Option<Vec<f32>>` | `count` little-endian `f32` values one after the other from byte `at`, without moving the read position; `None` when one runs past the end. |
 | `const fn Reader::cstr_at(&self, at: usize, cap: usize) -> Option<&'a str>` | A NUL-terminated string, up to `cap` bytes. |
+| `const fn Reader::cstr_until(&self, at: usize, max_len: usize) -> Option<&'a str>` | A NUL-terminated UTF-8 string starting at `at`, stopping at NUL, `max_len` bytes, or EOF. |
 | `struct Writer` | Appends little-endian values to a growing buffer. |
 | `fn Writer::new() -> Self` | A writer with nothing written yet. |
 | `fn Writer::with_capacity(capacity: usize) -> Self` | A writer with nothing written yet and room reserved for `capacity` bytes. |
@@ -159,7 +165,7 @@ Source: [bytes.rs](../../../../nams/nierbindings/src/gameext/binary_files/bytes.
 | `fn Writer::f32s(&mut self, values: &[f32]) -> &mut Self` | Appends every value of `values` as a little-endian `f32`, in order. |
 | `fn Writer::zeros(&mut self, count: usize) -> &mut Self` | Appends `count` zero bytes. |
 | `fn Writer::cstr(&mut self, value: &str, cap: usize) -> &mut Self` | A string padded with NULs to exactly `cap` bytes, truncated if longer. |
-| `fn Writer::align(&mut self, align: usize) -> &mut Self` | Pads to the next multiple of `align`. |
+| `fn Writer::align(&mut self, align: usize) -> &mut Self` | Pads to the next multiple of `align` (no-op when `align <= 1`). |
 | `struct Patch` | Writes little-endian values at fixed offsets in an already-sized buffer, for formats whose layout is computed before the content is filled in. |
 | `fn Patch::new(data: &'a mut [u8]) -> Self` | A patch that writes into `data` in place; the buffer never grows. |
 | `fn Patch::len(&self) -> usize` | The size of the buffer in bytes. |
@@ -167,6 +173,80 @@ Source: [bytes.rs](../../../../nams/nierbindings/src/gameext/binary_files/bytes.
 | `fn Patch::bytes(&mut self, at: usize, value: &[u8]) -> &mut Self` | Copies `value` to byte `at`; writes nothing when it does not fit entirely before the end. |
 | `fn Patch::f32s(&mut self, at: usize, values: &[f32]) -> &mut Self` | Writes `values` as little-endian `f32` values one after the other from byte `at`; a value that does not fit before the end is dropped, the ones before it are written. |
 | `fn Patch::bool_u8(&mut self, at: usize, value: bool) -> &mut Self` | Writes `value` as one byte, 1 for true and 0 for false, at byte `at`; writes nothing past the end. |
+| `const fn eq_bytes(a: &[u8], b: &[u8]) -> bool` | Compares two byte slices for equality in `const` contexts. |
+| `const fn msb_bit_get(words: &[u32], bit: usize) -> bool` | Reads bit `bit` in MSB-first order from 32-bit `words`; `false` when out of bounds. |
+| `const fn msb_bit_set(words: &mut [u32], bit: usize, value: bool) -> bool` | Sets or clears bit `bit` in MSB-first order inside 32-bit `words`; `false` when out of bounds. |
+| `const fn lsb_byte_bit_get(bytes: &[u8], bit: usize) -> bool` | Reads bit `bit` in LSB-first order from `bytes`; `false` when out of bounds. |
+| `const fn lsb_byte_bit_set(bytes: &mut [u8], bit: usize, value: bool) -> bool` | Sets or clears bit `bit` in LSB-first order inside `bytes`; `false` when out of bounds. |
+| `const fn f16_to_f32(bits: u16) -> f32` | Converts an IEEE-754 binary16 bit pattern to `f32`. |
+| `fn decode_utf16_le(bytes: &[u8]) -> String` | Decodes little-endian UTF-16 code units from `bytes` up to the first NUL unit. |
+| `fn decode_text_bytes(bytes: &[u8]) -> (String, &'static str)` | Decodes text bytes by detecting UTF-8/UTF-16 BOMs, BOM-less UTF-16, strict UTF-8, or Shift-JIS. |
+
+## `nierbindings::gameext::binary_files::cha_parser`
+
+Binary `.cha` chapter table view.
+
+Source: [cha_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/cha_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const CHA_CHAR_2B` | Playable character bitmask flags in a chapter entry. |
+| `const CHA_CHAR_9S` | Playable character bitmask flag for 9S. |
+| `const CHA_CHAR_A2` | Playable character bitmask flag for A2. |
+| `enum ChaRoute` | Story route tag stored on a chapter entry. |
+| `const fn ChaRoute::from_raw(raw: u8) -> Self` | Decodes a raw chapter route byte into a `ChaRoute`. |
+| `const fn ChaRoute::label(self) -> &'static str` | Short display label for known route variants. |
+| `struct ChaEntryRef` | Zero-copy view of one chapter record inside a `ChaView`. |
+| `const fn ChaEntryRef::name_bytes(&self) -> &'a [u8]` | Raw fixed-width name byte slice. |
+| `const fn ChaEntryRef::name(&self) -> Option<&'a str>` | NUL-terminated chapter name when valid UTF-8. |
+| `struct ChaView` | Zero-copy bounds-checked view over a `.cha` chapter table. |
+| `const fn ChaView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.cha` header and entry table bounds over `bytes`; `None` on bad magic or truncation. |
+| `const fn ChaView::version(&self) -> f32` | Format version float from the header. |
+| `const fn ChaView::data_offset(&self) -> usize` | Byte offset where entry records begin. |
+| `const fn ChaView::entry_stride(&self) -> usize` | Byte stride between consecutive entry records. |
+| `const fn ChaView::len(&self) -> usize` | Number of chapter records in the table. |
+| `const fn ChaView::is_empty(&self) -> bool` | True when the table holds no records. |
+| `const fn ChaView::get(&self, index: usize) -> Option<ChaEntryRef<'a>>` | Decodes chapter record `index`, or `None` when out of bounds. |
+| `fn ChaView::entries(&self) -> impl Iterator<Item = ChaEntryRef<'a>> + 'a` | Lazy iterator over all chapter records in table order. |
+
+## `nierbindings::gameext::binary_files::col_parser`
+
+Zero-copy reader for `.col` world and object collision files (`COL2`).
+
+Source: [col_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/col_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum ColShapeType` | Collision primitive shape class carried by a mesh record. |
+| `const fn ColShapeType::from_raw(raw: u32) -> Self` | Converts a raw shape type code into a typed variant. |
+| `const fn ColShapeType::label(self) -> &'static str` | Short display label for this shape class. |
+| `struct ColMeshRef` | One collision mesh header record inside a `COL2` buffer. |
+| `struct ColBatchRef` | One triangle batch header inside a batched or flat triangle collision mesh. |
+| `const fn ColBatchRef::triangle_count(self) -> u32` | Number of triangles represented by `index_count`. |
+| `struct ColTreeNodeRef` | One spatial BVH node inside a `COL2` collision tree. |
+| `struct ColStats` | Aggregate primitive counts summed across every bounded mesh in a `.col` file. |
+| `struct ColView` | Borrowed zero-copy view over a `.col` (`COL2`) buffer. |
+| `const fn ColView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `COL2` header and returns a bounded zero-copy view. |
+| `const fn ColView::bytes(&self) -> &'a [u8]` | Underlying borrowed `.col` bytes. |
+| `const fn ColView::version(&self) -> u32` | Header version word. |
+| `const fn ColView::name_count(&self) -> usize` | Bounded number of collision part names. |
+| `const fn ColView::mesh_count(&self) -> usize` | Bounded number of collision mesh records. |
+| `const fn ColView::bone_map_count(&self) -> u32` | Bone map count recorded in the header. |
+| `const fn ColView::bone_map2_count(&self) -> u32` | Secondary bone map count recorded in the header. |
+| `const fn ColView::bone_map_offset(&self) -> usize` | Bone map byte offset recorded in the header. |
+| `const fn ColView::bone_map2_offset(&self) -> usize` | Secondary bone map byte offset recorded in the header. |
+| `const fn ColView::mesh_map_count(&self) -> usize` | Bounded number of root mesh-map entries. |
+| `const fn ColView::tree_node_count(&self) -> usize` | Bounded number of spatial collision tree nodes. |
+| `const fn ColView::name(&self, index: usize) -> Option<&'a str>` | Borrowed collision part name at `index`, or `None` when out of bounds. |
+| `fn ColView::names(&self) -> impl ExactSizeIterator<Item = &'a str> + 'a` | Lazy iterator over all bounded part names. |
+| `const fn ColView::mesh(&self, index: usize) -> Option<ColMeshRef>` | Reads collision mesh record `index`, or `None` when out of bounds. |
+| `fn ColView::meshes(&self) -> impl ExactSizeIterator<Item = ColMeshRef> + 'a` | Lazy iterator over all bounded collision mesh records. |
+| `const fn ColView::mesh_batch(&self, mesh: ColMeshRef, batch_index: usize) -> Option<ColBatchRef>` | Reads triangle batch `batch_index` of collision mesh `mesh_index`. |
+| `const fn ColView::mesh_vertex_triangle_counts(&self, mesh: ColMeshRef) -> (u64, u64)` | Sums vertices and triangles across all triangle batches of `mesh`. |
+| `const fn ColView::stats(&self) -> ColStats` | Sums primitive counts across every bounded mesh in the file. |
+| `const fn ColView::tree_node(&self, index: usize) -> Option<ColTreeNodeRef>` | Reads collision tree node `index`, or `None` when out of bounds. |
+| `fn ColView::tree_nodes(&self) -> impl ExactSizeIterator<Item = ColTreeNodeRef> + 'a` | Lazy iterator over all bounded collision tree nodes. |
+| `const fn ColView::mesh_map_entry(&self, index: usize) -> Option<u16>` | Reads root mesh-map segment index `index`, or `None` when out of bounds. |
 
 ## `nierbindings::gameext::binary_files::crilayla`
 
@@ -190,11 +270,13 @@ Source: [dat_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/d
 
 | Item | What it does |
 | --- | --- |
+| `struct DatEntryMeta` | Directory metadata and borrowed bytes for one file inside a `DatArchive`. |
 | `struct DatArchive` | A read-only view of an archive in borrowed bytes; names, offsets and sizes are read from its tables in place. |
 | `const fn DatArchive::parse(data: &'a [u8]) -> Option<Self>` | The archive in `data`; `None` when `data` is not one, one of its tables reaches past it, or a name is not UTF-8. |
 | `fn DatArchive::read_tables(mut read: impl FnMut(usize) -> Option<Vec<u8>>) -> Option<Vec<u8>>` | The header and tables of the archive `read(len)` returns the first `len` bytes of, without the files: up to the name length first, then up to the end of the last table. |
 | `fn DatArchive::extensions(head: &[u8]) -> Option<Vec<&str>>` | The extension of every file of the archive `head` starts, in table order; `None` when the extension table reaches past `head`. |
 | `fn DatArchive::file_names(&self) -> impl ExactSizeIterator<Item = &'a str> + 'a` | The file names in table order. |
+| `fn DatArchive::entries(&self) -> impl ExactSizeIterator<Item = DatEntryMeta<'a>> + 'a` | Directory entries with name, offset, size and bounded bytes in table order. |
 | `const fn DatArchive::file_bytes(&self, name: &str) -> Option<&'a [u8]>` | The first file named `name`, ASCII letters matching in either case. |
 | `const fn DatArchive::wmb_bytes(&self) -> Option<&'a [u8]>` | The first file whose name ends in `.wmb`, ASCII letters matching in either case, as many bytes as the size table records; `None` when there is none or its data reaches past the archive. |
 | `fn DatArchive::file_at(&self, offset: usize, depth: u32) -> Option<&'a [u8]>` | The file whose data starts `offset` bytes into the archive, as many bytes as the size table records; also inside the archives it holds, at most `depth` levels down. `None` when no file starts there. |
@@ -237,16 +319,382 @@ Source: [dds.rs](../../../../nams/nierbindings/src/gameext/binary_files/dds.rs)
 | `fn DdsImage::parse(image: &'a [u8], external: Option<Extension>) -> Result<Self, DdsError>` | `image` is the whole DDS file. `external` is the bank entry's extension when its flags ask for one; otherwise the image's own extension or header describes it. |
 | `const fn srgb_variant(format: DXGI_FORMAT) -> DXGI_FORMAT` | The sRGB variant of `format`, for an image a bank entry flags as sRGB. |
 
+## `nierbindings::gameext::binary_files::drp_parser`
+
+Binary `.drp` drop and quest reward table view.
+
+Source: [drp_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/drp_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum DrpKind` | Table subtype encoded in the 4-byte `.drp` file magic. |
+| `const fn DrpKind::from_magic(magic: [u8; 4]) -> Option<Self>` | Decodes a `.drp` magic tag into a `DrpKind`. |
+| `const fn DrpKind::tag(self) -> &'static str` | Four-character ASCII tag without trailing NUL. |
+| `const fn DrpKind::label(self) -> &'static str` | Human-readable table label. |
+| `struct DrpRewardEntry` | Weighted reward entry `(value, weight)` in a `.drp` entry pool. |
+| `struct DrpRewardSet` | Reward pool slice and roll counts embedded inside every `.drp` row. |
+| `enum DrpRow` | Decoded row record from a `DrpView`. |
+| `const fn DrpRow::reward(&self) -> DrpRewardSet` | Reward pool descriptor attached to this row. |
+| `struct DrpView` | Zero-copy bounds-checked view over a `.drp` drop or reward table. |
+| `const fn DrpView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.drp` header and both table spans over `bytes`; `None` on bad magic or truncation. |
+| `const fn DrpView::kind(&self) -> DrpKind` | Table subtype identified by the header magic. |
+| `const fn DrpView::version(&self) -> f32` | File format version float at `+0x04`. |
+| `const fn DrpView::row_count(&self) -> usize` | Number of rows in the primary lookup table. |
+| `const fn DrpView::row_size(&self) -> usize` | Byte stride of each primary row. |
+| `const fn DrpView::entry_count(&self) -> usize` | Number of reward entries in the flat entry pool. |
+| `const fn DrpView::entry_size(&self) -> usize` | Byte stride of each reward entry. |
+| `const fn DrpView::row(&self, index: usize) -> Option<DrpRow>` | Reads row `index`, or `None` when out of bounds. |
+| `fn DrpView::rows(&self) -> impl Iterator<Item = DrpRow> + 'a` | Lazy iterator over all decoded rows in table order. |
+| `const fn DrpView::entry(&self, index: usize) -> Option<DrpRewardEntry>` | Reads reward entry `index` from the flat pool, or `None` when out of bounds. |
+| `fn DrpView::entries(&self) -> impl Iterator<Item = DrpRewardEntry> + 'a` | Lazy iterator over every reward entry in the flat pool. |
+| `fn DrpView::reward_items(&self, set: DrpRewardSet) -> impl Iterator<Item = DrpRewardEntry> + 'a` | Item reward entries referenced by `set`. |
+| `fn DrpView::reward_gold(&self, set: DrpRewardSet) -> impl Iterator<Item = DrpRewardEntry> + 'a` | Gold reward entries referenced by `set`. |
+| `fn DrpView::reward_exp(&self, set: DrpRewardSet) -> impl Iterator<Item = DrpRewardEntry> + 'a` | Experience reward entries referenced by `set`. |
+
+## `nierbindings::gameext::binary_files::dxbc_parser`
+
+Zero-copy DXBC shader container parser and reflection/disassembly reader.
+
+Source: [dxbc_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/dxbc_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum DxbcStage` | Shader pipeline stage encoded in `SHDR`/`SHEX`. |
+| `const fn DxbcStage::from_raw(raw: u16) -> Self` | Decodes a DXBC program type word (`word0 >> 16`). |
+| `const fn DxbcStage::prefix(self) -> &'static str` | Short stage prefix used in shader profiles (`ps`, `vs`, `gs`, `hs`, `ds`, `cs`). |
+| `const fn DxbcStage::name(self) -> &'static str` | Human-readable shader stage label. |
+| `struct DxbcChunkRef` | Borrowed FourCC chunk inside a `DxbcView`. |
+| `struct DxbcProgramInfo` | Decoded shader stage, Shader Model version, and token count from `SHDR`/`SHEX`. |
+| `struct DxbcSigParam` | Borrowed `ISGN`/`OSGN`/`PCSG` parameter element. |
+| `struct DxbcResourceBinding` | Borrowed `RDEF` bound resource entry. |
+| `struct DxbcConstantBuffer` | Borrowed `RDEF` constant buffer descriptor. |
+| `struct DxbcVariable` | Borrowed `RDEF` constant buffer member variable. |
+| `struct DxbcStats` | Decoded `STAT` shader statistics subset. |
+| `struct DxbcView` | Zero-copy bounds-checked view over a DXBC shader container. |
+| `const fn DxbcView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a DXBC header and chunk offset table over `bytes`. |
+| `const fn DxbcView::bytes(&self) -> &'a [u8]` | Underlying bounded DXBC bytes. |
+| `const fn DxbcView::version(&self) -> u32` | Container format version word. |
+| `const fn DxbcView::checksum(&self) -> [u8; 16]` | 16-byte DXBC checksum stored in the container header. |
+| `const fn DxbcView::chunk_count(&self) -> usize` | Number of FourCC chunks recorded in the container header. |
+| `const fn DxbcView::chunk(&self, index: usize) -> Option<DxbcChunkRef<'a>>` | Borrowed chunk at `index`, or `None` when out of bounds or truncated. |
+| `const fn DxbcView::find(&self, fourcc: &[u8; 4]) -> Option<&'a [u8]>` | First chunk matching `fourcc`, if present. |
+| `fn DxbcView::chunks(&self) -> impl Iterator<Item = DxbcChunkRef<'a>> + 'a` | Lazy iterator over all valid chunks in container order. |
+| `const fn DxbcView::program_info(&self) -> Option<DxbcProgramInfo>` | Program stage, Shader Model version, and token length from `SHEX` or `SHDR`. |
+| `const fn DxbcView::creator(&self) -> Option<&'a str>` | Compiler creator string stored in `RDEF`, if present. |
+| `const fn DxbcView::stats(&self) -> Option<DxbcStats>` | Decoded `STAT` shader statistics, if present. |
+| `fn DxbcView::signature(&self, fourcc: &[u8; 4]) -> Vec<DxbcSigParam<'a>>` | Signature elements from `ISGN`, `OSGN`, or `PCSG`. |
+| `fn DxbcView::resources(&self) -> Vec<DxbcResourceBinding<'a>>` | Bound resources parsed from `RDEF`. |
+| `fn DxbcView::constant_buffers(&self) -> Vec<DxbcConstantBuffer<'a>>` | Constant buffer definitions parsed from `RDEF`. |
+| `fn DxbcView::cbuffer_variables(&self, cbuffer: &DxbcConstantBuffer<'_>) -> Vec<DxbcVariable<'a>>` | Member variables for a constant buffer returned by `Self::constant_buffers`. |
+| `fn DxbcView::format_listing(&self) -> String` | Formats a readable reflection and SM4/SM5 bytecode listing. |
+
+## `nierbindings::gameext::binary_files::enl_meta_parser`
+
+Zero-copy Enlighten `.enlMeta` scene metadata parser.
+
+Source: [enl_meta_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/enl_meta_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const ENL_META_MAGIC` | Magic word stored at byte 0 of `.enlMeta` files. |
+| `struct EnlInstanceRef` | Borrowed instance record inside an `EnlMetaView`. |
+| `struct EnlSystemRef` | Borrowed radiosity system record inside an `EnlMetaView`. |
+| `struct EnlNamedRef` | Borrowed GUID + name record for geometries, meshes, probe sets, or cubemaps. |
+| `struct EnlLightRef` | Baked light record inside an `EnlMetaView`. |
+| `struct EnlMetaView` | Zero-copy bounds-checked view over an `.enlMeta` byte slice. |
+| `const fn EnlMetaView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates header magic, version, and all 10 table bounds over `bytes`. |
+| `const fn EnlMetaView::version(&self) -> i32` | Format version stored in header (`1`). |
+| `const fn EnlMetaView::blob_size(&self) -> u32` | Declared payload size stored in header. |
+| `const fn EnlMetaView::instance_count(&self) -> usize` | Number of instances in the metadata file. |
+| `const fn EnlMetaView::system_count(&self) -> usize` | Number of radiosity systems in the metadata file. |
+| `const fn EnlMetaView::geometry_count(&self) -> usize` | Number of geometries in the metadata file. |
+| `const fn EnlMetaView::mesh_count(&self) -> usize` | Number of source meshes in the metadata file. |
+| `const fn EnlMetaView::probe_set_count(&self) -> usize` | Number of probe sets in the metadata file. |
+| `const fn EnlMetaView::cube_map_count(&self) -> usize` | Number of cubemaps in the metadata file. |
+| `const fn EnlMetaView::spot_light_count(&self) -> usize` | Number of spot lights in the metadata file. |
+| `const fn EnlMetaView::point_light_count(&self) -> usize` | Number of point lights in the metadata file. |
+| `const fn EnlMetaView::directional_light_count(&self) -> usize` | Number of directional lights in the metadata file. |
+| `const fn EnlMetaView::environment_light_count(&self) -> usize` | Number of environment lights in the metadata file. |
+| `const fn EnlMetaView::instance(&self, index: usize) -> Option<EnlInstanceRef>` | Reads instance `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::system(&self, index: usize) -> Option<EnlSystemRef<'a>>` | Reads system `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::geometry(&self, index: usize) -> Option<EnlNamedRef<'a>>` | Reads geometry `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::mesh(&self, index: usize) -> Option<EnlNamedRef<'a>>` | Reads mesh `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::probe_set(&self, index: usize) -> Option<EnlNamedRef<'a>>` | Reads probe set `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::cube_map(&self, index: usize) -> Option<EnlNamedRef<'a>>` | Reads cubemap `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::spot_light(&self, index: usize) -> Option<EnlLightRef>` | Reads spot light `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::point_light(&self, index: usize) -> Option<EnlLightRef>` | Reads point light `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::directional_light(&self, index: usize) -> Option<EnlLightRef>` | Reads directional light `index`, or `None` when out of bounds. |
+| `const fn EnlMetaView::environment_light(&self, index: usize) -> Option<EnlLightRef>` | Reads environment light `index`, or `None` when out of bounds. |
+| `fn EnlMetaView::systems(&self) -> impl Iterator<Item = EnlSystemRef<'a>> + 'a` | Lazy iterator over all radiosity systems. |
+| `fn EnlMetaView::geometries(&self) -> impl Iterator<Item = EnlNamedRef<'a>> + 'a` | Lazy iterator over all geometries. |
+| `fn EnlMetaView::meshes(&self) -> impl Iterator<Item = EnlNamedRef<'a>> + 'a` | Lazy iterator over all source meshes. |
+| `fn EnlMetaView::probe_sets(&self) -> impl Iterator<Item = EnlNamedRef<'a>> + 'a` | Lazy iterator over all probe sets. |
+| `fn EnlMetaView::cube_maps(&self) -> impl Iterator<Item = EnlNamedRef<'a>> + 'a` | Lazy iterator over all cubemaps. |
+| `fn EnlMetaView::instances(&self) -> impl Iterator<Item = EnlInstanceRef> + 'a` | Lazy iterator over all instances. |
+
+## `nierbindings::gameext::binary_files::lay_parser`
+
+Zero-copy reader for `.lay` grid object layout files (`LAY\0`).
+
+Source: [lay_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/lay_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct LayPrefixEntry` | One object prefix entry declaring a two-letter category and numeric suffix. |
+| `fn LayPrefixEntry::object_name(self) -> String` | Formats the two-letter prefix and four-digit hex suffix into an object name. |
+| `struct LayElementRef` | One placed object record inside a `.lay` file. |
+| `fn LayElementRef::is_hap(&self) -> bool` | Whether the element name carries the script-driven `hap` marker. |
+| `const fn LayElementRef::has_user_slot(&self, slot: usize) -> bool` | Whether layout user slot `slot` is enabled in `user_slot_bits`. |
+| `fn LayElementRef::user_slots(&self) -> impl Iterator<Item = usize> + '_` | Iterates enabled user slot indices in ascending order. |
+| `struct LayInstanceTransform` | One grid-relative instance transform stored after the layout elements. |
+| `struct LayView` | Borrowed zero-copy view over a `.lay` (`LAY\0`) buffer. |
+| `const fn LayView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `LAY\0` header and returns a bounded zero-copy view. |
+| `const fn LayView::bytes(&self) -> &'a [u8]` | Underlying borrowed `.lay` bytes. |
+| `const fn LayView::version(&self) -> u32` | Header version word. |
+| `const fn LayView::prefix_count(&self) -> usize` | Bounded number of prefix entries in the file. |
+| `const fn LayView::element_count(&self) -> usize` | Bounded number of placement elements in the file. |
+| `const fn LayView::instance_transform_count(&self) -> usize` | Bounded number of instanced transforms in the file. |
+| `const fn LayView::prefix_entry(&self, index: usize) -> Option<LayPrefixEntry>` | Reads prefix entry `index`, or `None` when out of bounds. |
+| `fn LayView::prefix_entries(&self) -> impl ExactSizeIterator<Item = LayPrefixEntry> + 'a` | Lazy iterator over all bounded prefix entries. |
+| `const fn LayView::element(&self, index: usize) -> Option<LayElementRef<'a>>` | Reads placement element `index`, or `None` when out of bounds. |
+| `fn LayView::elements(&self) -> impl ExactSizeIterator<Item = LayElementRef<'a>> + 'a` | Lazy iterator over all bounded placement elements. |
+| `const fn LayView::instance_transform(&self, index: usize) -> Option<LayInstanceTransform>` | Reads instance transform `index`, or `None` when out of bounds. |
+| `fn LayView::instance_transforms(&self) -> impl ExactSizeIterator<Item = LayInstanceTransform> + 'a` | Lazy iterator over all bounded instance transforms. |
+
+## `nierbindings::gameext::binary_files::ptd_parser`
+
+Binary `.ptd` Korean particle batchim classification table view.
+
+Source: [ptd_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/ptd_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum PtdBatchimClass` | Korean batchim class used to select postpositional particles. |
+| `const fn PtdBatchimClass::from_raw(raw: u32) -> Self` | Decodes the raw batchim class integer. |
+| `const fn PtdBatchimClass::raw(self) -> u32` | Raw numeric value stored in the file. |
+| `const fn PtdBatchimClass::label(self) -> &'static str` | Human-readable label for known classes. |
+| `struct PtdEntryView` | Zero-copy view of one length-prefixed UTF-16LE particle entry in a `PtdView`. |
+| `const fn PtdEntryView::text_bytes(&self) -> &'a [u8]` | Raw UTF-16LE byte slice (including any trailing NUL unit). |
+| `const fn PtdEntryView::utf16_units(&self) -> u32` | Declared UTF-16 code unit count (including trailing NUL). |
+| `const fn PtdEntryView::first_code_unit(&self) -> Option<u16>` | First UTF-16 code unit of the entry, if present. |
+| `const fn PtdEntryView::batchim_class(&self) -> PtdBatchimClass` | Batchim class attached to this character or suffix. |
+| `fn PtdEntryView::text(&self) -> String` | Entry text decoded as UTF-8 up to the first NUL unit. |
+| `struct PtdEntries` | Lazy iterator over borrowed `PtdEntryView` records in table order. |
+| `const fn PtdEntries::next_entry(&mut self) -> Option<PtdEntryView<'a>>` | Advances to the next validated entry; `None` at end or on truncation. |
+| `struct PtdView` | Zero-copy read-only view of a `.ptd` particle classification file over borrowed bytes. |
+| `const fn PtdView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates the header and both variable-length UTF-16LE tables in `bytes`; `None` on bad magic or truncation. |
+| `const fn PtdView::char_count(&self) -> usize` | Number of single-character entries in Table 1. |
+| `const fn PtdView::suffix_count(&self) -> usize` | Number of suffix-string entries in Table 2. |
+| `const fn PtdView::char_entries(&self) -> PtdEntries<'a>` | Lazy iterator over Table 1 single-character entries. |
+| `const fn PtdView::suffix_entries(&self) -> PtdEntries<'a>` | Lazy iterator over Table 2 suffix-string entries. |
+
+## `nierbindings::gameext::binary_files::qch_parser`
+
+Binary `.qch` quest-to-chapter availability table view.
+
+Source: [qch_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/qch_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const QCH_CHAPTER_SLOTS` | Number of per-chapter availability entries stored on each quest record. |
+| `enum QchRouteKind` | Playable route availability tag stored per chapter on a quest record. |
+| `const fn QchRouteKind::from_raw(raw: u8) -> Self` | Decodes a raw chapter availability byte into a `QchRouteKind`. |
+| `const fn QchRouteKind::label(self) -> &'static str` | Short display label for known availability variants. |
+| `struct QchEntryRef` | Zero-copy view of one quest record inside a `QchView`. |
+| `const fn QchEntryRef::chapter_routes(&self) -> &'a [u8]` | Raw per-chapter availability byte slice indexed by chapter index. |
+| `const fn QchEntryRef::route_for_chapter(&self, chapter_index: usize) -> Option<QchRouteKind>` | Availability classification for `chapter_index`, or `None` when out of range. |
+| `fn QchEntryRef::active_chapters(&self) -> impl Iterator<Item = (usize, QchRouteKind)> + 'a` | Lazy iterator over all chapter indices where this quest has non-zero availability. |
+| `struct QchView` | Zero-copy bounds-checked view over a `.qch` quest-to-chapter table. |
+| `const fn QchView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.qch` header and entry table bounds over `bytes`; `None` on bad magic or truncation. |
+| `const fn QchView::version(&self) -> f32` | Format version float from the header. |
+| `const fn QchView::data_offset(&self) -> usize` | Byte offset where entry records begin. |
+| `const fn QchView::entry_stride(&self) -> usize` | Byte stride between consecutive entry records. |
+| `const fn QchView::len(&self) -> usize` | Number of quest records in the table. |
+| `const fn QchView::is_empty(&self) -> bool` | True when the table holds no records. |
+| `const fn QchView::get(&self, index: usize) -> Option<QchEntryRef<'a>>` | Decodes quest record `index`, or `None` when out of bounds. |
+| `fn QchView::entries(&self) -> impl Iterator<Item = QchEntryRef<'a>> + 'a` | Lazy iterator over all quest records in table order. |
+
+## `nierbindings::gameext::binary_files::que_parser`
+
+Binary `.que` quest stage condition table view.
+
+Source: [que_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/que_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `enum QueDisplayType` | Display classification of a quest stage condition entry. |
+| `const fn QueDisplayType::from_raw(raw: u8) -> Self` | Decodes the raw display-type byte at entry offset `+0x14`. |
+| `const fn QueDisplayType::label(self) -> &'static str` | Human-readable label for known display kinds. |
+| `struct QueEntry` | One quest stage condition record decoded from a `QueView`. |
+| `struct QueView` | Zero-copy bounds-checked view over a `.que` quest condition table. |
+| `const fn QueView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.que` header and entry table bounds over `bytes`; `None` on bad magic or truncation. |
+| `const fn QueView::version(&self) -> f32` | Format version float at `+0x04`. |
+| `const fn QueView::entry_stride(&self) -> usize` | Byte stride of each condition record. |
+| `const fn QueView::len(&self) -> usize` | Number of condition records in the table. |
+| `const fn QueView::is_empty(&self) -> bool` | True when the table holds no condition records. |
+| `const fn QueView::entry(&self, index: usize) -> Option<QueEntry>` | Reads condition record `index`, or `None` when out of bounds. |
+| `fn QueView::entries(&self) -> impl Iterator<Item = QueEntry> + 'a` | Lazy iterator over all condition records in file order. |
+
+## `nierbindings::gameext::binary_files::smd_parser`
+
+Cutscene subtitle `.smd` UTF-16LE table view.
+
+Source: [smd_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/smd_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct SmdEntryView` | Zero-copy view of one subtitle record inside an `SmdView`. |
+| `const fn SmdEntryView::id_bytes(&self) -> &'a [u8]` | Raw UTF-16LE bytes of the fixed-width identifier field. |
+| `const fn SmdEntryView::subtitle_id(&self) -> i32` | Subtitle identifier stored with the record. |
+| `const fn SmdEntryView::text_bytes(&self) -> &'a [u8]` | Raw UTF-16LE bytes of the fixed-width text field. |
+| `fn SmdEntryView::id(&self) -> String` | Identifier decoded as UTF-8 up to the first NUL unit. |
+| `fn SmdEntryView::text(&self) -> String` | Subtitle text decoded as UTF-8 up to the first NUL unit. |
+| `struct SmdView` | Zero-copy read-only view of an `.smd` subtitle table over borrowed bytes. |
+| `const fn SmdView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates the table header and record span over `bytes`; `None` when truncated. |
+| `const fn SmdView::len(&self) -> usize` | Number of subtitle records in the table. |
+| `const fn SmdView::is_empty(&self) -> bool` | True when the table holds no records. |
+| `const fn SmdView::get(&self, index: usize) -> Option<SmdEntryView<'a>>` | Borrowed view of record `index`, or `None` when out of bounds. |
+| `fn SmdView::entries(&self) -> impl ExactSizeIterator<Item = SmdEntryView<'a>> + 'a` | Lazy iterator over every record in table order. |
+
+## `nierbindings::gameext::binary_files::tmd_parser`
+
+Localized `.tmd` UTF-16LE string table view.
+
+Source: [tmd_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/tmd_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `struct TmdEntryView` | Zero-copy view of one key-value text record inside a `TmdView`. |
+| `const fn TmdEntryView::id_bytes(&self) -> &'a [u8]` | Raw UTF-16LE bytes of the entry identifier. |
+| `const fn TmdEntryView::text_bytes(&self) -> &'a [u8]` | Raw UTF-16LE bytes of the localized string. |
+| `fn TmdEntryView::id(&self) -> String` | Entry identifier decoded as UTF-8 up to the first NUL unit. |
+| `fn TmdEntryView::text(&self) -> String` | Localized string decoded as UTF-8 up to the first NUL unit. |
+| `struct TmdEntries` | Lazy iterator over borrowed `TmdEntryView` records in file order. |
+| `const fn TmdEntries::next_entry(&mut self) -> Option<TmdEntryView<'a>>` | Advances to the next validated entry in table order; `None` at end or on truncation. |
+| `struct TmdView` | Zero-copy read-only view of a `.tmd` string table over borrowed bytes. |
+| `const fn TmdView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates every entry span in `bytes` without allocating; `None` when truncated. |
+| `const fn TmdView::len(&self) -> usize` | Number of text entries in the table. |
+| `const fn TmdView::is_empty(&self) -> bool` | True when the table holds no entries. |
+| `const fn TmdView::entries(&self) -> TmdEntries<'a>` | Lazy iterator over all entries in table order. |
+
+## `nierbindings::gameext::binary_files::usm_parser`
+
+Zero-copy CRI Sofdec2 `.usm` container and `@UTF` table parser.
+
+Source: [usm_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/usm_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const USM_CHUNK_HEADER_SIZE` | Fixed byte length of a `.usm` chunk header. |
+| `const MAGIC_CRID` | Container header chunk FourCC (`CRID`). |
+| `const MAGIC_SFV` | Video stream chunk FourCC (`@SFV`). |
+| `const MAGIC_SFA` | Audio stream chunk FourCC (`@SFA`). |
+| `const MAGIC_ALP` | Alpha stream chunk FourCC (`@ALP`). |
+| `const MAGIC_SBT` | Subtitle stream chunk FourCC (`@SBT`). |
+| `const MAGIC_UTF` | `@UTF` metadata table FourCC. |
+| `enum UtfFieldType` | Column value type stored inside a CRI `@UTF` table. |
+| `const fn UtfFieldType::from_raw(raw: u8) -> Option<Self>` | Converts a low-nibble `@UTF` type tag into a `UtfFieldType`. |
+| `const fn UtfFieldType::byte_width(self) -> usize` | Encoded byte width of this field type in a `@UTF` schema constant or row. |
+| `enum UsmChunkType` | Payload category of a `.usm` chunk. |
+| `const fn UsmChunkType::from_raw(raw: u8) -> Self` | Converts a raw chunk data-type byte to a `UsmChunkType`. |
+| `const fn UsmChunkType::raw(self) -> u8` | Raw chunk data-type byte. |
+| `const fn UsmChunkType::as_str(self) -> &'static str` | Display label for this chunk type. |
+| `struct UsmChunkHeader` | Parsed 32-byte header of a `.usm` chunk. |
+| `const fn UsmChunkHeader::parse(bytes: &[u8]) -> Option<Self>` | Parses a 32-byte `.usm` chunk header from the start of `bytes`. |
+| `const fn UsmChunkHeader::total_size(&self) -> Option<usize>` | Total byte span of the chunk including its 8-byte FourCC and size prefix. |
+| `const fn UsmChunkHeader::remaining_after_header(&self) -> usize` | Remaining bytes in the chunk after the 32-byte header. |
+| `const fn UsmChunkHeader::extra_header_len(&self) -> usize` | Extra header bytes between the fixed 32-byte header and payload start. |
+| `const fn UsmChunkHeader::payload_len(&self) -> Option<usize>` | Unpadded payload length in bytes, or `None` when header spans are inconsistent. |
+| `const fn UsmChunkHeader::tail_skip_len(&self) -> Option<usize>` | Trailing padding bytes to skip after reading `Self::payload_len` bytes. |
+| `const fn UsmChunkHeader::is_elementary_stream(&self) -> bool` | Whether this chunk carries elementary stream payload (`@SFV`, `@SFA`, `@ALP`, `@SBT`). |
+| `struct UsmChunkView` | Zero-copy view of one chunk inside a `UsmView`. |
+| `const fn UsmChunkView::as_utf_table(&self) -> Option<UtfTableView<'a>>` | Parses the chunk's payload as a `@UTF` metadata table when present and valid. |
+| `const fn UsmChunkView::section_end_marker(&self) -> Option<&'a str>` | Reads the section-end marker string from a `SectionEnd` chunk. |
+| `struct UsmView` | Zero-copy view over a `.usm` buffer or prefix. |
+| `const fn UsmView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.usm` buffer starting with a `CRID` chunk header. |
+| `const fn UsmView::as_bytes(&self) -> &'a [u8]` | Underlying `.usm` byte slice. |
+| `const fn UsmView::chunks(&self) -> UsmChunkIter<'a>` | Lazy iterator over chunks contained in the buffer. |
+| `struct UsmChunkIter` | Iterator over `UsmChunkView` entries in a `UsmView`. |
+| `enum UtfValueRef` | Borrowed cell value decoded from a `@UTF` table. |
+| `const fn UtfValueRef::as_u64(self) -> Option<u64>` | Non-negative integer value widened to `u64`, or `None` for non-integers or negatives. |
+| `const fn UtfValueRef::as_u32(self) -> Option<u32>` | Non-negative integer value narrowed to `u32`, or `None` when out of range. |
+| `const fn UtfValueRef::as_str(self) -> Option<&'a str>` | String slice when this cell holds a string value. |
+| `const fn UtfValueRef::as_blob(self) -> Option<&'a [u8]>` | Raw byte slice when this cell holds a binary blob value. |
+| `struct UtfColumnRef` | Column schema entry inside a `UtfTableView`. |
+| `const fn UtfColumnRef::is_per_row(&self) -> bool` | Whether this column stores a value per row. |
+| `const fn UtfColumnRef::is_constant(&self) -> bool` | Whether this column stores one constant value in the schema header. |
+| `struct UtfTableView` | Zero-copy view over a CRI `@UTF` metadata table. |
+| `const fn UtfTableView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `@UTF` table header, column schema, and row bounds over `bytes`. |
+| `const fn UtfTableView::name(&self) -> &'a str` | Table name from the `@UTF` string pool. |
+| `const fn UtfTableView::column_count(&self) -> usize` | Number of columns defined in this table. |
+| `const fn UtfTableView::row_count(&self) -> usize` | Number of rows stored in this table. |
+| `const fn UtfTableView::column(&self, index: usize) -> Option<UtfColumnRef<'a>>` | Column definition at `index`, or `None` when out of bounds. |
+| `const fn UtfTableView::find_column(&self, col_name: &str) -> Option<UtfColumnRef<'a>>` | Finds the first column whose name matches `col_name`. |
+| `const fn UtfTableView::columns(&self) -> UtfColumnIter<'a>` | Lazy iterator over all column definitions in order. |
+| `const fn UtfTableView::row(&self, row_index: usize) -> Option<UtfRowRef<'a>>` | Row view at `row_index`, or `None` when out of bounds. |
+| `fn UtfTableView::rows(&self) -> impl Iterator<Item = UtfRowRef<'a>> + 'a` | Lazy iterator over all rows in the table. |
+| `struct UtfColumnIter` | Iterator over `UtfColumnRef` entries in a `UtfTableView`. |
+| `struct UtfRowRef` | Zero-copy view of one row inside a `UtfTableView`. |
+| `const fn UtfRowRef::index(&self) -> usize` | Zero-based index of this row within its table. |
+| `const fn UtfRowRef::cell(&self, col: UtfColumnRef<'a>) -> Option<UtfValueRef<'a>>` | Reads the value for `col` in this row. |
+| `const fn UtfRowRef::get(&self, col_name: &str) -> Option<UtfValueRef<'a>>` | Reads the value of the named column in this row. |
+| `fn UtfRowRef::cells(&self) -> impl Iterator<Item = (UtfColumnRef<'a>, UtfValueRef<'a>)> + 'a` | Lazy iterator over `(column, value)` pairs for this row. |
+| `const fn video_codec_name(code: u32) -> Option<&'static str>` | Canonical display name for a Sofdec2 video codec id. |
+| `const fn video_codec_extension(code: u32) -> &'static str` | Elementary stream file extension for a Sofdec2 video codec id. |
+| `const fn audio_codec_name(code: u32) -> Option<&'static str>` | Canonical display name for a Sofdec2 audio codec id. |
+| `const fn audio_codec_extension(code: u32) -> &'static str` | Elementary stream file extension for a Sofdec2 audio codec id. |
+| `const fn alpha_type_name(code: u32) -> Option<&'static str>` | Canonical display name for a Sofdec2 alpha mode id. |
+| `const fn color_space_name(code: u32) -> Option<&'static str>` | Canonical display name for a Sofdec2 color space id. |
+
+## `nierbindings::gameext::binary_files::wai_parser`
+
+Zero-copy Wwise `.wai` audio index parser (`WwiseInfo`, `WwiseStreamInfo`, `WwiseVoiceInfo`).
+
+Source: [wai_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/wai_parser.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const fn wai_language_name(hash: u32) -> Option<&'static str>` | Resolves a Wwise language FNV-1 hash to its canonical folder name. |
+| `enum WaiKind` | Kind of `.wai` table stored in a `WaiView`. |
+| `struct WaiDirectoryRef` | Directory partition entry inside a stream-index `.wai`. |
+| `struct WaiStreamEntry` | `.wsp` stream entry inside a stream-index `.wai`. |
+| `struct WaiEventEntry` | Wwise event entry inside an event-table `.wai` (`WwiseInfo.wai`). |
+| `struct WaiView` | Zero-copy bounds-checked view over a `.wai` audio table. |
+| `const fn WaiView::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a `.wai` header and table spans over `bytes`. |
+| `const fn WaiView::kind(&self) -> WaiKind` | Which `.wai` table layout this view holds. |
+| `const fn WaiView::directory_count(&self) -> usize` | Number of directory entries (non-zero for stream-index `.wai`). |
+| `const fn WaiView::wsp_name_count(&self) -> usize` | Number of `.wsp` base-name entries (non-zero for stream-index `.wai`). |
+| `const fn WaiView::language_count(&self) -> usize` | Number of languages stored per record (non-zero for voice-durations `.wai`). |
+| `const fn WaiView::entry_count(&self) -> usize` | Number of event, stream, or voice-duration records. |
+| `const fn WaiView::language_hash(&self, index: usize) -> Option<u32>` | Wwise FNV-1 language hash at `index` when `Self::kind` is `WaiKind::VoiceDurations`. |
+| `const fn WaiView::voice_hash(&self, entry_index: usize) -> Option<u32>` | Voice event hash at `entry_index` when `Self::kind` is `WaiKind::VoiceDurations`. |
+| `const fn WaiView::voice_duration(&self, entry_index: usize, lang_index: usize) -> Option<f32>` | Voice duration in seconds for `entry_index` and `lang_index`. |
+| `fn WaiView::voice_entries(&self) -> impl Iterator<Item = (usize, u32)> + 'a` | Lazy iterator over `(entry_index, hash)` pairs in a voice-durations `.wai`. |
+| `const fn WaiView::directory(&self, index: usize) -> Option<WaiDirectoryRef<'a>>` | Directory entry `index` of a stream-index `.wai`. |
+| `const fn WaiView::wsp_name(&self, index: usize) -> Option<&'a str>` | `.wsp` base name `index` of a stream-index `.wai`. |
+| `const fn WaiView::event(&self, index: usize) -> Option<WaiEventEntry>` | Event entry `index` when `Self::kind` is `WaiKind::EventTable`. |
+| `const fn WaiView::stream(&self, index: usize) -> Option<WaiStreamEntry>` | Stream entry `index` when `Self::kind` is `WaiKind::StreamIndex`. |
+| `fn WaiView::wsp_filename(&self, entry: &WaiStreamEntry) -> Option<String>` | Formats the `.wsp` filename (without directory) for a stream entry. |
+| `fn WaiView::stream_directory_name(&self, entry_index: usize) -> Option<&'a str>` | Directory name owning stream entry `entry_index`, if matched. |
+| `fn WaiView::events(&self) -> impl Iterator<Item = WaiEventEntry> + 'a` | Lazy iterator over all event entries. |
+| `fn WaiView::streams(&self) -> impl Iterator<Item = (usize, WaiStreamEntry)> + 'a` | Lazy iterator over all stream entries with their indices. |
+
 ## `nierbindings::gameext::binary_files::wem_info`
+
+Binary `.wem` RIFF/WAVE header, waveform envelope, and PCM conversion helpers.
 
 Source: [wem_info.rs](../../../../nams/nierbindings/src/gameext/binary_files/wem_info.rs)
 
 | Item | What it does |
 | --- | --- |
-| `struct WemInfo` |  |
-| `fn WemInfo::duration_ms(&self) -> f64` | The length of the sound in milliseconds, its sample count over its sample rate; 0 when the sample rate is 0. |
-| `fn parse_wem(bytes: &[u8]) -> Option<WemInfo>` | Reads the `fmt ` chunk of a Wwise `.wem` (a RIFF/WAVE container). |
-| `fn wem_format_tag(bytes: &[u8]) -> Option<u16>` | The format tag of a `.wem`'s `fmt ` chunk: 0xFFFF Vorbis, 0x0002 ADPCM, 0xFFFE PCM. |
+| `struct WemInfo` | Metadata decoded from a `.wem` RIFF `fmt ` chunk. |
+| `fn WemInfo::duration_ms(&self) -> f64` | Length of the sound in milliseconds; `0.0` when sample rate is zero. |
+| `const fn parse_wem(bytes: &[u8]) -> Option<WemInfo>` | Reads the `fmt ` chunk of a Wwise `.wem` container. |
+| `const fn wem_format_tag(bytes: &[u8]) -> Option<u16>` | Reads the format tag from a `.wem` `fmt ` chunk (`0xFFFF` Vorbis, `0x0002` ADPCM, `0xFFFE`/`0x0001` PCM). |
+| `fn encode_pcm_wav(channels: u16, sample_rate: u32, pcm_i16_le: &[u8]) -> Option<Vec<u8>>` | Wraps interleaved 16-bit signed little-endian PCM bytes in a standard RIFF `.wav` container. |
+| `fn pcm_wem_to_wav(wem_bytes: &[u8]) -> Result<Vec<u8>, &'static str>` | Converts a PCM `.wem` (`0x0001` or `0xFFFE`) buffer into a standard 16-bit PCM `.wav`. |
+| `fn wav_to_pcm_wem(wav_bytes: &[u8]) -> Result<Vec<u8>, &'static str>` | Converts a standard PCM or IEEE float `.wav` buffer into a Wwise 16-bit PCM `.wem` (`0xFFFE`). |
+| `fn wem_waveform_peaks(bytes: &[u8], bins: usize) -> Option<Vec<f32>>` | Computes `bins` normalized (`0.0..=1.0`) waveform peaks from a PCM or Wwise Vorbis `.wem` buffer. |
 
 ## `nierbindings::gameext::binary_files::wmb_parser`
 
@@ -278,6 +726,35 @@ Source: [wmb_parser.rs](../../../../nams/nierbindings/src/gameext/binary_files/w
 | `fn Wmb3::materials_of_mesh_group(&self, mesh_group_index: usize) -> Vec<u32>` | Materials the mesh group at `mesh_group_index` is drawn with, in the order the file lists them. A group can be split across several mesh group infos (one per LOD), so every entry pointing at the group contributes. |
 | `fn Wmb3::mesh_group_index_by_name(&self, name: &str) -> Option<usize>` | Index of the mesh group called `name`, if the file has one. |
 | `unsafe fn Wmb3::mesh_group_triangles(&self, data: *const u8, mesh_group_index: usize, lod_level: u32) -> Vec<[[f32; 3]; 3]>` | Triangles of the mesh group at `mesh_group_index`, in model space. Safety: `data` must be the same buffer this was parsed from. |
+| `struct Wmb3LodRef` | Borrowed view of one LOD entry inside a `Wmb3View`. |
+| `struct Wmb3MaterialRef` | Borrowed view of one material record inside a `Wmb3View`. |
+| `struct Wmb3TextureSlotRef` | Borrowed view of one material texture slot inside a `Wmb3View`. |
+| `struct Wmb3RenderTriangle` | Decoded render triangle with positions, normals, UVs, material index, and mesh group index from a `Wmb3View`. |
+| `struct Wmb3View` | Zero-copy bounds-checked view over a WMB3 byte slice with no unsafe pointer dereferences. |
+| `const fn Wmb3View::parse(bytes: &'a [u8]) -> Option<Self>` | Validates a WMB3 header and table bounds over `bytes`; `None` when the magic is missing or the header is truncated. |
+| `const fn Wmb3View::bytes(&self) -> &'a [u8]` | Underlying borrowed WMB3 bytes. |
+| `const fn Wmb3View::version(&self) -> u32` | Header version word. |
+| `const fn Wmb3View::flags(&self) -> u32` | Header flags word. |
+| `const fn Wmb3View::bone_count(&self) -> u32` | Bone count recorded in the header. |
+| `const fn Wmb3View::boneset_count(&self) -> u32` | Bone set count recorded in the header. |
+| `const fn Wmb3View::vertex_group_count(&self) -> usize` | Bounded number of vertex group headers inside the buffer. |
+| `const fn Wmb3View::mesh_count(&self) -> u32` | Mesh count recorded in the header. |
+| `const fn Wmb3View::col_tree_nodes_count(&self) -> u32` | Collision tree node count recorded in the header. |
+| `const fn Wmb3View::mesh_group_count(&self) -> usize` | Bounded number of mesh group records inside the buffer. |
+| `const fn Wmb3View::lod_count(&self) -> usize` | Bounded number of LOD records inside the buffer. |
+| `const fn Wmb3View::material_count(&self) -> usize` | Bounded number of material records inside the buffer. |
+| `const fn Wmb3View::total_vertices_and_triangles(&self) -> (u64, u64)` | Sums vertex and triangle counts across all bounded vertex group headers. |
+| `const fn Wmb3View::mesh_group_name(&self, index: usize) -> Option<&'a str>` | Borrowed name of mesh group `index`, or `None` when out of bounds. |
+| `fn Wmb3View::mesh_group_names(&self) -> impl ExactSizeIterator<Item = &'a str> + 'a` | Lazy iterator over borrowed mesh group names in file order. |
+| `const fn Wmb3View::lod(&self, index: usize) -> Option<Wmb3LodRef<'a>>` | Borrowed LOD record `index`, or `None` when out of bounds. |
+| `fn Wmb3View::lods(&self) -> impl ExactSizeIterator<Item = Wmb3LodRef<'a>> + 'a` | Lazy iterator over borrowed LOD records in file order. |
+| `const fn Wmb3View::material(&self, index: usize) -> Option<Wmb3MaterialRef<'a>>` | Borrowed material record `index`, or `None` when out of bounds. |
+| `fn Wmb3View::materials(&self) -> impl ExactSizeIterator<Item = Wmb3MaterialRef<'a>> + 'a` | Lazy iterator over borrowed material records in file order. |
+| `fn Wmb3View::material_textures(&self, index: usize) -> impl Iterator<Item = Wmb3TextureSlotRef<'a>> + '_` | Texture sampler bindings `(sampler, texture_id)` of material `index`. |
+| `fn Wmb3View::material_albedo_texture_id(&self, index: usize) -> Option<u32>` | Best diffuse/albedo texture ID for material `index`, if present. |
+| `fn Wmb3View::lod_mesh_group_indices(&self, lod_index: usize) -> Vec<u32>` | Returns deduplicated mesh group indices referenced by LOD entry `lod_index` in first-seen order. |
+| `fn Wmb3View::extract_lod_index_triangles(&self, lod_index: usize, max_triangles: usize) -> Vec<Wmb3RenderTriangle>` | Extracts bounds-checked render triangles for LOD entry `lod_index`, capped at `max_triangles`. |
+| `fn Wmb3View::extract_lod_triangles(&self, lod_level: u32, max_triangles: usize) -> Vec<Wmb3RenderTriangle>` | Extracts bounds-checked render triangles for `lod_level` (or the lowest available LOD), capped at `max_triangles`. |
 
 ## `nierbindings::gameext::binary_files::wtb_parser`
 

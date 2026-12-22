@@ -4,6 +4,7 @@
 
 use std::ffi::CStr;
 
+use crate::bindings::Hw::ItemManager;
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::GetShopInfoXml;
@@ -54,5 +55,23 @@ pub fn shop_items(_scene: &mut Scene<'_>, shop: &CStr, state: &CStr) -> Option<V
         (*manager).shop_unique_id_arr = saved_items;
         (*manager).shop_unique_id_count = saved_count;
         items
+    }
+}
+
+impl ItemManager {
+    /// Current shop's populated item list (up to 64 entries).
+    pub fn shop_stock(&self) -> &[EItemId] {
+        let count = (self.shop_unique_id_count as usize).min(SHOP_LIST_LEN);
+        &self.shop_unique_id_arr[..count]
+    }
+
+    /// Replaces the current shop's item list with up to 64 entries from `items`, clearing unused slots.
+    pub fn set_shop_stock(&mut self, items: &[EItemId]) {
+        let count = items.len().min(SHOP_LIST_LEN);
+        self.shop_unique_id_arr[..count].copy_from_slice(&items[..count]);
+        for slot in &mut self.shop_unique_id_arr[count..] {
+            *slot = EItemId::invalid;
+        }
+        self.shop_unique_id_count = count as u32;
     }
 }

@@ -3,7 +3,7 @@
 //! How many particles the record emits and when.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, Entry};
+use crate::gameext::est::{Entry, byte_array};
 
 #[derive(Debug, Clone, Copy)]
 pub struct EffectEmitterData {

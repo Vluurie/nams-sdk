@@ -4,6 +4,8 @@
 
 use std::mem::zeroed;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::HasVTable;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
@@ -16,9 +18,11 @@ use crate::bindings::cModel::Behavior::BehaviorItem::{
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorDrop_vActivateDrop, BehaviorSetItem_EnterPickedUpState,
-    DropDataManager_GetActiveDropCount, DropDataManager_HasActiveDropWithinRadius,
-    DropDataManager_ResetPickupCount, ResolveEnemyDropReward, SpawnDropItem,
+    BehaviorDrop_UpdateDropGravityAndBounce, BehaviorDrop_vActivateDrop,
+    BehaviorSetItem_EnterPickedUpState, DropDataManager_GetActiveDropCount,
+    DropDataManager_HasActiveDropWithinRadius, DropDataManager_ResetPickupCount,
+    DropManager_ClearActiveDropsAndPickups, DropManager_ClearSecondaryDrops,
+    ResolveEnemyDropReward, SpawnDropItem,
 };
 use crate::gameext::playerext::played_character;
 use crate::gameext::threads::Scene;
@@ -85,6 +89,16 @@ impl BehaviorDropItem {
 }
 
 impl BehaviorItem {
+    /// Item identifier granted when this world item is collected.
+    pub fn item_id(&self) -> EItemId {
+        self.item_id
+    }
+
+    /// Sets the item identifier granted when this world item is collected.
+    pub fn set_item_id(&mut self, item: EItemId) {
+        self.item_id = item;
+    }
+
     /// Handle of the object this item was dropped from, kept from the moment the drop was spawned; empty for an item that was not spawned as a drop.
     pub fn source(&self) -> EntityHandle {
         self.source_handle
@@ -100,6 +114,12 @@ impl BehaviorItem {
     pub fn is_in_pickup_range(&mut self) -> bool {
         // SAFETY: `self` is a live `BehaviorItem` subclass whose vtable slot checks for a null played character.
         unsafe { (self.vt().vIsInPickupRange)(self) }.get()
+    }
+
+    /// Pulls this world item toward the played character.
+    pub fn attract_to_player(&mut self) {
+        // SAFETY: `self` is a live `BehaviorItem` subclass whose vtable slot handles null played character.
+        unsafe { (self.vt().vAttractToPlayer)(self) };
     }
 }
 
@@ -129,6 +149,25 @@ impl BehaviorDrop {
     /// Number of ground bounces completed by this world drop.
     pub fn bounce_count(&self) -> i32 {
         self.bounce_count
+    }
+
+    /// Advances the idle spin rotation of this world drop's model.
+    pub fn spin_model(&mut self) {
+        // SAFETY: `self` is a live `BehaviorDrop` subclass and the slot comes from its own vtable.
+        unsafe { (self.vt().vSpinDropModel)(self) };
+    }
+
+    /// Applies the pickup reward and feedback effect for this world drop.
+    pub fn apply_pickup_effect(&mut self) {
+        // SAFETY: `self` is a live `BehaviorDrop` subclass and the slot comes from its own vtable.
+        unsafe { (self.vt().vApplyPickupEffect)(self) };
+    }
+
+    /// Steps gravity and ground bounce physics on this world drop, returning whether it settled on the ground.
+    #[allow(deprecated)]
+    pub fn update_gravity_and_bounce(&mut self) -> bool {
+        // SAFETY: `self` is a live `BehaviorDrop`, exclusively borrowed for the call.
+        unsafe { BehaviorDrop_UpdateDropGravityAndBounce(self) }.get()
     }
 }
 
@@ -197,4 +236,20 @@ pub fn has_active_drop_within_radius(_scene: &Scene<'_>, pos: cVec3, radius: f32
 pub fn reset_drop_pickup_count(_scene: &mut Scene<'_>) {
     // SAFETY: `&mut Scene` guarantees exclusive scene access while the callee locks its drop mutex.
     unsafe { DropDataManager_ResetPickupCount() };
+}
+
+/// Clears all active world drops and pickups registered with the drop manager.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn clear_active_drops(_scene: &mut Scene<'_>) {
+    // SAFETY: `&mut Scene` or caller guarantees exclusive scene access while clearing active drops.
+    unsafe { DropManager_ClearActiveDropsAndPickups() };
+}
+
+/// Clears secondary world drops registered with the drop manager.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn clear_secondary_drops(_scene: &mut Scene<'_>) {
+    // SAFETY: `&mut Scene` or caller guarantees exclusive scene access while clearing secondary drops.
+    unsafe { DropManager_ClearSecondaryDrops() };
 }

@@ -3,7 +3,8 @@
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Pl0000_AddRandomDrugSFXDistortion, Pl0000_AddStateAbnormality, Pl0000_HasStateAbnormality,
+    Pl0000_AddPlayerGauge, Pl0000_AddRandomDrugSFXDistortion, Pl0000_AddStateAbnormality,
+    Pl0000_ClearAllAbnormalities, Pl0000_HasStateAbnormality,
     Pl0000_InflictRandomStateAbnormality,
 };
 
@@ -78,5 +79,20 @@ impl Pl0000 {
     /// Whether the player stood inside an abnormality area at the last zone check, which runs only at health above 0, under player control and with the zone cooldown run out; otherwise it keeps its last value, even after the player has left the area.
     pub fn is_in_abnormality_zone(&self) -> bool {
         self.is_in_abnormality_zone.get()
+    }
+
+    /// Clears all active visual, control, music, and sound abnormalities and resets the zone cooldown.
+    #[allow(deprecated)]
+    pub fn clear_all_abnormalities(&mut self) {
+        unsafe { Pl0000_ClearAllAbnormalities(self) };
+    }
+
+    /// Adds `delta` to the player gauge clamped between zero and maximum, resetting regen delay on negative deltas.
+    #[allow(deprecated)]
+    pub fn add_player_gauge(&mut self, delta: f32) {
+        if !delta.is_finite() {
+            return;
+        }
+        unsafe { Pl0000_AddPlayerGauge(self, delta) };
     }
 }

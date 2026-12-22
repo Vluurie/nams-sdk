@@ -19,26 +19,34 @@
 //! into the same socket. From then on the socket says whether the light is on:
 //!
 //! ```ignore
-//! pod.particle_socket_0x3e00.fade_out();
-//! let mut target = ParticleTargetInfo::for_socket(pod.entity_info, &mut pod.particle_socket_0x3e00);
+//! pod.flashlight_fx_socket.fade_out();
+//! let mut target = ParticleTargetInfo::for_socket(pod.entity_info, &mut pod.flashlight_fx_socket);
 //! target.emit(eObj::new_unchecked(0x7c0000), EParticle::new_unchecked(0x55));
 //!
-//! pod.particle_socket_0x3e00.is_active()
+//! pod.flashlight_fx_socket.is_active()
 //! ```
 
 use std::mem::transmute;
 use std::ptr::from_ref;
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::Effect::ParticleSocket;
 use crate::bindings::Effect::{
     ControllerBase, EspEmitFlags, EspPartFlags0, EspStateFlags, cEspBase,
 };
 use crate::bindings::Math::cVec4;
+#[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Effect_ControllerBase_Destroy, Effect_ControllerBase_add_to_effect_chain,
-    ParticleSocket_FadeOutEffects, ParticleSocket_IsActive, ParticleSocket_SetColor,
-    ParticleSocket_detach_or_stop_maybe,
+    Effect_ControllerBase_AddEffect, Effect_ControllerBase_DestroyAllEffects,
+    EspManager_KillAllSubScreenEffects, ParticleSocket_CreateController,
+    ParticleSocket_DestroyAllEffects, ParticleSocket_DestroyEffects,
+    ParticleSocket_DestroyEffectsByTag, ParticleSocket_FadeOutEffects,
+    ParticleSocket_FadeOutTagged, ParticleSocket_GetEffectCount, ParticleSocket_HasTaggedEffect,
+    ParticleSocket_IsActive, ParticleSocket_ResetController, ParticleSocket_SetColor,
+    ParticleSocket_detach_or_stop_maybe, ParticleSocket_dtor,
 };
+use crate::gameext::threads::Scene;
 
 /// Starts the fade-out of every effect on `socket` and detaches nothing: each effect waits `delay`, then fades over `length`, both counted down once per effect update; with `flag` 0 an effect that sets its own vanish times keeps those and effects marked to ignore fades are skipped.
 ///
@@ -104,6 +112,38 @@ impl ParticleSocket {
         unsafe { ParticleSocket_FadeOutEffects(self, duration, delay) }
     }
 
+    /// Immediately kills and unlinks every non-persistent effect attached to this socket.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn destroy_effects(&mut self) {
+        // SAFETY: `self` is a live `ParticleSocket`, exclusively borrowed for the call.
+        unsafe { ParticleSocket_DestroyEffects(self) };
+    }
+
+    /// Immediately kills and unlinks non-persistent effects on this socket carrying `tag`.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn destroy_effects_by_tag(&mut self, tag: i32) {
+        // SAFETY: `self` is a live `ParticleSocket`, exclusively borrowed for the call.
+        unsafe { ParticleSocket_DestroyEffectsByTag(self, tag) };
+    }
+
+    /// Whether this socket has any active effect carrying `tag`.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn has_tagged_effect(&self, tag: i32) -> bool {
+        // SAFETY: `self` is a live `ParticleSocket` and the callee locks and only reads its effect list.
+        unsafe { ParticleSocket_HasTaggedEffect(from_ref(self).cast_mut(), tag) }.get()
+    }
+
+    /// Starts fading out effects on this socket carrying `tag` over `length` after `delay`.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn fade_out_tagged(&mut self, tag: i32, length: f32, delay: f32) {
+        // SAFETY: `self` is a live `ParticleSocket`, exclusively borrowed for the call.
+        unsafe { ParticleSocket_FadeOutTagged(self, tag, length, delay) };
+    }
+
     /// Tints the socket's effects: where they are drawn their colour and alpha are multiplied by `color` (RGBA, 1.0 keeps a channel); does nothing while the socket has no controller.
     #[inline]
     pub fn set_color(&mut self, color: cVec4) {
@@ -121,6 +161,50 @@ impl ParticleSocket {
             .map(|controller| &mut controller.base)
             .filter(|controller| controller.initialized != 0)
     }
+
+    /// Destroys and unlinks every effect attached to this socket, including persistent effects.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn destroy_all_effects(&mut self) {
+        unsafe { ParticleSocket_DestroyAllEffects(self) };
+    }
+
+    /// Resets this socket's effect controller when one is attached.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn reset_controller(&mut self) {
+        unsafe { ParticleSocket_ResetController(self) };
+    }
+
+    /// Allocates and initializes an effect controller for this socket from the controller pool when none exists yet.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn create_controller(&mut self) -> bool {
+        unsafe { ParticleSocket_CreateController(self) }.get()
+    }
+
+    /// Number of active effects currently attached to this socket, or zero without a controller.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn effect_count(&self) -> i32 {
+        // SAFETY: `self` is a live `ParticleSocket` and the callee only reads its controller pointer and count.
+        unsafe { ParticleSocket_GetEffectCount(from_ref(self).cast_mut()) }
+    }
+
+    /// Releases this socket's effect controller back to the pool and clears its handle.
+    #[inline]
+    #[allow(deprecated)]
+    pub fn destroy(&mut self) {
+        unsafe { ParticleSocket_dtor(self) };
+    }
+}
+
+/// Immediately kills all active effects owned by the sub-screen effect manager.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn kill_all_subscreen_effects(_scene: &mut Scene<'_>) {
+    // SAFETY: caller upholds the scene-thread invariant for mutating the sub-screen effect manager.
+    unsafe { EspManager_KillAllSubScreenEffects() };
 }
 
 impl ControllerBase {
@@ -128,7 +212,7 @@ impl ControllerBase {
     pub fn destroy(&mut self) {
         #[allow(deprecated)]
         unsafe {
-            Effect_ControllerBase_Destroy(self)
+            Effect_ControllerBase_DestroyAllEffects(self)
         }
     }
 
@@ -137,7 +221,7 @@ impl ControllerBase {
     pub fn add_to_effect_chain(&mut self, esp: &mut cEspBase) {
         #[allow(deprecated)]
         unsafe {
-            Effect_ControllerBase_add_to_effect_chain(self, esp)
+            Effect_ControllerBase_AddEffect(self, esp)
         }
     }
 

@@ -10,8 +10,8 @@ use crate::bindings::cModel::Behavior::BehaviorItem::{
 };
 use crate::bindings::cModel::Behavior::EmBase::{EmBase, VTableEmBase};
 use crate::bindings::funcgen::Funcs::{
-    BehaviorAnim_ctor, BehaviorAppBase_ctor, BehaviorItem_Ctor, BehaviorSetItem_ctor,
-    Behavior_ctor, EmBase_ctor,
+    Behavior_ctor, BehaviorAnim_ctor, BehaviorAppBase_ctor, BehaviorItem_Ctor,
+    BehaviorSetItem_ctor, EmBase_ctor,
 };
 use crate::bindings::hap::BehaviorAnim;
 

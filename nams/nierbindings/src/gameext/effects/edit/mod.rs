@@ -17,11 +17,11 @@ pub mod slots;
 mod templates;
 
 pub use blank::{Blank, BlankSlot};
-pub use fields::{FIELDS, FieldDef, FieldGroup, FieldName, FieldUnit};
-pub use templates::Template;
-pub use finalize::Finalize;
 pub use classes::{ESP_CLASSES, EspClass, EspFamily, esp_class};
 pub use field::{Field, FieldKind, Fields, Value};
+pub use fields::{FIELDS, FieldDef, FieldGroup, FieldName, FieldUnit};
 pub use file::EffectFile;
+pub use finalize::Finalize;
 pub use problem::Problem;
 pub use slots::OptionalSlots;
+pub use templates::Template;

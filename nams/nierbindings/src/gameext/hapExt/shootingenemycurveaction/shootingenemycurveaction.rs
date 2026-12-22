@@ -6,13 +6,15 @@ use crate::bindings::Math::cVec4;
 use crate::bindings::funcgen::Funcs::{
     CurveMixin_IsCurveClosed, CurveMixin_IsCurveRoundTrip, GetCurvePositionInCreationSpace,
     GetDirTypeForNode, GetEndAttackForNode, GetMoveRadiusForNode, GetMoveSpeedForNode,
-    GetMoveTypeForNode, GetNodePositionInCreationSpace, GetRotRateForNode,
-    GetShotIntervalForNode, GetShotReloadForNode, GetShotShakeAngleForNode,
-    GetShotShakeRadiusForNode, GetShotSpeedScaleForNode, GetShotStrongRateForNode,
-    GetShotTimeForNode, GetShotTypeForNode, GetShotWaitForNode, GetSpeedForNode,
-    GetStartAttackForNode, GetStayTimeForNode, ProjectPointOntoCurve,
+    GetMoveTypeForNode, GetNodePositionInCreationSpace, GetRotRateForNode, GetShotIntervalForNode,
+    GetShotReloadForNode, GetShotShakeAngleForNode, GetShotShakeRadiusForNode,
+    GetShotSpeedScaleForNode, GetShotStrongRateForNode, GetShotTimeForNode, GetShotTypeForNode,
+    GetShotWaitForNode, GetSpeedForNode, GetStartAttackForNode, GetStayTimeForNode,
+    ProjectPointOntoCurve,
 };
-use crate::bindings::hap::ShootingEnemy::{BezierCurveMixinT_ShootingEnemyCurveAction_MyNode, MyNode};
+use crate::bindings::hap::ShootingEnemy::{
+    BezierCurveMixinT_ShootingEnemyCurveAction_MyNode, MyNode,
+};
 use crate::bindings::hap::{BezierCurveMixin, ShootingEnemyCurveAction, ShootingType};
 use crate::zeroed_unchecked;
 

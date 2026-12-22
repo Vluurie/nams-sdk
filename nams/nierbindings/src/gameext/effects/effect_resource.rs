@@ -275,16 +275,16 @@ impl EffectResource {
 }
 
 impl EffectContainerId {
+    /// Global effect container (`EffectContainerKind::GLOBAL`, id 0).
+    pub const GLOBAL: Self = Self::new(EffectContainerKind::GLOBAL, 0);
+
     /// The container of kind `kind` and number `id`, the key banks are looked up by.
-    pub fn new(kind: EffectContainerKind, id: i32) -> Self {
-        let mut target: Self = unsafe { zeroed() };
-        target.kind = kind;
-        target.id = id;
-        target
+    pub const fn new(kind: EffectContainerKind, id: i32) -> Self {
+        Self { kind, id }
     }
 
     /// The container of the bank of room `room_id`.
-    pub fn room(room_id: u32) -> Self {
+    pub const fn room(room_id: u32) -> Self {
         Self::new(EffectContainerKind::ROOM, room_id as i32)
     }
 }

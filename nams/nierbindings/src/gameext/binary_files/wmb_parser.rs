@@ -1,6 +1,6 @@
 //! The WMB model file.
 //!
-//! WMB is the model format of the engine. A file holds a model's skeleton, its geometry and its
+//! WMB3 model format parser: skeleton, geometry, materials, and LODs.
 //! materials. The meshes are gathered into named groups, each cut into levels of detail. The model
 //! manager loads a WMB once per file, keeps it in memory unchanged and builds the GPU buffers and
 //! the material objects from it.
@@ -27,6 +27,8 @@
 //! ```
 
 use std::ffi::CStr;
+
+use crate::gameext::bytes::Reader;
 
 #[inline]
 unsafe fn read_u8(data: *const u8, offset: usize) -> u8 {
@@ -803,5 +805,725 @@ impl<'a> Wmb3<'a> {
                 out.push([read_position(a), read_position(b), read_position(c)]);
             }
         }
+    }
+}
+
+const WMB3_MAGIC: u32 = u32::from_le_bytes(*b"WMB3");
+const WMB3_HEADER_SIZE: usize = 0x8C;
+const WMB3_CSTR_CAP: usize = 256;
+const _: () = assert!(size_of::<usize>() >= size_of::<u32>());
+
+/// Borrowed view of one LOD entry inside a [`Wmb3View`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wmb3LodRef<'a> {
+    pub name: &'a str,
+    pub lod_level: u32,
+    pub mesh_count: u32,
+}
+
+/// Borrowed view of one material record inside a [`Wmb3View`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wmb3MaterialRef<'a> {
+    pub name: &'a str,
+    pub effect: &'a str,
+    pub technique: &'a str,
+}
+
+/// Borrowed view of one material texture slot inside a [`Wmb3View`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Wmb3TextureSlotRef<'a> {
+    pub sampler: &'a str,
+    pub texture_id: u32,
+}
+
+/// Decoded render triangle with positions, normals, UVs, material index, and mesh group index from a [`Wmb3View`].
+#[derive(Clone, Copy, Debug)]
+pub struct Wmb3RenderTriangle {
+    pub positions: [[f32; 3]; 3],
+    pub normals: [[f32; 3]; 3],
+    pub uvs: [[f32; 2]; 3],
+    pub material_index: u32,
+    pub mesh_group_index: u32,
+}
+
+const LAYOUT_ATTR_MASKS: [u32; 17] = [
+    0x107, 0x307, 0x707, 0x10107, 0x10307, 0x10707, 0x137, 0x337, 0x737, 0x10137, 0x10337, 0x10737,
+    0x12307, 0xf07, 0x10f07, 0xf37, 0x10f37,
+];
+
+const ATTR_ORDER: [(u32, usize); 11] = [
+    (0x0001, 12),
+    (0x0004, 4),
+    (0x0100, 4),
+    (0x0020, 4),
+    (0x0010, 4),
+    (0x0200, 4),
+    (0x10000, 4),
+    (0x0002, 8),
+    (0x0400, 4),
+    (0x2000, 12),
+    (0x0800, 4),
+];
+
+/// Zero-copy bounds-checked view over a WMB3 byte slice with no unsafe pointer dereferences.
+#[derive(Clone, Copy, Debug)]
+pub struct Wmb3View<'a> {
+    bytes: &'a [u8],
+    version: u32,
+    flags: u32,
+    bone_count: u32,
+    boneset_count: u32,
+    vg_offset: usize,
+    vg_count: usize,
+    mesh_offset: usize,
+    mesh_count: usize,
+    lod_offset: usize,
+    lod_count: usize,
+    col_tree_nodes_count: u32,
+    mat_offset: usize,
+    mat_count: usize,
+    group_offset: usize,
+    group_count: usize,
+}
+
+impl<'a> Wmb3View<'a> {
+    const fn fit_count(len: usize, offset: usize, count: u32, stride: usize) -> usize {
+        let Some(max_fit) = len.saturating_sub(offset).checked_div(stride) else {
+            return 0;
+        };
+        let count = count as usize;
+        if count < max_fit { count } else { max_fit }
+    }
+
+    const fn layout_attr_location(vertex_flags: u32, wanted_bit: u32) -> Option<(usize, usize)> {
+        let idx = vertex_flags as usize;
+        if idx >= LAYOUT_ATTR_MASKS.len() {
+            return None;
+        }
+        let mask = LAYOUT_ATTR_MASKS[idx];
+        if (mask & wanted_bit) == 0 {
+            return None;
+        }
+        let mut stream = 0usize;
+        let mut offset = 0usize;
+        let mut i = 0usize;
+        while i < ATTR_ORDER.len() {
+            let (bit, size) = ATTR_ORDER[i];
+            if (mask & bit) != 0 {
+                if offset + size > 0x1C {
+                    stream += 1;
+                    offset = 0;
+                }
+                if bit == wanted_bit {
+                    return Some((stream, offset));
+                }
+                offset += size;
+            }
+            i += 1;
+        }
+        None
+    }
+
+    /// Validates a WMB3 header and table bounds over `bytes`; `None` when the magic is missing or the header is truncated.
+    pub const fn parse(bytes: &'a [u8]) -> Option<Self> {
+        if bytes.len() < WMB3_HEADER_SIZE {
+            return None;
+        }
+        let r = Reader::new(bytes);
+        let Some(magic) = r.u32_at(0) else {
+            return None;
+        };
+        if magic != WMB3_MAGIC {
+            return None;
+        }
+        let (
+            Some(version),
+            Some(flags),
+            Some(bone_count),
+            Some(vg_off),
+            Some(vg_cnt),
+            Some(mesh_off),
+            Some(mesh_cnt),
+            Some(lod_off),
+            Some(lod_cnt),
+            Some(col_tree_nodes_count),
+            Some(boneset_count),
+            Some(mat_off),
+            Some(mat_cnt),
+            Some(grp_off),
+            Some(grp_cnt),
+        ) = (
+            r.u32_at(0x04),
+            r.u32_at(0x0C),
+            r.u32_at(0x2C),
+            r.u32_at(0x38),
+            r.u32_at(0x3C),
+            r.u32_at(0x40),
+            r.u32_at(0x44),
+            r.u32_at(0x48),
+            r.u32_at(0x4C),
+            r.u32_at(0x54),
+            r.u32_at(0x64),
+            r.u32_at(0x68),
+            r.u32_at(0x6C),
+            r.u32_at(0x70),
+            r.u32_at(0x74),
+        )
+        else {
+            return None;
+        };
+        let vg_offset = vg_off as usize;
+        let mesh_offset = mesh_off as usize;
+        let lod_offset = lod_off as usize;
+        let mat_offset = mat_off as usize;
+        let group_offset = grp_off as usize;
+        Some(Self {
+            bytes,
+            version,
+            flags,
+            bone_count,
+            boneset_count,
+            vg_offset,
+            vg_count: Self::fit_count(bytes.len(), vg_offset, vg_cnt, 0x30),
+            mesh_offset,
+            mesh_count: Self::fit_count(bytes.len(), mesh_offset, mesh_cnt, 28),
+            lod_offset,
+            lod_count: Self::fit_count(bytes.len(), lod_offset, lod_cnt, 0x14),
+            col_tree_nodes_count,
+            mat_offset,
+            mat_count: Self::fit_count(bytes.len(), mat_offset, mat_cnt, 0x30),
+            group_offset,
+            group_count: Self::fit_count(bytes.len(), group_offset, grp_cnt, 0x2C),
+        })
+    }
+
+    /// Underlying borrowed WMB3 bytes.
+    pub const fn bytes(&self) -> &'a [u8] {
+        self.bytes
+    }
+
+    /// Header version word.
+    pub const fn version(&self) -> u32 {
+        self.version
+    }
+
+    /// Header flags word.
+    pub const fn flags(&self) -> u32 {
+        self.flags
+    }
+
+    /// Bone count recorded in the header.
+    pub const fn bone_count(&self) -> u32 {
+        self.bone_count
+    }
+
+    /// Bone set count recorded in the header.
+    pub const fn boneset_count(&self) -> u32 {
+        self.boneset_count
+    }
+
+    /// Bounded number of vertex group headers inside the buffer.
+    pub const fn vertex_group_count(&self) -> usize {
+        self.vg_count
+    }
+
+    /// Mesh count recorded in the header.
+    pub const fn mesh_count(&self) -> u32 {
+        self.mesh_count as u32
+    }
+
+    /// Collision tree node count recorded in the header.
+    pub const fn col_tree_nodes_count(&self) -> u32 {
+        self.col_tree_nodes_count
+    }
+
+    /// Bounded number of mesh group records inside the buffer.
+    pub const fn mesh_group_count(&self) -> usize {
+        self.group_count
+    }
+
+    /// Bounded number of LOD records inside the buffer.
+    pub const fn lod_count(&self) -> usize {
+        self.lod_count
+    }
+
+    /// Bounded number of material records inside the buffer.
+    pub const fn material_count(&self) -> usize {
+        self.mat_count
+    }
+
+    /// Sums vertex and triangle counts across all bounded vertex group headers.
+    pub const fn total_vertices_and_triangles(&self) -> (u64, u64) {
+        let r = Reader::new(self.bytes);
+        let mut vertices = 0u64;
+        let mut faces = 0u64;
+        let mut i = 0usize;
+        while i < self.vg_count {
+            let Some(delta) = i.checked_mul(0x30) else {
+                break;
+            };
+            let Some(off) = self.vg_offset.checked_add(delta) else {
+                break;
+            };
+            if let Some(v) = r.u32_at(off.saturating_add(0x20)) {
+                vertices = vertices.saturating_add(v as u64);
+            }
+            if let Some(f) = r.u32_at(off.saturating_add(0x2C)) {
+                faces = faces.saturating_add(f as u64);
+            }
+            i = i.saturating_add(1);
+        }
+        (vertices, faces / 3)
+    }
+
+    /// Borrowed name of mesh group `index`, or `None` when out of bounds.
+    pub const fn mesh_group_name(&self, index: usize) -> Option<&'a str> {
+        if index >= self.group_count {
+            return None;
+        }
+        let Some(delta) = index.checked_mul(0x2C) else {
+            return None;
+        };
+        let Some(off) = self.group_offset.checked_add(delta) else {
+            return None;
+        };
+        let r = Reader::new(self.bytes);
+        let Some(name_off) = r.u32_at(off) else {
+            return None;
+        };
+        r.cstr_until(name_off as usize, WMB3_CSTR_CAP)
+    }
+
+    /// Lazy iterator over borrowed mesh group names in file order.
+    pub fn mesh_group_names(&self) -> impl ExactSizeIterator<Item = &'a str> + 'a {
+        let view = *self;
+        (0..self.group_count).map(move |i| view.mesh_group_name(i).unwrap_or_default())
+    }
+
+    /// Borrowed LOD record `index`, or `None` when out of bounds.
+    pub const fn lod(&self, index: usize) -> Option<Wmb3LodRef<'a>> {
+        if index >= self.lod_count {
+            return None;
+        }
+        let Some(delta) = index.checked_mul(0x14) else {
+            return None;
+        };
+        let Some(off) = self.lod_offset.checked_add(delta) else {
+            return None;
+        };
+        let (Some(lod_off), Some(mesh_off)) = (off.checked_add(0x04), off.checked_add(0x10)) else {
+            return None;
+        };
+        let r = Reader::new(self.bytes);
+        let (Some(name_off), Some(lod_level), Some(mesh_count)) =
+            (r.u32_at(off), r.u32_at(lod_off), r.u32_at(mesh_off))
+        else {
+            return None;
+        };
+        let name = match r.cstr_until(name_off as usize, WMB3_CSTR_CAP) {
+            Some(name) => name,
+            None => "",
+        };
+        Some(Wmb3LodRef {
+            name,
+            lod_level,
+            mesh_count,
+        })
+    }
+
+    /// Lazy iterator over borrowed LOD records in file order.
+    pub fn lods(&self) -> impl ExactSizeIterator<Item = Wmb3LodRef<'a>> + 'a {
+        let view = *self;
+        (0..self.lod_count).map(move |i| {
+            view.lod(i).unwrap_or(Wmb3LodRef {
+                name: "",
+                lod_level: 0,
+                mesh_count: 0,
+            })
+        })
+    }
+
+    /// Borrowed material record `index`, or `None` when out of bounds.
+    pub const fn material(&self, index: usize) -> Option<Wmb3MaterialRef<'a>> {
+        if index >= self.mat_count {
+            return None;
+        }
+        let Some(delta) = index.checked_mul(0x30) else {
+            return None;
+        };
+        let Some(off) = self.mat_offset.checked_add(delta) else {
+            return None;
+        };
+        let (Some(name_field), Some(effect_field), Some(tech_field)) = (
+            off.checked_add(0x08),
+            off.checked_add(0x0C),
+            off.checked_add(0x10),
+        ) else {
+            return None;
+        };
+        let r = Reader::new(self.bytes);
+        let name = match r.u32_at(name_field) {
+            Some(o) => match r.cstr_until(o as usize, WMB3_CSTR_CAP) {
+                Some(text) => text,
+                None => "",
+            },
+            None => "",
+        };
+        let effect = match r.u32_at(effect_field) {
+            Some(o) => match r.cstr_until(o as usize, WMB3_CSTR_CAP) {
+                Some(text) => text,
+                None => "",
+            },
+            None => "",
+        };
+        let technique = match r.u32_at(tech_field) {
+            Some(o) => match r.cstr_until(o as usize, WMB3_CSTR_CAP) {
+                Some(text) => text,
+                None => "",
+            },
+            None => "",
+        };
+        Some(Wmb3MaterialRef {
+            name,
+            effect,
+            technique,
+        })
+    }
+
+    /// Lazy iterator over borrowed material records in file order.
+    pub fn materials(&self) -> impl ExactSizeIterator<Item = Wmb3MaterialRef<'a>> + 'a {
+        let view = *self;
+        (0..self.mat_count).map(move |i| {
+            view.material(i).unwrap_or(Wmb3MaterialRef {
+                name: "",
+                effect: "",
+                technique: "",
+            })
+        })
+    }
+
+    /// Texture sampler bindings `(sampler, texture_id)` of material `index`.
+    pub fn material_textures(
+        &self,
+        index: usize,
+    ) -> impl Iterator<Item = Wmb3TextureSlotRef<'a>> + '_ {
+        let span = (index < self.mat_count)
+            .then(|| {
+                let off = index.checked_mul(0x30)?.checked_add(self.mat_offset)?;
+                let r = Reader::new(self.bytes);
+                let tex_off = r.u32_at(off + 0x18)? as usize;
+                let tex_cnt = r.i32_at(off + 0x1C)?;
+                if tex_cnt <= 0 {
+                    return None;
+                }
+                let count = tex_cnt as usize;
+                r.fits(tex_off, count, 8).then_some((tex_off, count))
+            })
+            .flatten();
+        let (base, count) = span.unwrap_or((0, 0));
+        let bytes = self.bytes;
+        (0..count).filter_map(move |i| {
+            let r = Reader::new(bytes);
+            let at = i.checked_mul(8).and_then(|d| base.checked_add(d))?;
+            let name_off = r.u32_at(at)? as usize;
+            let texture_id = r.u32_at(at + 4)?;
+            let sampler = r.cstr_until(name_off, WMB3_CSTR_CAP).unwrap_or("");
+            Some(Wmb3TextureSlotRef {
+                sampler,
+                texture_id,
+            })
+        })
+    }
+
+    /// Best diffuse/albedo texture ID for material `index`, if present.
+    pub fn material_albedo_texture_id(&self, index: usize) -> Option<u32> {
+        let mut fallback = None;
+        for needle in ["g_AlbedoMap", "Albedo", "Diffuse", "Color"] {
+            for slot in self.material_textures(index) {
+                if slot.texture_id == 0 {
+                    continue;
+                }
+                if fallback.is_none() {
+                    fallback = Some(slot.texture_id);
+                }
+                if slot.sampler.contains(needle) {
+                    return Some(slot.texture_id);
+                }
+            }
+        }
+        fallback
+    }
+
+    /// Returns deduplicated mesh group indices referenced by LOD entry `lod_index` in first-seen order.
+    pub fn lod_mesh_group_indices(&self, lod_index: usize) -> Vec<u32> {
+        if lod_index >= self.lod_count {
+            return Vec::new();
+        }
+        let r = Reader::new(self.bytes);
+        let Some(off) = lod_index
+            .checked_mul(0x14)
+            .and_then(|d| self.lod_offset.checked_add(d))
+        else {
+            return Vec::new();
+        };
+        let (Some(grouped_off), Some(mesh_cnt)) = (r.u32_at(off + 0x0C), r.u32_at(off + 0x10))
+        else {
+            return Vec::new();
+        };
+        let grouped_base = grouped_off as usize;
+        let mesh_cnt = mesh_cnt as usize;
+        if !r.fits(grouped_base, mesh_cnt, 24) {
+            return Vec::new();
+        }
+        let mut out = Vec::new();
+        for slot in 0..mesh_cnt {
+            let Some(group_idx) = r.u32_at(grouped_base + slot * 24 + 0x04) else {
+                continue;
+            };
+            if !out.contains(&group_idx) {
+                out.push(group_idx);
+            }
+        }
+        out
+    }
+
+    fn append_lod_entry_triangles(
+        &self,
+        lod_idx: usize,
+        max_triangles: usize,
+        inspected: &mut usize,
+        max_inspected: usize,
+        out: &mut Vec<Wmb3RenderTriangle>,
+    ) {
+        if lod_idx >= self.lod_count || out.len() >= max_triangles {
+            return;
+        }
+        let r = Reader::new(self.bytes);
+        let index_size = if self.flags & 0x8 != 0 { 4usize } else { 2usize };
+        let Some(off) = lod_idx
+            .checked_mul(0x14)
+            .and_then(|d| self.lod_offset.checked_add(d))
+        else {
+            return;
+        };
+        let (Some(mesh_start), Some(grouped_off), Some(mesh_cnt)) = (
+            r.u32_at(off + 0x08),
+            r.u32_at(off + 0x0C),
+            r.u32_at(off + 0x10),
+        ) else {
+            return;
+        };
+        let grouped_base = grouped_off as usize;
+        let mesh_cnt = mesh_cnt as usize;
+        if !r.fits(grouped_base, mesh_cnt, 24) {
+            return;
+        }
+        for slot in 0..mesh_cnt {
+            if out.len() >= max_triangles {
+                break;
+            }
+            let mesh_group_index = r.u32_at(grouped_base + slot * 24 + 0x04).unwrap_or(0);
+            let material_index = r.u32_at(grouped_base + slot * 24 + 0x08).unwrap_or(0);
+            let Some(mesh_idx) = (mesh_start as usize).checked_add(slot) else {
+                continue;
+            };
+            if mesh_idx >= self.mesh_count {
+                continue;
+            }
+            let mesh_at = self.mesh_offset + mesh_idx * 28;
+            let (Some(vg_idx), Some(face_start), Some(face_count)) = (
+                r.u32_at(mesh_at),
+                r.u32_at(mesh_at + 0x0C),
+                r.u32_at(mesh_at + 0x14),
+            ) else {
+                continue;
+            };
+            let vg_idx = vg_idx as usize;
+            if vg_idx >= self.vg_count {
+                continue;
+            }
+            let vg_at = self.vg_offset + vg_idx * 0x30;
+            let (
+                Some(v_off),
+                Some(ex_off),
+                Some(v_stride),
+                Some(ex_stride),
+                Some(v_count),
+                Some(v_flags),
+                Some(f_off),
+                Some(f_count),
+            ) = (
+                r.u32_at(vg_at),
+                r.u32_at(vg_at + 0x04),
+                r.u32_at(vg_at + 0x10),
+                r.u32_at(vg_at + 0x14),
+                r.u32_at(vg_at + 0x20),
+                r.u32_at(vg_at + 0x24),
+                r.u32_at(vg_at + 0x28),
+                r.u32_at(vg_at + 0x2C),
+            )
+            else {
+                continue;
+            };
+            if v_stride < 12 || v_count == 0 {
+                continue;
+            }
+            let uv_loc = Self::layout_attr_location(v_flags, 0x0100);
+            let nrm_loc = Self::layout_attr_location(v_flags, 0x0002);
+            let read_stream_at = |stream: usize, vertex: u32, attr_off: usize| -> Option<usize> {
+                let (base, stride) = match stream {
+                    0 => (v_off as usize, v_stride as usize),
+                    1 => (ex_off as usize, ex_stride as usize),
+                    _ => return None,
+                };
+                if base == 0 || stride == 0 {
+                    return None;
+                }
+                base.checked_add((vertex as usize).checked_mul(stride)?)?
+                    .checked_add(attr_off)
+            };
+            let read_pos = |vertex: u32| -> Option<[f32; 3]> {
+                let at = read_stream_at(0, vertex, 0)?;
+                Some([r.f32_at(at)?, r.f32_at(at + 4)?, r.f32_at(at + 8)?])
+            };
+            let read_uv = |vertex: u32| -> [f32; 2] {
+                let Some((stream, attr_off)) = uv_loc else {
+                    return [0.0, 0.0];
+                };
+                let Some(at) = read_stream_at(stream, vertex, attr_off) else {
+                    return [0.0, 0.0];
+                };
+                let (Some(uf), Some(vf)) = (r.f16_at(at), r.f16_at(at + 2)) else {
+                    return [0.0, 0.0];
+                };
+                if uf.is_finite() && vf.is_finite() {
+                    [uf, vf]
+                } else {
+                    [0.0, 0.0]
+                }
+            };
+            let read_nrm = |vertex: u32| -> Option<[f32; 3]> {
+                let (stream, attr_off) = nrm_loc?;
+                let at = read_stream_at(stream, vertex, attr_off)?;
+                let x = r.f16_at(at)?;
+                let y = r.f16_at(at + 2)?;
+                let z = r.f16_at(at + 4)?;
+                let len2 = x * x + y * y + z * z;
+                if len2.is_finite() && len2 > 1e-6 {
+                    let inv = len2.sqrt().recip();
+                    Some([x * inv, y * inv, z * inv])
+                } else {
+                    None
+                }
+            };
+            let read_idx = |i: u32| -> Option<u32> {
+                let at = (f_off as usize).checked_add((i as usize).checked_mul(index_size)?)?;
+                if index_size == 4 {
+                    r.u32_at(at)
+                } else {
+                    r.u16_at(at).map(u32::from)
+                }
+            };
+
+            let faces = face_count / 3;
+            for face in 0..faces {
+                if out.len() >= max_triangles || *inspected >= max_inspected {
+                    break;
+                }
+                *inspected += 1;
+                let Some(base) = face_start.checked_add(face.saturating_mul(3)) else {
+                    break;
+                };
+                if base.saturating_add(2) >= f_count {
+                    break;
+                }
+                let (Some(a), Some(b), Some(c)) =
+                    (read_idx(base), read_idx(base + 1), read_idx(base + 2))
+                else {
+                    break;
+                };
+                if a >= v_count || b >= v_count || c >= v_count {
+                    continue;
+                }
+                let (Some(pa), Some(pb), Some(pc)) = (read_pos(a), read_pos(b), read_pos(c)) else {
+                    continue;
+                };
+                let face_nrm = {
+                    let e1 = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
+                    let e2 = [pc[0] - pa[0], pc[1] - pa[1], pc[2] - pa[2]];
+                    let nx = e1[1] * e2[2] - e1[2] * e2[1];
+                    let ny = e1[2] * e2[0] - e1[0] * e2[2];
+                    let nz = e1[0] * e2[1] - e1[1] * e2[0];
+                    let l2 = nx * nx + ny * ny + nz * nz;
+                    if l2.is_finite() && l2 > 1e-12 {
+                        let inv = l2.sqrt().recip();
+                        [nx * inv, ny * inv, nz * inv]
+                    } else {
+                        [0.0, 1.0, 0.0]
+                    }
+                };
+                let na = read_nrm(a).unwrap_or(face_nrm);
+                let nb = read_nrm(b).unwrap_or(face_nrm);
+                let nc = read_nrm(c).unwrap_or(face_nrm);
+                out.push(Wmb3RenderTriangle {
+                    positions: [pa, pb, pc],
+                    normals: [na, nb, nc],
+                    uvs: [read_uv(a), read_uv(b), read_uv(c)],
+                    material_index,
+                    mesh_group_index,
+                });
+            }
+        }
+    }
+
+    /// Extracts bounds-checked render triangles for LOD entry `lod_index`, capped at `max_triangles`.
+    pub fn extract_lod_index_triangles(
+        &self,
+        lod_index: usize,
+        max_triangles: usize,
+    ) -> Vec<Wmb3RenderTriangle> {
+        let mut out = Vec::new();
+        let max_inspected = max_triangles.saturating_mul(8).max(4096);
+        let mut inspected = 0usize;
+        self.append_lod_entry_triangles(lod_index, max_triangles, &mut inspected, max_inspected, &mut out);
+        out
+    }
+
+    /// Extracts bounds-checked render triangles for `lod_level` (or the lowest available LOD), capped at `max_triangles`.
+    pub fn extract_lod_triangles(
+        &self,
+        lod_level: u32,
+        max_triangles: usize,
+    ) -> Vec<Wmb3RenderTriangle> {
+        let target_lod = (0..self.lod_count)
+            .filter_map(|i| self.lod(i).map(|l| l.lod_level))
+            .find(|&lvl| lvl == lod_level)
+            .or_else(|| {
+                (0..self.lod_count)
+                    .filter_map(|i| self.lod(i).map(|l| l.lod_level))
+                    .min()
+            });
+        let Some(target_lod) = target_lod else {
+            return Vec::new();
+        };
+
+        let mut out = Vec::new();
+        let max_inspected = max_triangles.saturating_mul(8).max(4096);
+        let mut inspected = 0usize;
+        for lod_idx in 0..self.lod_count {
+            if out.len() >= max_triangles {
+                break;
+            }
+            if self.lod(lod_idx).is_some_and(|l| l.lod_level == target_lod) {
+                self.append_lod_entry_triangles(
+                    lod_idx,
+                    max_triangles,
+                    &mut inspected,
+                    max_inspected,
+                    &mut out,
+                );
+            }
+        }
+        out
     }
 }

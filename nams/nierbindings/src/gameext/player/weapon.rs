@@ -7,25 +7,44 @@
 //! follows its owner's root, and the weapon plays on its own animation manager the clip named like
 //! the owner's current clip; except for 9S it follows only while the two names match.
 
-use std::ptr::null_mut;
+use std::ptr::{from_ref, null_mut};
+
+use nams_sdk_derive::with_unchecked;
 
 use crate::CCharArrayExt;
 use crate::bindings::BOOL;
+use crate::bindings::Math::Matrix4x4f;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BehaviorWeapon_EmitDisappearEffect, BehaviorWeapon_EndFlyToPoint, BehaviorWeapon_EndLaunch,
-    BehaviorWeapon_EndThrow, BehaviorWeapon_ReleaseThrow, BehaviorWeapon_SetRootMotionXzScale,
+    BehaviorWeapon_DetachFromOwnerHands, BehaviorWeapon_EmitDisappearEffect,
+    BehaviorWeapon_EndFlyToPoint, BehaviorWeapon_EndLaunch, BehaviorWeapon_EndThrow,
+    BehaviorWeapon_HideWithParticle, BehaviorWeapon_IsHeldOrTransitioning,
+    BehaviorWeapon_IsMaxCharged, BehaviorWeapon_PlayIdleMotion, BehaviorWeapon_ReleaseThrow,
+    BehaviorWeapon_SetRootMotionXzScale, BehaviorWeapon_ShowWithParticle,
     BehaviorWeapon_StartFlyToPoint, BehaviorWeapon_StartLaunch, BehaviorWeapon_StartThrow,
+    ExWeaponInfo_AdvanceMuzzle, ExWeaponInfo_AllocSpawnedEntityArray,
+    ExWeaponInfo_DestroySpawnedEntities, ExWeaponInfo_DetachBullets,
+    ExWeaponInfo_EmitMuzzleEffect, ExWeaponInfo_GetCurrentMuzzle,
+    ExWeaponInfo_RegisterSpawnedEntity, ExWeaponInfo_ScheduleSpawnedBulletsDespawn,
+    ExWeaponInfo_TransformSpawnedEntities, ExWeaponInfo_TransformSpawnedEntitiesByMatrix,
+    GetObjIdByWeaponId, GetWeaponLevelParams, HasWeaponTrait, RollWeaponDamage,
 };
 use crate::bindings::{
-    Hw::cVec3,
+    Hw::{SaveData::EWeapon, cVec3},
+    app::Enums::eObj,
     cModel::{
-        Behavior::{BehaviorWeapon, Entity},
-        BehaviorEx::{ExAtkCombo, ExWeaponInfo},
+        Behavior::{
+            BAB::{WeaponParamLevel, WeaponParamTable},
+            BehaviorWeapon, BehaviorWpParent, Entity,
+        },
+        BehaviorEx::{ExAtkCombo, ExWeaponInfo, ExWeaponMuzzleSlot},
         DmgWkDamageType,
         Entity::EntityHandle,
     },
 };
+use crate::game_globals;
+use crate::gameext::threads::Scene;
+use crate::zeroed_unchecked;
 
 impl BehaviorWeapon {
     /// Whether the weapon is flying toward a world point on its own.
@@ -321,6 +340,151 @@ impl BehaviorWeapon {
     pub fn attack_combo_mut(&mut self) -> &mut ExAtkCombo {
         &mut self.ExAtkCombo_1
     }
+
+    /// Clears particle-hide state and emits the appear particle matching this weapon's category when owned by a `Pl0000`.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn show_with_particle(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorWeapon` on the scene thread; the callee updates hide state and emits VFX.
+        unsafe { BehaviorWeapon_ShowWithParticle(self) };
+    }
+
+    /// Marks the weapon hidden with particles, emits the vanish effect for its category, and fades out any floating aura.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn hide_with_particle(&mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a live `BehaviorWeapon` on the scene thread; the callee updates hide state and emits VFX.
+        unsafe { BehaviorWeapon_HideWithParticle(self) };
+    }
+
+    /// Whether the weapon is attached to its owner's hands or still transitioning out of a hand hold.
+    #[allow(deprecated)]
+    pub fn is_held_or_transitioning(&self) -> bool {
+        // SAFETY: `self` is a live `BehaviorWeapon` and the callee only reads hand-attachment state fields.
+        unsafe { BehaviorWeapon_IsHeldOrTransitioning((&raw const *self).cast_mut()) }.get()
+    }
+
+    /// Detaches this weapon from its owner's hands, resetting bone flags and idle animation when attached or when `force` is true.
+    #[allow(deprecated)]
+    pub fn detach_from_owner_hands(&mut self, force: bool) {
+        // SAFETY: `self` is a live `BehaviorWeapon`; the callee resolves its owner handle and detaches hand bones.
+        unsafe { BehaviorWeapon_DetachFromOwnerHands(self, BOOL::from(force)) };
+    }
+
+    /// Plays this weapon's idle motion according to its model category and owner state.
+    #[allow(deprecated)]
+    pub fn play_idle_motion(&mut self) {
+        unsafe { BehaviorWeapon_PlayIdleMotion(self) };
+    }
+
+    /// Whether this weapon has reached its maximum charge level.
+    #[allow(deprecated)]
+    pub fn is_max_charged(&self) -> bool {
+        // SAFETY: `self` is a live `BehaviorWeapon` and the callee only reads its charge level field.
+        unsafe { BehaviorWeapon_IsMaxCharged(from_ref(self).cast_mut()) }.get()
+    }
+}
+
+impl WeaponParamTable {
+    /// Weapon stat parameters for `obj_id` at 1-based `weapon_level` (clamped to 1..=4), or `None` when not found.
+    #[allow(deprecated)]
+    pub fn level_params(&self, obj_id: eObj, weapon_level: i32) -> Option<WeaponParamLevel> {
+        // SAFETY: `WeaponParamLevel` is a POD struct populated by `GetWeaponLevelParams`.
+        let mut out: WeaponParamLevel = unsafe { zeroed_unchecked() };
+        // SAFETY: `self` is a live `WeaponParamTable` and the callee only reads its entries.
+        let found = unsafe {
+            GetWeaponLevelParams(
+                from_ref(self).cast_mut(),
+                &mut out,
+                u32::from(obj_id) as i32,
+                weapon_level,
+            )
+        }
+        .get();
+        found.then_some(out)
+    }
+
+    /// Whether weapon `weapon_id` has trait `trait_id`, optionally requiring the weapon to be upgraded to max level.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn has_weapon_trait(
+        &self,
+        _scene: &Scene<'_>,
+        weapon_id: i32,
+        trait_id: i32,
+        require_max_level: bool,
+    ) -> bool {
+        if require_max_level && game_globals().P_PLAYER_INVENTORY.is_null() {
+            return false;
+        }
+        // SAFETY: caller upholds the scene-thread invariant and inventory is verified non-null when required.
+        unsafe {
+            HasWeaponTrait(
+                from_ref(self).cast_mut(),
+                weapon_id,
+                trait_id,
+                i32::from(require_max_level),
+            )
+        }
+        .get()
+    }
+}
+
+impl BehaviorWpParent {
+    /// Handle of the character owning this weapon parent.
+    pub fn owner_handle(&self) -> EntityHandle {
+        self.owning_player_handle
+    }
+
+    /// Handle of the entity whose lock-on direction this weapon parent faces.
+    pub fn lockon_source_handle(&self) -> EntityHandle {
+        self.lockon_source_handle
+    }
+
+    /// Sets the entity handle whose lock-on direction this weapon parent faces.
+    pub fn set_lockon_source_handle(&mut self, handle: EntityHandle) {
+        self.lockon_source_handle = handle;
+    }
+
+    /// Whether this weapon parent follows its owner's transform.
+    pub fn is_following_owner(&self) -> bool {
+        self.follow_owner.get()
+    }
+
+    /// Enables or disables following the owner's transform.
+    pub fn set_follow_owner(&mut self, follow: bool) {
+        self.follow_owner = BOOL::from(follow);
+    }
+
+    /// Whether this weapon parent rotates to face the active lock-on target.
+    pub fn faces_lockon(&self) -> bool {
+        self.face_lockon.get()
+    }
+
+    /// Enables or disables rotating toward the active lock-on target.
+    pub fn set_face_lockon(&mut self, face: bool) {
+        self.face_lockon = BOOL::from(face);
+    }
+}
+
+/// Resolves the model object id for weapon `weapon` from the weapon info table, or `None` when not found.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn weapon_obj_id(_scene: &Scene<'_>, weapon: EWeapon) -> Option<eObj> {
+    // SAFETY: `WEAPON_INFO_TABLE` is live on the scene thread and the callee only reads its entries.
+    let obj_id = unsafe { GetObjIdByWeaponId(game_globals().WEAPON_INFO_TABLE.as_ptr(), weapon) };
+    (obj_id != eObj::OBJ_INVALID).then_some(obj_id)
+}
+
+/// Rolls one damage value for `weapon_id` from its unlocked level and kill-count traits, advancing the shared RNG; returns `0` when inventory or weapon entry is absent.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn roll_weapon_damage(_scene: &mut Scene<'_>, weapon_id: i32) -> i32 {
+    if game_globals().P_PLAYER_INVENTORY.is_null() {
+        return 0;
+    }
+    // SAFETY: `P_PLAYER_INVENTORY` was checked non-null and `WEAPON_PARAM_TABLE` is live on the scene thread.
+    unsafe { RollWeaponDamage(game_globals().WEAPON_PARAM_TABLE.as_ptr(), weapon_id) }
 }
 
 impl ExWeaponInfo {
@@ -412,5 +576,149 @@ impl ExWeaponInfo {
     /// Sound event name played on firing, or `None` when not valid UTF-8.
     pub fn fire_se_name(&self) -> Option<&str> {
         self.se_fire_name.to_str().ok()
+    }
+
+    /// Number of projectiles fired per trigger or burst.
+    pub fn num(&self) -> u32 {
+        self.num
+    }
+
+    /// Index of the currently selected muzzle slot.
+    pub fn active_muzzle_index(&self) -> usize {
+        self.active_muzzle_index as usize
+    }
+
+    /// All ten configured muzzle slots on this weapon extension.
+    pub fn muzzles(&self) -> &[ExWeaponMuzzleSlot; 10] {
+        &self.muzzles
+    }
+
+    /// Copy of the active muzzle slot when in range and enabled, or `None` otherwise.
+    #[allow(deprecated)]
+    pub fn current_muzzle(&self) -> Option<ExWeaponMuzzleSlot> {
+        if (self.active_muzzle_index as usize) >= self.muzzles.len() {
+            return None;
+        }
+        // SAFETY: `ExWeaponMuzzleSlot` is a POD struct initialized by `GetCurrentMuzzle`.
+        let mut slot: ExWeaponMuzzleSlot = unsafe { zeroed_unchecked() };
+        // SAFETY: `active_muzzle_index < 10` was checked above and `GetCurrentMuzzle` only reads `self`.
+        let ok = unsafe { ExWeaponInfo_GetCurrentMuzzle(from_ref(self).cast_mut(), &mut slot) }
+            .get();
+        ok.then_some(slot)
+    }
+
+    /// Advances `active_muzzle_index` to the next enabled muzzle slot, wrapping around the 10-slot array.
+    #[allow(deprecated)]
+    pub fn advance_muzzle(&mut self) {
+        if (self.active_muzzle_index as usize) >= self.muzzles.len() {
+            self.active_muzzle_index = (self.muzzles.len() - 1) as u32;
+        }
+        // SAFETY: `self` is a valid mutable `ExWeaponInfo` with in-range `active_muzzle_index`.
+        unsafe { ExWeaponInfo_AdvanceMuzzle(self) };
+    }
+
+    /// Plays the configured fire sound and emits the active muzzle's particle effect on the owner.
+    #[allow(deprecated)]
+    pub fn emit_muzzle_effect(&mut self, use_core_fallback: bool) {
+        if self.owner().is_none() || (self.active_muzzle_index as usize) >= self.muzzles.len() {
+            return;
+        }
+        // SAFETY: `owner()` and `active_muzzle_index < 10` were verified above.
+        unsafe { ExWeaponInfo_EmitMuzzleEffect(self, BOOL::from(use_core_fallback)) };
+    }
+
+    /// Capacity of the tracked spawned-entity ring buffer.
+    pub fn max_spawned_entities(&self) -> usize {
+        usize::try_from(self.max_spawned_entities).unwrap_or(0)
+    }
+
+    /// Allocates `capacity` tracked spawned-entity handle slots on the scene work heap.
+    #[allow(deprecated)]
+    pub fn alloc_spawned_entity_slots(&mut self, capacity: i32) -> bool {
+        if capacity <= 0 {
+            return false;
+        }
+        // SAFETY: `self` is a valid mutable `ExWeaponInfo` and `g_SceneWorkHeap` is the scene heap.
+        unsafe {
+            ExWeaponInfo_AllocSpawnedEntityArray(
+                self,
+                game_globals().g_SceneWorkHeap.as_ptr(),
+                capacity,
+            )
+        }
+        .get()
+    }
+
+    /// Records `entity` into the next ring-buffer slot, destroying any entity previously stored in that slot.
+    #[allow(deprecated)]
+    pub fn register_spawned_entity(&mut self, entity: &mut Entity) {
+        let cap = self.max_spawned_entities;
+        if self.owner().is_none()
+            || cap <= 0
+            || (cap as usize) > self.spawned_entities.arr.count
+            || self.next_spawn_slot < 0
+            || self.next_spawn_slot >= cap
+        {
+            return;
+        }
+        // SAFETY: `owner()`, handle array length, and `next_spawn_slot` bounds were verified above.
+        unsafe { ExWeaponInfo_RegisterSpawnedEntity(self, entity) };
+    }
+
+    /// Destroys every live entity currently tracked in this weapon's spawned-entity ring buffer.
+    #[allow(deprecated)]
+    pub fn destroy_spawned_entities(&mut self) {
+        let cap = self.max_spawned_entities;
+        if self.owner().is_none() || cap <= 0 || (cap as usize) > self.spawned_entities.arr.count {
+            return;
+        }
+        // SAFETY: `owner()` and handle array bounds were verified above.
+        unsafe { ExWeaponInfo_DestroySpawnedEntities(self) };
+    }
+
+    /// Applies rotation transform `transform` and resets the model on every live tracked spawned entity.
+    #[allow(deprecated)]
+    pub fn transform_spawned_entities(&mut self, transform: &Matrix4x4f) {
+        let cap = self.max_spawned_entities;
+        if cap <= 0 || (cap as usize) > self.spawned_entities.arr.count {
+            return;
+        }
+        // SAFETY: handle array bounds were verified above and the callee only reads `transform`.
+        unsafe { ExWeaponInfo_TransformSpawnedEntities(self, from_ref(transform).cast_mut()) };
+    }
+
+    /// Applies position transform `matrix` to every live tracked spawned entity.
+    #[allow(deprecated)]
+    pub fn transform_spawned_entities_by_matrix(&mut self, matrix: &Matrix4x4f) {
+        let cap = self.max_spawned_entities;
+        if cap <= 0 || (cap as usize) > self.spawned_entities.arr.count {
+            return;
+        }
+        // SAFETY: handle array bounds were verified above and the callee only reads `matrix`.
+        unsafe {
+            ExWeaponInfo_TransformSpawnedEntitiesByMatrix(self, from_ref(matrix).cast_mut());
+        }
+    }
+
+    /// Clamps the remaining lifetime of every tracked `BehaviorBullet` around `base_delay` frames.
+    #[allow(deprecated)]
+    pub fn schedule_spawned_bullets_despawn(&mut self, base_delay: f32) {
+        let cap = self.max_spawned_entities;
+        if cap <= 0 || (cap as usize) > self.spawned_entities.arr.count {
+            return;
+        }
+        // SAFETY: handle array bounds were verified above.
+        unsafe { ExWeaponInfo_ScheduleSpawnedBulletsDespawn(self, base_delay) };
+    }
+
+    /// Detaches every live tracked `BehaviorBullet`, zeroing its attachment offsets and extending its lifetime.
+    #[allow(deprecated)]
+    pub fn detach_bullets(&mut self) {
+        let cap = self.max_spawned_entities;
+        if cap <= 0 || (cap as usize) > self.spawned_entities.arr.count {
+            return;
+        }
+        // SAFETY: handle array bounds were verified above.
+        unsafe { ExWeaponInfo_DetachBullets(self) };
     }
 }

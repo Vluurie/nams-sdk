@@ -45,6 +45,8 @@ fn installer() -> HookInstaller {
     unsafe { transmute(raw) }
 }
 
+
+
 static RESOLVED: Once = Once::new();
 static UNRESOLVED: AtomicUsize = AtomicUsize::new(0);
 static MISSING_ON_BUILD: AtomicUsize = AtomicUsize::new(0);
@@ -116,6 +118,16 @@ pub fn class_order_of_vtable(vtable: usize) -> Option<u32> {
     CLASS_ORDERS.get()?.get(vtable)
 }
 
+/// Every vtable of the game image with its class's inheritance-tree number, in no particular
+/// order; empty before [`resolve_bindings`] ran.
+pub fn class_vtables() -> impl Iterator<Item = (usize, u32)> {
+    CLASS_ORDERS
+        .get()
+        .into_iter()
+        .flat_map(|table| table.entries.iter().copied())
+        .filter(|(vtable, _)| *vtable != 0)
+}
+
 /// `vtable address -> inheritance-tree number`, open addressing with linear probing in a
 /// power-of-two table at most half full, so a lookup is one multiply, one shift and in almost
 /// every case one probe. Addresses the host does not know arrive as 0 and are left out.
@@ -129,7 +141,10 @@ impl ClassOrderTable {
 
     fn build(items: impl Iterator<Item = (usize, u32)>) -> Self {
         let items: Vec<(usize, u32)> = items.filter(|(vtable, _)| *vtable != 0).collect();
-        let bits = (items.len() * 2).max(2).next_power_of_two().trailing_zeros();
+        let bits = (items.len() * 2)
+            .max(2)
+            .next_power_of_two()
+            .trailing_zeros();
         let mut table = Self {
             shift: usize::BITS - bits,
             entries: vec![(0, 0); 1 << bits].into_boxed_slice(),

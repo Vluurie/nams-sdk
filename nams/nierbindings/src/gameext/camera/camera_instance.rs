@@ -13,6 +13,12 @@ impl cCameraInstance {
         self.m_flFar
     }
 
+    /// The vertical field of view in radians the projection matrix is built from; the camera
+    /// stores it when it commits its view.
+    pub fn fov(&self) -> f32 {
+        self.FOV
+    }
+
     /// World-to-view matrix, a right-handed look-at from the eye to the target, rebuilt at every matrix update.
     pub fn view(&self) -> &Matrix4x4f {
         &self.m_View

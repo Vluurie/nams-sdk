@@ -1,7 +1,7 @@
 //! `MJSG` — ModelShaderJackSettingData, `MJFN` — ModelShaderJackFresnelData.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, f32_array, Entry};
+use crate::gameext::est::{Entry, byte_array, f32_array};
 
 /// A five-key curve, shared by `MJFN` and `MJDT`.
 #[derive(Debug, Clone, Copy, Default)]

@@ -10,6 +10,7 @@ use std::mem::transmute;
 use std::ptr::NonNull;
 
 use bindings_enums::enums::cModel::Behavior::EntityFlags;
+use nams_sdk_derive::with_unchecked;
 
 use crate::{
     VTClass,
@@ -18,7 +19,7 @@ use crate::{
         Hw::cVec3,
         Math::cVec4,
         cModel::{
-            Behavior::{Entity, cObj},
+            Behavior::{Behavior, Entity, cObj},
             BehaviorEx::{ExLockOn, ExWeaponInfo},
             Entity::{BoneLookAtController, EntityHandle, EntityManagerEntry},
         },
@@ -31,12 +32,14 @@ use crate::{
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    BoneLookAtController_ClearLookAt, BoneLookAtController_SetLookLimits,
-    BoneLookAtController_SetLookLimitsAsymmetric, EntityHandle_GetExWeaponInfo,
+    BoneLookAtController_ClearLookAt, BoneLookAtController_InitBones,
+    BoneLookAtController_SetLookLimits, BoneLookAtController_SetLookLimitsAsymmetric,
+    EntityHandleRelated_UpdateHeadLookAt, EntityHandle_ClearHpGaugeTimer,
+    EntityHandle_GetExWeaponInfo,
 };
 
 use crate::gameext::cobjext::IscObjChild;
-use crate::gameext::threads::CanTouchEntities;
+use crate::gameext::threads::{CanTouchEntities, Scene};
 
 ///Makes a empty [EntityHandle]
 pub const fn new() -> EntityHandle {
@@ -48,6 +51,17 @@ impl EntityHandle {
     #[inline]
     pub fn get_ex_lockon<'a>(mut self) -> Option<&'a mut ExLockOn> {
         unsafe { EntityHandle_GetExLockOn(&mut self).as_mut() }
+    }
+
+    /// World position of the entity's lock-on point, falling back to its model matrix translation, or `None` when no behavior resolves.
+    #[inline]
+    pub fn lockon_world_position(self) -> Option<cVec3> {
+        let behavior = self.get_behavior::<Behavior>()?;
+        let pos = self.get_ex_lockon().map_or_else(
+            || behavior.model_transform_0x10.m_Matrix.translation(),
+            |lockon| lockon.get_lockon_location(),
+        );
+        Some(pos)
     }
 
     /// Weapon info extension of the entity this handle points to, or `None` when absent.
@@ -234,7 +248,7 @@ impl EntityHandle {
     pub fn set_transparent(&self, transparent: bool) {
         if let Some(behavior) = self.get_behavior_mut::<cObj>() {
             behavior.flag_0x5c0.set_bitn(0, transparent);
-            if behavior.cModel.modelInfoExt.int_0x40 != 0 {
+            if behavior.cModel.modelInfoExt.m_bVisible.get() {
                 behavior.cModel.cMesh2Info.m_Flags.set_bitn(2, transparent);
                 behavior.modelInfoExt.set_visibility(transparent);
             }
@@ -262,11 +276,7 @@ impl EntityHandle {
     }
 
     /// Emits a particle effect on this entity handle
-    pub fn emit_particle(
-        &self,
-        model_index: crate::bindings::app::Enums::eObj,
-        particle: i32,
-    ) {
+    pub fn emit_particle(&self, model_index: crate::bindings::app::Enums::eObj, particle: i32) {
         if self.get_entity_mut().is_none() {
             return;
         }
@@ -303,6 +313,14 @@ impl EntityHandle {
     /// it every frame it should stay. `with_warning` only matters for entities with a boss gauge.
     pub fn request_hp_gauge(mut self, with_warning: bool) {
         unsafe { EntityHandle_RequestHpGauge(&mut self, BOOL::from(with_warning)) }
+    }
+
+    /// Clears the active HP gauge display timer for this entity.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn clear_hp_gauge_timer(mut self, _scene: &mut Scene<'_>) {
+        // SAFETY: `self` is a valid local handle and `&mut Scene` or caller guarantees safe HUD access.
+        unsafe { EntityHandle_ClearHpGaugeTimer(&mut self) };
     }
 
     /// Whether the handle is empty, its raw value 0.
@@ -369,6 +387,13 @@ impl BoneLookAtController {
     /// Maximum angular speed per tick in radians.
     pub fn max_angular_speed(&self) -> f32 {
         self.max_angular_speed
+    }
+
+    /// Binds this look-at controller to `entity` with primary head `bone_a` and secondary neck `bone_b`.
+    #[allow(deprecated)]
+    pub fn init_bones(&mut self, entity: &mut Entity, bone_a: i32, bone_b: i32) {
+        // SAFETY: `self` and `entity` are live mutable instances for the call.
+        unsafe { BoneLookAtController_InitBones(self, entity, bone_a, bone_b) };
     }
 
     /// Resets look-at angles to zero and clears the active bone rotation override on the owning skeleton.
@@ -446,5 +471,16 @@ impl BoneLookAtController {
                 BOOL::from(reset_current),
             )
         };
+    }
+
+    /// Steps head and neck bone rotation toward `target_pos`, or returns smoothly to neutral when `None`.
+    #[allow(deprecated)]
+    pub fn update_head_look_at(&mut self, target_pos: Option<cVec3>) {
+        let (mut pos, enabled) = match target_pos {
+            Some(pos) if pos.is_finite() => (pos, 1),
+            _ => (cVec3::ZERO, 0),
+        };
+        // SAFETY: `self` is a live `BoneLookAtController`, `pos` is a valid local vector, and owner resolution is null-checked.
+        unsafe { EntityHandleRelated_UpdateHeadLookAt(self, &mut pos, enabled) };
     }
 }

@@ -4,6 +4,8 @@
 
 use std::ffi::CStr;
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::UI::Achievement_ALL;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
@@ -13,6 +15,7 @@ use crate::bindings::funcgen::Funcs::{
 use crate::gameext::threads::Scene;
 
 /// Whether `achievement` is currently unlocked for the active user.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn has_achievement(_scene: &Scene<'_>, achievement: Achievement_ALL) -> bool {
     // SAFETY: `Achievement_has` validates the user and achievement device pointers and acquires its internal lock.
@@ -20,6 +23,7 @@ pub fn has_achievement(_scene: &Scene<'_>, achievement: Achievement_ALL) -> bool
 }
 
 /// Unlocks `achievement` for the active user; returns false when locked out or unavailable.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn unlock_achievement(_scene: &mut Scene<'_>, achievement: Achievement_ALL) -> bool {
     // SAFETY: `&mut Scene` serializes scene-thread writes and `Achievement_set` acquires its own lock.
@@ -27,6 +31,7 @@ pub fn unlock_achievement(_scene: &mut Scene<'_>, achievement: Achievement_ALL) 
 }
 
 /// Increments the earnable progress counter for `achievement` and unlocks it upon reaching its target.
+#[with_unchecked]
 #[allow(deprecated)]
 pub fn increment_achievement_progress(_scene: &mut Scene<'_>, achievement: Achievement_ALL) {
     // SAFETY: `&mut Scene` serializes scene-thread writes and `Achievement_increment` acquires its own lock.

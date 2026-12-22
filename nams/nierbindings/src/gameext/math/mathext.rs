@@ -11,21 +11,25 @@ use crate::{
         cModel::cModelWork::Camera::EulerOrder,
         funcgen::Funcs::{
             self, Hw_cVec3_CalculateNormalizedVectorAngleRadians, Hw_cVec4_RotateByViewangles,
-            createRotationMatrixFromAxisAngle,
             Matrix4x4f_BuildRotationX, Matrix4x4f_BuildRotationY, Matrix4x4f_FromCameraPTU,
-            Matrix4x4f_Identity, Matrix4x4f_TransformFirstRowByMatrix,
-            Matrix4x4f_Transpose, NormalizeAngle,
-            cBoundingBox_overlapsOther,
-            cVec4_RotateByDegrees, cVec4_Scale,
+            Matrix4x4f_TransformFirstRowByMatrix, Matrix4x4f_Transpose, NormalizeAngle,
+            cBoundingBox_overlapsOther, cVec4_RotateByDegrees, cVec4_Scale,
+            createRotationMatrixFromAxisAngle,
         },
     },
     zeroed_unchecked,
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Hw_cVec4_TransformCoord, LerpAngle, Matrix4x4f_RotationTowards, RotateVectorAboutAxis,
-    SquaredEuclidianDistance, _Matrix4x4f_SetTranslation, cVec4_RotateAboutX,
-    cVec4_TransformDirection,
+    BuildTransformationMatrix, Hw_cVec3_NormalizeAngles, Hw_cVec3_RotateZ,
+    Hw_cVec4_TransformCoord, LerpAngle, Matrix4x4f_CalculateZAxisRollMatrix,
+    Matrix4x4f_ExtractEulerAngles, Matrix4x4f_FromAxisAngle, Matrix4x4f_RotationTowards,
+    Matrix_related_scale, QuatSlerp, QuatToEuler_NearestTo, QuaternionFromVectors,
+    RotateVectorAboutAxis,
+    SquaredEuclidianDistance, SquaredEuclidianDistanceXZ, Vec3_AngleBetween,
+    _Matrix4x4f_SetTranslation, cVec4_RotateAboutX, cVec4_TransformDirection, cVec4_YawBetweenXZ,
+    euler_to_quaternion, matrix_to_euler, multiply_quaternions, quaternion_to_euler,
+    rotateVectorAroundAxis,
 };
 
 /// Extension trait for angle normalization on f32.
@@ -65,7 +69,15 @@ pub fn sincosf(angle: f32) -> (f32, f32) {
     )
 }
 
-pub use super::crt_math::atan2f;
+pub use super::crt_math::{atan2f, sinf};
+
+/// Converts quaternion `quat` to euler angles in radians for `order`, choosing the representation closest to `ref_euler`.
+#[allow(deprecated)]
+pub fn quat_to_euler_nearest(mut quat: cVec4, mut ref_euler: cVec3, order: EulerOrder) -> cVec3 {
+    let mut out = cVec3::ZERO;
+    unsafe { QuatToEuler_NearestTo(&mut out, &mut quat, &mut ref_euler, order) };
+    out
+}
 
 /// Rounds `x` up to the next whole number; NaN and values of magnitude 2^31 or more come back unchanged, and a negative fraction above -1 gives +0.0.
 pub fn game_ceil(x: f32) -> f32 {
@@ -119,6 +131,15 @@ impl Hw::cVec3 {
         }
     }
 
+    /// Squared horizontal distance between the XZ components of both vectors.
+    #[allow(deprecated)]
+    pub fn squared_distance_xz(&self, other: &cVec3) -> f32 {
+        // SAFETY: both vectors are valid references only read by the distance calculation.
+        unsafe {
+            SquaredEuclidianDistanceXZ(from_ref(self).cast_mut(), from_ref(other).cast_mut())
+        }
+    }
+
     /// The dot product of the xyz of both vectors.
     pub fn dot(&self, other: &cVec3) -> f32 {
         self.x * other.x + self.y * other.y + self.z * other.z
@@ -142,6 +163,54 @@ impl Hw::cVec3 {
             self.y,
             self.z * cos - self.x * sin,
         )
+    }
+
+    /// Angle in radians between two unit vectors via the clamped dot product's arccosine.
+    #[allow(deprecated)]
+    pub fn unit_angle_between(&self, other: &Self) -> f32 {
+        // SAFETY: `self` and `other` are valid references only read by `Vec3_AngleBetween`.
+        unsafe { Vec3_AngleBetween(from_ref(self).cast_mut(), from_ref(other).cast_mut()) }
+    }
+
+    /// Wraps the x, y, and z euler angles of this vector into `[-PI, PI]`.
+    #[allow(deprecated)]
+    pub fn normalize_angles(&self) -> Self {
+        let mut out = *self;
+        // SAFETY: `out` is writable and `self` is only read by `Hw_cVec3_NormalizeAngles`.
+        unsafe { Hw_cVec3_NormalizeAngles(&mut out, from_ref(self).cast_mut()) };
+        out
+    }
+
+    /// Rotates this vector around the z axis by `angle_z` radians.
+    #[allow(deprecated)]
+    pub fn rotate_z(&self, angle_z: f32) -> Self {
+        let mut out = cVec3::ZERO;
+        // SAFETY: `out` is writable and `self` is only read by `Hw_cVec3_RotateZ`.
+        unsafe { Hw_cVec3_RotateZ(&mut out, from_ref(self).cast_mut(), angle_z) };
+        out
+    }
+
+    /// Converts these euler angles in radians into a quaternion for `order`.
+    #[allow(deprecated)]
+    pub fn to_quaternion(&self, order: EulerOrder) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `out` is writable and `self` is only read by `euler_to_quaternion`.
+        unsafe { euler_to_quaternion(&mut out, from_ref(self).cast_mut(), order) };
+        out
+    }
+
+    /// Returns a point shifted from `self` toward `target` by `distance`, or `None` when the two points coincide.
+    pub fn offset_toward(self, target: cVec3, distance: f32) -> Option<cVec3> {
+        let mut dir = target - self;
+        if !(dir.squared_sum() > 0.0) {
+            return None;
+        }
+        dir.normalize();
+        Some(cVec3::new(
+            self.x + dir.x * distance,
+            self.y + dir.y * distance,
+            self.z + dir.z * distance,
+        ))
     }
 }
 
@@ -231,14 +300,91 @@ impl Math::cVec4 {
         }
         out
     }
+
+    /// Spherically interpolates between quaternions `self` and `other` by factor `t`.
+    #[allow(deprecated)]
+    pub fn quat_slerp(mut self, mut other: cVec4, t: f32) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `out`, `self`, and `other` are valid local vectors.
+        unsafe { QuatSlerp(&mut out, &mut self, &mut other, t) };
+        out
+    }
+
+    /// Builds a unit quaternion rotating direction `from` onto direction `to`.
+    #[allow(deprecated)]
+    pub fn quat_from_vectors(mut from: cVec3, mut to: cVec3) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `out`, `from`, and `to` are valid local vectors.
+        unsafe { QuaternionFromVectors(&mut out, &mut from, &mut to) };
+        out
+    }
+
+    /// Multiplies quaternion `self` by quaternion `rhs`.
+    #[allow(deprecated)]
+    pub fn quat_mul(mut self, mut rhs: cVec4) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `out`, `self`, and `rhs` are valid local vectors.
+        unsafe { multiply_quaternions(&mut out, &mut self, &mut rhs) };
+        out
+    }
+
+    /// Converts quaternion `self` into euler angles in radians for `order`.
+    #[allow(deprecated)]
+    pub fn quat_to_euler(mut self, order: EulerOrder) -> cVec3 {
+        let mut out = cVec3::ZERO;
+        // SAFETY: `out` and `self` are valid local vectors.
+        unsafe { quaternion_to_euler(&mut out, &mut self, order) };
+        out
+    }
+
+    /// Whether any of the x, y, or z components of this vector is NaN.
+    #[inline]
+    pub const fn has_nan_xyz(&self) -> bool {
+        self.x.is_nan() || self.y.is_nan() || self.z.is_nan()
+    }
+
+    /// Divides all four components of this vector by `scalar` using multiplication by `1.0 / scalar`.
+    #[inline]
+    pub const fn div_scalar(&self, scalar: f32) -> Self {
+        let inv = 1.0 / scalar;
+        cVec4::new(self.x * inv, self.y * inv, self.z * inv, self.w * inv)
+    }
+
+    /// Adds the fourth row (`w`) of `mat` to this vector component-wise.
+    #[inline]
+    pub const fn add_matrix_translation(&self, mat: &Matrix4x4f) -> Self {
+        cVec4::new(
+            self.x + mat.w.x,
+            self.y + mat.w.y,
+            self.z + mat.w.z,
+            self.w + mat.w.w,
+        )
+    }
+
+    /// Rotates this vector's xyz by `euler` angles in radians according to `order`.
+    #[allow(deprecated)]
+    pub fn rotated_by_euler(&self, mut euler: cVec4, order: EulerOrder) -> Self {
+        let mut out = cVec4::zero();
+        // SAFETY: `out` is writable and `self` is only read by `rotateVectorAroundAxis`.
+        unsafe {
+            rotateVectorAroundAxis(&mut out, from_ref(self).cast_mut(), &mut euler, order);
+        }
+        out
+    }
+
+    /// Yaw angle in radians from `other` to `self` in the XZ plane, or 0 when coincident.
+    #[allow(deprecated)]
+    pub fn yaw_between_xz(&self, other: &Self) -> f32 {
+        // SAFETY: `self` and `other` are valid references only read by `cVec4_YawBetweenXZ`.
+        unsafe { cVec4_YawBetweenXZ(from_ref(self).cast_mut(), from_ref(other).cast_mut()) }
+    }
 }
 
 impl Math::Matrix4x4f {
     /// The identity matrix.
+    #[inline]
     pub fn identity() -> Self {
-        let mut out: Self = unsafe { zeroed_unchecked() };
-        unsafe { Matrix4x4f_Identity(&mut out) };
-        out
+        Self::IDENTITY
     }
 
     /// The translation of the matrix: the first three values of its fourth row.
@@ -310,6 +456,15 @@ impl Math::Matrix4x4f {
             createRotationMatrixFromAxisAngle(&mut mat, &mut euler, order);
             mat
         }
+    }
+
+    /// Decomposes the rotation of this matrix into euler angles in radians for `order`.
+    #[allow(deprecated)]
+    pub fn to_euler(&self, order: EulerOrder) -> cVec3 {
+        let mut out = cVec4::zero();
+        // SAFETY: `out` is a writable local and `self` is only read by `matrix_to_euler`.
+        unsafe { matrix_to_euler(&mut out, from_ref(self).cast_mut(), order) };
+        out.into()
     }
 
     /// Sets `self` to the product `self × other`, all 4 rows: a transform local to `other` becomes
@@ -392,6 +547,57 @@ impl Math::Matrix4x4f {
         unsafe { _Matrix4x4f_SetTranslation(&mut out, center) };
         out
     }
+
+    /// Builds a transformation matrix from translation `pos`, euler rotation `rot` in radians, and `scale`.
+    #[allow(deprecated)]
+    pub fn from_trs(mut pos: cVec3, mut rot: cVec3, mut scale: cVec3) -> Self {
+        let mut out: Self = unsafe { zeroed_unchecked() };
+        unsafe { BuildTransformationMatrix(&mut out, &mut pos, &mut rot, &mut scale) };
+        out
+    }
+
+    /// Builds a rotation matrix around the z axis by `roll_radians`.
+    #[allow(deprecated)]
+    pub fn rotation_z(roll_radians: f32) -> Self {
+        let mut out: Self = unsafe { zeroed_unchecked() };
+        unsafe { Matrix4x4f_CalculateZAxisRollMatrix(&mut out, roll_radians) };
+        out
+    }
+
+    /// Returns this matrix pre-multiplied by a diagonal scale matrix from `scale`.
+    #[allow(deprecated)]
+    pub fn pre_scaled(&self, mut scale: cVec3) -> Self {
+        let mut out: Self = unsafe { zeroed_unchecked() };
+        // SAFETY: `out` is writable, `scale` is a local, and `self` is only read.
+        unsafe { Matrix_related_scale(&mut out, &mut scale, from_ref(self).cast_mut()) };
+        out
+    }
+
+    /// Adds `delta` to this matrix's fourth row and sets `w.w` to 1.0.
+    #[inline]
+    pub const fn translate_w(&mut self, delta: cVec3) {
+        self.w.x += delta.x;
+        self.w.y += delta.y;
+        self.w.z += delta.z;
+        self.w.w = 1.0;
+    }
+
+    /// Extracts scale-normalized euler angles in radians from this matrix's rotation rows.
+    #[allow(deprecated)]
+    pub fn extract_euler_angles(&self) -> cVec3 {
+        let mut out = cVec3::ZERO;
+        // SAFETY: `out` is writable and `self` is only read by `Matrix4x4f_ExtractEulerAngles`.
+        unsafe { Matrix4x4f_ExtractEulerAngles(&mut out, from_ref(self).cast_mut()) };
+        out
+    }
+
+    /// Builds a rotation matrix around `axis` by `angle` radians.
+    #[allow(deprecated)]
+    pub fn from_axis_angle(mut axis: cVec4, angle: f32) -> Self {
+        let mut out: Self = unsafe { zeroed_unchecked() };
+        unsafe { Matrix4x4f_FromAxisAngle(&mut out, &mut axis, angle) };
+        out
+    }
 }
 
 impl Math::cVec4 {
@@ -410,8 +616,8 @@ impl cBoundingBox {
         let mut res: cBoundingBox = unsafe { zeroed_unchecked() };
         res.m_vMax = cVec3::new(start.x.min(end.x), start.y.min(end.y), start.z.min(end.z));
         res.m_vMin = cVec3::new(start.x.max(end.x), start.y.max(end.y), start.z.max(end.z));
-        res.m_vMax.float_0xc = 1.0;
-        res.m_vMin.float_0xc = 1.0;
+        res.m_vMax.w = 1.0;
+        res.m_vMin.w = 1.0;
         res
     }
 

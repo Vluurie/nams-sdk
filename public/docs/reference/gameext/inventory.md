@@ -4,7 +4,7 @@ _Generated from the comments in the source._
 
 ## `nierbindings::gameext::inventory`
 
-Contains extension methods for inventory related things like [items] or [pluginchips]
+Contains extension methods for inventory related things like `items` or `pluginchips`
 
 Source: [mod.rs](../../../../nams/nierbindings/src/gameext/inventory/mod.rs)
 
@@ -64,6 +64,8 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn ItemManager::use_item_with_healing_multiplier(&mut self, item: EItemId, multiplier: f32) -> bool` | Uses one `item` on the controlled character as the item menu does, the heal of `item_rec_S`/`M`/`L`/`All` scaled by `multiplier` (share of maximum health × `multiplier`): recovery and buff items take effect, count as used and lose one, wearable items are put on or taken off; false when the item cannot be used, no character is controlled, or an active session rule blocks item use. |
 | `fn ItemManager::buy_price(&mut self, item: EItemId) -> i32` | Base buy price of `item` in G before any shop rate multiplier. |
 | `fn ItemManager::sell_price(&mut self, item: EItemId) -> i32` | Sell price of `item` in G. |
+| `fn ItemManager::set_buy_price(&mut self, item: EItemId, price: i32) -> bool` | Sets the buy price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry. |
+| `fn ItemManager::set_sell_price(&mut self, item: EItemId, price: i32) -> bool` | Sets the sell price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry. |
 | `fn ItemManager::item_id_type(&mut self, item: EItemId) -> EItemIdType` | Category enum of `item` as classified by the item manager. |
 | `fn PlayerItemManager::add_money(&mut self, amount: i32)` | Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement. |
 | `fn PlayerItemManager::count_item_pickup(&mut self)` | Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects. |
@@ -80,7 +82,7 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn ItemType::id_ranges(&self) -> &'static [(u32, u32)]` | Inclusive numeric id ranges this type occupies. Mirrors `EItemId::get_item_type`. Some types (Achievement) span two ranges. Use this to enumerate items by id — `EItemId::iter()` only yields the named enum variants, which do NOT cover the chip range, so iterating the enum silently drops chips. |
 | `fn InventoryItem::get_item_type(&self) -> Option<ItemType>` | The kind of this slot's item by id range, as `EItemId::get_item_type`. |
 | `fn add_weapon(weapon_id: i32, level: u32) -> bool` | Gives the current save the weapon `weapon_id` (its item id) at `level`: an owned weapon is raised to `level` when that is higher, otherwise the first slot whose id is 0 or -1 takes it, and either way its new flag is set; false when it is not owned and all 80 weapon slots are taken. |
-| `fn remove_weapon(weapon_id: i32) -> bool` | Removes the weapon `weapon_id` from the current save, clearing its slot to id 0, level 0 and no new flag; false when it is not owned. |
+| `fn remove_weapon(weapon_id: i32) -> bool` | Removes the weapon `weapon_id` from the current save, clearing its slot to empty (`-1`), level 0 and no new flag; false when it is not owned. |
 | `fn get_weapon_level(weapon_id: i32) -> i32` | Level of the weapon `weapon_id` in the current save, -1 when it is not owned. |
 | `fn set_weapon_level(weapon_id: i32, level: i32)` | Sets the upgrade level of an unlocked weapon in the current save. |
 | `fn get_chip_count(item_id: i32) -> i32` | Number of chips with item id `item_id` in the current save, not counting chips flagged as pending deletion. |
@@ -89,7 +91,8 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn unlock_achievement(item_id: i32) -> bool` | Unlocks the achievement `eitemid_to_achievement` maps `item_id` to and returns true; false, with nothing unlocked, for an id it does not map. |
 | `fn has_achievement(item_id: i32) -> bool` | Whether the achievement `eitemid_to_achievement` maps `item_id` to is unlocked; false for an id it does not map. |
 | `fn has_pod_program(item_id: i32) -> bool` | True when the current save has obtained the pod program `item_id`; false for an id that is not a pod program. |
-| `fn remove_item(id: EItemId) -> bool` | Removes one `id` from the current save: a weapon or a chip through `remove_weapon` or `remove_chip`, any other kind by taking 1 from its slot among the first 256 item slots and emptying the slot at 0; false for an id outside every item range or when no such slot holds it. |
+| `fn remove_pod_program(item_id: EItemId) -> bool` | Removes the pod program `item_id` from the current save and unequips it from any pod slot; false when it is not obtained or not a pod program. |
+| `fn remove_item(id: EItemId) -> bool` | Removes one `id` from the current save: a weapon, chip, or pod program through its dedicated remover, any other kind by taking 1 from its slot across all 456 item slots and emptying the slot at 0; false for an id outside every item range or when no slot holds it. |
 | `fn add_item(id: EItemId, quantity: u32)` | Adds `quantity` of `id` to the current save: a weapon at level 1 (an owned one keeps its level), a chip through `add_chip` with its default weight, ids 4001–4008 and 5020–5047 unlock their achievement instead, and every other id goes through `ItemManager::add_item`. |
 | `fn add_chip(id: EItemId, quantity: u32, weight: Option<u32>)` | Adds a chip to the player's inventory. If `weight` is `None`, the chip's default max capacity is used. |
 | `fn get_player_item_count(item_id: u32) -> i32` | Returns how many of the given item the player currently holds. 0 = not owned, 1 = owned (binary categories), N = actual count (consumables/materials). |
@@ -104,31 +107,35 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn Pl0000::exp(&mut self) -> i32` | Experience points this character's level is computed from: its own value for pl0300, pl0400, pl0500 and pl0600, the current save's for every other character; setting a level or adding experience writes only the save's value. |
 | `fn Pl0000::next_level_exp(&mut self) -> i32` | Minimum experience points of the level after this character's current one; at level 99, or past the last row of its experience table, the last row's own threshold. |
 | `fn ExExpInfo::row_for_exp(&mut self, exp: i32) -> &Level_t` | Level row for `exp` experience points: scanning up from row 0, the last row whose minimum experience is at or below `exp`, and row 0 below the first threshold or for an empty table; enemy experience gain also looks up its own table with a level instead of experience. |
-| `fn iter_items() -> Vec<InventoryItem>` | Copies of the filled slots (quantity not 0) among the current save's first 256 item slots; the 200 extra slots are not included. |
-| `fn iter_items_mut<'a>() -> Vec<&'a mut InventoryItem>` | The filled slots (quantity not 0) among the current save's first 256 item slots, mutable; the 200 extra slots are not included. |
-| `fn clear_items()` | Empties the current save's first 256 item slots (id `invalid`, quantity 0); the 200 extra slots are left as they are. |
+| `fn ExExpInfo::row_for_level(&self, level: i32) -> &Level_t` | Level row for 1-based `level`, clamped to the table's populated level range and inline array bounds. |
+| `fn ExExpInfo::level_count(&self) -> usize` | Number of populated level entries in this table. |
+| `fn ExExpInfo::init_default_level_table(&mut self)` | Populates the table with the built-in default progression stats across all 99 levels. |
+| `fn iter_items() -> Vec<InventoryItem>` | Copies of the filled slots (quantity not 0) across all 456 item slots of the current save. |
+| `fn iter_items_mut<'a>() -> Vec<&'a mut InventoryItem>` | The filled slots (quantity not 0) across all 456 item slots of the current save, mutable. |
+| `fn clear_items()` | Empties all 456 item slots of the current save (id `invalid`, quantity 0). |
 | `trait ItemExt` |  |
 | `fn PlayerData::remove_chip(&mut self, item_id: i32) -> bool` | Deletes the first chip with item id `item_id` from this player data, equipped or not, by emptying its slot (every field -1); chips flagged as pending deletion are skipped, and false means none was found. |
 | `fn PlayerData::add_weapon(&mut self, weapon_id: i32, level: u32) -> bool` | Gives this player data the weapon `weapon_id` (its item id) at `level`: an owned weapon is raised to `level` when that is higher, otherwise the first slot whose id is 0 or -1 takes it, and either way its new flag is set; false when it is not owned and all 80 weapon slots are taken. |
-| `fn PlayerData::remove_weapon(&mut self, weapon_id: i32) -> bool` | Removes the weapon `weapon_id` from this player data, clearing its slot to id 0, level 0 and no new flag; false when it is not owned. |
+| `fn PlayerData::remove_weapon(&mut self, weapon_id: i32) -> bool` | Removes the weapon `weapon_id` from this player data, clearing its slot to empty (`-1`), level 0 and no new flag; false when it is not owned. |
+| `fn PlayerData::remove_pod_program(&mut self, item_id: EItemId) -> bool` | Removes the pod program `item_id` from this player data and unequips it from any pod slot; false when it is not obtained or not a pod program. |
 | `fn PlayerData::get_weapon_level(&self, weapon_id: i32) -> i32` | Level of the weapon `weapon_id` in this player data, -1 when it is not owned. |
-| `fn PlayerData::remove_item(&mut self, id: EItemId) -> bool` | Removes one `id` from this player data: a weapon or a chip through `remove_weapon` or `remove_chip`, any other kind by taking 1 from its slot among the first 256 item slots and emptying the slot at 0; false for an id outside every item range or when no such slot holds it. |
-| `fn PlayerData::iter_items(&self) -> Vec<InventoryItem>` | Copies of the filled slots (quantity not 0) among this player data's first 256 item slots; the 200 extra slots are not included. |
-| `fn PlayerData::iter_items_mut(&mut self) -> Vec<&mut InventoryItem>` | The filled slots (quantity not 0) among this player data's first 256 item slots, mutable; the 200 extra slots are not included. |
-| `fn PlayerData::clear_items(&mut self)` | Empties this player data's first 256 item slots (id `invalid`, quantity 0); the 200 extra slots are left as they are. |
-| `fn PlayerData::clear_items_except(&mut self, kept: &[EItemId])` | Empties every slot of the inventory except those that hold one of `kept`. |
-| `fn PlayerData::consumable_count(&self, id: EItemId) -> i32` | How many of the consumable `id` this inventory holds. |
-| `fn PlayerData::set_consumable(&mut self, id: EItemId, count: i32) -> bool` | Makes this inventory hold `count` of the consumable `id`: in the slot that holds it, or in the first empty one. None of it empties its slot. `false` when it has no slot and none is empty. |
+| `fn PlayerData::remove_item(&mut self, id: EItemId) -> bool` | Removes one `id` from this player data: a weapon, chip, or pod program through its dedicated remover, any other kind by taking 1 from its slot across all 456 item slots and emptying the slot at 0; false for an id outside every item range or when no slot holds it. |
+| `fn PlayerData::iter_items(&self) -> Vec<InventoryItem>` | Copies of the filled slots (quantity not 0) across all 456 item slots of this player data. |
+| `fn PlayerData::iter_items_mut(&mut self) -> Vec<&mut InventoryItem>` | The filled slots (quantity not 0) across all 456 item slots of this player data, mutable. |
+| `fn PlayerData::clear_items(&mut self)` | Empties all 456 item slots of this player data (id `invalid`, quantity 0). |
+| `fn PlayerData::clear_items_except(&mut self, kept: &[EItemId])` | Empties every slot across all 456 item slots except those that hold one of `kept`. |
+| `fn PlayerData::consumable_count(&self, id: EItemId) -> i32` | How many of the consumable `id` this inventory holds across all 456 item slots. |
+| `fn PlayerData::set_consumable(&mut self, id: EItemId, count: i32) -> bool` | Makes this inventory hold `count` of the consumable `id` across all 456 item slots: in the slot that holds it, or in the first empty one; zero or negative empties its slot, and `false` means no slot held it and none was empty. |
 | `fn PlayerData::iter_chips(&self) -> Vec<&PluginChip>` | Iterates through all owned chips, whether equipped or not. |
 | `fn PlayerData::iter_chips_mut(&mut self) -> Vec<&mut PluginChip>` | Mutably iterates through all owned chips, whether equipped or not. |
-| `const fn PlayerData::get_cur_pluginchip_set(&self) -> ChipSet` | Returns the currently active [ChipSet] (e.g. [ChipSet::A]) |
-| `fn PlayerData::clear_chips(&mut self)` | Unequips and removes all [PluginChip]s |
+| `const fn PlayerData::get_cur_pluginchip_set(&self) -> ChipSet` | Returns the currently active [ChipSet] (e.g. `ChipSet::A`) |
+| `fn PlayerData::clear_chips(&mut self)` | Unequips and removes all `PluginChip`s |
 | `fn PlayerInventoryWithCounters::add_chip(&mut self, id: EItemId, quantity: u32, weight: Option<u32>)` | Adds a chip to the player's inventory. If `weight` is `None`, the chip's default max capacity is used. |
 | `fn PlayerInventoryWithCounters::add_item(&mut self, id: EItemId, quantity: u32)` | Same as the free `add_item`, except that weapons go to the player data this inventory points at and chips are added through this inventory. |
 
 ## `nierbindings::gameext::inventory::pluginchips`
 
-Contains methods for clearing, viewing and equipping [PluginChip]s
+Contains methods for clearing, viewing and equipping `PluginChip`s
 
 Source: [pluginchips.rs](../../../../nams/nierbindings/src/gameext/inventory/pluginchips.rs)
 
@@ -139,9 +146,9 @@ Source: [pluginchips.rs](../../../../nams/nierbindings/src/gameext/inventory/plu
 | `fn chip_category(chip_index: ChipId) -> i32` | The category, 0 to 4, that chip type `chip_index` belongs to in a fixed table; -1 for a type outside 1 to 63. |
 | `fn set_chip_weight(slot: usize, weight: u32) -> bool` | Sets the slot cost of the chip in chip slot `slot` of the current save; false when `slot` is 300 or more, the slot is empty, or its chip is flagged as pending deletion. |
 | `fn remove_chip_at(slot: usize) -> bool` | Empties chip slot `slot` of the current save (every field -1, which also clears its set positions); false when `slot` is 300 or more or the slot is already empty. |
-| `fn PluginChip::new(basecode: u32, id: u32, chip_index: ChipId, chip_level: u32, slot_cost: u32, slot_a_pos: u32, slot_b_pos: u32, slot_c_pos: u32) -> Self` | Makes a new [PluginChip] |
-| `fn PluginChip::is_equipped(&self, player_data: &PlayerData) -> bool` | Whether or not the chip is currently equipped, takes the currently active [ChipSet] into account |
-| `fn PluginChip::equip(&mut self, chipset: ChipSet)` | equips a plugin chip in the active [ChipSet] into account |
+| `fn PluginChip::new(basecode: u32, id: u32, chip_index: ChipId, chip_level: u32, slot_cost: u32, slot_a_pos: u32, slot_b_pos: u32, slot_c_pos: u32) -> Self` | Makes a new `PluginChip` |
+| `fn PluginChip::is_equipped(&self, player_data: &PlayerData) -> bool` | Whether or not the chip is currently equipped, takes the currently active `ChipSet` into account |
+| `fn PluginChip::equip(&mut self, chipset: ChipSet)` | equips a plugin chip in the active `ChipSet` into account |
 
 ## `nierbindings::gameext::inventory::shop`
 
@@ -152,6 +159,8 @@ Source: [shop.rs](../../../../nams/nierbindings/src/gameext/inventory/shop.rs)
 | Item | What it does |
 | --- | --- |
 | `fn shop_items(_scene: &mut Scene<'_>, shop: &CStr, state: &CStr) -> Option<Vec<EItemId>>` | Items the shop named `shop` sells in its state `state` (such as `Shop/2`), read from the shop table without the shop screen, with the items content mods add to that shop, the current shop and its list put back afterwards; a state the shop does not list reads as its first; `None` when the shop is not in the table (also for a shop only content mods define), the table is not loaded or `shop` is 32 bytes or longer. |
+| `fn ItemManager::shop_stock(&self) -> &[EItemId]` | Current shop's populated item list (up to 64 entries). |
+| `fn ItemManager::set_shop_stock(&mut self, items: &[EItemId])` | Replaces the current shop's item list with up to 64 entries from `items`, clearing unused slots. |
 
 ## `nierbindings::gameext::inventory::weapon_table`
 

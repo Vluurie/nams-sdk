@@ -70,7 +70,7 @@ Each entry has its own settings:
 
 | Setting | What it does |
 | --- | --- |
-| Show game.bin as the main module | Lets a mod that reads the game's memory find the game. Leave it on unless the mod is made to work with `NAMS.exe`. |
+| Show the game image as the main module | Lets a mod that reads the game's memory find the game. Leave it on unless the mod is made to work with `NAMS.exe`. |
 | Show NieRAutomata.exe as the main exe | Gives mods that check the exe name or the exe file the `NieRAutomata.exe` of your install. |
 | Game version the mod sees | Pick the game version the mod was made for. A mod made for the 2021 version reads the wrong memory on the 2026 update unless the mod supports it. |
 | Log the game code this mod changes | Writes every place in the game code the mod changed to `nams.log`. |

@@ -7,10 +7,11 @@ mod custom_action;
 mod custom_behavior;
 mod input;
 mod paths;
+mod with_unchecked;
 
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as TokenStream2;
-use syn::{DeriveInput, parse_macro_input};
+use syn::{DeriveInput, ItemFn, parse_macro_input};
 
 #[proc_macro_derive(CustomAction, attributes(action, base, field, runtime))]
 pub fn derive_custom_action(input: TokenStream) -> TokenStream {
@@ -35,6 +36,14 @@ pub fn derive_action_enum(input: TokenStream) -> TokenStream {
 #[proc_macro_derive(Abi)]
 pub fn derive_abi(input: TokenStream) -> TokenStream {
     expand(input, abi::expand)
+}
+
+#[proc_macro_attribute]
+pub fn with_unchecked(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(item as ItemFn);
+    with_unchecked::expand(attr.into(), input)
+        .unwrap_or_else(syn::Error::into_compile_error)
+        .into()
 }
 
 fn expand(

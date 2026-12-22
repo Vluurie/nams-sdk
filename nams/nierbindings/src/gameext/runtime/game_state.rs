@@ -1,6 +1,8 @@
 //! Game state globals: whether the main loop is in play or loading, and which situation flags are
 //! set, a cutscene for example.
 
+use nams_sdk_derive::with_unchecked;
+
 use crate::bindings::Fw::MainSceneState;
 use crate::bindings::Hw::WinFocusFlags;
 use crate::bindings::GameGlobals;
@@ -13,7 +15,8 @@ use crate::bindings::funcgen::Funcs::{
     read_controller_state as game_read_controller_state,
 };
 use crate::bindings::lib::Game::{
-    GAME_FLAGS_BITS_1, GameFlagSets, STA_FLAGS_BITS_0, STA_FLAGS_BITS_1, STOP_FLAGS_BITS_0,
+    DBG_FLAGS_BITS_2, GAME_FLAGS_BITS_1, GameFlagSets, STA_FLAGS_BITS_0, STA_FLAGS_BITS_1,
+    STOP_FLAGS_BITS_0,
 };
 use crate::{NAMSToString, game_globals};
 
@@ -141,7 +144,7 @@ pub fn can_render_primitives() -> bool {
     !is_loading && !is_menu_blocking && is_renderable_phase && is_not_playing_phase_event
 }
 
-/// `IsInputDisabled()`, which only returns the `DISABLE_INPUT` global.
+/// Whether player input is currently disabled.
 pub fn input_disabled() -> bool {
     game_globals().DISABLE_INPUT.get()
 }
@@ -171,6 +174,18 @@ pub fn fast_travel_active() -> bool {
         .contains(STA_FLAGS_BITS_0::STA_FAST_TRAVEL)
 }
 
+/// Whether enemy wait mode is active (debug wait flag or scripted wait status flag).
+pub fn enemies_wait_active() -> bool {
+    let gg = game_globals();
+    gg.g_DebugFlags
+        .DBG_FLAGS_2
+        .contains(DBG_FLAGS_BITS_2::DBG_EM_WAIT_MODE)
+        || gg
+            .g_GameFlagSets
+            .STA_FLAGS_1
+            .contains(STA_FLAGS_BITS_1::STA_EM_WAIT)
+}
+
 /// Window focus bits of `mask` that are currently set.
 #[allow(deprecated)]
 pub fn test_win_focus_flags(mask: WinFocusFlags) -> WinFocusFlags {
@@ -178,7 +193,9 @@ pub fn test_win_focus_flags(mask: WinFocusFlags) -> WinFocusFlags {
 }
 
 /// Whether the pause manager is in its open-menu or its equipment-options state.
+#[with_unchecked]
 pub fn pause_or_equip_menu_open(_input: &impl CanReadInput) -> bool {
+    // SAFETY: caller upholds thread invariants for reading the pause-manager state scalar.
     let state = unsafe { *((*GameGlobals::ptr()).SET_PAUSE_MENU_OPTION.as_ptr() as *const PauseManagerState) };
     state == PauseManagerState::STATE_OPEN_MENU || state == PauseManagerState::STATE_EQUIP_OPTIONS
 }

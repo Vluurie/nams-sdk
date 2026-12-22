@@ -1,15 +1,21 @@
 use std::ptr::from_ref;
 
-use crate::bindings::{
-    BOOL,
-    Hw::cVec3,
-    cModel::BehaviorEx::{ExLockOn, ExLockOnMode},
-};
+use nams_sdk_derive::with_unchecked;
+
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     ExLockOn_AddToLockonList, ExLockOn_GetLockonLocation, ExLockOn_GetLookAtLocation,
-    ExLockOn_SetLockonPoint, ExLockOn_SetLookAtPoint, ExLockOn_SetMode,
+    ExLockOn_GetSecondaryWorldPosition, ExLockOn_GetWorldPosition, ExLockOn_IsOnScreen,
+    ExLockOn_SetBoneAndOffset0x38, ExLockOn_SetLockonPoint, ExLockOn_SetLookAtPoint,
+    ExLockOn_SetMode, ExLockOn_SetSecondaryBoneAndOffset, ExLockOn_vOnDetach,
 };
+use crate::bindings::{
+    BOOL,
+    Hw::cVec3,
+    Math::cVec4,
+    cModel::BehaviorEx::{ExLockOn, ExLockOnMode},
+};
+use crate::gameext::threads::Scene;
 
 impl ExLockOn {
     /// Takes the owner's entity out of the lock-on list and adds it again under `mode`; the extension must have an owner, which is not checked.
@@ -136,5 +142,68 @@ impl ExLockOn {
         // SAFETY: `self` is a live `ExLockOn` with an owner the call only reads; `out` is a local.
         unsafe { ExLockOn_GetLookAtLocation((&raw const *self).cast_mut(), &mut out) };
         out
+    }
+
+    /// World position of the screen-visibility check point on this extension, or zero without an owner.
+    #[allow(deprecated)]
+    pub fn screen_check_world_position(&self) -> cVec4 {
+        let mut out = cVec4::zero();
+        if self.owner().is_none() {
+            return out;
+        }
+        // SAFETY: `owner()` verified a live owning behavior and `out` is a local written by the callee.
+        unsafe { ExLockOn_GetWorldPosition(from_ref(self).cast_mut(), &mut out) };
+        out
+    }
+
+    /// World position of the secondary target point on this extension, or zero without an owner.
+    #[allow(deprecated)]
+    pub fn secondary_world_position(&self) -> cVec4 {
+        let mut out = cVec4::zero();
+        if self.owner().is_none() {
+            return out;
+        }
+        // SAFETY: `owner()` verified a live owning behavior and `out` is a local written by the callee.
+        unsafe { ExLockOn_GetSecondaryWorldPosition(from_ref(self).cast_mut(), &mut out) };
+        out
+    }
+
+    /// Whether the screen-visibility check point projects within the active viewport bounds.
+    #[allow(deprecated)]
+    pub fn is_on_screen(&self) -> bool {
+        if self.owner().is_none() {
+            return false;
+        }
+        // SAFETY: `owner()` verified a live owning behavior and the callee only reads camera and bone transforms.
+        unsafe { ExLockOn_IsOnScreen(from_ref(self).cast_mut()) }.get()
+    }
+
+    /// Sets the bone (`None` for model root) and local offset for the secondary target point.
+    #[allow(deprecated)]
+    pub fn set_secondary_point(&mut self, bone_id: Option<u16>, mut offset: cVec4) {
+        // SAFETY: `self` is a valid mutable `ExLockOn` and `offset` is a local read during the call.
+        unsafe {
+            ExLockOn_SetSecondaryBoneAndOffset(self, bone_id.map_or(-1, i32::from), &mut offset);
+        }
+    }
+
+    /// Removes the owning entity from the active lock-on list; does nothing while no behavior owns this extension.
+    #[with_unchecked]
+    #[allow(deprecated)]
+    pub fn detach(&mut self, _scene: &mut Scene<'_>) {
+        let Some(owner) = self.owner() else {
+            return;
+        };
+        if owner.entity_info.is_null() {
+            return;
+        }
+        // SAFETY: `owner()` and `entity_info` were verified non-null and `&mut Scene` guards the lock-on list.
+        unsafe { ExLockOn_vOnDetach(self) };
+    }
+
+    /// Sets the alternate bone id (`-1` for model root) and local offset vector stored on this lock-on extension.
+    #[allow(deprecated)]
+    pub fn set_bone_and_offset(&mut self, bone_id: i32, mut offset: cVec4) {
+        unsafe { ExLockOn_SetBoneAndOffset0x38(self, bone_id, &mut offset) };
     }
 }

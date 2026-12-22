@@ -1,10 +1,17 @@
 use crate::ToPtr;
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::Math::{Matrix4x4f, cVec4};
 use crate::bindings::cModel::Behavior::cObj;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cAtHit};
-use crate::bindings::funcgen::Funcs::{cAtHit_InsertInAtHitsInWorldMaybe, cAtHit_setParams};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    cAtHit_InsertInAtHitsInWorldMaybe, cAtHit_InsertInWorldExt, cAtHit_RegisterCapsule,
+    cAtHit_RegisterOBB, cAtHit_RegisterOBBWithDir, cAtHit_RemoveFromList,
+    cAtHit_SetDamageModeAndMaxHpRatio, cAtHit_SetHitEffect, cAtHit_setOther2Flags,
+    cAtHit_setParams,
+};
 use std::mem::transmute_copy;
 use std::ptr::from_ref;
 
@@ -13,7 +20,94 @@ impl cAtHit {
     /// for the current frame.
     pub fn insert_sphere(&mut self, types: i32, owner: &mut cObj, pos: cVec3, radius: f32) {
         let mut pos = pos;
-        unsafe { cAtHit_InsertInAtHitsInWorldMaybe(self, types, owner, &mut pos, radius) }
+        unsafe { cAtHit_InsertInAtHitsInWorldMaybe(self, types as u32, owner, &mut pos, radius) }
+    }
+
+    /// Places this hit as a directional sphere of `radius` at `pos` with knockback direction `dir`, dealt by `owner`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn insert_directional_sphere(
+        &mut self,
+        types: i32,
+        owner: &mut cObj,
+        mut pos: cVec3,
+        radius: f32,
+        mut dir: cVec4,
+    ) {
+        // SAFETY: `self` and `owner` are live exclusive references and `pos`/`dir` are valid locals.
+        unsafe { cAtHit_InsertInWorldExt(self, types, owner, &mut pos, radius, &mut dir) };
+    }
+
+    /// Places this hit as an oriented box of `size` at `transform`, dealt by `owner`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn insert_obb(
+        &mut self,
+        types: i32,
+        owner: &mut cObj,
+        transform: &Matrix4x4f,
+        mut size: cVec4,
+    ) {
+        if owner.entity_info.is_null() {
+            return;
+        }
+        // SAFETY: `owner.entity_info` is non-null and `RegisterOBB` only reads `transform`.
+        unsafe {
+            cAtHit_RegisterOBB(
+                self,
+                types,
+                owner,
+                from_ref(transform).cast_mut(),
+                &mut size,
+            );
+        }
+    }
+
+    /// Places this hit as an oriented box of `size` at `transform` with knockback direction `dir`, dealt by `owner`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn insert_obb_with_dir(
+        &mut self,
+        types: i32,
+        owner: &mut cObj,
+        transform: &Matrix4x4f,
+        mut size: cVec4,
+        mut dir: cVec4,
+    ) {
+        if owner.entity_info.is_null() {
+            return;
+        }
+        // SAFETY: `owner.entity_info` is non-null and `RegisterOBBWithDir` only reads `transform`.
+        unsafe {
+            cAtHit_RegisterOBBWithDir(
+                self,
+                types,
+                owner,
+                from_ref(transform).cast_mut(),
+                &mut size,
+                &mut dir,
+            );
+        }
+    }
+
+    /// Places this hit as a capsule of `radius` from `start` to `end`, dealt by `owner`, and registers it in the damage manager.
+    #[allow(deprecated)]
+    pub fn insert_capsule(
+        &mut self,
+        types: i32,
+        owner: &mut cObj,
+        mut start: cVec4,
+        mut end: cVec4,
+        radius: f32,
+    ) {
+        if owner.entity_info.is_null() {
+            return;
+        }
+        // SAFETY: `owner.entity_info` is non-null for entity-handle extraction in `RegisterCapsule`.
+        unsafe { cAtHit_RegisterCapsule(self, types, owner, &mut start, &mut end, radius) };
+    }
+
+    /// Unregisters this attack body from the active attack list if present.
+    #[allow(deprecated)]
+    pub fn remove_from_list(&mut self) {
+        unsafe { cAtHit_RemoveFromList(self) };
     }
 
     /// [`Self::insert_sphere`] with the dealer given by handle, `param2` as `types` and `param5` as the radius; a handle that resolves to no object makes the call read through a null pointer.
@@ -28,7 +122,7 @@ impl cAtHit {
         unsafe {
             cAtHit_InsertInAtHitsInWorldMaybe(
                 self,
-                param2,
+                param2 as u32,
                 dealer_maybe.get_behavior_mut::<cObj>().to_ptr(),
                 from_ref(location).cast_mut(),
                 param5,
@@ -202,6 +296,40 @@ impl cAtHit {
     /// Priority used when resolving simultaneous hits.
     pub fn hit_priority(&self) -> i32 {
         self.hit_priority
+    }
+
+    /// Sets the priority used when resolving simultaneous hits.
+    pub fn set_hit_priority(&mut self, priority: i32) {
+        self.hit_priority = priority;
+    }
+
+    /// Configured damage calculation mode of this attack body.
+    pub fn damage_mode(&self) -> i32 {
+        self.damage_mode
+    }
+
+    /// Configured fraction of target maximum health dealt when using max-health damage mode.
+    pub fn max_health_damage_ratio(&self) -> f32 {
+        self.max_health_damage_ratio
+    }
+
+    /// Sets the damage calculation mode and target maximum health ratio of this attack body.
+    #[allow(deprecated)]
+    pub fn set_damage_mode(&mut self, damage_mode: i32, max_health_damage_ratio: f32) {
+        // SAFETY: `self` is a live `cAtHit`, exclusively borrowed for the write.
+        unsafe { cAtHit_SetDamageModeAndMaxHpRatio(self, damage_mode, max_health_damage_ratio) };
+    }
+
+    /// Sets the damage calculation mode and fixed damage value of this attack body.
+    #[allow(deprecated)]
+    pub fn set_fixed_damage_mode(&mut self, damage_mode: i32, fixed_damage: i32) {
+        unsafe { cAtHit_setOther2Flags(self, damage_mode, fixed_damage) };
+    }
+
+    /// Sets the visual effect bank object id and effect id played when this attack hits.
+    #[allow(deprecated)]
+    pub fn set_hit_effect(&mut self, effect_obj_id: i32, effect_id: i32) {
+        unsafe { cAtHit_SetHitEffect(self, effect_obj_id, effect_id) };
     }
 
     /// Whether this attack ignores reaction damage thresholds on the receiver.

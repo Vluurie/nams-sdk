@@ -2,7 +2,12 @@
 //!
 //! Copyright (c) 2002-2019 Advanced Micro Devices, Inc. (MIT License)
 
+#![deny(unsafe_op_in_unsafe_fn)]
+
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
+
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::sinf as crt_sinf;
 
 const ATAN_JBY256: [u64; 241] = [
     0x3faff55bb72cfde9,
@@ -373,4 +378,10 @@ pub const fn atan2f(y: f32, x: f32) -> f32 {
         angle = -angle;
     }
     angle as f32
+}
+
+/// The sine of `x` radians, computed by the C runtime `sinf`.
+#[allow(deprecated)]
+pub fn sinf(x: f32) -> f32 {
+    unsafe { crt_sinf(x) }
 }

@@ -1,5 +1,6 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
+use crate::bindings::BOOL;
 use crate::bindings::cModel::Behavior::BehaviorItem::{BehaviorSetItem, VTableBehaviorSetItem};
 use crate::bindings::cModel::Behavior::EmBase::{EmBase, VTableEmBase};
 use crate::bindings::cModel::cDmgHitWk;
@@ -87,13 +88,13 @@ no_added_hooks!(PlainBase, BaBase, BgBase, AnimBase, BabBase, ItemBase);
 
 impl<B: SetItemHooks> InstallHooks<SetItemBase> for B {
     fn install(vtable: &mut VTableBehaviorSetItem) {
-        vtable.OnPickup = on_pickup::<B>;
+        vtable.vOnPickup = on_pickup::<B>;
     }
 }
 
 unsafe extern "C" fn on_pickup<B: SetItemHooks>(this: *mut BehaviorSetItem) {
     unsafe {
-        (SetItemBase::vtable().OnPickup)(this);
+        (SetItemBase::vtable().vOnPickup)(this);
         if let Some(item) = this.cast::<B>().as_mut() {
             let _ = catch_unwind(AssertUnwindSafe(|| item.on_pickup()));
         }
@@ -152,7 +153,9 @@ unsafe extern "C" fn viewer_counter_total<B: EmBaseHooks>(this: *mut EmBase) -> 
 unsafe extern "C" fn viewer_counter_current<B: EmBaseHooks>(this: *mut EmBase) -> i32 {
     unsafe {
         let current = catch_unwind(AssertUnwindSafe(|| {
-            this.cast::<B>().as_mut().and_then(B::viewer_counter_current)
+            this.cast::<B>()
+                .as_mut()
+                .and_then(B::viewer_counter_current)
         }))
         .ok()
         .flatten();
@@ -163,7 +166,7 @@ unsafe extern "C" fn viewer_counter_current<B: EmBaseHooks>(this: *mut EmBase) -
     }
 }
 
-unsafe extern "C" fn try_dodge<B: EmBaseHooks>(this: *mut EmBase, hit: *mut cDmgHitWk) -> i32 {
+unsafe extern "C" fn try_dodge<B: EmBaseHooks>(this: *mut EmBase, hit: *mut cDmgHitWk) -> BOOL {
     unsafe {
         let decision = catch_unwind(AssertUnwindSafe(|| {
             match (this.cast::<B>().as_mut(), hit.as_mut()) {
@@ -174,7 +177,7 @@ unsafe extern "C" fn try_dodge<B: EmBaseHooks>(this: *mut EmBase, hit: *mut cDmg
         .ok()
         .flatten();
         match decision {
-            Some(dodge) => i32::from(dodge),
+            Some(dodge) => BOOL::from(dodge),
             None => (EmBaseBase::vtable().vTryDodge)(this, hit),
         }
     }

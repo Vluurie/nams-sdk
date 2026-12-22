@@ -10,7 +10,34 @@ Source: [collision.rs](../../../../nams/nierbindings/src/gameext/physics/collisi
 
 | Item | What it does |
 | --- | --- |
+| `fn sweep_capsule(_scene: &Scene<'_>, mut start: cVec4, mut end: cVec4, radius: f32, channel: CollisionChannel) -> Option<CollisionHitInfo>` | Sweeps a capsule of `radius` from `start` to `end` against world geometry on `channel`, returning the hit info when blocked. |
 | `fn ExCollision::update_bounds(&mut self)` | Resets swept collision bounds on this extension after a direct position change. |
+| `fn ExCollision::setup_ray_check(&mut self, radius: f32, mut direction: cVec4, bone_id: Option<u16>, mut offset: cVec4, segment_mask: u32, object_mask: u32)` | Configures a ray collision probe on this extension when not yet configured and `radius` is positive. |
+| `fn ExCollision::setup_sphere_check(&mut self, radius: f32, bone_id: Option<u16>, mut offset: cVec4, segment_mask: u32, object_mask: u32)` | Configures a sphere overlap collision probe on this extension when not yet configured and `radius` is positive. |
+| `fn ExCollision::set_layer_masks(&mut self, segment_mask: u32, object_mask: u32)` | Sets the collision segment and object layer bitmasks used by subsequent probes. |
+| `fn ExCollision::set_scene_prop_index(&mut self, scene_prop_index: i32)` | Sets the scene prop index used by this extension's collision raytrace queries. |
+| `fn ExCollision::set_exclude_flags(&mut self, flags: u32)` | Sets bits in the segment-layer exclude mask applied to collision raycasts. |
+| `fn ExCollision::clear_exclude_flags(&mut self, flags: u32)` | Clears bits in the segment-layer exclude mask applied to collision raycasts. |
+| `fn ExCollision::set_positions(&mut self, mut pos: cVec4)` | Sets both previous and current probe anchor positions to `pos`. |
+| `fn ExCollision::transform_prev_pos(&mut self, matrix: &Matrix4x4f)` | Transforms the stored previous-frame anchor position by `matrix`. |
+| `fn ExCollision::current_anchor_pos(&self) -> cVec4` | Computes the current world-space probe anchor from the owner bone and local offset. |
+| `fn ExCollision::sync_current_pos(&mut self)` | Recomputes and stores the current probe anchor position when non-zero and finite. |
+| `fn ExCollision::update_ray_collision(&mut self) -> bool` | Executes the configured ray, sphere, or capsule probe against world geometry and returns whether it hit. |
+| `fn ExCollision::update_capsule_sweep(&mut self)` | Sweeps between the previous and current anchor positions and pushes the owner out of blocking geometry. |
+| `fn ExCollision::resolve_penetration(&mut self)` | Applies penetration push-out to the owner skeleton along the last recorded collision contact. |
+| `fn ExCollision::commit_frame_pos(&mut self)` | Copies the current clip-enabled state and anchor position into the previous-frame slots. |
+| `fn ExCollision::reset_hit_result(&mut self)` | Clears the stored hit position, bounding box, and surface metadata. |
+| `fn ExCollision::reset_if_disabled(&mut self)` | Clears hit state and raytrace masks when clipping is currently disabled. |
+| `fn ExCollision::is_clip_enabled(&self) -> bool` | Whether collision clipping is enabled on this extension for the current frame. |
+| `fn ExCollision::set_clip_enabled(&mut self, enabled: bool)` | Enables or disables collision clipping for the current frame. |
+| `fn ExCollision::has_hit(&self) -> bool` | Whether the most recent probe recorded a collision hit. |
+| `fn ExCollision::hit_position(&self) -> cVec4` | World-space contact position of the most recent collision hit. |
+| `fn ExCollision::hit_layer_mask(&self) -> i32` | Collision layer mask recorded from the struck surface. |
+| `fn ExCollision::is_configured(&self) -> bool` | Whether a probe shape has been configured on this extension. |
+| `fn GravityZone::init_box_fixed(&mut self, _scene: &mut Scene<'_>, entity: &mut Entity, bone_index: u32, mut pos: cVec4, mut half_extents: cVec4, mut gravity_dir: cVec4)` | Configures this gravity zone as a fixed-direction box on `entity` at `bone_index` (`u32::MAX` for root) and registers it with the gravity manager. |
+| `fn GravityZone::init_sphere_pull(&mut self, _scene: &mut Scene<'_>, entity: &mut Entity, bone_index: u32, mut pos: cVec4, radius: f32)` | Configures this gravity zone as an inward-pulling sphere of `radius` on `entity` at `bone_index` (`u32::MAX` for root) and registers it with the gravity manager. |
+| `fn GravityZone::init_cylinder_pull(&mut self, _scene: &mut Scene<'_>, entity: &mut Entity, upper_bone_index: u32, mut upper_pos: cVec4, lower_bone_index: u32, mut lower_pos: cVec4, radius: f32)` | Configures this gravity zone as an inward-pulling cylinder of `radius` between two bone-relative endpoints on `entity` and registers it with the gravity manager. |
+| `fn GravityZone::init_cylinder_push(&mut self, _scene: &mut Scene<'_>, entity: &mut Entity, upper_bone_index: u32, mut upper_pos: cVec4, lower_bone_index: u32, mut lower_pos: cVec4, radius: f32)` | Configures this gravity zone as an outward-pushing cylinder of `radius` between two bone-relative endpoints on `entity` and registers it with the gravity manager. |
 | `fn CollisionHitResult::has_hit(&self) -> bool` | Whether this swept or raycast collision query recorded a hit. |
 | `fn CollisionHitResult::hit_pos(&self) -> cVec3` | World-space contact position of the collision hit. |
 | `fn CollisionHitResult::hit_normal(&self) -> cVec3` | World-space contact normal of the collision hit. |
@@ -31,6 +58,7 @@ Source: [collision.rs](../../../../nams/nierbindings/src/gameext/physics/collisi
 | `fn cCollisionDataObjectImpl::init(&mut self)` | Registers this collision data object with the collision manager. |
 | `fn cCollisionDataObjectImpl::enable(&mut self)` | Enables collision on this object. |
 | `fn cCollisionDataObjectImpl::disable(&mut self)` | Disables collision on this object. |
+| `fn cCollisionDataObjectImpl::scene_prop_index(&self) -> u32` | Scene prop index associated with this collision object. |
 | `unsafe fn cCollisionDataObjectImpl::raytrace_0x20(&self, rts: *mut RayTraceStruct2, raytrace_params: *const RaytraceParam, query: *const RayTraceQuery)` | Invokes the object's virtual raytrace slot. Safety: All pointers must remain valid for the duration of the call. |
 | `struct CollisionObjectRef` | Read view of a registered collision object, valid while the scene token is borrowed. |
 | `fn CollisionObjectRef::is_enabled(self) -> bool` | Whether collision queries consider this object enabled. |
@@ -66,10 +94,16 @@ Source: [physics_manager_ext.rs](../../../../nams/nierbindings/src/gameext/physi
 | `fn PhysicsManager::destroy(&mut self)` | Frees the cloth bone and cloth collision entries and empties both lists; the active flag stays as it is. |
 | `fn PhysicsManager::deactivate_and_destroy(&mut self)` | Deactivates the physics manager and frees its cloth bone/collision allocations. |
 | `fn PhysicsManager::update(&mut self, time_scale: f32)` |  |
+| `fn PhysicsManager::transform_cloth(&mut self, matrix: &Matrix4x4f)` | Transforms every simulated cloth bone's world position by `matrix` when cloth simulation is active. |
+| `fn PhysicsManager::reset_cloth_bones(&mut self)` | Resets all simulated cloth bone positions and velocities back to the owning skeleton's current pose. |
+| `fn PhysicsManager::suspend_update(&mut self)` | Marks this physics manager to skip cloth simulation updates until resumed. |
 | `unsafe fn PhysicsManager::load_clp(&mut self, file: *mut c_str, behavior: &mut Behavior, blend: f32) -> bool` | Applies a `.clp` cloth parameter buffer to this manager for `behavior`. Safety: `file` must be null or point to a valid loaded `.clp` BXM buffer. |
 | `unsafe fn PhysicsManager::load_clh(&mut self, file: *mut c_str, behavior: &mut Behavior)` | Applies a `.clh` cloth collision buffer to this manager for `behavior`. Safety: `file` must be null or point to a valid loaded `.clh` BXM buffer. |
 | `unsafe fn PhysicsManager::load_clw(&mut self, file: *mut c_str, behavior: &mut Behavior)` | Applies a `.clw` cloth wind buffer to this manager for `behavior`. Safety: `file` must be null or point to a valid loaded `.clw` BXM buffer. |
 | `fn find_physics_file(dat_data: &mut impl Sized, name: &str) -> *mut c_str` | Pointer to the data of the file `name` in the merged archive index `dat_data`, null when the index is empty or holds no such file; an empty `name` gives the index's first block instead. |
+| `fn GravityZoneReceiver::in_zone(&self) -> bool` | Whether this receiver is enabled and currently inside an active gravity zone. |
+| `fn GravityZoneReceiver::register(&mut self, entity: &mut Entity, bone_index: u32)` | Binds this gravity receiver to `entity` at `bone_index` (`u32::MAX` for root) and registers it with the gravity manager. |
+| `fn GravityZoneReceiver::unregister(&mut self)` | Removes this gravity receiver from the active gravity manager list if registered. |
 
 ## `nierbindings::gameext::physics::raycast`
 
@@ -94,6 +128,7 @@ Source: [raycast.rs](../../../../nams/nierbindings/src/gameext/physics/raycast.r
 | `fn ground_below(at: cVec3, above: f32, below: f32) -> Option<f32>` | The height of the static ground under `at`, searched from `above` metres over it down to `below` metres under it. |
 | `fn raycast_effect_segment(mut start: cVec3, mut end: cVec3) -> Option<cVec3>` | Casts an effect collision ray from `start` to `end`, returning the hit position or `None` on miss or non-finite input. |
 | `fn raycast_effect_segment_with_normal(mut start: cVec3, mut end: cVec3) -> Option<(cVec3, cVec3)>` | Casts an effect collision ray from `start` to `end`, returning `(hit_position, hit_normal)` or `None` on miss or non-finite input. |
+| `fn raycast_param(_token: &impl CanPlay, mut start: cVec3, mut end: cVec3, param: &RaytraceParam) -> Option<Matrix4x4Ext>` | Casts a collision ray from `start` to `end` configured by `param`, returning the hit transform matrix on contact. |
 
 ## `nierbindings::gameext::physics::raytrace`
 
@@ -136,6 +171,10 @@ Source: [sap.rs](../../../../nams/nierbindings/src/gameext/physics/sap.rs)
 | `fn cObjHit::is_collision_active(&self) -> bool` | Whether collision detection is currently active on this hit object. |
 | `fn cObjHit::squared_distance_to(&mut self, point: &mut cVec3) -> f32` | Squared world-space distance from this object's `world_start` to a point. |
 | `fn cObjHit::sweep_x_axis_collisions(&mut self, scratch: &mut Vec<(*mut cObjHit, EntityHandle)>)` | Two-phase X-axis sweep: snapshot candidates first, then collide with entity-handle revalidation — DoCollision can kill entities whose dtor unlinks their axis nodes into the free list mid-sweep. |
+| `fn cObjHit::init_capsule_on_bone(&mut self, entity: &mut Entity, mut center: cVec4, radius: f32, height: f32, bone_index: i32, hit_group: i16, attack_type: i32, flags: i32)` | Initializes a hit capsule attached to the given bone. |
+| `fn cObjHit::set_capsule_vertical_bounds(&mut self, mut start_pos: cVec4, radius: f32, height: f32) -> bool` | Updates a vertical capsule's local start offset, radius, and height and refreshes its world bounds. |
+| `fn cObjHit::init_segment(&mut self, entity: &mut Entity, mut position: cVec4, radius: f32, mut direction: cVec3, bone_idx: i32, hit_group: i16, attack_type: i32, hit_flags: u32) -> bool` | Initializes a segment hit body on `entity` from `position` along `direction` with radius `radius` and registers it in the SAP. |
+| `fn cObjHit::owner_behavior_mut(&mut self) -> Option<&mut Behavior>` | Resolves the owning behavior for this hit object's entity handle, or `None` when unloaded. |
 | `fn SAPAxis::insert_endpoints(&mut self, obj: &mut cObjHit)` | Inserts an object's min/max endpoints into this axis. |
 | `fn SAP_CollisionManager::cull_distance_squared(&self) -> f32` | The squared cull distance configured on the collision manager. |
 | `struct CollisionObjSnapshot` |  |

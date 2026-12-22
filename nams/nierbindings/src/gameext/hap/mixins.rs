@@ -27,7 +27,7 @@
 use std::ffi::CStr;
 use std::iter::successors;
 use std::mem::{transmute, zeroed};
-use std::ptr::null_mut;
+use std::ptr::{from_ref, null_mut};
 
 use crate::HasVTable;
 use crate::bindings::Math::Matrix4x4f;
@@ -35,17 +35,22 @@ use crate::bindings::app::Enums::eObj;
 use crate::bindings::app::Location;
 use crate::bindings::app::area::Area;
 use crate::bindings::datagen::{HAP_ACTION_AREA_MIXIN_VT, HAP_ACTION_MIXIN_VT};
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{LinkMixinToAction_lt_TE_gt_, hap_ActionAreas_IsHit};
 use crate::bindings::funcgen::Funcs::{
-    GetTypeID_LocationMixin, hap_ActionAreaMixin_GetTypeID_ActionAreaMixin, hap_ActionAreas_Default,
-    hap_EntityLayoutsMixin_vGetTypeID,
+    GetTypeID_LocationMixin, hap_ActionAreaMixin_GetTypeID_ActionAreaMixin,
+    hap_ActionAreas_Default, hap_EntityLayoutsMixin_vGetTypeID,
+};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    LinkMixinToAction_lt_TE_gt_, app_entity_layout_MatrixGet_get_rotation, hap_ActionAreas_IsHit,
+    hap_BezierCurveMixinT_AdvanceAlongCurve, hap_BezierCurveMixinT_IsProgressPastLastSegment,
 };
 use crate::bindings::hap::Actions::Mixins::ActionAreaMixin;
-use crate::bindings::hap::Actions::Mixins::EntityLayout::{EntityLayoutsMixin, EntityLayoutsMixins};
+use crate::bindings::hap::Actions::Mixins::EntityLayout::{
+    EntityLayoutsMixin, EntityLayoutsMixins,
+};
 use crate::bindings::hap::{
-    Action, ActionAreas, ActionMixinList, LocationMixin, Mixin_Action, Mixin_ClassClass, Puid,
-    VT_Mixin_Action,
+    Action, ActionAreas, ActionMixinList, BezierCurveMixinT_BezierCurveAction_MyNode,
+    LocationMixin, Mixin_Action, Mixin_ClassClass, Puid, VT_Mixin_Action,
 };
 use crate::bindings::lib::TypeId;
 use crate::gameext::HashedStr;
@@ -181,7 +186,9 @@ impl LocationMixin {
     /// name has crc `code`; unchanged when that class owns no ids.
     pub fn with_parent(&mut self, code: u32, id: u32, n_parts: u32) -> &mut Self {
         if let Some(puid) = Puid::of(code, id) {
-            self.location.parent.set(&puid, n_parts.try_into().unwrap_or(-1));
+            self.location
+                .parent
+                .set(&puid, n_parts.try_into().unwrap_or(-1));
         }
         self
     }
@@ -197,6 +204,27 @@ impl Location {
     /// no parent or the parent does not resolve.
     pub fn parent_matrix(&self) -> Option<Matrix4x4f> {
         self.parent.world_matrix()
+    }
+
+    /// The location's position in world space, transformed by its parent matrix when one resolves.
+    pub fn world_position(&self) -> cVec4 {
+        self.parent_matrix()
+            .map_or(self.position, |matrix| self.position.transform_coord(&matrix))
+    }
+
+    /// The location's rotation in world space, combined with its parent matrix when one resolves.
+    #[allow(deprecated)]
+    pub fn world_rotation(&self) -> cVec4 {
+        let mut out = cVec4::zero();
+        // SAFETY: `self.parent` and `self.rotation` are read-only inputs and `out` is a valid output local.
+        unsafe {
+            app_entity_layout_MatrixGet_get_rotation(
+                from_ref(&self.parent).cast_mut(),
+                &mut out,
+                from_ref(&self.rotation).cast_mut(),
+            );
+        }
+        out
     }
 }
 
@@ -352,5 +380,38 @@ impl EntityLayoutsMixins {
     /// How many placements the `normal`, `hard` and `extream` sets hold together.
     pub fn total_layout_count(&self) -> usize {
         self.normal.layouts.arr.len() + self.hard.layouts.arr.len() + self.extreme.layouts.arr.len()
+    }
+}
+
+impl BezierCurveMixinT_BezierCurveAction_MyNode {
+    /// Advances along this curve by `distance` from `progress`, returning the new progress and sampled position.
+    #[allow(deprecated)]
+    pub fn advance_along_curve(&self, distance: f32, progress: f32) -> (f32, cVec4) {
+        if !(distance.is_finite() && progress.is_finite()) {
+            return (progress, cVec4::zero());
+        }
+        let mut out_pos = cVec4::zero();
+        // SAFETY: `self` is a live bezier curve mixin, `out_pos` is a valid local, and the callee only reads `self`.
+        let next_progress = unsafe {
+            hap_BezierCurveMixinT_AdvanceAlongCurve(
+                from_ref(self).cast_mut(),
+                &mut out_pos,
+                distance,
+                progress,
+            )
+        };
+        (next_progress, out_pos)
+    }
+
+    /// Whether `progress` has passed the final segment of this curve.
+    #[allow(deprecated)]
+    pub fn is_past_last_segment(&self, progress: f32) -> bool {
+        if !progress.is_finite() {
+            return false;
+        }
+        // SAFETY: `self` is a live bezier curve mixin and the callee only reads its segment count.
+        unsafe {
+            hap_BezierCurveMixinT_IsProgressPastLastSegment(from_ref(self).cast_mut(), progress)
+        }
     }
 }

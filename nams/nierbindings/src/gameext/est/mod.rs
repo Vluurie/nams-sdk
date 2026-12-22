@@ -371,6 +371,10 @@ pub fn parse(data: &[u8]) -> Option<Vec<Record>> {
     if header_size != TYPE_HEADER_SIZE || slot_count != SLOTS.len() {
         return None;
     }
+    let total_types = count.checked_mul(slot_count)?;
+    if !r.fits(offsets_at, count, 4) || !r.fits(types_at, total_types, TYPE_HEADER_SIZE) {
+        return None;
+    }
 
     let mut records = Vec::with_capacity(count);
     for index in 0..count {
@@ -383,7 +387,7 @@ pub fn parse(data: &[u8]) -> Option<Vec<Record>> {
                 continue;
             }
             let local = r.u32_at(at + 12)? as usize;
-            let bytes = r.bytes_at(base + local, size)?;
+            let bytes = r.bytes_at(base.checked_add(local)?, size)?;
             record.set_raw(slot, bytes.to_vec());
         }
         records.push(record);

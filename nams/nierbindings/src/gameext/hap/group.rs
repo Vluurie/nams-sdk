@@ -2,6 +2,7 @@
 //! chain and slot table, and switching the lists and groups below it.
 #![deny(unsafe_op_in_unsafe_fn)]
 
+use std::iter::successors;
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
@@ -109,13 +110,31 @@ impl<'t> GroupRef<'t> {
         unsafe { (*self.ptr.as_ptr()).id }
     }
 
-    pub(super) fn slot_id(&self) -> u32 {
+    /// The group's slot id in the group table.
+    pub fn slot_id(&self) -> u32 {
         unsafe { (*self.ptr.as_ptr()).slot_id }
     }
 
     /// The group's name: the `name` from its file, or the one it was created with at runtime.
     pub fn name(&self) -> String {
         unsafe { (*self.ptr.as_ptr()).name.to_string() }
+    }
+
+    /// The group's slash-separated path from its root parent down to this group.
+    pub fn full_name(&self) -> String {
+        let mut parts: Vec<String> = successors(Some(*self), GroupRef::parent)
+            .take(SLOTS)
+            .map(|group| group.name())
+            .collect();
+        parts.reverse();
+        let mut path = String::new();
+        for part in parts {
+            if !path.is_empty() {
+                path.push('/');
+            }
+            path.push_str(&part);
+        }
+        path
     }
 
     /// The group's `owner` text from its file.

@@ -10,14 +10,18 @@ use crate::HasVTable;
 use crate::bindings::Math::Matrix4x4f;
 use crate::bindings::app::{EntityGet, MatrixPuid};
 use crate::bindings::cModel::Behavior::{Behavior, Entity};
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{GetHapCommandSend, PuidCall, Puid_create};
 use crate::bindings::funcgen::Funcs::{
-    GetActionNodeByTypeId, GetConstructionInfoFromObjId, GetEntityGetMixinByNode,
-    Group_getGroupByID, MatrixGet_GetByNode,
+    GetActionNodeByTypeId, GetConstructionInfoFromObjId, Group_getGroupByID,
 };
-use crate::bindings::hap::{CommandPuid, HashedString, Puid, PuidCaller, crc};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    GetEntityGetMixinByNode, GetHapCommandSend, MatrixGet_GetByNode, PuidCall, PuidRef_GetEntity,
+    Puid_create, app_EntityGet_get__type_id,
+};
 use crate::bindings::hap::hapArea::HapActionNode;
+use crate::bindings::hap::{
+    CommandPuid, HashedString, Mixin_ClassClass, Puid, PuidCaller, PuidRef, crc,
+};
 use crate::game_globals;
 use crate::gameext::HashedStr;
 use crate::gameext::scenestate::crc32;
@@ -62,18 +66,28 @@ impl Puid {
     /// The layout entity with this scene id, as an XML `<puid>` with the
     /// `app::EntityLayout` code resolves it.
     pub fn layout(scene_id: u32) -> Option<Self> {
-        Self::of(u32::from(game_globals().app_EntityLayout__Node.name_crc32), scene_id)
+        Self::of(
+            u32::from(game_globals().app_EntityLayout__Node.name_crc32),
+            scene_id,
+        )
     }
 
     /// The hap action with this id, the puid a script `Action` object answers.
     pub fn action(action_id: u32) -> Option<Self> {
-        Self::of(u32::from(game_globals().hap_HapAction__Node.name_crc32), action_id)
+        Self::of(
+            u32::from(game_globals().hap_HapAction__Node.name_crc32),
+            action_id,
+        )
     }
 
     /// The global group, the target a script names as `global`.
     pub fn global_group() -> Option<Self> {
-        let group = unsafe { Group_getGroupByID(game_globals().g_GROUP_CONSTANT.as_ptr()).as_ref() }?;
-        Self::of(u32::from(game_globals().hap_GroupImpl__Node.name_crc32), group.id)
+        let group =
+            unsafe { Group_getGroupByID(game_globals().g_GROUP_CONSTANT.as_ptr()).as_ref() }?;
+        Self::of(
+            u32::from(game_globals().hap_GroupImpl__Node.name_crc32),
+            group.id,
+        )
     }
 
     /// The named scene entity with alias `alias`, such as `"player"` or `"buddy"`.
@@ -83,7 +97,10 @@ impl Puid {
 
     /// The singleton state object named `name`, such as `"@MISC"`, `"@SCENE"`, or `"@Quest"`.
     pub fn state_object(name: &str) -> Option<Self> {
-        Self::of(u32::from(game_globals().hap_StateObject__Node.name_crc32), crc32(name))
+        Self::of(
+            u32::from(game_globals().hap_StateObject__Node.name_crc32),
+            crc32(name),
+        )
     }
 
     /// Whether this puid currently resolves to a live target object.
@@ -93,6 +110,17 @@ impl Puid {
         };
         // SAFETY: a non-null puid mixin is a static mixin whose `get_by_id` only reads.
         !unsafe { (mixin.as_ref().vt().get_by_id)(mixin.as_ptr(), self.id) }.is_null()
+    }
+
+    /// The name reported by this puid's mixin, or `None` when unset.
+    pub fn name(&self) -> Option<HashedStr> {
+        let mixin = NonNull::new(self.mixin)?;
+        let mut raw = HashedString::empty();
+        // SAFETY: a non-null puid mixin is static and `get_name` writes a refcounted handle into `raw`.
+        unsafe {
+            (mixin.as_ref().vt().get_name)(mixin.as_ptr(), &mut raw, self.id);
+            HashedStr::from_handle_unchecked(&raw)
+        }
     }
 
     /// Invokes a command (`Class.method`, short method name, or state label) with text `args`.
@@ -108,12 +136,15 @@ impl Puid {
             }
             direct
         } else {
-            self.resolve_short_command(command).unwrap_or_else(|| crc32(command))
+            self.resolve_short_command(command)
+                .unwrap_or_else(|| crc32(command))
         };
         let command_send = self
             .owner()
             // SAFETY: `owner` is a static class node registered for this puid's mixin.
-            .map_or(null_mut(), |owner| unsafe { GetHapCommandSend(owner.as_ptr()) });
+            .map_or(null_mut(), |owner| unsafe {
+                GetHapCommandSend(owner.as_ptr())
+            });
         // SAFETY: `CommandPuid` is a C struct initialized before passing to `PuidCall`.
         let mut target: CommandPuid = unsafe { zeroed() };
         target.command_send = command_send;
@@ -199,6 +230,21 @@ impl Puid {
     }
 }
 
+impl PuidRef {
+    /// Resolves this reference to its live `Entity` when its mixin is an `EntityGet`.
+    #[allow(deprecated)]
+    pub fn entity(&mut self) -> Option<&'static mut Entity> {
+        // SAFETY: `any_mixin` is null or a static `Mixin_ClassClass` whose type check only reads.
+        let is_entity_get = unsafe { self.any_mixin.cast::<Mixin_ClassClass>().as_ref() }
+            .is_some_and(|mixin| mixin.is(unsafe { app_EntityGet_get__type_id() }));
+        if !is_entity_get {
+            return None;
+        }
+        // SAFETY: `any_mixin` is verified as an `EntityGet`, so its lookup returns `*mut Entity` or null.
+        unsafe { PuidRef_GetEntity(self).as_mut() }
+    }
+}
+
 fn has_param_caller(name_crc: u32) -> bool {
     let head = game_globals().ALL_PARAM_CALLER_METHODS.as_ptr();
     // SAFETY: `ALL_PARAM_CALLER_METHODS` is the static list head of registered command callers.
@@ -237,9 +283,9 @@ impl MatrixPuid {
     /// Names the object `puid` names, and which of its matrices: `n_parts`, or -1 for its own. The
     /// getter becomes the MatrixGet mixin of `puid`'s class, as the game's own reader sets it.
     pub fn set(&mut self, puid: &Puid, n_parts: i32) {
-        let node = puid
-            .owner()
-            .map_or(null_mut(), |owner| unsafe { GetActionNodeByTypeId(owner.as_ref().type_id) });
+        let node = puid.owner().map_or(null_mut(), |owner| unsafe {
+            GetActionNodeByTypeId(owner.as_ref().type_id)
+        });
         self.matrix_get = if node.is_null() {
             null_mut()
         } else {

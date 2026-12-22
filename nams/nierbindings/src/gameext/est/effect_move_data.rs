@@ -3,7 +3,7 @@
 //! Where particles spawn, how they travel, and what colour they are.
 
 use crate::gameext::bytes::{Patch, Reader};
-use crate::gameext::est::{byte_array, f32_array, Entry};
+use crate::gameext::est::{Entry, byte_array, f32_array};
 
 /// Bits of [`EffectMoveData::flag`] that announce an optional slot. The game
 /// only reads the slot when its bit is set, so a record carrying one without
@@ -67,7 +67,10 @@ pub enum SizeAnimation {
     Normal(SizeAnimationNormal),
     KeyFrame(SizeAnimationKeyFrame),
     /// Any other `size_anm_type`, kept as raw bytes.
-    Other { anm_type: i8, raw: [u8; 0x30] },
+    Other {
+        anm_type: i8,
+        raw: [u8; 0x30],
+    },
 }
 
 impl Default for SizeAnimation {
@@ -198,7 +201,10 @@ pub enum ColorAnimation {
     Normal(ColorAnimationNormal),
     KeyFrame(ColorAnimationKeyFrame),
     /// Any other `col_anm_type`, kept as raw bytes.
-    Other { anm_type: i8, raw: [u8; 0x5c] },
+    Other {
+        anm_type: i8,
+        raw: [u8; 0x5c],
+    },
 }
 
 impl Default for ColorAnimation {

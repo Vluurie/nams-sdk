@@ -7,6 +7,8 @@
 
 use std::ptr::null_mut;
 
+use nams_sdk_derive::with_unchecked;
+
 #[allow(deprecated)]
 use crate::{
     CCharArrayExt,
@@ -19,12 +21,14 @@ use crate::{
         },
         funcgen::Funcs::{
             EntityHandle_Destroy, EntityHandle_GetBehaviorIfLoaded, EntityHandle_GetExLockon,
-            Entity_StartHacking, Entity_TryGetPosition,
+            Entity_SetTimeScale, Entity_StartHacking, Entity_TryGetPosition, Entity_UpdateTimeScale,
         },
     },
+    game_globals,
 };
 
 use crate::gameext::cobjext::IscObjChild;
+use crate::gameext::threads::Scene;
 
 impl From<&Entity> for EntityHandle {
     fn from(value: &Entity) -> Self {
@@ -101,4 +105,19 @@ impl Entity {
         let target = target.map_or(null_mut(), |t| &raw mut *t);
         unsafe { Entity_StartHacking(target, self, not_encounter as u32).get() }
     }
+
+    /// Recomputes this entity's effective time scale from hitstop, base scale, and category scale.
+    #[allow(deprecated)]
+    pub fn update_time_scale(&mut self) {
+        // SAFETY: `self` is a live `Entity`, exclusively borrowed for the update.
+        unsafe { Entity_UpdateTimeScale(self) };
+    }
+}
+
+/// Sets the fallback scene time-scale entry's time scale on the scene thread.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn set_scene_fallback_time_scale(_scene: &mut Scene<'_>, scale: f32) {
+    // SAFETY: `&mut Scene` or caller guarantees exclusive scene-thread access to `g_SceneTimeScaleInfo`.
+    unsafe { Entity_SetTimeScale(game_globals().g_SceneTimeScaleInfo.as_ptr(), scale) };
 }
