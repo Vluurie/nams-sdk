@@ -1,8 +1,5 @@
 # NAMS SDK
 
-> [!NOTE]
-> **Pre-release:** This SDK targets the latest pre-release build of NAMS. Grab the matching NAMS build from [this workflow run](https://github.com/Vluurie/yp_launcher/actions/runs/49042657826).
-
 **NAMS** is the PC mod loader for NieR:Automata. It runs either as a drop-in proxy DLL (`nams.dll`, loaded directly by `NieRAutomata.exe` as `dinput8.dll`, `dxgi.dll`, or `d3d11.dll`) or as a standalone host (`NAMS.exe`), mounting mods from `<install folder>/nams/mods/` and loading any plugins they declare.
 
 Three ways to build mods with this SDK:
