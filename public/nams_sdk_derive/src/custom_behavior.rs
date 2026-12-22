@@ -1,7 +1,7 @@
 use proc_macro2::TokenStream;
 use quote::quote;
 use syn::spanned::Spanned;
-use syn::{Data, DeriveInput, Error, Ident, LitStr, Meta, Result, Type};
+use syn::{Data, DeriveInput, Error, Ident, LitStr, Meta, Result, Token, Type};
 
 use crate::input::{self, Errors, Kind, Member, Role};
 use crate::paths::Paths;
@@ -9,11 +9,13 @@ use crate::paths::Paths;
 struct Names {
     key: LitStr,
     class: LitStr,
+    hooks: bool,
 }
 
 fn names(input: &DeriveInput) -> Result<Names> {
     let mut key: Option<LitStr> = None;
     let mut class: Option<LitStr> = None;
+    let mut hooks = false;
     let mut seen = false;
     for attr in input
         .attrs
@@ -22,12 +24,24 @@ fn names(input: &DeriveInput) -> Result<Names> {
     {
         seen = true;
         attr.parse_nested_meta(|meta| {
+            if meta.path.is_ident("hooks") {
+                if !meta.input.is_empty() && !meta.input.peek(Token![,]) {
+                    return Err(meta.error("`hooks` takes no value"));
+                }
+                if hooks {
+                    return Err(meta.error("given twice"));
+                }
+                hooks = true;
+                return Ok(());
+            }
             let slot = if meta.path.is_ident("key") {
                 &mut key
             } else if meta.path.is_ident("class") {
                 &mut class
             } else {
-                return Err(meta.error("unknown argument; expected `key = \"..\"` or `class = \"..\"`"));
+                return Err(meta.error(
+                    "unknown argument; expected `key = \"..\"`, `class = \"..\"`, or `hooks`",
+                ));
             };
             let value: LitStr = meta.value()?.parse()?;
             if slot.replace(value).is_some() {
@@ -37,7 +51,7 @@ fn names(input: &DeriveInput) -> Result<Names> {
         })?;
     }
     match (key, class) {
-        (Some(key), Some(class)) => Ok(Names { key, class }),
+        (Some(key), Some(class)) => Ok(Names { key, class, hooks }),
         _ if seen => Err(Error::new(
             input.ident.span(),
             "`#[behavior(..)]` needs `key = \"..\"` and `class = \"..\"`",
@@ -91,10 +105,15 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream> {
     let names = errors.check(names(input));
     let members = errors.check(input::members(input, Kind::Behavior));
     errors.finish()?;
-    let (Some(Names { key, class }), Some(members)) = (names, members) else {
+    let (Some(Names { key, class, hooks }), Some(members)) = (names, members) else {
         return Err(Error::new(name.span(), "the custom behavior could not be read"));
     };
     let (base, rest) = input::split_base(&members, name, "a custom behavior")?;
+    let register = if hooks {
+        quote! { #cb::register_with_hooks::<#name>(); }
+    } else {
+        quote! { #cb::register::<#name>(); }
+    };
 
     let class_c = input::c_literal(&class)?;
     let base_ident = &base.ident;
@@ -194,7 +213,7 @@ pub fn expand(input: &DeriveInput) -> Result<TokenStream> {
             }
 
             extern "C" fn prepare() {
-                #cb::register::<#name>();
+                #register
             }
 
             #root::inventory::submit! {

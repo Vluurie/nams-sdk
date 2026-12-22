@@ -7,16 +7,33 @@ use crate::bindings::func_ptr::Behavior_vOnSpawn;
 
 use super::base::BehaviorBase;
 use super::class::{BehaviorLayout, FreeFn, SpawnFn, base_vtable};
-use super::hooks::{BehaviorHooks, InstallHooks};
+use super::hooks::{BehaviorHooks, InstallHooks, InstallOptInHooks};
 
 const _: () = assert!(offset_of!(VTableBehavior, vFree) == 0x0);
+const _: () = assert!(offset_of!(VTableBehavior, vUnload) == 0x10);
 const _: () = assert!(offset_of!(VTableBehavior, vOnSpawn) == 0x28);
 const _: () = assert!(offset_of!(VTableBehavior, vPreUpdate) == 0x38);
 const _: () = assert!(offset_of!(VTableBehavior, vUpdate) == 0x40);
+const _: () = assert!(offset_of!(VTableBehavior, vPostUpdate) == 0x50);
+const _: () = assert!(offset_of!(VTableBehavior, vOnAccess) == 0x1b0);
 
 pub(crate) fn build<B>()
 where
     B: BehaviorLayout + BehaviorHooks + InstallHooks<B::Base>,
+{
+    build_inner::<B>(<B as InstallHooks<B::Base>>::install);
+}
+
+pub(crate) fn build_with_hooks<B>()
+where
+    B: BehaviorLayout + BehaviorHooks + InstallOptInHooks<B::Base>,
+{
+    build_inner::<B>(<B as InstallOptInHooks<B::Base>>::install);
+}
+
+fn build_inner<B>(install: fn(&mut <B::Base as BehaviorBase>::VTable))
+where
+    B: BehaviorLayout + BehaviorHooks,
 {
     let slots = B::slots();
     unsafe {
@@ -29,10 +46,25 @@ where
         let free: FreeFn = free::<B>;
         let spawn: SpawnFn = on_spawn::<B>;
         vtable.vFree = free;
+        vtable.vUnload = unload::<B>;
         vtable.vOnSpawn = transmute::<SpawnFn, Behavior_vOnSpawn>(spawn);
         vtable.vPreUpdate = pre_update::<B>;
         vtable.vUpdate = update::<B>;
-        B::install(&mut *slots.get::<<B::Base as BehaviorBase>::VTable>());
+        vtable.vPostUpdate = post_update::<B>;
+        vtable.vOnAccess = on_access::<B>;
+        install(&mut *slots.get::<<B::Base as BehaviorBase>::VTable>());
+    }
+}
+
+unsafe extern "C" fn unload<B>(this: *mut Behavior)
+where
+    B: BehaviorLayout + BehaviorHooks,
+{
+    unsafe {
+        if let Some(behavior) = this.cast::<B>().as_mut() {
+            let _ = catch_unwind(AssertUnwindSafe(|| behavior.on_unload()));
+        }
+        (base_vtable::<B>().vUnload)(this);
     }
 }
 
@@ -106,6 +138,39 @@ where
         }
         if let Some(behavior) = this.cast::<B>().as_mut() {
             let _ = catch_unwind(AssertUnwindSafe(|| behavior.after_update()));
+        }
+    }
+}
+
+unsafe extern "C" fn post_update<B>(this: *mut Behavior)
+where
+    B: BehaviorLayout + BehaviorHooks,
+{
+    unsafe {
+        (base_vtable::<B>().vPostUpdate)(this);
+        if terminated(this) {
+            return;
+        }
+        if let Some(behavior) = this.cast::<B>().as_mut() {
+            let _ = catch_unwind(AssertUnwindSafe(|| behavior.post_update()));
+        }
+    }
+}
+
+unsafe extern "C" fn on_access<B>(this: *mut Behavior)
+where
+    B: BehaviorLayout + BehaviorHooks,
+{
+    unsafe {
+        if terminated(this) {
+            return;
+        }
+        let handled = catch_unwind(AssertUnwindSafe(|| {
+            this.cast::<B>().as_mut().is_some_and(B::on_access)
+        }))
+        .unwrap_or(false);
+        if !handled {
+            (base_vtable::<B>().vOnAccess)(this);
         }
     }
 }

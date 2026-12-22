@@ -63,7 +63,9 @@ pub use base::{
     SetItemBase,
 };
 pub use class::{AttachExtension, BehaviorLayout, BehaviorVTable, construct};
-pub use hooks::{BehaviorHooks, EmBaseHooks, InstallHooks, SetItemHooks};
+pub use hooks::{
+    BabHooks, BehaviorHooks, EmBaseHooks, InstallHooks, InstallOptInHooks, ItemHooks, SetItemHooks,
+};
 pub use nams_sdk_derive::CustomBehavior;
 pub use state::{CUSTOM_STATE_BASE, PlayerState, StateOutcome};
 
@@ -166,4 +168,12 @@ where
     B: BehaviorLayout + BehaviorHooks + InstallHooks<B::Base>,
 {
     B::slots().register_once(|| vtable::build::<B>())
+}
+
+/// Builds `B`'s vtable with opt-in base hooks installed on the first call and returns true.
+pub fn register_with_hooks<B>() -> bool
+where
+    B: BehaviorLayout + BehaviorHooks + InstallOptInHooks<B::Base>,
+{
+    B::slots().register_once(|| vtable::build_with_hooks::<B>())
 }
