@@ -24,8 +24,7 @@ use crate::{
             Entity::{BoneLookAtController, EntityHandle, EntityManagerEntry},
         },
         funcgen::Funcs::{
-            EntityHandle_GetExLockOn, EntityHandle_GetHandlePtr, EntityHandle_RequestHpGauge,
-            EntityHandle_copy,
+            EntityHandle_GetExLockOn, EntityHandle_RequestHpGauge,
         },
     },
     entity_list_ptr, game_globals,
@@ -153,13 +152,7 @@ impl EntityHandle {
     #[deprecated = "unclean, just assign to *self = entity.get_handle()"]
     #[inline]
     pub fn copy_from_entity(&mut self, entity: &mut Entity) {
-        // SAFETY: `entity` and `self` are valid mutable references.
-        unsafe {
-            let handle_ptr = EntityHandle_GetHandlePtr(entity);
-            if let Some(src) = handle_ptr.as_mut() {
-                EntityHandle_copy(self, src);
-            }
-        }
+        *self = entity.handle;
     }
 
     /// The slot this handle indexes in the entity table, whatever the slot holds now: the

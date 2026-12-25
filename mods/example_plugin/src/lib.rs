@@ -7,7 +7,7 @@
 //!   from `.uid.xml`, act events, HAP commands, typed/HAP signals, lock-free shared state with
 //!   Ruby script functions, and cross-plugin messaging.
 //! - Entity aliases: `nams_sdk::entities` maps everyday names (`Player`, `Pod`, `Enemy`, `Npc`,
-//!   `EmilShop`, `Animal`, `Weapon`, `Bullet`, `WorldItem`, `Camera`, ...) to `nierbindings` classes.
+//!   `EmilShop`, `Animal`, `Weapon`, `Bullet`, `WorldItem`, `Camera`, ...) to native classes.
 //!
 //! Plugin rules (required for stability):
 //! - Never use `Mutex`, `RwLock`, `OnceLock`, or `LazyLock` for shared plugin state; callbacks
@@ -16,7 +16,7 @@
 //!   multi-field structs.
 //! - Never block, sleep, or do slow I/O inside frame, render, audio, input, or worker callbacks.
 //! - Never use `ReadProcessMemory`, byte/signature scanning, hardcoded offsets, or raw hooks when
-//!   an `InitOptions` callback or `nierbindings::gameext` API exists.
+//!   an `InitOptions` callback or `nams_sdk` API exists.
 //! - Store `EntityHandle` across frames (never `&mut` references) and never panic unless for debugging purposes.
 //!
 //! Only the [`advanced`] items are wired into `plugin_config!` below by default so the plugin
@@ -26,8 +26,8 @@
 #![allow(linker_messages)]
 
 use nams_sdk::plugin_config;
+use nams_sdk::threads::PluginLoad;
 use nams_sdk::tracing::info;
-use nierbindings::gameext::threads::PluginLoad;
 
 use crate::advanced::{act_event, custom_action, custom_dash, ruby_and_hap, signals, text_input};
 

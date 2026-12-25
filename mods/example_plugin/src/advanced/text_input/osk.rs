@@ -1,5 +1,5 @@
-use nierbindings::gameext::ui::UiMut;
-use nierbindings::gameext::ui::menu_input::{MenuInput, MenuSound};
+use nams_sdk::ui::UiMut;
+use nams_sdk::ui::menu_input::{MenuInput, MenuSound};
 
 use super::input::KeyEvent;
 use super::layout::{

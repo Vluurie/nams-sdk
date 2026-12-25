@@ -1,4 +1,4 @@
-use nierbindings::gameext::ui::UiMut;
+use nams_sdk::ui::UiMut;
 
 pub(super) const WIDGET_NAME: &str = "example_text_input";
 pub(super) const OSK_KEY_UID_NAME: &str = "osk_key";

@@ -2,14 +2,12 @@ use std::sync::Arc;
 
 use nams_sdk::arc_swap::ArcSwapOption;
 use nams_sdk::events::{CharacterInput, CharacterInputResult, OnUpdateResult, WndprocEvent};
+use nams_sdk::game_globals;
+use nams_sdk::input::gamepad::PadView;
+use nams_sdk::input::{GamePadButton, GamepadInput, KeyboardInput, MouseButton, MouseInput};
 use nams_sdk::services::host_services;
-use nierbindings::bindings::cModel::CharaterController::GamePadButton;
-use nierbindings::bindings::cModel::MouseButton;
-use nierbindings::game_globals;
-use nierbindings::gameext::input::gamepad::PadView;
-use nierbindings::gameext::input::{GamepadInput, KeyboardInput, MouseInput};
-use nierbindings::gameext::threads::{Scene, Update};
-use nierbindings::gameext::ui::menu_input::MenuInput;
+use nams_sdk::threads::{Scene, Update};
+use nams_sdk::ui::menu_input::MenuInput;
 
 use super::{ACTIVE_DIALOG, is_open, toggle_demo};
 

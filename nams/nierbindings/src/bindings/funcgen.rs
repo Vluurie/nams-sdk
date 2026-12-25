@@ -12,20 +12,20 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "ActEventManager_IsCategoryIgnored(&mut mgr, category) != 0 -> mgr.is_category_ignored(category); // (gameext/object/act_event.rs)"] fn ActEventManager_IsCategoryIgnored (mgr : * mut Hw :: ActEventManager , category : u32) -> i32 = 0xac24ac9e279ccae4);
     ghidra_func ! (# [deprecated = "ActEventManager_PushEvent(&mut game_globals().ACT_EVENT_MANAGER, event_type, source, null_mut()) -> game_globals().ACT_EVENT_MANAGER.push_event(event_type, source);"] fn ActEventManager_PushEvent (mgr : * mut Hw :: ActEventManager , event__type : Hw :: ActEventType , source : * mut cModel :: Behavior :: Entity , second_entity : * mut cModel :: Behavior :: Entity) -> () = 0xcabd8f330e952979);
     ghidra_func ! (# [deprecated = "ActEventManager_PushEventAt(&mut mgr, event_type, source, &mut pos, &mut rot, param) -> mgr.push_event_at(event_type, source, pos, rot, param); // (gameext/object/act_event.rs)"] fn ActEventManager_PushEventAt (mgr : * mut Hw :: ActEventManager , event__type : Hw :: ActEventType , source : * mut cModel :: Behavior :: Entity , position : * mut Hw :: cVec3 , rotation : * mut Hw :: cVec3 , event_param : u32) -> () = 0xc6dd8144619c40f);
+    ghidra_func ! (# [deprecated = "AddItemOrChip(&mut shop, item_id) -> shop.add_item_or_chip(item_id); // (gameext/ui/shop.rs)"] fn AddItemOrChip (shop : * mut UI :: ShopMenu , item : cModel :: Behavior :: BAB :: EItemId) -> () = 0x268615a0628a388f);
     ghidra_func ! (# [deprecated = "AllLightSources_checkFlashLightState(list, &mut pos).get() -> is_in_flashlight_zone(scene, pos); // (gameext/world/map.rs)"] fn AllLightSources_checkFlashLightState (pAllLightSources : * mut Hw :: AllLightSources , Position : * mut Hw :: cVec3) -> BOOL = 0x23df9dde527b41cc);
     ghidra_func ! (# [deprecated = "renamed to ParticleTargetInfo_EmitToTargets"] fn AllocParticleEmitterMaybe (container : * mut Effect :: EffectContainerId , effect_no : i32 , emit_matrix : * mut Math :: Matrix4x4f , info : * mut cModel :: Behavior :: ParticleTargetInfo) -> i32 = 0xf91291c81a485adc);
-    ghidra_func ! (fn Allocate (size : u64 , heap : * mut Hw :: cHeapInfo) -> * mut () = 0x7d3532ce4ad38703);
     ghidra_func ! (# [deprecated = "AnimalRespawnManager_ClearLists(&mut g_AnimalRespawn) -> AnimalRespawnMut::of(scene).forget_all(); // (gameext/world/animals.rs)"] fn AnimalRespawnManager_ClearLists (this : * mut Hw :: Graphics :: AnimalRespawnManager) -> () = 0xcf9f820e4a41b1f9);
     ghidra_func ! (# [deprecated = "AnimalRespawnManager_CountBySource(&mut g_AnimalRespawn, &mut source) -> AnimalRespawnRef::of(scene).count_from(&source); // u32, a negative count reads 0 (gameext/world/animals.rs)"] fn AnimalRespawnManager_CountBySource (this : * mut Hw :: Graphics :: AnimalRespawnManager , source : * mut hap :: Puid) -> i32 = 0x76b8129370b65983);
     ghidra_func ! (# [deprecated = "AnimalRespawnManager_RegisterTrackedAnimal(mgr, &mut handle) -> AnimalRespawnMut::of(scene).register_tracked(handle); // (gameext/world/animals.rs)"] fn AnimalRespawnManager_RegisterTrackedAnimal (this : * mut Hw :: Graphics :: AnimalRespawnManager , baa_handle : * mut cModel :: Entity :: EntityHandle) -> BOOL = 0x96a576d0066f0d67);
-    ghidra_func ! (fn AnimationManagerNodes_GetSlotDuration (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> f32 = 0x582c07458672c895);
+    ghidra_func ! (# [deprecated = "AnimationManagerNodes_GetSlotDuration(this, ..) -> this.slot_duration_raw(..);"] fn AnimationManagerNodes_GetSlotDuration (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> f32 = 0x582c07458672c895);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_GetSlotSequenceNode(&mut am.nodes, slot) -> am.seq_node(slot); // or am.seq_node_mut(slot); slot: AnimSlot (gameext/animations/seqs.rs)"] fn AnimationManagerNodes_GetSlotSequenceNode (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> * mut Animation :: Motion :: NodeSequence = 0x7fa3029cfd341aef);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_GetSlotSpeed(&mut am.nodes, slot) -> am.slot_speed(slot); // slot: AnimSlot; None while unbound (gameext/animations/actors.rs)"] fn AnimationManagerNodes_GetSlotSpeed (this : * mut Animation :: AnimationManagerNodes , slot : u32) -> f32 = 0x1f39821df87b7fe3);
-    ghidra_func ! (fn AnimationManagerNodes_GetSlotTime (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> f32 = 0xa4ad66c79acde175);
+    ghidra_func ! (# [deprecated = "AnimationManagerNodes_GetSlotTime(this, ..) -> this.slot_time_raw(..);"] fn AnimationManagerNodes_GetSlotTime (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> f32 = 0xa4ad66c79acde175);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_IsSlotFinished(&mut nodes, slot) -> nodes.is_slot_finished(AnimSlot::from_raw(slot as i32)); // (gameext/animations/slots.rs)"] fn AnimationManagerNodes_IsSlotFinished (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> BOOL = 0xc8d56b0367ed3390);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_ReleaseSlotSeqs(&mut am.nodes, slot) -> am.release_seqs(slot); // slot: AnimSlot (gameext/animations/seqs.rs)"] fn AnimationManagerNodes_ReleaseSlotSeqs (nodes : * mut Animation :: AnimationManagerNodes , slot : u32) -> () = 0x293b40aee0ad6680);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_SetBlendPoint(&mut am.nodes, slot, x, y, z).get() -> am.set_blend_point(slot, x, y, z); // slot: AnimSlot (gameext/animations/actors.rs)"] fn AnimationManagerNodes_SetBlendPoint (nodes : * mut Animation :: AnimationManagerNodes , slot : u32 , x : f32 , y : f32 , z : f32) -> BOOL = 0x3de029e27c7784e4);
-    ghidra_func ! (fn AnimationManagerNodes_SetSpeed (nodes : * mut Animation :: AnimationManagerNodes , slot : u32 , speed : f32) -> BOOL = 0x546676813717eef3);
+    ghidra_func ! (# [deprecated = "AnimationManagerNodes_SetSpeed(this, ..) -> this.set_slot_speed_raw(..);"] fn AnimationManagerNodes_SetSpeed (nodes : * mut Animation :: AnimationManagerNodes , slot : u32 , speed : f32) -> BOOL = 0x546676813717eef3);
     ghidra_func ! (# [deprecated = "AnimationManagerNodes_StopSlot(&mut am.nodes, &mut am.motion_info, slot, fade_secs) -> am.stop_slot(slot, fade_secs); // slot: AnimSlot (gameext/animations/actors.rs)"] fn AnimationManagerNodes_StopSlot (nodes : * mut Animation :: AnimationManagerNodes , motion_info : * mut Animation :: MotionInfo , slot : u32 , fade_secs : f32) -> () = 0x4f90a96408e617e5);
     ghidra_func ! (# [deprecated = "AnimationManager_AddMotionPack(am, archive_obj, prefix_obj).get() -> am.add_motion_pack(archive_obj, prefix_obj); // (gameext/animations/actors.rs)"] fn AnimationManager_AddMotionPack (this : * mut Animation :: AnimationManager , archive_obj : app :: Enums :: eObj , prefix_obj : app :: Enums :: eObj) -> BOOL = 0xc9ec1d401579e335);
     ghidra_func ! (# [deprecated = "AnimationManager_AttachSeqToSlot(am, bxm, name, slot) -> am.attach_seq(bxm, name, slot); // bxm: &[u8]; -1 = None; also rejects names over 31 bytes and incomplete bxm files (gameext/animations/seqs.rs)"] fn AnimationManager_AttachSeqToSlot (am : * mut Animation :: AnimationManager , bxm : * mut crate :: c_str , seq_name : * mut crate :: c_str , slot : u32) -> i32 = 0xe3250103a4011974);
@@ -128,7 +128,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "BehaviorDoor_isOpen(&mut door) -> door.is_open(); // (gameext/world/doors.rs)"] fn BehaviorDoor_isOpen (this : * mut cModel :: Behavior :: BehaviorBa :: BehaviorParentedBa :: BehaviorDoor) -> bool = 0x15c7026f430e89b6);
     ghidra_func ! (# [deprecated = "BehaviorDrop_UpdateDropGravityAndBounce(&mut drop) -> drop.update_gravity_and_bounce(); // (gameext/world/world_items.rs)"] fn BehaviorDrop_UpdateDropGravityAndBounce (this : * mut cModel :: Behavior :: BehaviorItem :: BehaviorDrop) -> BOOL = 0x4c55f3b714a04c50);
     ghidra_func ! (# [deprecated = "BehaviorDrop_vActivateDrop(&mut drop) -> drop.activate(); // (gameext/world/world_items.rs)"] fn BehaviorDrop_vActivateDrop (this : * mut cModel :: Behavior :: BehaviorItem :: BehaviorDrop) -> () = 0x7ea083e2e0e805e);
-    ghidra_func ! (fn BehaviorExtensionInfo_GetByTypeId (info : * mut cModel :: Behavior :: BehaviorExtensionInfo , _type_id : lib :: TypeId) -> * mut cModel :: BehaviorEx :: BehaviorExtension = 0x5c1b80587049d9f);
+    ghidra_func ! (# [deprecated = "BehaviorExtensionInfo_GetByTypeId(this, ..) -> this.get_by_type_id_ptr(..);"] fn BehaviorExtensionInfo_GetByTypeId (info : * mut cModel :: Behavior :: BehaviorExtensionInfo , _type_id : lib :: TypeId) -> * mut cModel :: BehaviorEx :: BehaviorExtension = 0x5c1b80587049d9f);
     ghidra_func ! (# [deprecated = "BehaviorExtension_Attach(&mut ext.base, owner) -> ext.attach(owner); // ExAttack::attach, CommandReceiver::attach"] fn BehaviorExtension_Attach (this : * mut cModel :: BehaviorEx :: BehaviorExtension , behav : * mut cModel :: Behavior :: Behavior) -> bool = 0x729ac688755c3285);
     ghidra_func ! (# [deprecated = "BehaviorExtension_Detach(&mut ext) -> ext.detach(); // (gameext/extension/mod.rs)"] fn BehaviorExtension_Detach (self_ : * mut cModel :: BehaviorEx :: BehaviorExtension) -> () = 0x2ec3f328f2b50481);
     ghidra_func ! (# [deprecated = "BehaviorFishingArea_GetCastDirection(&mut area, &mut out) -> area.cast_direction(); // (gameext/player/player_combat.rs)"] fn BehaviorFishingArea_GetCastDirection (this : * mut cModel :: Behavior :: BehaviorFishingArea , outDir : * mut Math :: cVec4) -> * mut Math :: cVec4 = 0x3e9c93a5ce5ee220);
@@ -184,7 +184,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "BehaviorSetItem_vOnPickup(&mut item) -> item.on_pickup();"] fn BehaviorSetItem_vOnPickup (this : * mut cModel :: Behavior :: BehaviorItem :: BehaviorSetItem) -> () = 0x848a1e398da6b6c5);
     ghidra_func ! (# [deprecated = "BehaviorTransporterBa_vClearActivateRequest(&mut ap) -> ap.clear_activate_request(); // (gameext/world/access_points.rs)"] fn BehaviorTransporterBa_vClearActivateRequest (this : * mut cModel :: Behavior :: BehaviorBa :: BehaviorParentedBa :: BehaviorTransporterBa) -> () = 0x783409426724c10f);
     ghidra_func ! (# [deprecated = "BehaviorTransporterBa_vRequestActivate(&mut ap) -> ap.request_activate(); // (gameext/world/access_points.rs)"] fn BehaviorTransporterBa_vRequestActivate (this : * mut cModel :: Behavior :: BehaviorBa :: BehaviorParentedBa :: BehaviorTransporterBa) -> () = 0xc55404e89c888d77);
-    ghidra_func ! (fn BehaviorWeapoin_FromHandle (handle : * mut cModel :: Entity :: EntityHandle) -> * mut cModel :: Behavior :: BehaviorWeapon = 0x3eca91c7d4386cde);
     ghidra_func ! (# [deprecated = "BehaviorWeapon_AttachToParent(weapon, parent, stay_drawn) -> weapon.attach_to_parent(parent, stay_drawn != 0); // weapon.is_drawn() reads it back (gameext/animations/weapons.rs)"] fn BehaviorWeapon_AttachToParent (weapon : * mut cModel :: Behavior :: BehaviorWeapon , parent : * mut cModel :: Behavior :: Entity , stay_drawn : BOOL) -> () = 0x69f66446c832fa0c);
     ghidra_func ! (# [deprecated = "BehaviorWeapon_DetachFromOwnerHands(&mut wp) -> wp.detach_from_owner_hands(); // (gameext/player/weapon.rs)"] fn BehaviorWeapon_DetachFromOwnerHands (wp : * mut cModel :: Behavior :: BehaviorWeapon , force : BOOL) -> () = 0x18eab19cd7ea31da);
     ghidra_func ! (# [deprecated = "BehaviorWeapon_EmitDisappearEffect(weapon) -> weapon.emit_disappear_effect(); // (gameext/player/weapon.rs)"] fn BehaviorWeapon_EmitDisappearEffect (this : * mut cModel :: Behavior :: BehaviorWeapon) -> () = 0x14e32c010643c823);
@@ -214,7 +213,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "Behavior_SetDocumentNodeInt(&mut behav, path, &mut value) -> behav.set_saved_scene_int_property(token, path, value);"] fn Behavior_SetDocumentNodeInt (this : * mut cModel :: Behavior :: Behavior , path : * mut crate :: c_str , value : * mut i32) -> bool = 0xe143c03e7cf51f5a);
     ghidra_func ! (# [deprecated = "Behavior_SetLayoutUserSlotBit(&mut behav, slot, set) -> behav.set_layout_user_slot_bit(slot, set);"] fn Behavior_SetLayoutUserSlotBit (this : * mut cModel :: Behavior :: Behavior , slot : i16 , on : bool) -> () = 0xdefa33f2ca28e75b);
     ghidra_func ! (# [deprecated = "Behavior_StateEquals(&mut behav, state) -> behav.state_equals(state); // (gameext/object/behaviorext.rs)"] fn Behavior_StateEquals (behav : * mut cModel :: Behavior :: Behavior , compare_state : app :: Enums :: AnimationState) -> BOOL = 0xc516e5bcd94e337f);
-    ghidra_func ! (fn Behavior_ctor (this : * mut cModel :: Behavior :: Behavior) -> * mut cModel :: Behavior :: Behavior = 0x5b2ecce355e7298d);
+    ghidra_func ! (# [deprecated = "Behavior_ctor(this, ..) -> this.construct_in_place(..);"] fn Behavior_ctor (this : * mut cModel :: Behavior :: Behavior) -> * mut cModel :: Behavior :: Behavior = 0x5b2ecce355e7298d);
     ghidra_func ! (# [deprecated = "Behavior_isSuspend(&mut object) -> object.is_suspended();"] fn Behavior_isSuspend (behav : * mut cModel :: Behavior :: Behavior) -> BOOL = 0xc40d76df158e985b);
     ghidra_func ! (# [deprecated = "Behavior_offCollision(&mut object) -> object.set_collision_enabled(false);"] fn Behavior_offCollision (this : * mut cModel :: Behavior :: Behavior) -> () = 0xc584f5f9f57d8817);
     ghidra_func ! (# [deprecated = "Behavior_onCollision(&mut object) -> object.set_collision_enabled(true);"] fn Behavior_onCollision (this : * mut cModel :: Behavior :: Behavior) -> () = 0x60234a2f265a45db);
@@ -295,8 +294,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "CharacterController_SetPressBufferFrames(&mut cc, frames) -> cc.set_press_buffer_frames(frames);"] fn CharacterController_SetPressBufferFrames (cc : * mut cModel :: CharaterController :: CharacterController , frames : i32) -> () = 0x3ec4ccb592d5d57c);
     ghidra_func ! (# [deprecated = "CharacterController_ctor(&mut cc) -> CharacterController::new();"] fn CharacterController_ctor (cc : * mut cModel :: CharaterController :: CharacterController) -> * mut cModel :: CharaterController :: CharacterController = 0xdc644bb937f3dfc3);
     ghidra_func ! (# [deprecated = "CheckTriggers_FindHitDisabledArea(&mut pos) -> find_hit_disabled_area(scene, pos);"] fn CheckTriggers_FindHitDisabledArea (vec3f : * mut Hw :: cVec3) -> * mut hap :: Action = 0x72850d8740d52ea6);
-    ghidra_func ! (# [deprecated = "ClusterAlbedoData_InitialiseAlbedoBufferFromTexture(entry.p_mwm, entry.p_caw_cluster_albedo, &mut desc) -> entry.initialise_albedo_buffer(&mut desc);"] fn ClusterAlbedoData_InitialiseAlbedoBufferFromTexture (material_workspace : * mut () , cluster_albedo_workspace : * mut () , texture_params : * mut Effect :: Enlighten :: EnlightenAlbedoBufferDesc , flag : i32 , albedo_buffer : * mut ()) -> u32 = 0x16624cc5e84e87ed);
-    ghidra_func ! (# [deprecated = "CoCreateGuidWrapper(&mut guid) -> Geo_GeoGuid::create();"] fn CoCreateGuidWrapper (out : * mut Effect :: Enlighten :: Geo_GeoGuid) -> * mut Effect :: Enlighten :: Geo_GeoGuid = 0x371bdd8dc3417884);
     ghidra_func ! (# [deprecated = "Collision_SweepCapsuleByChannelPreset(&mut hit, &mut s, &mut e, r, ch) -> sweep_capsule(scene, s, e, r, ch); // (gameext/physics/collision.rs)"] fn Collision_SweepCapsuleByChannelPreset (out_hit : * mut Fw :: CollisionHitInfo , sweep_start : * mut Math :: cVec4 , sweep_end : * mut Math :: cVec4 , radius : f32 , channel : Fw :: CollisionChannel) -> bool = 0xe77c6828e0cd87e);
     ghidra_func ! (fn ComputeGridXZ (out_vec : * mut Hw :: cVec3 , q : * mut i32 , r : * mut i32 , in_pos_xz : * mut Math :: cVec4) -> () = 0xea042e63849d3bab);
     ghidra_func ! (# [deprecated = "ConvertLocalizationToWchar(&mut game_globals().g_TextLoadManager, hash, bank) -> game_globals().g_TextLoadManager.localize(hash, bank);"] fn ConvertLocalizationToWchar (this : * mut Hw :: TextLoadManager , hash : u32 , index : u32) -> * mut crate :: c_wstr = 0x1aaf51406364a173);
@@ -308,7 +305,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "CreateSoundEvent(name, source, bone, flags) -> create_sound_event(name, source, bone, flags); // (gameext/audio/sound.rs)"] fn CreateSoundEvent (soundName : * mut crate :: c_str , source : * mut cModel :: Behavior :: BAB :: BehaviorAppBase , boneIndex : u32 , soundFlags : cModel :: Behavior :: SoundEventFlags) -> u32 = 0xa0f8740cd1543273);
     ghidra_func ! (# [deprecated = "CreateSoundEventAtPosition(name, &mut position, null_mut(), -1, SoundEventFlags::SOUND_EVENT_FLAG_NONE) -> WorldSound::play(scene, name, position); // position: cVec3 with w 1; None where the raw call returns 0 (gameext/audio/world_sound.rs)"] fn CreateSoundEventAtPosition (soundName : * mut crate :: c_str , position : * mut Math :: cVec4 , source : * mut cModel :: Behavior :: BAB :: BehaviorAppBase , boneIdx : i32 , flags : cModel :: Behavior :: SoundEventFlags) -> u32 = 0x7e3854121f639c26);
     ghidra_func ! (# [deprecated = "CreateTextureResourceFromDesc(&mut texture, &mut desc) -> texture.create_from_desc(&mut desc);"] fn CreateTextureResourceFromDesc (texture : * mut Hw :: Graphics :: cTexture , desc : * mut Hw :: Texture :: Request :: TextureDesc) -> i32 = 0xe37e2c6e72add7f3);
-    ghidra_func ! (fn CreateUILayerByID (cup : * mut UI :: cUIParts , param_2 : * mut UI :: cUICtrlImpl , entry_1_index : u32 , uid_header : * mut UI :: UIDHeader , heap : * mut Hw :: cHeapInfo , param_6 : u8) -> BOOL = 0xcce2bcc42680120c);
     ghidra_func ! (# [deprecated = "CurveMixin_IsCurveClosed(&mut curve) -> curve.is_closed();"] fn CurveMixin_IsCurveClosed (this : * mut hap :: BezierCurveMixin) -> bool = 0x9cef7ea88df3d848);
     ghidra_func ! (# [deprecated = "CurveMixin_IsCurveRoundTrip(&mut curve) -> curve.is_round_trip();"] fn CurveMixin_IsCurveRoundTrip (this : * mut hap :: BezierCurveMixin) -> bool = 0x70e57e82f069ab5d);
     ghidra_func ! (# [deprecated = "DeathManager_Start() -> PlayerDeathMut::of(scene).start(); // the wrapper does nothing and returns false while a death sequence runs (gameext/player/player_death.rs)"] fn DeathManager_Start () -> () = 0x88bc6c7497856b75);
@@ -328,6 +324,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "DynamicVec3Array_Parse(&mut arc, &mut values) -> arc.read_vec3_array(&mut values);"] fn DynamicVec3Array_Parse (archive : * mut lib :: Archive , pValues : * mut crate :: generics :: DynamicArray < Hw :: cVec3 >) -> bool = 0x752126d79a60ab7);
     ghidra_func ! (# [deprecated = "EffectArea_ClearAreaFlags(room, area_no) -> effect_area::clear_effect_area_request(room, area_no);"] fn EffectArea_ClearAreaFlags (filter_phase_group : i32 , area_index : u16) -> () = 0x39833ee70369b849);
     ghidra_func ! (# [deprecated = "EffectArea_SetAreaActive(room, area_no, active, instant) -> effect_area::set_effect_area_active(room, area_no, active, instant);"] fn EffectArea_SetAreaActive (filter_phase_group : i32 , area_index : u16 , active : i32 , instant : i32) -> () = 0x9d740626612a04fe);
+    ghidra_func ! (# [deprecated = "EffectContainerId_FindEffectEntry(&mut container) -> container.find_entry(); // (gameext/effects/effect_resource.rs)"] fn EffectContainerId_FindEffectEntry (container : * mut Effect :: EffectContainerId) -> * mut Hw :: EffectResource = 0xf20c64b1b0554ebf);
     ghidra_func ! (fn EffectContainerId_GetObjIdAsString (buffer : * mut crate :: c_str , buffer_len : u64 , container : * mut Effect :: EffectContainerId) -> i32 = 0x80cb04106ee890ba);
     ghidra_func ! (# [deprecated = "renamed to ParticleSocket_CreateController"] fn EffectHandle_SetParticleSocket (this : * mut Effect :: ParticleSocket) -> BOOL = 0x18731cf94da946f9);
     ghidra_func ! (fn EffectResourceEntry_Allocate () -> * mut Hw :: EffectResourceEntry = 0x8ff22841dde03b26);
@@ -422,32 +419,13 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "EmBase_stopRomeoJuliet(&mut em) -> em.stopRomeoJuliet();"] fn EmBase_stopRomeoJuliet (this : * mut cModel :: Behavior :: EmBase :: EmBase) -> () = 0x720d86ad5cb47ddc);
     ghidra_func ! (# [deprecated = "EmBase_update_bounds(em) -> em.update_bounds(); // (gameext/enemy/em_base.rs)"] fn EmBase_update_bounds (this : * mut cModel :: Behavior :: EmBase :: EmBase) -> () = 0xba84a295a0e51ba1);
     ghidra_func ! (# [deprecated = "EmBase_vSearchOn(&mut em, true) -> em.search_on(); // (gameext/enemy/enemy_ai.rs)"] fn EmBase_vSearchOn (this : * mut cModel :: Behavior :: EmBase :: EmBase , enable : bool) -> bool = 0xdd8f77429544adcc);
+    ghidra_func ! (# [deprecated = "EmBase_vSetLevel(&mut em, level) -> em.set_level(level); // (gameext/enemy/em_base.rs)"] fn EmBase_vSetLevel (this : * mut cModel :: Behavior :: EmBase :: EmBase , level : i32) -> bool = 0xd0cc899d18f1e989);
     ghidra_func ! (# [deprecated = "EmBase_vUpdateCameraAlpha(&mut em) -> em.update_camera_alpha();"] fn EmBase_vUpdateCameraAlpha (this : * mut cModel :: Behavior :: EmBase :: EmBase) -> () = 0x1ff526336b65aace);
     ghidra_func ! (# [deprecated = "EmParts_SetOwnerEntity(&mut parts, entity) -> parts.set_owner_entity(entity); // (gameext/object/babext.rs)"] fn EmParts_SetOwnerEntity (emp : * mut lib :: StaticArrays :: EmParts , entity : * mut cModel :: Behavior :: Entity) -> () = 0xb01c9729961cb237);
     ghidra_func ! (# [deprecated = "EmParts_SetSingleBoneAttach(&mut parts, owner_bone, self_bone) -> parts.set_single_bone_attach(owner_bone, self_bone); // (gameext/object/babext.rs)"] fn EmParts_SetSingleBoneAttach (this : * mut lib :: StaticArrays :: EmParts , attach_owner_bone_id : i32 , attach_self_bone_id : i32) -> () = 0x780b6307a2bb04cc);
     ghidra_func ! (# [deprecated = "EmParts_SyncBonesAndResetModel(&mut parts) -> parts.sync_bones_and_reset_model(); // (gameext/object/babext.rs)"] fn EmParts_SyncBonesAndResetModel (emp : * mut lib :: StaticArrays :: EmParts) -> () = 0x7caceb44e9075a08);
     ghidra_func ! (# [deprecated = "EmParts_SyncBonesToOwner(&mut parts) -> parts.sync_bones_to_owner(); // (gameext/object/babext.rs)"] fn EmParts_SyncBonesToOwner (emp : * mut lib :: StaticArrays :: EmParts) -> () = 0xc1454a1666d21b3b);
     ghidra_func ! (# [deprecated = "EnableMapSystem(enabled) -> set_map_system_enabled(bool); // BOOL param, full 4 bytes"] fn EnableMapSystem (enabled : u32) -> BOOL = 0x86972298d1730d56);
-    ghidra_func ! (fn EnlightenCommandRing_Alloc (handle : * mut Effect :: Enlighten :: EnlightenCommandRingHandle , ring : * mut Effect :: Enlighten :: EnlightenCommandRing , size : i32 , align : u32) -> * mut Effect :: Enlighten :: EnlightenCommandRingHandle = 0xd61d44f55a9e3f8a);
-    ghidra_func ! (fn EnlightenCommandRing_Commit (handle : * mut Effect :: Enlighten :: EnlightenCommandRingHandle) -> () = 0xacfbefc7a606916f);
-    ghidra_func ! (# [deprecated = "EnlightenDynamicObjectInput_ctor(&mut input) -> EnlightenDynamicObjectInput::new(guid, bounds_min, bounds_max);"] fn EnlightenDynamicObjectInput_ctor (this : * mut Effect :: Enlighten :: EnlightenDynamicObjectInput) -> * mut Effect :: Enlighten :: EnlightenDynamicObjectInput = 0x64e752e54fb63c1b);
-    ghidra_func ! (# [deprecated = "EnlightenManagerInner_UnloadGridScene(&mut mgr, obj_id, grid_nr) -> mgr.unload_grid_scene(obj_id, grid_nr);"] fn EnlightenManagerInner_UnloadGridScene (this : * mut Hw :: GameBoot :: EnlightenManagerInner , obj_id : app :: Enums :: eObj , grid_nr : i32) -> () = 0x31e0aa6b673e1a0b);
-    ghidra_func ! (# [deprecated = "EnlightenManager_ParseEnlMeta(path, ext_info, grid_nr) -> EnlightenGridScene::parse(&path, ext_info, grid_nr);"] fn EnlightenManager_ParseEnlMeta (path : * mut crate :: c_str , grid_ext_info : * mut Hw :: cFmerge , grid_nr : i32) -> * mut Effect :: Enlighten :: Manager :: EnlightenGridScene = 0x109061bce7e415dd);
-    ghidra_func ! (# [deprecated = "EnlightenManager_ParseRssVolumes(path) -> EnlightenRssVolumes::parse(&path);"] fn EnlightenManager_ParseRssVolumes (path : * mut crate :: c_str) -> * mut Effect :: Enlighten :: Manager :: EnlightenRssVolumes = 0xf9537724175542a8);
-    ghidra_func ! (# [deprecated = "EnlightenMeta_Free(scene, 1) -> scene.free();"] fn EnlightenMeta_Free (scene : * mut Effect :: Enlighten :: Manager :: EnlightenGridScene , free_self : i32) -> () = 0xc78ecf8bebc6850c);
-    ghidra_func ! (fn Enlighten_CpuDynamicObject_SetTransform (this : * mut () , transform : * mut Math :: Matrix4x4f) -> () = 0xe0e500310ad05521);
-    ghidra_func ! (# [deprecated = "Enlighten_CreateMultithreadCpuUpdateManager(&mut props, logger) -> Enlighten_IUpdateManager::create_multithread_cpu(&mut props, logger);"] fn Enlighten_CreateMultithreadCpuUpdateManager (properties : * mut Effect :: Enlighten :: Enlighten_MultithreadCpuUpdateManagerProperties , logger : * mut ()) -> * mut Effect :: Enlighten :: Enlighten_IUpdateManager = 0x90040548869d49e3);
-    ghidra_func ! (fn Enlighten_EnlCubeMap_SetInputTextures (cube_map : * mut () , params : * mut ()) -> () = 0x3497ce00a34e7585);
-    ghidra_func ! (fn Enlighten_EnlCubeMap_SetLightGuid (cube_map : * mut () , guid : * mut Effect :: Enlighten :: Geo_GeoGuid) -> () = 0x65c748feca3bfe68);
-    ghidra_func ! (fn Enlighten_EnlCubeMap_SetUpdatePeriod (cube_map : * mut () , period : i32) -> () = 0x18e8e9e168db10a8);
-    ghidra_func ! (fn Enlighten_EnlProbeSet_SetUpdatePeriod (probe_set : * mut () , period : i32) -> u64 = 0xe951ec0e87fa5578);
-    ghidra_func ! (fn Enlighten_EnlSystem_CallVSlot8 (system : * mut () , params : * mut ()) -> () = 0x7828f5d09bf459fd);
-    ghidra_func ! (fn Enlighten_EnlSystem_SetFloat48 (system : * mut () , value : f32) -> () = 0x8d714893a3d29d45);
-    ghidra_func ! (fn Enlighten_EnlSystem_SetLightGuid (system : * mut () , guid : * mut Effect :: Enlighten :: Geo_GeoGuid) -> () = 0xb9baee3ba7199a48);
-    ghidra_func ! (fn Enlighten_EnlSystem_SetUpdatePeriod (system : * mut () , period : i32) -> () = 0x49cded537e89e15f);
-    ghidra_func ! (# [deprecated = "Enlighten_IUpdateManager_EnqueueRemoveDynamicObjects(mgr, count) -> mgr.enqueue_remove_dynamic_objects(count);"] fn Enlighten_IUpdateManager_EnqueueRemoveDynamicObjects (this : * mut Effect :: Enlighten :: Enlighten_IUpdateManager , count : i32) -> () = 0x243e64470e42e80a);
-    ghidra_func ! (# [deprecated = "Enlighten_IUpdateManager_EnqueueSetDynamicObjectTransform(mgr, &mut guid, &mut member, &mut matrix) -> mgr.enqueue_set_dynamic_object_transform(&mut guid, &mut member, &mut matrix);"] fn Enlighten_IUpdateManager_EnqueueSetDynamicObjectTransform (this : * mut Effect :: Enlighten :: Enlighten_IUpdateManager , dynamicObjectGuid : * mut Effect :: Enlighten :: Geo_GeoGuid , cb_functor : * mut () , worldTransform : * mut Math :: Matrix4x4f) -> () = 0x1468cbf188521276);
-    ghidra_func ! (# [deprecated = "Enlighten_InputLightFalloffTable_ctor(GeoMemory_Alloc(0x40, 4, ..)) -> Enlighten_InputLightFalloffTable::create();"] fn Enlighten_InputLightFalloffTable_ctor (this : * mut Effect :: Enlighten :: Enlighten_InputLightFalloffTable) -> * mut Effect :: Enlighten :: Enlighten_InputLightFalloffTable = 0x8d2dc8f2b2e677b3);
     ghidra_func ! (# [deprecated = "renamed to BoneLookAtController_UpdateHeadLookAt"] fn EntityHandleRelated_UpdateHeadLookAt (this : * mut cModel :: Entity :: BoneLookAtController , pos : * mut Hw :: cVec3 , enable_look_at : i32) -> () = 0x2db048008806dada);
     ghidra_func ! (# [deprecated = "EntityHandle_ClearHpGaugeTimer(&mut handle) -> handle.clear_hp_gauge_timer(scene);"] fn EntityHandle_ClearHpGaugeTimer (handle : * mut cModel :: Entity :: EntityHandle) -> () = 0xa1347484a561a74f);
     ghidra_func ! (# [deprecated = "EntityHandle_Destroy(entity) -> entity.destroy(); — or handle.destroy_entity(); (with EntityHandle_Reset)"] fn EntityHandle_Destroy (entity : * mut cModel :: Behavior :: Entity) -> () = 0x8018dd4ebe861eb5);
@@ -455,19 +433,16 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "EntityHandle_GetExLockOn(&mut handle) -> handle.get_ex_lockon();"] fn EntityHandle_GetExLockOn (handle : * mut cModel :: Entity :: EntityHandle) -> * mut cModel :: BehaviorEx :: ExLockOn = 0xc1a411368480c2d7);
     ghidra_func ! (# [deprecated = "EntityHandle_GetExLockon(entity) -> entity.get_ex_lockon(); // (gameext/entity/entityinfoext.rs)"] fn EntityHandle_GetExLockon (ei : * mut cModel :: Behavior :: Entity) -> * mut cModel :: BehaviorEx :: ExLockOn = 0x3ffe6e9bcb70e577);
     ghidra_func ! (# [deprecated = "EntityHandle_GetExWeaponInfo(&mut handle) -> handle.get_ex_weapon_info(); // (gameext/entity/entityhandleext.rs)"] fn EntityHandle_GetExWeaponInfo (handle : * mut cModel :: Entity :: EntityHandle) -> * mut cModel :: BehaviorEx :: ExWeaponInfo = 0x8d14d86d9d96622e);
-    ghidra_func ! (# [deprecated = "EntityHandle_GetHandlePtr(entity) -> &mut entity.handle; (it returns `&ei->handle`; copying: `dst = entity.handle`)"] fn EntityHandle_GetHandlePtr (ei : * mut cModel :: Behavior :: Entity) -> * mut cModel :: Entity :: EntityHandle = 0x2c6403c178a50a80);
     ghidra_func ! (# [deprecated = "EntityHandle_RequestHpGauge(&mut handle, with_warning) -> handle.request_hp_gauge(with_warning != 0);"] fn EntityHandle_RequestHpGauge (handle : * mut cModel :: Entity :: EntityHandle , with_warning : BOOL) -> () = 0x457dc60c61c79b74);
     ghidra_func ! (# [deprecated = "EntityHandle_Reset(&mut handle) -> handle.reset();"] fn EntityHandle_Reset (handle : * mut cModel :: Entity :: EntityHandle) -> () = 0x6957470955dab5f7);
     ghidra_func ! (# [deprecated = "EntityHandle_ShowDamageNumber(&mut handle, bone_id, &mut lockon_offset, damage, is_critical, style) -> handle.show_damage_number(ui, damage, is_critical.get(), style, bone, lockon_offset); // style: NumberStyle; bone: Option<u16>, None = -1; the wrapper does nothing once the entity is gone (gameext/ui/floating_numbers.rs)"] fn EntityHandle_ShowDamageNumber (handle : * mut cModel :: Entity :: EntityHandle , bone_id : i32 , lockon_offset : * mut Hw :: cVec3 , damage : i32 , is_critical : BOOL , style : u32) -> () = 0xa89e539eeeb2294e);
     ghidra_func ! (# [deprecated = "EntityHandle_ShowDamageNumberAtPosition(&mut handle, &mut pos, damage, is_critical, style) -> handle.show_damage_number_at(ui, pos, damage, is_critical.get(), style); // the wrapper does nothing once the entity is gone (gameext/ui/floating_numbers.rs)"] fn EntityHandle_ShowDamageNumberAtPosition (handle : * mut cModel :: Entity :: EntityHandle , position : * mut Hw :: cVec3 , damage : i32 , is_critical : BOOL , style : u32) -> () = 0x21d513d67fd2aaaf);
     ghidra_func ! (# [deprecated = "EntityHandle_ShowRecoveryNumber(&mut handle, bone_id, &mut lockon_offset, value, style) -> handle.show_recovery_number(ui, value, style, bone, lockon_offset); // the wrapper does nothing once the entity is gone, where the raw call reads a null entity (gameext/ui/floating_numbers.rs)"] fn EntityHandle_ShowRecoveryNumber (handle : * mut cModel :: Entity :: EntityHandle , bone_id : i32 , lockon_offset : * mut Hw :: cVec3 , value : i32 , style : u32) -> () = 0x97bdf8ede16f3dae);
     ghidra_func ! (# [deprecated = "EntityHandle_UpdateHackingGaugeHud(&mut handle, progress, state, style) -> handle.update_hacking_gauge_hud(ui, progress, state, style);"] fn EntityHandle_UpdateHackingGaugeHud (this : * mut cModel :: Entity :: EntityHandle , progress : f32 , state : i32 , style : i32) -> () = 0x8336c82173e630d5);
-    ghidra_func ! (# [deprecated = "EntityHandle_copy(&mut dst, src) -> dst = src; // EntityHandle is trivially copyable; this is a memcpy."] fn EntityHandle_copy (this : * mut cModel :: Entity :: EntityHandle , src : * mut cModel :: Entity :: EntityHandle) -> * mut cModel :: Entity :: EntityHandle = 0x168e29f23e2786b1);
     ghidra_func ! (# [deprecated = "EntityInfoPool_AssignEntityInfo(&mut entity, category).get() -> entity.assign_time_scale_group(scene, category);"] fn EntityInfoPool_AssignEntityInfo (entity : * mut cModel :: Behavior :: Entity , category : Effect :: TimeScaleCategoryId) -> BOOL = 0xf15abd5891315d9);
     ghidra_func ! (fn EntitySpawnParams_ctor (this : * mut cModel :: Entity :: EntitySpawnParams) -> * mut cModel :: Entity :: EntitySpawnParams = 0xf9d0bbfd914ead71);
     ghidra_func ! (# [deprecated = "Entity_GetAnimationManager(behavior.entity_info) -> behavior.get_animation_manager_mut(); // null-safe on entity_info"] fn Entity_GetAnimationManager (entity_info : * mut cModel :: Behavior :: Entity) -> * mut Animation :: AnimationManager = 0xf8fd68058e24a250);
     ghidra_func ! (# [deprecated = "Entity_GetTimeScale(entity_info) -> cobj.get_time_scale(); (with &mut g_SceneTimeScaleInfo: scene_time_scale())"] fn Entity_GetTimeScale (entity : * mut * mut cModel :: Behavior :: EntityInfoExt) -> f32 = 0xf7fa7679f5981777);
-    ghidra_func ! (# [deprecated = "Entity_IsNotDestroyed(&mut entity).get() -> entity.is_not_destroyed();"] fn Entity_IsNotDestroyed (entity : * mut cModel :: Behavior :: Entity) -> BOOL = 0x458a6c880f9e5cc4);
     ghidra_func ! (# [deprecated = "Entity_SetBaseTimeScale(&mut entity, scale) -> entity.set_base_time_scale(scale); // (gameext/runtime/time_scale.rs)"] fn Entity_SetBaseTimeScale (entity : * mut cModel :: Behavior :: Entity , scale : f32) -> () = 0xff301ed9ae16d26a);
     ghidra_func ! (# [deprecated = "Entity_SetPosition(&mut entity, &mut position) -> entity.set_position(position);"] fn Entity_SetPosition (entity : * mut cModel :: Behavior :: Entity , position : * mut Hw :: cVec3) -> () = 0x598f5dbc566ec7f);
     ghidra_func ! (# [deprecated = "Entity_SetRotation(&mut entity, &mut rotation) -> entity.set_rotation(rotation);"] fn Entity_SetRotation (entity : * mut cModel :: Behavior :: Entity , rotation : * mut Hw :: cVec3) -> () = 0xac08256a7617635f);
@@ -629,17 +604,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "Fw_cCameraTransform_UpdateTargetFromViewangles(&mut transform) -> app.update_target_from_viewangles();"] fn Fw_cCameraTransform_UpdateTargetFromViewangles (this : * mut cModel :: cModelWork :: Camera :: cCameraTransform) -> () = 0x14c35248770ea9ef);
     ghidra_func ! (# [deprecated = "Fw_cCameraTransform_UpdateUpFromViewangles(&mut transform) -> app.update_up_from_viewangles();"] fn Fw_cCameraTransform_UpdateUpFromViewangles (this : * mut cModel :: cModelWork :: Camera :: cCameraTransform) -> () = 0xefd9ebf7a12c72ea);
     ghidra_func ! (# [deprecated = "Fw_cCollisionDataObjectImpl_SetSubmeshCollisionEnabled(&mut cdo, name, enabled).get() -> behavior.set_submesh_collision(name, enabled); // (gameext/object/behaviorext.rs)"] fn Fw_cCollisionDataObjectImpl_SetSubmeshCollisionEnabled (p_cdo : * mut * mut Fw :: cCollisionDataObjectImpl , mesh_name : * mut crate :: c_str , enabled : BOOL) -> BOOL = 0x85274439f3529dd4);
-    ghidra_func ! (fn GeoEvent_Signal (event : * mut Effect :: Enlighten :: GeoEvent , signaled : bool) -> () = 0x485a2e9fde247297);
-    ghidra_func ! (# [deprecated = "GeoMap_Clear(&mut map) -> map.clear();"] fn GeoMap_Clear (map : * mut Effect :: Enlighten :: Manager :: GeoMap) -> () = 0xb11115efd173d43);
-    ghidra_func ! (# [deprecated = "GeoMemory_Alloc(size, align, file, line, expr) -> GeoMemory::alloc(size, align, file, line, expr);"] fn GeoMemory_Alloc (size : u64 , align : u64 , file : * mut crate :: c_str , line : i32 , expr : * mut crate :: c_str) -> * mut () = 0xa345ea1cb60a99ab);
-    ghidra_func ! (# [deprecated = "GeoMemory_Free(ptr, file, line, expr) -> GeoMemory::free(ptr, file, line, expr);"] fn GeoMemory_Free (ptr : * mut () , file : * mut crate :: c_str , line : u32 , expr : * mut crate :: c_str) -> () = 0x3b5662b1104ea3eb);
-    ghidra_func ! (# [deprecated = "GeoMemory_SetHooks(hooks) -> GeoMemory::set_hooks(hooks);"] fn GeoMemory_SetHooks (hooks : * mut ()) -> () = 0xebbce2a694539c7);
-    ghidra_func ! (# [deprecated = "GeoSphericalHarmonics_Clear(&mut sh) -> let sh = GeoSphericalHarmonics::cleared();"] fn GeoSphericalHarmonics_Clear (sh : * mut Effect :: Enlighten :: GeoSphericalHarmonics) -> * mut Effect :: Enlighten :: GeoSphericalHarmonics = 0xe662fb6bcfd661a1);
-    ghidra_func ! (# [deprecated = "GeoSphericalHarmonics_Get(&mut sh, index) -> sh.get(index);"] fn GeoSphericalHarmonics_Get (sh : * mut Effect :: Enlighten :: GeoSphericalHarmonics , index : u32) -> f32 = 0xdbf30b4184eba55e);
-    ghidra_func ! (# [deprecated = "GeoString_Format(&mut out, text) -> GeoString::from_text(text);"] fn GeoString_Format (out : * mut Effect :: Enlighten :: Manager :: GeoString , format : * mut crate :: c_str) -> * mut Effect :: Enlighten :: Manager :: GeoString = 0x363f9a6d93187dc3);
-    ghidra_func ! (# [deprecated = "GeoString_Free(&mut text) -> text.free();"] fn GeoString_Free (str : * mut Effect :: Enlighten :: Manager :: GeoString) -> () = 0x12c811b953da407d);
-    ghidra_func ! (# [deprecated = "Geo_GeoGuid_FromString(&mut guid, &mut text) -> Geo_GeoGuid::from_name(text);"] fn Geo_GeoGuid_FromString (out : * mut Effect :: Enlighten :: Geo_GeoGuid , name : * mut Effect :: Enlighten :: Manager :: GeoString) -> bool = 0xf0b39a9bd7bf3cc5);
-    ghidra_func ! (fn GetActionNodeByCRC32 (name_crc32 : hap :: crc) -> * mut hap :: hapArea :: HapActionNode = 0xd58e3795d89e5ccf);
+    ghidra_func ! (# [deprecated = "GetActionNodeByCRC32(crc) -> HapActionNode::by_crc32(crc); // (gameext/hap/action_class.rs)"] fn GetActionNodeByCRC32 (name_crc32 : hap :: crc) -> * mut hap :: hapArea :: HapActionNode = 0xd58e3795d89e5ccf);
     ghidra_func ! (fn GetActionNodeByTypeId (_type_id : lib :: TypeId) -> * mut hap :: hapArea :: HapActionNode = 0xb1bb8381b048d56f);
     ghidra_func ! (# [deprecated = "GetActiveFollowNpcBehavior() -> active_follow_npc(scene); // (gameext/object/NPC.rs)"] fn GetActiveFollowNpcBehavior () -> * mut cModel :: Behavior :: Behavior = 0xb4dd7f18c5d8727d);
     ghidra_func ! (# [deprecated = "GetAttackManager() -> AttackManagerRef::get(scene);"] fn GetAttackManager () -> * mut sys :: AttackManagerImplement = 0xb80708909eb44a2c);
@@ -659,7 +624,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "GetEndAttackForNode(&mut action, node) -> action.end_attack_for_node(node);"] fn GetEndAttackForNode (this : * mut hap :: ShootingEnemyCurveAction , nodeIndex : i32) -> bool = 0x8823b699ebdb9e24);
     ghidra_func ! (# [deprecated = "GetEntityGetMixinByNode(node) -> puid.entity(); // (gameext/puid/mod.rs)"] fn GetEntityGetMixinByNode (node : * mut hap :: hapArea :: HapActionNode) -> * mut app :: EntityGet = 0x29a898ac130c422f);
     ghidra_func ! (# [deprecated = "GetFilterMode() -> GadManager::filter_mode();"] fn GetFilterMode () -> Hw :: FILTER_MODE = 0x32891c7b7d67623);
-    ghidra_func ! (fn GetGameDirIfTrue (mode : i32) -> * mut crate :: c_str = 0x5db9db6e41b69c89);
     ghidra_func ! (# [deprecated = "GetGameFileParts(&mut archive, name) -> unsafe { archive.get_game_file_parts::<T>(\"name\") };"] fn GetGameFileParts (gameFileArr : * mut Hw :: cFmerge , fileName : * mut crate :: c_str) -> * mut () = 0xbc8f565616e1e1b2);
     ghidra_func ! (# [deprecated = "GetGameFileSize(&mut archive, name) -> unsafe { archive.game_file_size(\"name\") };"] fn GetGameFileSize (gameFileArr : * mut Hw :: cFmerge , fileName : * mut crate :: c_str) -> u32 = 0x8ba46be329ed2966);
     ghidra_func ! (# [deprecated = "GetGridNr(x, z, MapResolutionType) -> get_grid_nr(x, z, bool); // free fn"] fn GetGridNr (q : i32 , r : i32 , mrt : hap :: MapResolutionType) -> u32 = 0x26681ea43f4ae096);
@@ -673,6 +637,8 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "GetItemPrice(&mut item_mgr, item, -1) -> item_mgr.buy_price(item); // (gameext/inventory/items.rs)"] fn GetItemPrice (this : * mut Hw :: ItemManager , item_id : cModel :: Behavior :: BAB :: EItemId , state_idx : i32) -> i32 = 0xc8680ae07729f871);
     ghidra_func ! (# [deprecated = "GetItemSlot(slot) -> player_item_manager().item_slot(slot); (null is None)"] fn GetItemSlot (slot_index : i32) -> * mut cModel :: Behavior :: BAB :: Player :: InventoryItem = 0xa8241c90b22da137);
     ghidra_func ! (# [deprecated = "GetLanguage() -> script_language();"] fn GetLanguage () -> i32 = 0x4568a95c19dd1ba1);
+    ghidra_func ! (fn GetMetaParams_Dynamic (id : u32) -> * mut hap :: MetaParamValues = 0xb7fe092fdad6778);
+    ghidra_func ! (fn GetMetaParams_Static (id : u32) -> * mut hap :: MetaParamValues = 0xbc95b7b944e0fd20);
     ghidra_func ! (fn GetMicrosoftUnixRand () -> u32 = 0x922e40ba7410ae72);
     ghidra_func ! (# [deprecated = "GetMinimapZoomScale() -> MinimapRef::of(scene).zoom_scale();"] fn GetMinimapZoomScale () -> f32 = 0xd131d3b3498f7c17);
     ghidra_func ! (# [deprecated = "GetMiscTexturePtr(&mut game_globals().g_TextLoadManager.scr_heap_container, handle) -> misc_texture_ptr(handle);"] fn GetMiscTexturePtr (this : * mut hap :: Scr_Related_Heap , item_id : u32) -> * mut Hw :: Graphics :: cTexture = 0x844f872ee1b05658);
@@ -750,7 +716,6 @@ pub mod Funcs {
     ghidra_func ! (fn GetTypeId_ExWaypoint () -> lib :: TypeId = 0x17a9e9b8a52d562d);
     ghidra_func ! (fn GetTypeId_ExWeaponInfo () -> lib :: TypeId = 0x4291e3ec48ff8bad);
     ghidra_func ! (fn GetTypeId_sys_String () -> lib :: TypeId = 0xd3d82986c3bb22a7);
-    ghidra_func ! (fn GetUIHeap () -> * mut Hw :: cHeapInfo = 0x52f4a19cae3223c9);
     ghidra_func ! (# [deprecated = "GetVerticalCamRotationSpeed() -> camera_vertical_turn_speed();"] fn GetVerticalCamRotationSpeed () -> f32 = 0x10e9f9090542ccc0);
     ghidra_func ! (# [deprecated = "GetWeaponLevelParams(&mut table, &mut out, i32::from(obj_id), level).get() -> table.level_params(obj_id, level); // (gameext/player/weapon.rs)"] fn GetWeaponLevelParams (this : * mut cModel :: Behavior :: BAB :: WeaponParamTable , outLevel : * mut cModel :: Behavior :: BAB :: WeaponParamLevel , objId : i32 , weaponLevel : i32) -> BOOL = 0x3c32b9bf91d46652);
     ghidra_func ! (# [deprecated = "GetWeaponStoryCollectionRate(&mut game_globals().P_PLAYER_INVENTORY) -> game_globals().weapon_story_collection_rate();"] fn GetWeaponStoryCollectionRate (player_data : * mut * mut Hw :: SaveData :: PlayerData) -> f32 = 0x43f25d3f2b6b5956);
@@ -759,6 +724,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "GlobalPhase_Group(&mut phase) -> phase.group();"] fn GlobalPhase_Group (this : * mut sys :: GlobalPhase) -> i32 = 0x66906707701a570b);
     ghidra_func ! (# [deprecated = "GlobalPhase_IsInPhaseGroup(&mut phase, phase_group) != 0 -> phase.is_in_phase_group(phase_group);"] fn GlobalPhase_IsInPhaseGroup (globalPhase : * mut sys :: GlobalPhase , phase_group : i32) -> u32 = 0x5d962616d7ab09e2);
     ghidra_func ! (# [deprecated = "GlobalPhase_MatchesPhaseAndSubPhase(&mut gp, phase, subphase) -> gp.matches_phase_and_subphase(phase, subphase); // (gameext/progress/phase.rs)"] fn GlobalPhase_MatchesPhaseAndSubPhase (this : * mut sys :: GlobalPhase , phase_group : i32 , subphase_name : * mut crate :: c_str) -> BOOL = 0x183926d06330c332);
+    ghidra_func ! (# [deprecated = "GraphicAdjustInfo_GetActive(&mut info, &mut room_id) -> GraphicAdjustInfo::active(); // (gameext/world/gad.rs)"] fn GraphicAdjustInfo_GetActive (this : * mut * mut sys :: GraphicAdjustInfo , outRoomId : * mut * mut u32) -> i32 = 0x69e5e287f07944f8);
     ghidra_func ! (# [deprecated = "GravityZoneReceiver_InZone(&mut rx).get() -> rx.in_zone(); // (gameext/physics/physics_manager_ext.rs)"] fn GravityZoneReceiver_InZone (this : * mut cModel :: Behavior :: GravityZoneReceiver) -> BOOL = 0xd923e68db5dc95a4);
     ghidra_func ! (# [deprecated = "GravityZoneReceiver_Register(&mut rx, entity, bone_index) -> rx.register(entity, bone_index); // (gameext/physics/physics_manager_ext.rs)"] fn GravityZoneReceiver_Register (this : * mut cModel :: Behavior :: GravityZoneReceiver , entity : * mut cModel :: Behavior :: Entity , boneIndex : u32) -> () = 0x25b93079828c0244);
     ghidra_func ! (# [deprecated = "GravityZoneReceiver_Unregiter(&mut rx) -> rx.unregister(); // (gameext/physics/physics_manager_ext.rs)"] fn GravityZoneReceiver_Unregiter (this : * mut cModel :: Behavior :: GravityZoneReceiver) -> () = 0xf52d2e5de7424069);
@@ -840,15 +806,14 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "Hw_cTexture_GetD3DResource(&mut texture) -> texture.d3d_resource();"] fn Hw_cTexture_GetD3DResource (this : * mut Hw :: Graphics :: cTexture) -> crate :: ID3D11Resource = 0x226f2a9ce43bac50);
     ghidra_func ! (# [deprecated = "Hw_cTexture_ctor(&mut texture) -> texture.init();"] fn Hw_cTexture_ctor (param_1 : * mut Hw :: Graphics :: cTexture) -> * mut Hw :: Graphics :: cTexture = 0xb52a68d689d68aad);
     ghidra_func ! (# [deprecated = "Hw_cVec3_CalculateNormalizedVectorAngleRadians(&mut a, &mut b) -> a.angle_between(&mut b);"] fn Hw_cVec3_CalculateNormalizedVectorAngleRadians (a : * mut Hw :: cVec3 , b : * mut Hw :: cVec3) -> f32 = 0xeba07107a29595d4);
-    ghidra_func ! (fn Hw_cVec3_CrossProduct (out : * mut Hw :: cVec3 , a : * mut Hw :: cVec3 , b : * mut Hw :: cVec3) -> () = 0x5be05e0b1443743a);
     ghidra_func ! (# [deprecated = "Hw_cVec3_NormalizeAngles(&mut out, &mut angles) -> out = angles.normalize_angles(); // (gameext/math/mathext.rs)"] fn Hw_cVec3_NormalizeAngles (out_angles : * mut Hw :: cVec3 , in_angles : * mut Hw :: cVec3) -> () = 0x90c532066679a3c);
     ghidra_func ! (# [deprecated = "Hw_cVec3_RotateZ(&mut out, &mut v, angle_z) -> out = v.rotate_z(angle_z); // (gameext/math/mathext.rs)"] fn Hw_cVec3_RotateZ (out : * mut Hw :: cVec3 , in_vec : * mut Hw :: cVec3 , angle_z : f32) -> () = 0x19500a34108effdd);
-    ghidra_func ! (# [deprecated = "Hw_cVec4_Copy(&mut local_1, &mut local_2) -> local_1 = local_2;"] fn Hw_cVec4_Copy (dst : * mut Math :: cVec4 , src : * mut Math :: cVec4) -> * mut Math :: cVec4 = 0x933d7b9ca713b0ac);
     ghidra_func ! (# [deprecated = "Hw_cVec4_RotateByViewangles(&mut out, &mut vec, &mut viewangles) -> out = vec.rotated_by_viewangles(&mut viewangles);"] fn Hw_cVec4_RotateByViewangles (out : * mut Math :: cVec4 , vec : * mut Math :: cVec4 , viewangles : * mut Math :: cVec4) -> () = 0x6f06e5cc635d2920);
     ghidra_func ! (# [deprecated = "Hw_cVec4_TransformCoord(&mut out, &mut point, &mut matrix) -> out = point.transform_coord(&matrix);"] fn Hw_cVec4_TransformCoord (out : * mut Math :: cVec4 , point : * mut Math :: cVec4 , matrix : * mut Math :: Matrix4x4f) -> () = 0x1ceada7ee615edf6);
     ghidra_func ! (fn Hw_cVertexLayoutImpl_CacheStridesAndElements (this : * mut Hw :: cVertexLayoutImpl , pElementDescs : * mut u16 , uElementCount : u32) -> BOOL = 0xaaff53394fe7ccf6);
     ghidra_func ! (# [deprecated = "InitAudioBuffer(dst) -> read_audio_spectrum(&mut out); // copies 120 normalized spectrum bands into [f32; 120] (gameext/audio/sound.rs)"] fn InitAudioBuffer (dst : * mut ()) -> () = 0xe204198efb0fb8af);
     ghidra_func ! (fn InsertSceneState (this : * mut crate :: generics :: DynamicArray < hap :: SceneState >, new : * mut hap :: SceneState) -> bool = 0xabfd5af439a00b96);
+    ghidra_func ! (# [deprecated = "IsAccessoryEquipped(null_mut(), item_id) -> is_accessory_equipped(item_id); // (gameext/inventory/items.rs)"] fn IsAccessoryEquipped (unused : * mut () , item_id : cModel :: Behavior :: BAB :: EItemId) -> BOOL = 0xafcd1326de3f5c41);
     ghidra_func ! (# [deprecated = "IsAspectNarrowerThan5To4() -> is_aspect_narrower_than_5_to_4(); (gameext/hw/graphics/display.rs)"] fn IsAspectNarrowerThan5To4 () -> BOOL = 0x290a2c9bdefa99a0);
     ghidra_func ! (# [deprecated = "IsBgmBeatPhaseCrossedHalf() -> bgm_beat_crossed_half(); // (gameext/audio/sound.rs)"] fn IsBgmBeatPhaseCrossedHalf () -> BOOL = 0x2fa00da39264525b);
     ghidra_func ! (# [deprecated = "IsBgmBeatPhaseCrossedQuarter() -> bgm_beat_crossed_quarter(); // (gameext/audio/sound.rs)"] fn IsBgmBeatPhaseCrossedQuarter () -> BOOL = 0x4367c516fbcf9bdb);
@@ -872,6 +837,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "ItemManager_GetItemSellPrice(&mut item_mgr, item, -1) -> item_mgr.sell_price(item); // (gameext/inventory/items.rs)"] fn ItemManager_GetItemSellPrice (this : * mut Hw :: ItemManager , item_id : cModel :: Behavior :: BAB :: EItemId , state_index : i32) -> i32 = 0x1d7d4a2dff0d9358);
     ghidra_func ! (# [deprecated = "ItemManager_IsItemUsable(&mut manager, item, &mut info) -> manager.usable_item_info(item); (false is None)"] fn ItemManager_IsItemUsable (this : * mut Hw :: ItemManager , item_id : cModel :: Behavior :: BAB :: EItemId , info : * mut cModel :: Behavior :: BAB :: Player :: ItemUseInfo) -> BOOL = 0xcd6a5a32f58f80e4);
     ghidra_func ! (# [deprecated = "ItemManager_UseItem(&mut manager, item, healing_multiplier) -> manager.use_item_with_healing_multiplier(item, healing_multiplier);"] fn ItemManager_UseItem (this : * mut Hw :: ItemManager , item_id : cModel :: Behavior :: BAB :: EItemId , healing_multiplier : f32) -> BOOL = 0x1ebeaf763141751e);
+    ghidra_func ! (# [deprecated = "ItemManager_getReword(reward_id) -> ItemManager::grant_reward(reward_id); // (gameext/inventory/items.rs)"] fn ItemManager_getReword (rewardID : u32) -> () = 0x331c5ec647d27a8b);
     ghidra_func ! (# [deprecated = "JobManager_Run(&mut jm, thread_count) -> jm.run_job(thread_count);"] fn JobManager_Run (jm : * mut Hw :: JobManager , worker_count : u32) -> () = 0x83e17cf15e305d16);
     ghidra_func ! (# [deprecated = "JobManager_SetJob(&mut jm, func, context, worker) -> jm.schedule_job(func, context, worker);"] fn JobManager_SetJob (jm : * mut Hw :: JobManager , fn_ : func_ptr :: JobFn , context : * mut () , worker : i32) -> () = 0x3c6a9496b40838c6);
     ghidra_func ! (# [deprecated = "KeyboardBindings_GetKeyCodeForAction(null_mut(), action) -> bound_key(action);"] fn KeyboardBindings_GetKeyCodeForAction (unused : * mut () , action : Hw :: SaveData :: EKeyboardAction) -> Hw :: KeyCode = 0x132f377944e3bbe3);
@@ -891,7 +857,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "LoopElevatorManager_PressOutsideSwitchFloor1(&mut g_LoopElevatorManager, anim) -> LoopElevatorMut::get(scene)?.press_outside_switch(LoopElevatorFloor::Floor1);"] fn LoopElevatorManager_PressOutsideSwitchFloor1 (this : * mut Hw :: LoopElevatorManager , playInteractAnim : BOOL) -> () = 0xd4ce7b4da90748e4);
     ghidra_func ! (# [deprecated = "LoopElevatorManager_StartTowerAscent(&mut g_LoopElevatorManager) -> LoopElevatorMut::get(scene)?.start_tower_ascent();"] fn LoopElevatorManager_StartTowerAscent (this : * mut Hw :: LoopElevatorManager) -> () = 0xbf848d2461b7fd78);
     ghidra_func ! (# [deprecated = "LoopElevatorManager_Unlock(&mut g_LoopElevatorManager, &mut door0, &mut door1) -> LoopElevatorMut::get(scene)?.unlock();"] fn LoopElevatorManager_Unlock (this : * mut Hw :: LoopElevatorManager , door0 : * mut cModel :: Entity :: EntityHandle , door1 : * mut cModel :: Entity :: EntityHandle) -> () = 0x3a37ffeda7ab6814);
-    ghidra_func ! (fn LoopElevatorManager_WarpBuddy (this : * mut Hw :: LoopElevatorManager , mode : i32) -> () = 0x75c5878f1496903f);
+    ghidra_func ! (# [deprecated = "LoopElevatorManager_WarpBuddy(this, ..) -> this.warp_buddy(..);"] fn LoopElevatorManager_WarpBuddy (this : * mut Hw :: LoopElevatorManager , mode : i32) -> () = 0x75c5878f1496903f);
     ghidra_func ! (fn MailManager_GetMailSlotEntry (this : * mut app :: QuestManager :: MailManager , slot_index : u32 , character_index : u32) -> * mut app :: QuestManager :: MailSlotEntry = 0xc28dc137a364b297);
     ghidra_func ! (# [deprecated = "MailManager_GetVisibleMailCount(&mut g_MailManager, bank) -> MailSystemRef::get(scene)?.visible_count(bank);"] fn MailManager_GetVisibleMailCount (this : * mut app :: QuestManager :: MailManager , character_index : u32) -> i32 = 0x48e6f9e19a5c0047);
     ghidra_func ! (# [deprecated = "MailManager_IsReadMail(&mut g_MailManager, mail_no) -> MailSystemRef::get(scene)?.is_read(mail_no);"] fn MailManager_IsReadMail (this : * mut app :: QuestManager :: MailManager , mailNo : i32) -> BOOL = 0x3ffc03211347e227);
@@ -899,6 +865,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "MailManager_SendMail(&mut g_MailManager, mail_no) -> MailSystemMut::get(scene)?.send(mail_no);"] fn MailManager_SendMail (this : * mut app :: QuestManager :: MailManager , mailNo : i32) -> () = 0xa486b200e8c77558);
     ghidra_func ! (# [deprecated = "MapChunkLoaderIsInactive() -> map_loader_idle(scene);"] fn MapChunkLoaderIsInactive () -> BOOL = 0xaf9787db77009840);
     ghidra_func ! (# [deprecated = "MapGridInfoWrapper_GridIsReady(&mut game_globals().HIGHMAP_CONTROLLER.base.map_grid_info_wrapper, grid_id) -> game_globals().HIGHMAP_CONTROLLER.grid_ready(grid_id);"] fn MapGridInfoWrapper_GridIsReady (mgiw : * mut hap :: MapGridInfoWrapper , grid_id : i32) -> BOOL = 0xdbff2aa448c37acb);
+    ghidra_func ! (# [deprecated = "MapLoadingGridStatus() -> map_loading_grid_status(); // (gameext/world/high_map_controller.rs)"] fn MapLoadingGridStatus () -> BOOL = 0xa32cff973969df7c);
     ghidra_func ! (# [deprecated = "MappedControllerInputs_GetBoundButton(inputs, index) -> input.bound_button(index);"] fn MappedControllerInputs_GetBoundButton (inputs : * mut cModel :: CharaterController :: MappedControllerInputs , index : cModel :: CharaterController :: InputIndex) -> cModel :: CharaterController :: GamePadButton = 0x903c03d8b375eff5);
     ghidra_func ! (# [deprecated = "MappedControllerInputs_GetBoundButtons(inputs, index) -> input.bound_buttons(index);"] fn MappedControllerInputs_GetBoundButtons (inputs : * mut cModel :: CharaterController :: MappedControllerInputs , index : cModel :: CharaterController :: InputIndex) -> cModel :: CharaterController :: GamePadButton = 0x47a455409458b9b5);
     ghidra_func ! (# [deprecated = "Matrix4x4f_BuildPerspectiveProjection(&mut out, fov_y, aspect, near_z, far_z) -> out = Matrix4x4f::perspective_projection(fov_y, aspect, near_z, far_z);"] fn Matrix4x4f_BuildPerspectiveProjection (out : * mut Math :: Matrix4x4f , fovY : f32 , aspect : f32 , nearZ : f32 , farZ : f32) -> () = 0xfad2907a9ce2a460);
@@ -945,7 +912,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "MenuNovel_Close() -> UIDataMenuManager::close_novel();"] fn MenuNovel_Close () -> () = 0x2d0b3db140cd736);
     ghidra_func ! (# [deprecated = "Minimap_AddEntityHandle(&mut handle).get() -> MinimapMut::of(scene).add_entity(handle); // (gameext/ui/map.rs)"] fn Minimap_AddEntityHandle (handle : * mut cModel :: Entity :: EntityHandle) -> BOOL = 0xc947f38bfc830156);
     ghidra_func ! (# [deprecated = "renamed to ParticleTargetInfo_EmitForObject"] fn ModelIndex_EmitParticle (obj_id : app :: Enums :: eObj , effect_no : i32 , info : * mut cModel :: Behavior :: ParticleTargetInfo) -> () = 0x68a3361f6a39631);
-    ghidra_func ! (# [deprecated = "ModelInfoExt_GetModelInfoFloat0x90(&mut ext, &mut out) -> ext.model_info_float_0x90();"] fn ModelInfoExt_GetModelInfoFloat0x90 (this : * mut cModel :: Behavior :: ModelInfoExt , out : * mut f32) -> BOOL = 0xb0797b3196e212e9);
     ghidra_func ! (# [deprecated = "ModelInfoExt_SetActiveBoneIndex(&mut info, bone_number).get() -> info.set_active_bone_index(bone_number); // (gameext/object/behaviorext.rs)"] fn ModelInfoExt_SetActiveBoneIndex (this : * mut cModel :: Behavior :: ModelInfoExt , bone_number : i32) -> BOOL = 0x4e841e95b09ddf49);
     ghidra_func ! (# [deprecated = "ModelInfoExt_SetAlpha(&mut model.modelInfoExt.base, alpha).get() -> model.set_alpha(alpha); // (gameext/object/cmodelext.rs)"] fn ModelInfoExt_SetAlpha (model_info : * mut cModel :: Behavior :: ModelInfoRef , alpha : f32) -> BOOL = 0x1541adb98529048);
     ghidra_func ! (# [deprecated = "ModelInfoExt_SetTintColor(&mut ext, r, g, b, a) -> ext.set_tint_color(r, g, b, a); // (gameext/object/behaviorext.rs)"] fn ModelInfoExt_SetTintColor (this : * mut cModel :: Behavior :: ModelInfoExt , r : f32 , g : f32 , b : f32 , a : f32) -> BOOL = 0x56b01ebbe7181bcf);
@@ -1017,6 +983,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "PauseMapManager_SetWaypoint(&mut mgr, &mut pos, &mut puid) -> PauseMapMut::of(scene).set_waypoint(pos);"] fn PauseMapManager_SetWaypoint (this : * mut UI :: PauseMapManager , position : * mut Hw :: cVec3 , target_puid : * mut hap :: Puid) -> () = 0x25f6d081761c0cc);
     ghidra_func ! (# [deprecated = "PauseMapManager_SetWaypointAtCameraTarget(&mut mgr) -> PauseMapMut::of(scene).set_waypoint_at_camera_target();"] fn PauseMapManager_SetWaypointAtCameraTarget (this : * mut UI :: PauseMapManager) -> () = 0xc12636c3188130b6);
     ghidra_func ! (# [deprecated = "PauseMenu_IsInOpeningState() -> pause_menu_active(); // (gameext/runtime/game_state.rs)"] fn PauseMenu_IsInOpeningState () -> i32 = 0xceb7de823aa7b768);
+    ghidra_func ! (# [deprecated = "PerformRaceTrace(out, start, end, ty) -> raycast_trace(start, end, ty); // (gameext/physics/raycast.rs)"] fn PerformRaceTrace (out_hit : * mut Math :: cVec4 , ray_start : * mut Math :: cVec4 , ray_end : * mut Math :: cVec4 , collision__type : i32) -> bool = 0xb25e754b51edb094);
     ghidra_func ! (# [deprecated = "PhysicsManager_ResetClothBones(&mut pm) -> pm.reset_cloth_bones(); // (gameext/physics/physics_manager_ext.rs)"] fn PhysicsManager_ResetClothBones (this : * mut cModel :: Behavior :: BAB :: Player :: PhysicsManager) -> () = 0xcf6c916387d5ac6d);
     ghidra_func ! (# [deprecated = "PhysicsManager_SomeMatrixOp(&mut pm, &mut matrix) -> pm.transform_cloth(&matrix); // (gameext/physics/physics_manager_ext.rs)"] fn PhysicsManager_SomeMatrixOp (this : * mut cModel :: Behavior :: BAB :: Player :: PhysicsManager , matrix : * mut Math :: Matrix4x4f) -> () = 0xeb74a1a4f2dcd127);
     ghidra_func ! (# [deprecated = "PhysicsManager_SuspendUpdatev(&mut pm) -> pm.suspend_update(); // (gameext/physics/physics_manager_ext.rs)"] fn PhysicsManager_SuspendUpdatev (this : * mut cModel :: Behavior :: BAB :: Player :: PhysicsManager) -> () = 0x22dd495b08723c5d);
@@ -1114,7 +1081,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "Pl0000_RecoverAndResetPosition(&mut player, &mut pos) -> player.recover_and_reset_position(pos); // (gameext/player/player_movement.rs)"] fn Pl0000_RecoverAndResetPosition (this : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , pos : * mut Math :: cVec4) -> () = 0xc0fb6f36f32367ca);
     ghidra_func ! (# [deprecated = "Pl0000_ReleaseLockOn(&mut player) -> player.release_lock_on(); // (gameext/player/player_lock_on.rs)"] fn Pl0000_ReleaseLockOn (pl0000 : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000) -> () = 0x65f71d019638651e);
     ghidra_func ! (# [deprecated = "Pl0000_ReleasePodProgram(&mut player, pod, release_state) -> player.release_pod_program(pod, Some(release_state)); (None for !AnimationState::Neutral, the -1 no-state-change value)"] fn Pl0000_ReleasePodProgram (pl0000 : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , pod : * mut cModel :: Behavior :: BehaviorFunnel , release_state : app :: Enums :: AnimationState) -> () = 0xcf316a62d194ff4f);
-    ghidra_func ! (fn Pl0000_ResetPlayerAtPosRot (player : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , position : * mut Hw :: cVec3 , rotation : * mut Hw :: cVec3 , reset_camera : u32 , player_freeze_duration : f32) -> () = 0xc3d39e13ec180c2d);
+    ghidra_func ! (# [deprecated = "Pl0000_ResetPlayerAtPosRot(&mut pl, &mut pos, &mut rot, reset_camera, freeze_duration) -> pl.reset_at_pos_rot(pos, rot, reset_camera, freeze_duration); // (gameext/player/playerext.rs)"] fn Pl0000_ResetPlayerAtPosRot (player : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , position : * mut Hw :: cVec3 , rotation : * mut Hw :: cVec3 , reset_camera : u32 , player_freeze_duration : f32) -> () = 0xc3d39e13ec180c2d);
     ghidra_func ! (# [deprecated = "Pl0000_RespawnPods(&mut pl) -> pl.respawn_pods(scene); // (gameext/player/player_combat.rs)"] fn Pl0000_RespawnPods (pl0000 : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000) -> () = 0xfe712ef658134d84);
     ghidra_func ! (# [deprecated = "Pl0000_RestoreHP(&mut pl, amount) -> pl.restore_hp(scene, amount);"] fn Pl0000_RestoreHP (pl0000 : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , amount : i32) -> () = 0xe088b1674b1d9b18);
     ghidra_func ! (# [deprecated = "Pl0000_SelectAutoLockonTarget(&mut pl, mode, los) -> pl.select_auto_lockon_target(scene, mode, los.get()); // (gameext/player/player_lock_on.rs)"] fn Pl0000_SelectAutoLockonTarget (pl0000 : * mut cModel :: Behavior :: BAB :: Pl0000 :: Pl0000 , lockon_mode : i32) -> * mut cModel :: Behavior :: Entity = 0x35e40be4690d69da);
@@ -1289,17 +1256,17 @@ pub mod Funcs {
     ghidra_func ! (fn PrivateVideoCardArray_dtor (this : * mut Hw :: Graphics :: PrivateVideoCardArray) -> () = 0x2c5b36e3927cebc2);
     ghidra_func ! (# [deprecated = "ProjectPointOntoCurve(&mut action, &mut on_curve, &mut point, node_from, node_to) -> action.project_onto_curve(&mut point, node_from, node_to);"] fn ProjectPointOntoCurve (this : * mut hap :: ShootingEnemyCurveAction , outPosition : * mut Math :: cVec4 , point : * mut Math :: cVec4 , nodeFrom : i32 , nodeTo : i32) -> f32 = 0x1ac7894ef07def99);
     ghidra_func ! (# [deprecated = "PuidCall(&mut target, &mut result, crc, &mut args) -> puid.call_command(command, args);"] fn PuidCall (target : * mut hap :: CommandPuid , param_result : * mut i32 , name_crc : hap :: crc , args : * mut hap :: HashedString) -> i32 = 0x544d12ac769882f8);
-    ghidra_func ! (fn PuidRef_GetEntity (ref_illegal : * mut hap :: PuidRef) -> * mut cModel :: Behavior :: Entity = 0x98040caf1afe1377);
+    ghidra_func ! (# [deprecated = "PuidRef_GetEntity(this, ..) -> this.entity_ptr_raw(..);"] fn PuidRef_GetEntity (ref_illegal : * mut hap :: PuidRef) -> * mut cModel :: Behavior :: Entity = 0x98040caf1afe1377);
     ghidra_func ! (# [deprecated = "Puid_create(&mut puid, code, id) -> let puid = Puid::of(code, id);"] fn Puid_create (out : * mut hap :: Puid , crc : u32 , id : u32) -> () = 0xa24e8197fea101c);
     ghidra_func ! (# [deprecated = "QuatSlerp(&mut out, &mut q0, &mut q1, t) -> out = q0.quat_slerp(q1, t); // (gameext/math/mathext.rs)"] fn QuatSlerp (out_quat : * mut Math :: cVec4 , q0 : * mut Math :: cVec4 , q1 : * mut Math :: cVec4 , t : f32) -> () = 0x3f42c373acfcdd29);
     ghidra_func ! (# [deprecated = "QuatToEuler_NearestTo(&mut out, &mut quat, &mut ref_euler, order) -> out = quat_to_euler_nearest(quat, ref_euler, order); // (gameext/math/mathext.rs)"] fn QuatToEuler_NearestTo (out_euler : * mut Hw :: cVec3 , quat : * mut Math :: cVec4 , ref_euler : * mut Hw :: cVec3 , order : cModel :: cModelWork :: Camera :: EulerOrder) -> () = 0xb7b45a1c4a471b49);
     ghidra_func ! (# [deprecated = "QuaternionFromVectors(&mut out, &mut from, &mut to) -> out = cVec4::quat_from_vectors(from, to); // (gameext/math/mathext.rs)"] fn QuaternionFromVectors (out_quat : * mut Math :: cVec4 , from : * mut Hw :: cVec3 , to : * mut Hw :: cVec3) -> () = 0x4b04a249fcb8dcce);
     ghidra_func ! (# [deprecated = "QueryBehaviorLayoutUserSlotBit(&mut obj, slot) -> obj.query_saved_layout_user_slot_bit(token, slot);"] fn QueryBehaviorLayoutUserSlotBit (obj : * mut cModel :: Behavior :: cObj , bit : i32) -> bool = 0x496abc68f07bfc0a);
+    ghidra_func ! (# [deprecated = "QuestManager_canClear(quest_id) -> can_clear(quest_id); // (gameext/quest/api.rs)"] fn QuestManager_canClear (quest_id : u32) -> BOOL = 0xec243a45f34bee4b);
     ghidra_func ! (fn QuestManager_clearQuestItem (quest_id : u32 , state_stage : i32) -> u32 = 0x88bdb28465eb2cf5);
     ghidra_func ! (fn QuestManager_getQuestClearRatePrecice (category : app :: QuestManager :: QuestCategory) -> f32 = 0x87768829f254b3cd);
     ghidra_func ! (fn QuestManager_getQuestClearRateRounded (category : app :: QuestManager :: QuestCategory) -> i64 = 0x198fa1b631c54768);
     ghidra_func ! (fn QuestTranslateSaveState (quest_id : app :: QuestManager :: QuestID) -> app :: QuestManager :: QuestStateValue = 0x858e5f336abe608);
-    ghidra_func ! (# [deprecated = "RadSystemCore_GetTextureSize(core, mip, &mut w, &mut h) -> entry.read_texture_sizes();"] fn RadSystemCore_GetTextureSize (core : * mut () , mip_shift : u8 , out_width : * mut i32 , out_height : * mut i32) -> u32 = 0xa95257afc1b4d55d);
     ghidra_func ! (# [deprecated = "RandomRange_Init(&mut range, max, min) -> range = RandomRange::rolled(max, min);"] fn RandomRange_Init (range : * mut cModel :: Behavior :: EmBase :: RandomRange , max : f32 , min : f32) -> * mut cModel :: Behavior :: EmBase :: RandomRange = 0x14de91c6f7f9fec2);
     ghidra_func ! (# [deprecated = "RandomRange_Roll(&mut range, seed_offset) -> range.roll(seed_offset);"] fn RandomRange_Roll (range : * mut cModel :: Behavior :: EmBase :: RandomRange , seedOffset : i32) -> () = 0x40ebd7f17e5478c8);
     ghidra_func ! (# [deprecated = "Raycast(&mut out, &mut start, &mut end, &mut param) -> raycast_param(scene, start, end, param);"] fn Raycast (out_hit_mat : * mut Fw :: Matrix4x4Ext , start_pos : * mut Hw :: cVec3 , end_pos : * mut Hw :: cVec3 , rtp : * mut Fw :: RaytraceParam) -> BOOL = 0xe70498a49b0e3fd1);
@@ -1311,6 +1278,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "RequestCameraShakePulse(&mut g_CameraShakeState, &mut offset, &mut rotation, priority) -> request_camera_shake_pulse(scene, offset, rotation, priority); // returns false where the raw call returns null (gameext/camera/camera_shake.rs)"] fn RequestCameraShakePulse (state : * mut cModel :: cModelWork :: Camera :: CameraShakeGlobalState , position_offset : * mut Hw :: cVec3 , rotation : * mut Hw :: cVec3 , priority : i8) -> * mut cModel :: cModelWork :: Camera :: cCameraShakeAxis = 0xcb46fa81f7f04712);
     ghidra_func ! (# [deprecated = "RequestCursorLock(lock as i32) -> input.request_cursor_lock(lock);"] fn RequestCursorLock (lock : i32) -> () = 0x7587bea46f92f8d3);
     ghidra_func ! (# [deprecated = "RequestMapGridLoad(slot, grid_id, pos) -> request_grid(scene, slot, grid_id, pos);"] fn RequestMapGridLoad (slot_index : i32 , grid_id : i32 , spawn_pos : * mut Math :: cVec4) -> BOOL = 0xb7ee2c3079274ac3);
+    ghidra_func ! (# [deprecated = "RequestMenuTab(tab) -> request_menu_tab(tab); // (gameext/ui/menu_tabs.rs)"] fn RequestMenuTab (tab : UI :: MainMenuTabs :: MainMenuTab) -> () = 0xb564732464122490);
     ghidra_func ! (# [deprecated = "RequestShowCursor(show as i32) -> input.request_cursor_visible(show);"] fn RequestShowCursor (show : i32) -> () = 0xdda5c5ddbbd1d903);
     ghidra_func ! (# [deprecated = "RequestSlotRewrite() -> request_slot_rewrite();"] fn RequestSlotRewrite () -> () = 0x4a312af49fdd7ebe);
     ghidra_func ! (# [deprecated = "RequestTalkMark(&mut handle, blocked) -> handle.request_talk_mark(scene, blocked.get()); // (gameext/ui/head_icon.rs)"] fn RequestTalkMark (entity : * mut cModel :: Entity :: EntityHandle , blocked : BOOL) -> () = 0xb3c41e1683b5ee47);
@@ -1319,7 +1287,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "ResolveBoxDropReward(&mut reward, box_kind, item_table, &mut pos).get() -> roll_box_drops(scene, box_kind, item_table, pos); // Some(DropRoll { items, gold, exp }) for TRUE; the wrapper prefills the item slots (gameext/inventory/box_rewards.rs)"] fn ResolveBoxDropReward (result : * mut UI :: RewardData , obj_id : app :: Enums :: eObj , item_table : u32 , drop_pos : * mut Hw :: cVec3) -> BOOL = 0x70a20b61f45cef5f);
     ghidra_func ! (# [deprecated = "ResolveEnemyDropReward(&mut reward, &mut enemy).get() -> roll_enemy_drops(scene, &mut enemy); // Some(DropRoll { items, gold, exp }) for TRUE; the wrapper prefills the item slots and returns None while no character is played, where the raw call reads a null player (gameext/world/world_items.rs)"] fn ResolveEnemyDropReward (result : * mut UI :: RewardData , enemy : * mut cModel :: Behavior :: BAB :: BehaviorAppBase) -> BOOL = 0x73e7ae2b1ce4644e);
     ghidra_func ! (# [deprecated = "RollWeaponDamage(base) -> roll_weapon_damage(scene, base); // (gameext/player/weapon.rs)"] fn RollWeaponDamage (this : * mut cModel :: Behavior :: BAB :: WeaponParamTable , weaponID : i32) -> i32 = 0x1d86c12677f27039);
-    ghidra_func ! (fn RoomLightWork_Init (this : * mut Hw :: Texture :: RoomLightWork) -> () = 0x61d920250d8b2349);
+    ghidra_func ! (# [deprecated = "RoomLightWork_Init(light) -> light.init(); // (gameext/light_manager/runtime_lights.rs)"] fn RoomLightWork_Init (this : * mut Hw :: Texture :: RoomLightWork) -> () = 0x61d920250d8b2349);
     ghidra_func ! (fn RoomLightWork_ctor (this : * mut Hw :: Texture :: RoomLightWork) -> * mut Hw :: Texture :: RoomLightWork = 0x9a7278ceb9fb2b6f);
     ghidra_func ! (# [deprecated = "RotateVectorAboutAxis(&mut v, &mut v, &mut axis, angle) -> v.rotate_about_axis_inplace(&mut axis, angle);"] fn RotateVectorAboutAxis (out : * mut Math :: cVec4 , vec : * mut Math :: cVec4 , axis : * mut Math :: cVec4 , angle : f32) -> () = 0xb76ed42af54d8e17);
     ghidra_func ! (# [deprecated = "RouteGraph_FindEnabledNodeById(&mut graph, node_id) -> graph.find_enabled_node_by_id(node_id); // (gameext/world/navigation.rs)"] fn RouteGraph_FindEnabledNodeById (this : * mut cModel :: Route :: RouteGraph , node_id : i32) -> * mut cModel :: Route :: RouteNodeGraph = 0x4125c5f4aa689d1f);
@@ -1498,6 +1466,7 @@ pub mod Funcs {
     ghidra_func ! (fn UIReadRequest_IsPending () -> bool = 0xc7b34322d851ebf2);
     ghidra_func ! (# [deprecated = "UIReadRequest_RequestLoadByIndex(index, heap, vram) -> request.load(name) into the UI heaps, or request.keep(&archive) with its own heaps; request from UiArchiveReads::of(scene).begin() (commits when dropped) or .building() (the engine's own)"] fn UIReadRequest_RequestLoadByIndex (index : i64 , heap : * mut Hw :: cHeapInfo , vram : * mut Hw :: cHeapInfo) -> () = 0xed6fd46a6ff10082);
     ghidra_func ! (# [deprecated = "UIRenderShopTitelHash(g_UICoreMenuItemBg as *mut UIRootElement, text, msg_bank, enable as u32) -> bg.render_shop_title(text, msg_bank, enable);"] fn UIRenderShopTitelHash (this : * mut UI :: UIRootElement , text : hap :: crc , msg_bank : i32 , enable_children : u32) -> () = 0x16b590787dce5d79);
+    ghidra_func ! (# [deprecated = "UISettingsMenuManager_ApplyOption(&mut menu, option_id) -> menu.apply_option(option_id); // (gameext/ui/options_menu.rs)"] fn UISettingsMenuManager_ApplyOption (this : * mut app :: UISettingsMenuManager , option_id : UI :: OptionId) -> () = 0x72672454c3b610c4);
     ghidra_func ! (# [deprecated = "UISettingsMenuManager_EnterCategory(&mut menu, category) -> menu.enter_category(category);"] fn UISettingsMenuManager_EnterCategory (this : * mut app :: UISettingsMenuManager , category : UI :: OptionCategory) -> () = 0x6dbc9f815b3e1280);
     ghidra_func ! (# [deprecated = "UISettingsMenuManager_RefreshVisibleRows(&mut menu, category, first_row) -> menu.refresh_visible_rows(category, first_row);"] fn UISettingsMenuManager_RefreshVisibleRows (this : * mut app :: UISettingsMenuManager , category : UI :: OptionCategory , first_row : i32) -> () = 0x4e2005574bc87612);
     ghidra_func ! (# [deprecated = "UISettingsMenuManager_UpdateRowHelpText(&mut menu) -> menu.update_row_help_text();"] fn UISettingsMenuManager_UpdateRowHelpText (this : * mut app :: UISettingsMenuManager) -> () = 0x7fd9b1adec01cf8e);
@@ -1523,7 +1492,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "UpdateShootingLaserWeave(&mut em) -> em.update_shooting_laser_weave();"] fn UpdateShootingLaserWeave (em : * mut cModel :: Behavior :: EmBase :: EmBase) -> () = 0xee448b18a09bc35e);
     ghidra_func ! (# [deprecated = "UpdateShootingWeaveAndFire(&mut em) -> em.update_shooting_weave_and_fire();"] fn UpdateShootingWeaveAndFire (em : * mut cModel :: Behavior :: EmBase :: EmBase) -> () = 0xbd9dd14ed04c99f1);
     ghidra_func ! (# [deprecated = "Vec3_AngleBetween(&mut a, &mut b) -> a.unit_angle_between(&b); // assumes unit vectors (gameext/math/mathext.rs)"] fn Vec3_AngleBetween (a : * mut Hw :: cVec3 , b : * mut Hw :: cVec3) -> f32 = 0x7e77f2a6ec23c114);
-    ghidra_func ! (# [deprecated = "Vector_Add(&mut out_vec, &mut vec1, &mut vec2) -> out_vec = vec1 + vec2; (also `out_vec += v`, AddAssign)"] fn Vector_Add (dst : * mut Math :: cVec4 , first : * mut Math :: cVec4 , second : * mut Math :: cVec4) -> () = 0x1322532003f5b583);
     ghidra_func ! (# [deprecated = "WasNavigationDownPressed(is_at_last as i32, play_sound as u32) -> game_globals().g_MenuInputState.was_navigation_down_pressed(is_at_last, play_sound);"] fn WasNavigationDownPressed (is_at_last_item : i32 , play_sound : u32) -> BOOL = 0x871b8f3aba4fc73c);
     ghidra_func ! (# [deprecated = "WasNavigationDownPressedNotAtEnd(is_at_last as u32, play_sound as u32) -> game_globals().g_MenuInputState.was_navigation_down_pressed_not_at_end(is_at_last, play_sound);"] fn WasNavigationDownPressedNotAtEnd (is_at_last_item : u32 , play_sound : u32) -> BOOL = 0x44e1aef532008d89);
     ghidra_func ! (# [deprecated = "WasNavigationLeftPressed(is_at_first as i32, play_sound as u32) -> game_globals().g_MenuInputState.was_navigation_left_pressed(is_at_first, play_sound);"] fn WasNavigationLeftPressed (is_at_first_item : i32 , play_sound : u32) -> BOOL = 0x13e700a73ede73b9);
@@ -1536,7 +1504,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "YorhaManagerImplement_vPruneInvalidEntities(mgr) -> YorhaUnitsMut::of(scene)?.prune_invalid(); // (gameext/world/yorha_units.rs)"] fn YorhaManagerImplement_vPruneInvalidEntities (this : * mut hap :: YorhaManagerImplement) -> () = 0x5e2a8dba5f360da8);
     ghidra_func ! (# [deprecated = "_Matrix4x4f_SetTranslation(&mut out, &mut center) -> out = Matrix4x4f::from_translation(&mut center);"] fn _Matrix4x4f_SetTranslation (world_matrix : * mut Math :: Matrix4x4f , center : * mut Math :: cVec4) -> () = 0xf7d103da579acc2f);
     ghidra_func ! (# [deprecated = "__libm_sse2_sincosf_(angle) -> let (sin, cos) = sincosf(angle); (gameext/math/mathext.rs)"] fn __libm_sse2_sincosf_ (angle : f32) -> f64 = 0xdee34ecfb14844f8);
-    ghidra_func ! (fn _cUIParts_dtor (cuip : * mut UI :: cUIParts) -> () = 0x4bb80fd2dd6811b1);
     ghidra_func ! (fn _free_base (block : * mut ()) -> () = 0x1cff9ac6116b49c2);
     ghidra_func ! (fn _purecall () -> () = 0x3fadb051d8263637);
     ghidra_func ! (# [deprecated = "acquireItem(item, BOOL::from(n), BOOL::from(s), BOOL::from(d), u32::from(f)).get() -> acquire_item(item, n, s, d, f); // (gameext/inventory/items.rs)"] fn acquireItem (itemID : cModel :: Behavior :: BAB :: EItemId , showNotification : BOOL , playSound : BOOL , allowGroundDrop : BOOL , forceDropFlag : u32) -> BOOL = 0xf20f219c9bfede16);
@@ -1557,7 +1524,9 @@ pub mod Funcs {
     ghidra_func ! (fn app_quest_Loader_LoadQuests (this : * mut app :: Loader) -> () = 0x744910bea347eed);
     ghidra_func ! (fn app_quest_Loader_request (loader : * mut app :: Loader , questID : i32) -> bool = 0x330e70956961a689);
     ghidra_func ! (fn app_quest_Loader_terminate (quest_loader : * mut app :: Loader , questID : i32) -> bool = 0x2dc5491d83b0e67f);
+    ghidra_func ! (fn app_quest_QuestBind_Condition_EvalNegated (this : * mut app :: QuestManager :: Condition) -> bool = 0xdfb880ce38f98b81);
     ghidra_func ! (fn areQuestStageConditionsMet (quest_id : u32 , index : i32) -> BOOL = 0x64817a47d89c5f98);
+    ghidra_func ! (# [deprecated = "cAtHit_GetDamageDealer(&mut hit) -> hit.resolve_damage_dealer(); // (gameext/damagesys/hit_record.rs)"] fn cAtHit_GetDamageDealer (this : * mut cModel :: cAtHit) -> * mut cModel :: Behavior :: Behavior = 0xa5ef9161fb0b74dd);
     ghidra_func ! (# [deprecated = "renamed to cAtHit_SetupAndRegister"] fn cAtHit_InsertInAtHitsInWorldMaybe (this : * mut cModel :: cAtHit , attack_source_flags : u32 , owner : * mut cModel :: Behavior :: cObj , world_pos : * mut Hw :: cVec3 , radius : f32) -> () = 0x2d457c22f273822b);
     ghidra_func ! (# [deprecated = "cAtHit_InsertInWorldExt(&mut hit, types, owner, &mut pos, rad, &mut dir) -> hit.insert_directional_sphere(types, owner, pos, rad, dir); // (gameext/damagesys/cAtHit.rs)"] fn cAtHit_InsertInWorldExt (at_hit : * mut cModel :: cAtHit , _types_34 : i32 , entity : * mut cModel :: Behavior :: cObj , world_pos : * mut Hw :: cVec3 , radius : f32 , dir : * mut Math :: cVec4) -> () = 0xbc7cdbb4d0477e66);
     ghidra_func ! (# [deprecated = "cAtHit_RegisterCapsule(&mut hit, types, owner, &mut start, &mut end, radius) -> hit.insert_capsule(types, owner, start, end, radius); // (gameext/damagesys/cAtHit.rs)"] fn cAtHit_RegisterCapsule (hit : * mut cModel :: cAtHit , _types_2 : i32 , entity : * mut cModel :: Behavior :: cObj , world_pos : * mut Math :: cVec4 , capsule_end : * mut Math :: cVec4 , radius : f32) -> () = 0xcb92b7c226a1400f);
@@ -1581,6 +1550,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "cCameraGame_IsShootingTopFixed(&mut cam).get() -> cam.is_shooting_top_fixed(); // (gameext/camera/ccameragameext.rs)"] fn cCameraGame_IsShootingTopFixed (this_ptr : * mut cModel :: cModelWork :: Camera :: cCameraGame) -> BOOL = 0xafafaba001c99e11);
     ghidra_func ! (# [deprecated = "cCameraGame_IsTopDownView(&mut cam).get() -> cam.is_top_down_view(); // (gameext/camera/ccameragameext.rs)"] fn cCameraGame_IsTopDownView (this : * mut cModel :: cModelWork :: Camera :: cCameraGame) -> BOOL = 0xc5cee6116bc9d3b1);
     ghidra_func ! (# [deprecated = "cCameraGame_RequestCameraReset(&mut cCameraGame, frames, yaw_offset, rate, max_pitch_step, max_yaw_step) -> CameraMut::of(scene).turn_behind(frames, yaw_offset, rate, max_pitch_step, max_yaw_step); // ignores the call and returns false for a non-finite value"] fn cCameraGame_RequestCameraReset (this : * mut cModel :: cModelWork :: Camera :: cCameraGame , frame : f32 , offsetAngle : f32 , rate : f32 , maxX : f32 , maxY : f32) -> () = 0x2ba336334f0dcae1);
+    ghidra_func ! (# [deprecated = "cCameraGame_RequestHapOffsetCamera(&mut cam, &mut pos) -> cam.request_hap_offset_camera(pos); // (gameext/camera/ccameragameext.rs)"] fn cCameraGame_RequestHapOffsetCamera (this : * mut cModel :: cModelWork :: Camera :: cCameraGame , position : * mut Hw :: cVec3) -> () = 0xb4b73dfd6ff4dd85);
     ghidra_func ! (# [deprecated = "cCameraGame_RequestLookAt(&mut cCameraGame, &mut position, max_angle, rate, max_step) -> CameraMut::of(scene).look_at(position, max_angle, rate, max_step); // ignores the call and returns false for a non-finite value"] fn cCameraGame_RequestLookAt (this : * mut cModel :: cModelWork :: Camera :: cCameraGame , position : * mut Hw :: cVec3 , maxAngle : f32 , interpRate : f32 , maxStep : f32) -> () = 0xaf3266c687d03348);
     ghidra_func ! (# [deprecated = "cCameraGame_ResetCameraShake(&mut cam) -> cam.reset_camera_shake(); // (gameext/camera/ccameragameext.rs)"] fn cCameraGame_ResetCameraShake (this : * mut cModel :: cModelWork :: Camera :: cCameraGame) -> () = 0x509f24b8734450d3);
     ghidra_func ! (# [deprecated = "cCameraGame_ResetFollowParamsAndFov(&mut cam) -> cam.reset_follow_params_and_fov(); // (gameext/camera/ccameragameext.rs)"] fn cCameraGame_ResetFollowParamsAndFov (this : * mut cModel :: cModelWork :: Camera :: cCameraGame) -> () = 0x14ae4a7480ce4196);
@@ -1658,7 +1628,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "cModelData_GetMeshIndexByName(&mut data, name) -> data.get_mesh_index_by_name(name); // (gameext/object/cmodelext.rs)"] fn cModelData_GetMeshIndexByName (this : * mut cModel :: cModelWork :: cModelData , mesh_name : * mut crate :: c_str) -> i32 = 0xcb3868ed815911a1);
     ghidra_func ! (# [deprecated = "cModelData_ctor(&mut node.m_Data) -> list.acquire_node(); (pops the free stack and constructs the data)"] fn cModelData_ctor (this : * mut cModel :: cModelWork :: cModelData) -> () = 0x58c4bcc481291537);
     ghidra_func ! (# [deprecated = "cModelData_load_from_wmb(&mut data, &mut manager, wmb, model_id) -> data.load_from_wmb(&mut manager, wmb, model_id);"] fn cModelData_load_from_wmb (model_data : * mut cModel :: cModelWork :: cModelData , mm : * mut cModel :: cModelWork :: cModelManager , wmb : * mut crate :: c_str , model_id : i32) -> BOOL = 0xa30df9b1e045ae5f);
-    ghidra_func ! (# [deprecated = "cModelExtendedWork_GetOwnerObjId(work) -> work.owner_obj_id();"] fn cModelExtendedWork_GetOwnerObjId (work : * mut cModel :: cModelWork :: cModelExtendedWork) -> app :: Enums :: eObj = 0x32db48973ed2e23);
     ghidra_func ! (# [deprecated = "cModel_FacingToPointAngleDifference(&mut model, &mut pos) -> model.angle_to(pos); // (gameext/object/cmodelext.rs)"] fn cModel_FacingToPointAngleDifference (cModel : * mut cModel :: cModel , target_pos : * mut Hw :: cVec3) -> f32 = 0xa7ba68b01130d0f0);
     ghidra_func ! (# [deprecated = "cModel_GetMainBone(model) -> model.main_bone();"] fn cModel_GetMainBone (cModel : * mut cModel :: cModel) -> * mut cModel :: cModelWork :: cBoneExt = 0x48919c4c00657c24);
     ghidra_func ! (# [deprecated = "cModel_IsBuddyInFrontHemisphere(&mut model).get() -> model.is_buddy_in_front_hemisphere(scene);"] fn cModel_IsBuddyInFrontHemisphere (model : * mut cModel :: cModel) -> BOOL = 0xa3925ee56ca50a33);
@@ -1678,6 +1647,7 @@ pub mod Funcs {
     ghidra_func ! (fn cObjReadManager_isReadEnd (this : * mut app :: cObjReadManager , obj_id : app :: Enums :: eObj , set__type : i32) -> BOOL = 0x5c6af48de1aae083);
     ghidra_func ! (fn cObjReadManager_requestEnd (this : * mut app :: cObjReadManager , obj_id : app :: Enums :: eObj , set__type : i32) -> () = 0xb906e3cf8a741234);
     ghidra_func ! (fn cObjReadManager_requestStart (this : * mut app :: cObjReadManager , obj_id : app :: Enums :: eObj , set__type : i32) -> BOOL = 0xc894865eccc74d22);
+    ghidra_func ! (# [deprecated = "cObjReadManager_useCountDown(this, obj_id, set_type) -> this.use_count_down(obj_id, set_type); // (gameext/file_system/obj_read_manager_ext.rs)"] fn cObjReadManager_useCountDown (this : * mut app :: cObjReadManager , obj_id : app :: Enums :: eObj , set__type : i32) -> () = 0xb9d59f8e927c25d5);
     ghidra_func ! (# [deprecated = "cObj_ApplyObjectParams(&mut cobj, bxm) -> cobj.apply_object_params(bxm);"] fn cObj_ApplyObjectParams (this : * mut cModel :: Behavior :: cObj , bxm_data : * mut u8) -> () = 0xe9acde46c568e555);
     ghidra_func ! (# [deprecated = "cObj_ClearLayoutUserSlotBits(&mut cobj) -> cobj.clear_layout_user_slot_bits();"] fn cObj_ClearLayoutUserSlotBits (this : * mut cModel :: Behavior :: cObj) -> () = 0x61a5844ca587dd8d);
     ghidra_func ! (# [deprecated = "cObj_EmitEffectSimple(&mut obj, effect_no) -> obj.emit_effect_simple(effect_no); // (gameext/object/cobjext.rs)"] fn cObj_EmitEffectSimple (self_ : * mut cModel :: Behavior :: cObj , effect_id : i32) -> () = 0xb71fe50acd8f5e1b);
@@ -1733,15 +1703,11 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "cUIParts_RenderTXTMsgDynamic(&mut part, text, 0, &mut scale) -> part.set_text(text); // or part.set_text_scaled(text, &mut scale) (gameext/ui/text.rs)"] fn cUIParts_RenderTXTMsgDynamic (this : * mut UI :: cUIParts , text : * mut crate :: c_wstr , flags : u32 , scaleParam : * mut UI :: TextScaleParam) -> BOOL = 0x6c09e4e52457dedb);
     ghidra_func ! (# [deprecated = "cUIParts_SetCustomTextureUV(&mut part, &mut texture, uv_min, uv_max) -> part.set_custom_texture_uv(&mut texture, uv_min, uv_max);"] fn cUIParts_SetCustomTextureUV (this : * mut UI :: cUIParts , texture : * mut Hw :: Graphics :: cTexture , uv_min : * mut f32 , uv_max : * mut f32) -> BOOL = 0xf0dee7328299f64);
     ghidra_func ! (# [deprecated = "cUIParts_SetMSGTextByCRC(&mut part, msg_ctrl, text, slot) -> part.set_msg_text_by_crc(msg_ctrl, text, slot);"] fn cUIParts_SetMSGTextByCRC (cuip : * mut UI :: cUIParts , msgCtrl : * mut UI :: cMsgCtrl , eventHash : u32 , slotIndex : u32) -> () = 0x4a66be65c580a22f);
-    ghidra_func ! (fn cUIParts_ctor (param_1 : * mut UI :: cUIParts) -> * mut UI :: cUIParts = 0xfe4c39ea6944d562);
-    ghidra_func ! (fn cUIParts_dtor (this : * mut UI :: cUIParts) -> () = 0x6535a3cb38e31ef);
     ghidra_func ! (# [deprecated = "cUIRect_IsMouseInside(&mut rect) -> rect.is_mouse_inside();"] fn cUIRect_IsMouseInside (this : * mut UI :: Layer :: cUIRect) -> BOOL = 0xd29b463645f5963);
     ghidra_func ! (# [deprecated = "cUIWork_Destroy(&mut work) -> work.destroy();"] fn cUIWork_Destroy (this : * mut UI :: cUIWork) -> () = 0x82b452bc97b5d3f5);
-    ghidra_func ! (# [deprecated = "cVec4_FromXYZW(&mut v, x, y, z, w) -> v = cVec4::new(x, y, z, w);"] fn cVec4_FromXYZW (out_vec4f : * mut Math :: cVec4 , x : f32 , y : f32 , z : f32 , w : f32) -> () = 0xf6448459dde8d22c);
     ghidra_func ! (# [deprecated = "cVec4_Normalize(&mut v, &mut v) -> v.normalize();"] fn cVec4_Normalize (out : * mut Math :: cVec4 , vec : * mut Math :: cVec4) -> () = 0x4a4655ca3edbb957);
     ghidra_func ! (# [deprecated = "cVec4_RotateAboutX(&mut v, &mut v, angle) -> v.rotate_about_x_inplace(angle);"] fn cVec4_RotateAboutX (out : * mut Math :: cVec4 , src : * mut Math :: cVec4 , angle : f32) -> () = 0xe009590616505dbd);
     ghidra_func ! (# [deprecated = "cVec4_RotateByDegrees(&mut v, &src, angle) -> v.rotate_by_degrees_inplace(angle);"] fn cVec4_RotateByDegrees (out_vec : * mut Math :: cVec4 , in_vec : * mut Hw :: cVec3 , angle_deg : f32) -> () = 0x2678046ddb5b924d);
-    ghidra_func ! (# [deprecated = "cVec4_Scale(&mut out, &v, scalar) -> out = v * scalar; (MulAssign too)"] fn cVec4_Scale (dest_vec4f : * mut Math :: cVec4 , src_vec : * mut Math :: cVec4 , scale : f32) -> f32 = 0x9085d7a57b9ac603);
     ghidra_func ! (# [deprecated = "cVec4_TransformDirection(&mut v, &src, &matrix) -> v.transform_inplace(&matrix);"] fn cVec4_TransformDirection (out : * mut Math :: cVec4 , direction : * mut Hw :: cVec3 , matrix : * mut Math :: Matrix4x4f) -> () = 0x2f73a75d3f6495d3);
     ghidra_func ! (# [deprecated = "cVec4_YawBetweenXZ(&mut target, &mut origin) -> target.yaw_between_xz(&origin); // (gameext/math/mathext.rs)"] fn cVec4_YawBetweenXZ (a : * mut Math :: cVec4 , b : * mut Math :: cVec4) -> f32 = 0x7ae18513db723351);
     ghidra_func ! (# [deprecated = "cVec4_get_controlled_player_pos(&mut out) -> controlled_player_pos(scene);"] fn cVec4_get_controlled_player_pos (out_pos : * mut Math :: cVec4) -> * mut Math :: cVec4 = 0x2776a0afa43f7638);
@@ -1759,6 +1725,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "call_background_music(track, flags) -> play_background_music(track, flags);"] fn call_background_music (track : * mut crate :: c_str , flags : i32) -> i32 = 0x12d55b3ce8e3e28d);
     ghidra_func ! (# [deprecated = "compute_per_slot_budget(&mut chi, num_slots) -> chi.per_slot_budget(num_slots);"] fn compute_per_slot_budget (heap : * mut Hw :: cHeapInfo , num_slots : i32) -> i64 = 0x52a1567bbc34f02b);
     ghidra_func ! (fn control_pl0000_entities_by_handle (new_player : * mut cModel :: Entity :: EntityHandle) -> () = 0xff2bc27d32e44e19);
+    ghidra_func ! (# [deprecated = "copyQuestInfoById_BS(quest_id, &mut info) -> copy_info(quest_id, &mut info); // (gameext/quest/api.rs)"] fn copyQuestInfoById_BS (quest_id : app :: QuestManager :: QuestID , out_quest_info : * mut app :: QuestManager :: sQuestMsgInfo) -> BOOL = 0xf7eb2d5cf7176a7b);
     ghidra_func ! (# [deprecated = "cosf(x) -> cosf(x); (gameext/math/mathext.rs, the game's CRT cosf)"] fn cosf (_X : f32) -> f32 = 0xa57692f597bff4de);
     ghidra_func ! (fn crc32 (str : * mut crate :: c_str) -> hap :: crc = 0x7c96aacf198de997);
     ghidra_func ! (# [deprecated = "createRotationMatrixFromAxisAngle(&mut mat, &mut euler, order) -> mat = Matrix4x4f::from_euler(&euler, order); // row w = (0, 0, 0, 1) (gameext/math/mathext.rs)"] fn createRotationMatrixFromAxisAngle (mat : * mut Math :: Matrix4x4f , euler_radians : * mut Hw :: cVec3 , order : cModel :: cModelWork :: Camera :: EulerOrder) -> () = 0x200ccfbab202aeff);
@@ -1772,6 +1739,7 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "euler_to_quaternion(&mut out, &mut euler, order) -> out = euler.to_quaternion(order); // (gameext/math/mathext.rs)"] fn euler_to_quaternion (out_quat : * mut Math :: cVec4 , euler : * mut Hw :: cVec3 , order : cModel :: cModelWork :: Camera :: EulerOrder) -> () = 0x474417a10a59c4f1);
     ghidra_func ! (fn format_dialog_body (dst : * mut crate :: c_wstr , dst_count : i32 , src : * mut crate :: c_wstr) -> BOOL = 0x53e9117bb9a248a);
     ghidra_func ! (fn getQuestIndexFromProgressInfo (quest_id : app :: QuestManager :: QuestID) -> i32 = 0xa308349f9ee316fd);
+    ghidra_func ! (# [deprecated = "getQuestsByCategory(&mut arr, category) -> quests_by_category(&mut arr, category); // (gameext/quest/api.rs)"] fn getQuestsByCategory (this : * mut crate :: generics :: DynamicArray < app :: QuestManager :: Item >, category : app :: QuestManager :: QuestCategory) -> () = 0xe3c844a3c7f37e1);
     ghidra_func ! (# [deprecated = "get_physics_file_from_dat(ext, 0, name, 0) -> find_physics_file(ext, name); // (gameext/physics/physics_manager_ext.rs)"] fn get_physics_file_from_dat (ext_info : * mut Hw :: cFmerge , dat_index : u32 , file_name : * mut crate :: c_str , search_start : u32) -> * mut crate :: c_str = 0x70221d66cd898aac);
     ghidra_func ! (fn hap_ActionAreaMixin_GetTypeID_ActionAreaMixin () -> lib :: TypeId = 0xfbf4bf6dd807c961);
     ghidra_func ! (# [deprecated = "hap_ActionAreaMixin_ParseArea(&mut arc, name, &mut area, is_default) -> arc.read_area_property_or(c\"name\", &mut area, is_default);"] fn hap_ActionAreaMixin_ParseArea (archive : * mut lib :: Archive , pSectionName : * mut crate :: c_str , pArea : * mut hap :: Actions :: Mixins :: ActionAreaMixin , bIsDefault : u8) -> bool = 0x38433c54feb68e3e);
@@ -1830,7 +1798,7 @@ pub mod Funcs {
     ghidra_func ! (fn hap_State_init_state_by_crc (hap_state : * mut hap :: State , hashed_string : hap :: hap_action_state) -> () = 0x4a9528fb6965f476);
     ghidra_func ! (# [deprecated = "hap_System_ClearGameState(&mut g_HAP_SYSTEM) -> reset_hap_state(scene);"] fn hap_System_ClearGameState (system : * mut hap :: System) -> () = 0xc5108b6c56d8f574);
     ghidra_func ! (# [deprecated = "hap_System_IsGroupLoading(&mut game_globals().g_HAP_SYSTEM, group) ->game_globals().g_HAP_SYSTEM.is_group_loading(group); // group from HapGroupGrid.group_of(grid_id)"] fn hap_System_IsGroupLoading (this : * mut hap :: System , group : u32) -> bool = 0xd04273d7ebe68d1e);
-    ghidra_func ! (fn hap_System_get_action_by_id (system : * mut hap :: System , scene_id : u32) -> * mut hap :: Action = 0xf39d62d8ec109df5);
+    ghidra_func ! (# [deprecated = "hap_System_get_action_by_id(this, ..) -> this.action_by_id_ptr(..);"] fn hap_System_get_action_by_id (system : * mut hap :: System , scene_id : u32) -> * mut hap :: Action = 0xf39d62d8ec109df5);
     ghidra_func ! (fn hap_System_reset_haps (system : * mut hap :: System) -> () = 0xb5b521ff4f084887);
     ghidra_func ! (fn hap_VariantMap_ctor (this : * mut crate :: generics :: DynamicArray < crate :: generics :: pair < hap :: HashedString , lib :: variants :: Variant > >) -> * mut crate :: generics :: DynamicArray < crate :: generics :: pair < hap :: HashedString , lib :: variants :: Variant > > = 0xb1902712facbe689);
     ghidra_func ! (fn hap_VariantMap_dtor (this : * mut crate :: generics :: DynamicArray < crate :: generics :: pair < hap :: HashedString , lib :: variants :: Variant > >) -> () = 0x65f0924175d89b6b);
@@ -1859,14 +1827,15 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "hap_scene_state_SceneStateSystem_has(sys, crc) -> has_scene_state_crc(crc); // (gameext/progress/scenestate.rs)"] fn hap_scene_state_SceneStateSystem_has (ssss : * mut hap :: scene_state :: SceneStateSystem , state_crc : hap :: crc) -> bool = 0xc90846d1d8af21a2);
     ghidra_func ! (fn hap_scene_state_SceneStateSystem_has_2 (sssssss : * mut hap :: scene_state :: SceneStateSystem , scene_state_name : * mut hap :: HashedString) -> bool = 0xe8995d32af026b51);
     ghidra_func ! (fn hap_scene_state_SceneStateSystem_rebuild (this : * mut hap :: scene_state :: SceneStateSystem , event : * mut hap :: scene_state :: DocumentModifiesEvent) -> () = 0x6d15d3629003936b);
-    ghidra_func ! (fn hap_scene_state_SceneStateSystem_reset (ssss : * mut hap :: scene_state :: SceneStateSystem , scene_state_name : * mut hap :: SceneStateName) -> bool = 0xab34e5f313a3ef09);
-    ghidra_func ! (fn hap_scene_state_SceneStateSystem_set (system : * mut hap :: scene_state :: SceneStateSystem , SCENE_STATE : * mut hap :: HashedString) -> bool = 0xc0bdaca797c2ac63);
+    ghidra_func ! (# [deprecated = "hap_scene_state_SceneStateSystem_reset(this, ..) -> this.reset_state_name(..);"] fn hap_scene_state_SceneStateSystem_reset (ssss : * mut hap :: scene_state :: SceneStateSystem , scene_state_name : * mut hap :: SceneStateName) -> bool = 0xab34e5f313a3ef09);
+    ghidra_func ! (# [deprecated = "hap_scene_state_SceneStateSystem_set(this, ..) -> this.set_state_hashed(..);"] fn hap_scene_state_SceneStateSystem_set (system : * mut hap :: scene_state :: SceneStateSystem , SCENE_STATE : * mut hap :: HashedString) -> bool = 0xc0bdaca797c2ac63);
     ghidra_func ! (fn hap_scene_state_SceneState_AddToActiveStates (this : * mut crate :: generics :: DynamicArray < hap :: SceneState >, new : * mut hap :: SceneState) -> () = 0x902b5e052023e694);
     ghidra_func ! (fn hap_scene_state_SceneState_GetSceneStateCombinedByCRC (array : * mut crate :: generics :: DynamicArray < hap :: SceneState >, crc : * mut hap :: crc) -> * mut hap :: SceneState = 0xa87debbac9f441d4);
     ghidra_func ! (fn hap_scene_state_SceneState_exists_check (hashed_scene_state : * mut hap :: HashedString , array : * mut crate :: generics :: DynamicArray < hap :: SceneState >) -> * mut hap :: SceneState = 0x54f599746ca8ea86);
     ghidra_func ! (# [deprecated = "hasReachedSubPhase(&mut phase, cstr_sub, true) -> phase.has_reached_subphase(c\"Sub\");"] fn hasReachedSubPhase (this : * mut sys :: GlobalPhase , subPhase : * mut crate :: c_str , inclusive : BOOL) -> BOOL = 0xdbf2828338b86849);
     ghidra_func ! (# [deprecated = "initializeFadeAnimation(fade_id, sort_layer, start_color, end_color, duration, name, param) -> FadeManager::start(fade_id, sort_layer, start_color, end_color, duration, c\"Name\", param);"] fn initializeFadeAnimation (fade_id : i32 , fadeFlag : i32 , startColor : i32 , endColor : i32 , duration : u32 , animationType : * mut crate :: c_str , additionalParam : u32) -> i32 = 0x1381f412f064a58c);
     ghidra_func ! (# [deprecated = "isCurrentSubPhase(&mut phase, cstr_sub) -> phase.is_current_subphase(c\"Sub\");"] fn isCurrentSubPhase (this : * mut sys :: GlobalPhase , subPhase : * mut crate :: c_str) -> BOOL = 0xb9c671a92f486c58);
+    ghidra_func ! (# [deprecated = "isDlcQuest(quest_id) -> is_dlc_quest(quest_id); // (gameext/quest/api.rs)"] fn isDlcQuest (quest_id : i32) -> BOOL = 0x36d9908f12deffb4);
     ghidra_func ! (# [deprecated = "isHackingBgObjId(obj_id) -> enemy.is_bg_object();"] fn isHackingBgObjId (obj_id : app :: Enums :: eObj) -> bool = 0x6d0d72c1a980edc0);
     ghidra_func ! (fn isItemRequiredByActiveQuest (itemId : cModel :: Behavior :: BAB :: EItemId) -> BOOL = 0x20e993f4337b3a4d);
     ghidra_func ! (fn isQuestCompletable (quest_id : app :: QuestManager :: QuestID , quest_state : app :: QuestManager :: QuestStateValue) -> BOOL = 0x98a33ec8df006f06);
@@ -1920,7 +1889,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "phase_jump_starting(&mut scene_mgr, pg, label) -> phase_jump(&subphase);"] fn phase_jump_starting (isSceneMainStarted : * mut cModel :: Behavior :: SceneManager , globalPhaseIdentifier : i32 , phaseLabel : * mut crate :: c_str) -> BOOL = 0x55392edfaf8c7766);
     ghidra_func ! (# [deprecated = "phase_jump_with_loadscreen(&mut scene_mgr, pg, label, &mut settings) -> phase_jump_with_settings(&subphase, &mut settings);"] fn phase_jump_with_loadscreen (scene_manger : * mut cModel :: Behavior :: SceneManager , phaseIdentifier : i32 , phaseLabel : * mut crate :: c_str , settings : * mut cModel :: PhaseJumpSettings) -> BOOL = 0x7c4cddb94bff703d);
     ghidra_func ! (# [deprecated = "phasejump_confident(pg, label) -> phase_jump_with_mode(&subphase, PhaseJumpMode::InPlace);"] fn phasejump_confident (phase_group : i32 , subphase : * mut crate :: c_str) -> () = 0xd09344fd1db381f7);
-    ghidra_func ! (fn powf (_X : f32 , _Y : f32) -> f32 = 0x2f3c471f125045ae);
     ghidra_func ! (# [deprecated = "quaternion_to_euler(&mut out, &mut quat, order) -> out = quat.quat_to_euler(order); // (gameext/math/mathext.rs)"] fn quaternion_to_euler (out_euler : * mut Hw :: cVec3 , quat : * mut Math :: cVec4 , order : cModel :: cModelWork :: Camera :: EulerOrder) -> () = 0x4161b8fe89495893);
     ghidra_func ! (fn raycast_geometry (hit_result : * mut Fw :: RaycastHit , from : * mut Math :: cVec4 , to : * mut Math :: cVec4 , layer_mask : i32) -> BOOL = 0x573527aebc9159c1);
     ghidra_func ! (fn read_controller_state () -> () = 0x7b2bf5e8f21a8ec9);
@@ -1930,8 +1898,6 @@ pub mod Funcs {
     ghidra_func ! (# [deprecated = "sinf(x) -> crt_math::sinf(x); // (gameext/math/crt_math.rs, re-exported in mathext.rs)"] fn sinf (_X : f32) -> f32 = 0x1a6a91589e5bc741);
     ghidra_func ! (fn spawn_main_character (phase_group : i32) -> () = 0x17abe750fb7c8f38);
     ghidra_func ! (fn spawn_menu_message_dialog (text : * mut crate :: c_wstr , param_2 : i32) -> i32 = 0x4fe5485e6f69471a);
-    ghidra_func ! (fn strcat_s (_Dst : * mut crate :: c_str , _SizeInBytes : u64 , _Src : * mut crate :: c_str) -> i32 = 0x10f293367229f66b);
-    ghidra_func ! (fn strcpy_s (_Dst : * mut crate :: c_str , _SizeInBytes : u64 , _Src : * mut crate :: c_str) -> i32 = 0x4fdcc3c4b6133647);
     ghidra_func ! (fn theSystem_handlePendingHaps (system : * mut hap :: System) -> () = 0x9fe1c82b6d6a5ed3);
     ghidra_func ! (fn theSystem_invalidate_caches (system : * mut hap :: System) -> () = 0x7179d092c463964b);
     #[doc = r" The slot and binding ID of every binding above; `nierbindings::hooks::resolve_bindings`"]
@@ -1946,9 +1912,9 @@ pub mod Funcs {
         (&ActEventManager_IsCategoryIgnored.0, 0xac24ac9e279ccae4),
         (&ActEventManager_PushEvent.0, 0xcabd8f330e952979),
         (&ActEventManager_PushEventAt.0, 0xc6dd8144619c40f),
+        (&AddItemOrChip.0, 0x268615a0628a388f),
         (&AllLightSources_checkFlashLightState.0, 0x23df9dde527b41cc),
         (&AllocParticleEmitterMaybe.0, 0xf91291c81a485adc),
-        (&Allocate.0, 0x7d3532ce4ad38703),
         (&AnimalRespawnManager_ClearLists.0, 0xcf9f820e4a41b1f9),
         (&AnimalRespawnManager_CountBySource.0, 0x76b8129370b65983),
         (
@@ -2229,7 +2195,6 @@ pub mod Funcs {
             &BehaviorTransporterBa_vRequestActivate.0,
             0xc55404e89c888d77,
         ),
-        (&BehaviorWeapoin_FromHandle.0, 0x3eca91c7d4386cde),
         (&BehaviorWeapon_AttachToParent.0, 0x69f66446c832fa0c),
         (&BehaviorWeapon_DetachFromOwnerHands.0, 0x18eab19cd7ea31da),
         (&BehaviorWeapon_EmitDisappearEffect.0, 0x14e32c010643c823),
@@ -2403,11 +2368,6 @@ pub mod Funcs {
         ),
         (&CharacterController_ctor.0, 0xdc644bb937f3dfc3),
         (&CheckTriggers_FindHitDisabledArea.0, 0x72850d8740d52ea6),
-        (
-            &ClusterAlbedoData_InitialiseAlbedoBufferFromTexture.0,
-            0x16624cc5e84e87ed,
-        ),
-        (&CoCreateGuidWrapper.0, 0x371bdd8dc3417884),
         (&Collision_SweepCapsuleByChannelPreset.0, 0xe77c6828e0cd87e),
         (&ComputeGridXZ.0, 0xea042e63849d3bab),
         (&ConvertLocalizationToWchar.0, 0x1aaf51406364a173),
@@ -2419,7 +2379,6 @@ pub mod Funcs {
         (&CreateSoundEvent.0, 0xa0f8740cd1543273),
         (&CreateSoundEventAtPosition.0, 0x7e3854121f639c26),
         (&CreateTextureResourceFromDesc.0, 0xe37e2c6e72add7f3),
-        (&CreateUILayerByID.0, 0xcce2bcc42680120c),
         (&CurveMixin_IsCurveClosed.0, 0x9cef7ea88df3d848),
         (&CurveMixin_IsCurveRoundTrip.0, 0x70e57e82f069ab5d),
         (&DeathManager_Start.0, 0x88bc6c7497856b75),
@@ -2445,6 +2404,7 @@ pub mod Funcs {
         (&DynamicVec3Array_Parse.0, 0x752126d79a60ab7),
         (&EffectArea_ClearAreaFlags.0, 0x39833ee70369b849),
         (&EffectArea_SetAreaActive.0, 0x9d740626612a04fe),
+        (&EffectContainerId_FindEffectEntry.0, 0xf20c64b1b0554ebf),
         (&EffectContainerId_GetObjIdAsString.0, 0x80cb04106ee890ba),
         (&EffectHandle_SetParticleSocket.0, 0x18731cf94da946f9),
         (&EffectResourceEntry_Allocate.0, 0x8ff22841dde03b26),
@@ -2557,44 +2517,13 @@ pub mod Funcs {
         (&EmBase_stopRomeoJuliet.0, 0x720d86ad5cb47ddc),
         (&EmBase_update_bounds.0, 0xba84a295a0e51ba1),
         (&EmBase_vSearchOn.0, 0xdd8f77429544adcc),
+        (&EmBase_vSetLevel.0, 0xd0cc899d18f1e989),
         (&EmBase_vUpdateCameraAlpha.0, 0x1ff526336b65aace),
         (&EmParts_SetOwnerEntity.0, 0xb01c9729961cb237),
         (&EmParts_SetSingleBoneAttach.0, 0x780b6307a2bb04cc),
         (&EmParts_SyncBonesAndResetModel.0, 0x7caceb44e9075a08),
         (&EmParts_SyncBonesToOwner.0, 0xc1454a1666d21b3b),
         (&EnableMapSystem.0, 0x86972298d1730d56),
-        (&EnlightenCommandRing_Alloc.0, 0xd61d44f55a9e3f8a),
-        (&EnlightenCommandRing_Commit.0, 0xacfbefc7a606916f),
-        (&EnlightenDynamicObjectInput_ctor.0, 0x64e752e54fb63c1b),
-        (&EnlightenManagerInner_UnloadGridScene.0, 0x31e0aa6b673e1a0b),
-        (&EnlightenManager_ParseEnlMeta.0, 0x109061bce7e415dd),
-        (&EnlightenManager_ParseRssVolumes.0, 0xf9537724175542a8),
-        (&EnlightenMeta_Free.0, 0xc78ecf8bebc6850c),
-        (
-            &Enlighten_CpuDynamicObject_SetTransform.0,
-            0xe0e500310ad05521,
-        ),
-        (
-            &Enlighten_CreateMultithreadCpuUpdateManager.0,
-            0x90040548869d49e3,
-        ),
-        (&Enlighten_EnlCubeMap_SetInputTextures.0, 0x3497ce00a34e7585),
-        (&Enlighten_EnlCubeMap_SetLightGuid.0, 0x65c748feca3bfe68),
-        (&Enlighten_EnlCubeMap_SetUpdatePeriod.0, 0x18e8e9e168db10a8),
-        (&Enlighten_EnlProbeSet_SetUpdatePeriod.0, 0xe951ec0e87fa5578),
-        (&Enlighten_EnlSystem_CallVSlot8.0, 0x7828f5d09bf459fd),
-        (&Enlighten_EnlSystem_SetFloat48.0, 0x8d714893a3d29d45),
-        (&Enlighten_EnlSystem_SetLightGuid.0, 0xb9baee3ba7199a48),
-        (&Enlighten_EnlSystem_SetUpdatePeriod.0, 0x49cded537e89e15f),
-        (
-            &Enlighten_IUpdateManager_EnqueueRemoveDynamicObjects.0,
-            0x243e64470e42e80a,
-        ),
-        (
-            &Enlighten_IUpdateManager_EnqueueSetDynamicObjectTransform.0,
-            0x1468cbf188521276,
-        ),
-        (&Enlighten_InputLightFalloffTable_ctor.0, 0x8d2dc8f2b2e677b3),
         (&EntityHandleRelated_UpdateHeadLookAt.0, 0x2db048008806dada),
         (&EntityHandle_ClearHpGaugeTimer.0, 0xa1347484a561a74f),
         (&EntityHandle_Destroy.0, 0x8018dd4ebe861eb5),
@@ -2602,7 +2531,6 @@ pub mod Funcs {
         (&EntityHandle_GetExLockOn.0, 0xc1a411368480c2d7),
         (&EntityHandle_GetExLockon.0, 0x3ffe6e9bcb70e577),
         (&EntityHandle_GetExWeaponInfo.0, 0x8d14d86d9d96622e),
-        (&EntityHandle_GetHandlePtr.0, 0x2c6403c178a50a80),
         (&EntityHandle_RequestHpGauge.0, 0x457dc60c61c79b74),
         (&EntityHandle_Reset.0, 0x6957470955dab5f7),
         (&EntityHandle_ShowDamageNumber.0, 0xa89e539eeeb2294e),
@@ -2612,12 +2540,10 @@ pub mod Funcs {
         ),
         (&EntityHandle_ShowRecoveryNumber.0, 0x97bdf8ede16f3dae),
         (&EntityHandle_UpdateHackingGaugeHud.0, 0x8336c82173e630d5),
-        (&EntityHandle_copy.0, 0x168e29f23e2786b1),
         (&EntityInfoPool_AssignEntityInfo.0, 0xf15abd5891315d9),
         (&EntitySpawnParams_ctor.0, 0xf9d0bbfd914ead71),
         (&Entity_GetAnimationManager.0, 0xf8fd68058e24a250),
         (&Entity_GetTimeScale.0, 0xf7fa7679f5981777),
-        (&Entity_IsNotDestroyed.0, 0x458a6c880f9e5cc4),
         (&Entity_SetBaseTimeScale.0, 0xff301ed9ae16d26a),
         (&Entity_SetPosition.0, 0x598f5dbc566ec7f),
         (&Entity_SetRotation.0, 0xac08256a7617635f),
@@ -2821,16 +2747,6 @@ pub mod Funcs {
             &Fw_cCollisionDataObjectImpl_SetSubmeshCollisionEnabled.0,
             0x85274439f3529dd4,
         ),
-        (&GeoEvent_Signal.0, 0x485a2e9fde247297),
-        (&GeoMap_Clear.0, 0xb11115efd173d43),
-        (&GeoMemory_Alloc.0, 0xa345ea1cb60a99ab),
-        (&GeoMemory_Free.0, 0x3b5662b1104ea3eb),
-        (&GeoMemory_SetHooks.0, 0xebbce2a694539c7),
-        (&GeoSphericalHarmonics_Clear.0, 0xe662fb6bcfd661a1),
-        (&GeoSphericalHarmonics_Get.0, 0xdbf30b4184eba55e),
-        (&GeoString_Format.0, 0x363f9a6d93187dc3),
-        (&GeoString_Free.0, 0x12c811b953da407d),
-        (&Geo_GeoGuid_FromString.0, 0xf0b39a9bd7bf3cc5),
         (&GetActionNodeByCRC32.0, 0xd58e3795d89e5ccf),
         (&GetActionNodeByTypeId.0, 0xb1bb8381b048d56f),
         (&GetActiveFollowNpcBehavior.0, 0xb4dd7f18c5d8727d),
@@ -2851,7 +2767,6 @@ pub mod Funcs {
         (&GetEndAttackForNode.0, 0x8823b699ebdb9e24),
         (&GetEntityGetMixinByNode.0, 0x29a898ac130c422f),
         (&GetFilterMode.0, 0x32891c7b7d67623),
-        (&GetGameDirIfTrue.0, 0x5db9db6e41b69c89),
         (&GetGameFileParts.0, 0xbc8f565616e1e1b2),
         (&GetGameFileSize.0, 0x8ba46be329ed2966),
         (&GetGridNr.0, 0x26681ea43f4ae096),
@@ -2865,6 +2780,8 @@ pub mod Funcs {
         (&GetItemPrice.0, 0xc8680ae07729f871),
         (&GetItemSlot.0, 0xa8241c90b22da137),
         (&GetLanguage.0, 0x4568a95c19dd1ba1),
+        (&GetMetaParams_Dynamic.0, 0xb7fe092fdad6778),
+        (&GetMetaParams_Static.0, 0xbc95b7b944e0fd20),
         (&GetMicrosoftUnixRand.0, 0x922e40ba7410ae72),
         (&GetMinimapZoomScale.0, 0xd131d3b3498f7c17),
         (&GetMiscTexturePtr.0, 0x844f872ee1b05658),
@@ -2942,7 +2859,6 @@ pub mod Funcs {
         (&GetTypeId_ExWaypoint.0, 0x17a9e9b8a52d562d),
         (&GetTypeId_ExWeaponInfo.0, 0x4291e3ec48ff8bad),
         (&GetTypeId_sys_String.0, 0xd3d82986c3bb22a7),
-        (&GetUIHeap.0, 0x52f4a19cae3223c9),
         (&GetVerticalCamRotationSpeed.0, 0x10e9f9090542ccc0),
         (&GetWeaponLevelParams.0, 0x3c32b9bf91d46652),
         (&GetWeaponStoryCollectionRate.0, 0x43f25d3f2b6b5956),
@@ -2951,6 +2867,7 @@ pub mod Funcs {
         (&GlobalPhase_Group.0, 0x66906707701a570b),
         (&GlobalPhase_IsInPhaseGroup.0, 0x5d962616d7ab09e2),
         (&GlobalPhase_MatchesPhaseAndSubPhase.0, 0x183926d06330c332),
+        (&GraphicAdjustInfo_GetActive.0, 0x69e5e287f07944f8),
         (&GravityZoneReceiver_InZone.0, 0xd923e68db5dc95a4),
         (&GravityZoneReceiver_Register.0, 0x25b93079828c0244),
         (&GravityZoneReceiver_Unregiter.0, 0xf52d2e5de7424069),
@@ -3092,10 +3009,8 @@ pub mod Funcs {
             &Hw_cVec3_CalculateNormalizedVectorAngleRadians.0,
             0xeba07107a29595d4,
         ),
-        (&Hw_cVec3_CrossProduct.0, 0x5be05e0b1443743a),
         (&Hw_cVec3_NormalizeAngles.0, 0x90c532066679a3c),
         (&Hw_cVec3_RotateZ.0, 0x19500a34108effdd),
-        (&Hw_cVec4_Copy.0, 0x933d7b9ca713b0ac),
         (&Hw_cVec4_RotateByViewangles.0, 0x6f06e5cc635d2920),
         (&Hw_cVec4_TransformCoord.0, 0x1ceada7ee615edf6),
         (
@@ -3104,6 +3019,7 @@ pub mod Funcs {
         ),
         (&InitAudioBuffer.0, 0xe204198efb0fb8af),
         (&InsertSceneState.0, 0xabfd5af439a00b96),
+        (&IsAccessoryEquipped.0, 0xafcd1326de3f5c41),
         (&IsAspectNarrowerThan5To4.0, 0x290a2c9bdefa99a0),
         (&IsBgmBeatPhaseCrossedHalf.0, 0x2fa00da39264525b),
         (&IsBgmBeatPhaseCrossedQuarter.0, 0x4367c516fbcf9bdb),
@@ -3130,6 +3046,7 @@ pub mod Funcs {
         (&ItemManager_GetItemSellPrice.0, 0x1d7d4a2dff0d9358),
         (&ItemManager_IsItemUsable.0, 0xcd6a5a32f58f80e4),
         (&ItemManager_UseItem.0, 0x1ebeaf763141751e),
+        (&ItemManager_getReword.0, 0x331c5ec647d27a8b),
         (&JobManager_Run.0, 0x83e17cf15e305d16),
         (&JobManager_SetJob.0, 0x3c6a9496b40838c6),
         (&KeyboardBindings_GetKeyCodeForAction.0, 0x132f377944e3bbe3),
@@ -3172,6 +3089,7 @@ pub mod Funcs {
         (&MailManager_SendMail.0, 0xa486b200e8c77558),
         (&MapChunkLoaderIsInactive.0, 0xaf9787db77009840),
         (&MapGridInfoWrapper_GridIsReady.0, 0xdbff2aa448c37acb),
+        (&MapLoadingGridStatus.0, 0xa32cff973969df7c),
         (&MappedControllerInputs_GetBoundButton.0, 0x903c03d8b375eff5),
         (
             &MappedControllerInputs_GetBoundButtons.0,
@@ -3239,7 +3157,6 @@ pub mod Funcs {
         (&MenuNovel_Close.0, 0x2d0b3db140cd736),
         (&Minimap_AddEntityHandle.0, 0xc947f38bfc830156),
         (&ModelIndex_EmitParticle.0, 0x68a3361f6a39631),
-        (&ModelInfoExt_GetModelInfoFloat0x90.0, 0xb0797b3196e212e9),
         (&ModelInfoExt_SetActiveBoneIndex.0, 0x4e841e95b09ddf49),
         (&ModelInfoExt_SetAlpha.0, 0x1541adb98529048),
         (&ModelInfoExt_SetTintColor.0, 0x56b01ebbe7181bcf),
@@ -3338,6 +3255,7 @@ pub mod Funcs {
             0xc12636c3188130b6,
         ),
         (&PauseMenu_IsInOpeningState.0, 0xceb7de823aa7b768),
+        (&PerformRaceTrace.0, 0xb25e754b51edb094),
         (&PhysicsManager_ResetClothBones.0, 0xcf6c916387d5ac6d),
         (&PhysicsManager_SomeMatrixOp.0, 0xeb74a1a4f2dcd127),
         (&PhysicsManager_SuspendUpdatev.0, 0x22dd495b08723c5d),
@@ -3697,11 +3615,11 @@ pub mod Funcs {
         (&QuatToEuler_NearestTo.0, 0xb7b45a1c4a471b49),
         (&QuaternionFromVectors.0, 0x4b04a249fcb8dcce),
         (&QueryBehaviorLayoutUserSlotBit.0, 0x496abc68f07bfc0a),
+        (&QuestManager_canClear.0, 0xec243a45f34bee4b),
         (&QuestManager_clearQuestItem.0, 0x88bdb28465eb2cf5),
         (&QuestManager_getQuestClearRatePrecice.0, 0x87768829f254b3cd),
         (&QuestManager_getQuestClearRateRounded.0, 0x198fa1b631c54768),
         (&QuestTranslateSaveState.0, 0x858e5f336abe608),
-        (&RadSystemCore_GetTextureSize.0, 0xa95257afc1b4d55d),
         (&RandomRange_Init.0, 0x14de91c6f7f9fec2),
         (&RandomRange_Roll.0, 0x40ebd7f17e5478c8),
         (&Raycast.0, 0xe70498a49b0e3fd1),
@@ -3713,6 +3631,7 @@ pub mod Funcs {
         (&RequestCameraShakePulse.0, 0xcb46fa81f7f04712),
         (&RequestCursorLock.0, 0x7587bea46f92f8d3),
         (&RequestMapGridLoad.0, 0xb7ee2c3079274ac3),
+        (&RequestMenuTab.0, 0xb564732464122490),
         (&RequestShowCursor.0, 0xdda5c5ddbbd1d903),
         (&RequestSlotRewrite.0, 0x4a312af49fdd7ebe),
         (&RequestTalkMark.0, 0xb3c41e1683b5ee47),
@@ -4056,6 +3975,7 @@ pub mod Funcs {
         (&UIReadRequest_IsPending.0, 0xc7b34322d851ebf2),
         (&UIReadRequest_RequestLoadByIndex.0, 0xed6fd46a6ff10082),
         (&UIRenderShopTitelHash.0, 0x16b590787dce5d79),
+        (&UISettingsMenuManager_ApplyOption.0, 0x72672454c3b610c4),
         (&UISettingsMenuManager_EnterCategory.0, 0x6dbc9f815b3e1280),
         (
             &UISettingsMenuManager_RefreshVisibleRows.0,
@@ -4093,7 +4013,6 @@ pub mod Funcs {
         (&UpdateShootingLaserWeave.0, 0xee448b18a09bc35e),
         (&UpdateShootingWeaveAndFire.0, 0xbd9dd14ed04c99f1),
         (&Vec3_AngleBetween.0, 0x7e77f2a6ec23c114),
-        (&Vector_Add.0, 0x1322532003f5b583),
         (&WasNavigationDownPressed.0, 0x871b8f3aba4fc73c),
         (&WasNavigationDownPressedNotAtEnd.0, 0x44e1aef532008d89),
         (&WasNavigationLeftPressed.0, 0x13e700a73ede73b9),
@@ -4115,7 +4034,6 @@ pub mod Funcs {
         ),
         (&_Matrix4x4f_SetTranslation.0, 0xf7d103da579acc2f),
         (&__libm_sse2_sincosf_.0, 0xdee34ecfb14844f8),
-        (&_cUIParts_dtor.0, 0x4bb80fd2dd6811b1),
         (&_free_base.0, 0x1cff9ac6116b49c2),
         (&_purecall.0, 0x3fadb051d8263637),
         (&acquireItem.0, 0xf20f219c9bfede16),
@@ -4139,7 +4057,12 @@ pub mod Funcs {
         (&app_quest_Loader_LoadQuests.0, 0x744910bea347eed),
         (&app_quest_Loader_request.0, 0x330e70956961a689),
         (&app_quest_Loader_terminate.0, 0x2dc5491d83b0e67f),
+        (
+            &app_quest_QuestBind_Condition_EvalNegated.0,
+            0xdfb880ce38f98b81,
+        ),
         (&areQuestStageConditionsMet.0, 0x64817a47d89c5f98),
+        (&cAtHit_GetDamageDealer.0, 0xa5ef9161fb0b74dd),
         (&cAtHit_InsertInAtHitsInWorldMaybe.0, 0x2d457c22f273822b),
         (&cAtHit_InsertInWorldExt.0, 0xbc7cdbb4d0477e66),
         (&cAtHit_RegisterCapsule.0, 0xcb92b7c226a1400f),
@@ -4163,6 +4086,7 @@ pub mod Funcs {
         (&cCameraGame_IsShootingTopFixed.0, 0xafafaba001c99e11),
         (&cCameraGame_IsTopDownView.0, 0xc5cee6116bc9d3b1),
         (&cCameraGame_RequestCameraReset.0, 0x2ba336334f0dcae1),
+        (&cCameraGame_RequestHapOffsetCamera.0, 0xb4b73dfd6ff4dd85),
         (&cCameraGame_RequestLookAt.0, 0xaf3266c687d03348),
         (&cCameraGame_ResetCameraShake.0, 0x509f24b8734450d3),
         (&cCameraGame_ResetFollowParamsAndFov.0, 0x14ae4a7480ce4196),
@@ -4279,7 +4203,6 @@ pub mod Funcs {
         (&cModelData_GetMeshIndexByName.0, 0xcb3868ed815911a1),
         (&cModelData_ctor.0, 0x58c4bcc481291537),
         (&cModelData_load_from_wmb.0, 0xa30df9b1e045ae5f),
-        (&cModelExtendedWork_GetOwnerObjId.0, 0x32db48973ed2e23),
         (&cModel_FacingToPointAngleDifference.0, 0xa7ba68b01130d0f0),
         (&cModel_GetMainBone.0, 0x48919c4c00657c24),
         (&cModel_IsBuddyInFrontHemisphere.0, 0xa3925ee56ca50a33),
@@ -4299,6 +4222,7 @@ pub mod Funcs {
         (&cObjReadManager_isReadEnd.0, 0x5c6af48de1aae083),
         (&cObjReadManager_requestEnd.0, 0xb906e3cf8a741234),
         (&cObjReadManager_requestStart.0, 0xc894865eccc74d22),
+        (&cObjReadManager_useCountDown.0, 0xb9d59f8e927c25d5),
         (&cObj_ApplyObjectParams.0, 0xe9acde46c568e555),
         (&cObj_ClearLayoutUserSlotBits.0, 0x61a5844ca587dd8d),
         (&cObj_EmitEffectSimple.0, 0xb71fe50acd8f5e1b),
@@ -4363,15 +4287,11 @@ pub mod Funcs {
         (&cUIParts_RenderTXTMsgDynamic.0, 0x6c09e4e52457dedb),
         (&cUIParts_SetCustomTextureUV.0, 0xf0dee7328299f64),
         (&cUIParts_SetMSGTextByCRC.0, 0x4a66be65c580a22f),
-        (&cUIParts_ctor.0, 0xfe4c39ea6944d562),
-        (&cUIParts_dtor.0, 0x6535a3cb38e31ef),
         (&cUIRect_IsMouseInside.0, 0xd29b463645f5963),
         (&cUIWork_Destroy.0, 0x82b452bc97b5d3f5),
-        (&cVec4_FromXYZW.0, 0xf6448459dde8d22c),
         (&cVec4_Normalize.0, 0x4a4655ca3edbb957),
         (&cVec4_RotateAboutX.0, 0xe009590616505dbd),
         (&cVec4_RotateByDegrees.0, 0x2678046ddb5b924d),
-        (&cVec4_Scale.0, 0x9085d7a57b9ac603),
         (&cVec4_TransformDirection.0, 0x2f73a75d3f6495d3),
         (&cVec4_YawBetweenXZ.0, 0x7ae18513db723351),
         (&cVec4_get_controlled_player_pos.0, 0x2776a0afa43f7638),
@@ -4395,6 +4315,7 @@ pub mod Funcs {
         (&call_background_music.0, 0x12d55b3ce8e3e28d),
         (&compute_per_slot_budget.0, 0x52a1567bbc34f02b),
         (&control_pl0000_entities_by_handle.0, 0xff2bc27d32e44e19),
+        (&copyQuestInfoById_BS.0, 0xf7eb2d5cf7176a7b),
         (&cosf.0, 0xa57692f597bff4de),
         (&crc32.0, 0x7c96aacf198de997),
         (&createRotationMatrixFromAxisAngle.0, 0x200ccfbab202aeff),
@@ -4411,6 +4332,7 @@ pub mod Funcs {
         (&euler_to_quaternion.0, 0x474417a10a59c4f1),
         (&format_dialog_body.0, 0x53e9117bb9a248a),
         (&getQuestIndexFromProgressInfo.0, 0xa308349f9ee316fd),
+        (&getQuestsByCategory.0, 0xe3c844a3c7f37e1),
         (&get_physics_file_from_dat.0, 0x70221d66cd898aac),
         (
             &hap_ActionAreaMixin_GetTypeID_ActionAreaMixin.0,
@@ -4608,6 +4530,7 @@ pub mod Funcs {
         (&hasReachedSubPhase.0, 0xdbf2828338b86849),
         (&initializeFadeAnimation.0, 0x1381f412f064a58c),
         (&isCurrentSubPhase.0, 0xb9c671a92f486c58),
+        (&isDlcQuest.0, 0x36d9908f12deffb4),
         (&isHackingBgObjId.0, 0x6d0d72c1a980edc0),
         (&isItemRequiredByActiveQuest.0, 0x20e993f4337b3a4d),
         (&isQuestCompletable.0, 0x98a33ec8df006f06),
@@ -4709,7 +4632,6 @@ pub mod Funcs {
         (&phase_jump_starting.0, 0x55392edfaf8c7766),
         (&phase_jump_with_loadscreen.0, 0x7c4cddb94bff703d),
         (&phasejump_confident.0, 0xd09344fd1db381f7),
-        (&powf.0, 0x2f3c471f125045ae),
         (&quaternion_to_euler.0, 0x4161b8fe89495893),
         (&raycast_geometry.0, 0x573527aebc9159c1),
         (&read_controller_state.0, 0x7b2bf5e8f21a8ec9),
@@ -4719,8 +4641,6 @@ pub mod Funcs {
         (&sinf.0, 0x1a6a91589e5bc741),
         (&spawn_main_character.0, 0x17abe750fb7c8f38),
         (&spawn_menu_message_dialog.0, 0x4fe5485e6f69471a),
-        (&strcat_s.0, 0x10f293367229f66b),
-        (&strcpy_s.0, 0x4fdcc3c4b6133647),
         (&theSystem_handlePendingHaps.0, 0x9fe1c82b6d6a5ed3),
         (&theSystem_invalidate_caches.0, 0x7179d092c463964b),
     ];

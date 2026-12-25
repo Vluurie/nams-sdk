@@ -8,6 +8,7 @@ use nierbindings::bindings::cModel::cModelWork::Camera::{
     CameraOffsetByNumEntry, CameraParam12Entry, CameraParam12Values,
     CameraRequest as NativeCameraRequest, cCameraGame,
 };
+pub use nierbindings::gameext::camera::*;
 
 /// Active gameplay camera (`cCameraGame`).
 pub type Camera = cCameraGame;

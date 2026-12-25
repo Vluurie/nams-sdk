@@ -125,6 +125,7 @@ Source: [raycast.rs](../../../../nams/nierbindings/src/gameext/physics/raycast.r
 | `fn RaycastHit::surface_attribute(&self) -> u8` | Surface attribute byte recorded on this hit. |
 | `fn RaycastHit::surface_attribute_byte(&self) -> u8` | Surface attribute byte recorded on this hit. |
 | `fn raycast(from: &mut cVec4, to: &mut cVec4, layer: RaycastLayer) -> Option<RaycastHit>` | Casts a ray from `from` to `to` against the requested collision layer. Returns the hit only if the raycast reported `true` and the hit's flags indicate it is usable (`is_valid`). |
+| `fn raycast_trace(mut start: cVec4, mut end: cVec4, collision_type: i32) -> Option<cVec4>` | Traces a segment from `start` to `end` against `collision_type`, returning the hit point on contact. |
 | `fn ground_below(at: cVec3, above: f32, below: f32) -> Option<f32>` | The height of the static ground under `at`, searched from `above` metres over it down to `below` metres under it. |
 | `fn raycast_effect_segment(mut start: cVec3, mut end: cVec3) -> Option<cVec3>` | Casts an effect collision ray from `start` to `end`, returning the hit position or `None` on miss or non-finite input. |
 | `fn raycast_effect_segment_with_normal(mut start: cVec3, mut end: cVec3) -> Option<(cVec3, cVec3)>` | Casts an effect collision ray from `start` to `end`, returning `(hit_position, hit_normal)` or `None` on miss or non-finite input. |

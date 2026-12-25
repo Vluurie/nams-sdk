@@ -7,10 +7,18 @@ use std::ptr::NonNull;
 
 use crate::bindings::datagen::HAP_ACTION_NODE_LIST_HEAD;
 use crate::bindings::func_ptr::{ActionCreateMixin_NewByName, ActionCreateMixin_NewByParse};
-use crate::bindings::funcgen::Funcs::hap_ActionCreateMixin_GetTypeID;
-use crate::bindings::hap::ActionCreateMixin;
+use crate::bindings::funcgen::Funcs::{GetActionNodeByCRC32, hap_ActionCreateMixin_GetTypeID};
+use crate::bindings::hap::{ActionCreateMixin, crc};
 use crate::bindings::hap::hapArea::HapActionNode;
 use crate::gameext::mruby::diagnostics::cstr_to_utf8;
+
+impl HapActionNode {
+    /// Registered action descriptor matching `name_crc`, if present.
+    pub fn by_crc32(name_crc: crc) -> Option<&'static Self> {
+        // SAFETY: action descriptor nodes are registered once and never freed.
+        unsafe { GetActionNodeByCRC32(name_crc).as_ref() }
+    }
+}
 
 /// One registered action class, readable while the token is borrowed.
 #[derive(Clone, Copy)]

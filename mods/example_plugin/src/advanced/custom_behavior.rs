@@ -11,8 +11,8 @@
 //! - From an `EntityHandle`, downcast back to this struct via
 //!   `handle.get_behavior_mut::<Behavior>().and_then(ExampleCrate::instance)`.
 
-use nierbindings::bindings::cModel::Behavior::BehaviorBa::BehaviorBa;
-use nierbindings::gameext::custom_behavior::{BehaviorHooks, CustomBehavior};
+use nams_sdk::custom_behavior::{BehaviorHooks, CustomBehavior};
+use nams_sdk::entities::BehaviorBa;
 
 /// Custom behavior extending `BehaviorBa` with a per-instance tick counter.
 #[derive(CustomBehavior)]

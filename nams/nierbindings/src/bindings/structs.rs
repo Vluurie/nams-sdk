@@ -32667,16 +32667,20 @@ pub mod cModel {
             pub pad_0x02 : u16 = 0x2,
         ] , impls (IsMeshMapChildClass));
         crate :: ghidra_struct ! (VTcCollisionDataObject , repr (C) , "Size 0x48" , 0x48usize , [
-            pub free : * mut () = 0x0,
-            pub pDtor : * mut () = 0x8,
-            pub pRefresh_bounds : * mut () = 0x10,
-            pub pRaytrace_all_hits : * mut () = 0x18,
-            pub raytrace : crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace = 0x20,
-            pad offset_for_pOverlap_sphere_all_hits : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace > () { panic ! ("underflow VTcCollisionDataObject offset_for_pOverlap_sphere_all_hits 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace > () })] ; pub pOverlap_sphere_all_hits : * mut () = 0x28,
-            pub pOverlap_sphere : * mut () = 0x30,
-            pub pOverlap_capsule_all_hits : * mut () = 0x38,
-            pub pOverlap_capsule : * mut () = 0x40,
-        ] , impls (IsVTcCollisionDataObjectChildClass) , owner _engine_owned);
+            pub free : crate :: bindings :: func_ptr :: VTcCollisionDataObject_vFree = 0x0,
+            pad offset_for_pDtor : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_vFree > () { panic ! ("underflow VTcCollisionDataObject offset_for_pDtor 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_vFree > () })] ; pub pDtor : crate :: bindings :: func_ptr :: VTcCollisionDataObject_dtor = 0x8,
+            pad offset_for_pRefresh_bounds : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_dtor > () { panic ! ("underflow VTcCollisionDataObject offset_for_pRefresh_bounds 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_dtor > () })] ; pub pRefresh_bounds : crate :: bindings :: func_ptr :: VTcCollisionDataObject_RefreshObjectBounds = 0x10,
+            pad offset_for_pRaytrace_all_hits : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_RefreshObjectBounds > () { panic ! ("underflow VTcCollisionDataObject offset_for_pRaytrace_all_hits 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_RefreshObjectBounds > () })] ; pub pRaytrace_all_hits : crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllRayHits = 0x18,
+            pad offset_for_raytrace : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllRayHits > () { panic ! ("underflow VTcCollisionDataObject offset_for_raytrace 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllRayHits > () })] ; pub raytrace : crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace = 0x20,
+            pad offset_for_pOverlap_sphere_all_hits : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace > () { panic ! ("underflow VTcCollisionDataObject offset_for_pOverlap_sphere_all_hits 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_raytrace > () })] ; pub pOverlap_sphere_all_hits : crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllSphereHits = 0x28,
+            pad offset_for_pOverlap_sphere : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllSphereHits > () { panic ! ("underflow VTcCollisionDataObject offset_for_pOverlap_sphere 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllSphereHits > () })] ; pub pOverlap_sphere : crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectAgainstSphere = 0x30,
+            pad offset_for_pOverlap_capsule_all_hits : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectAgainstSphere > () { panic ! ("underflow VTcCollisionDataObject offset_for_pOverlap_capsule_all_hits 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectAgainstSphere > () })] ; pub pOverlap_capsule_all_hits : crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllCapsuleHits = 0x38,
+            pad offset_for_pOverlap_capsule : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllCapsuleHits > () { panic ! ("underflow VTcCollisionDataObject offset_for_pOverlap_capsule 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectReportAllCapsuleHits > () })] ; pub pOverlap_capsule : crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectAgainstCapsule = 0x40,
+        ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionDataObject_CollideObjectAgainstCapsule > ()] , impls (IsVTcCollisionDataObjectChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (VTcCollisionSegment , repr (C) , "Size 0x10" , 0x10usize , [
+            pub vFree : crate :: bindings :: func_ptr :: VTcCollisionSegment_vFree = 0x0,
+            pad offset_for_vUpdate : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vFree > () { panic ! ("underflow VTcCollisionSegment offset_for_vUpdate 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vFree > () })] ; pub vUpdate : crate :: bindings :: func_ptr :: VTcCollisionSegment_vUpdate = 0x8,
+        ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vUpdate > ()] , impls (IsVTcCollisionSegmentChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (cCollisionBatch , repr (C) , "Size 0x20" , 0x20usize , [
             pub m_pVertices : * mut crate :: bindings :: cModel :: Collision :: cCollisionVertex = 0x0,
             pub m_pIndices : * mut u16 = 0x8,
@@ -60384,8 +60388,8 @@ pub mod Fw {
     crate :: ghidra_struct ! (CollisionHitCallback , repr (C) , "Size 0x10" , 0x10usize , [
         pub nAny_hit : i32 = 0x0,
         pub pad_0x4 : u32 = 0x4,
-        pub pOn_hit : * mut () = 0x8,
-    ] , impls (IsCollisionHitCallbackChildClass) , owner _engine_owned);
+        pub pOn_hit : crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit = 0x8,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit > ()] , impls (IsCollisionHitCallbackChildClass) , owner _engine_owned);
     #[allow(non_snake_case)]
     impl CollisionHitCallback {
         #[deprecated(note = "renamed to pad_0x4")]
@@ -60641,7 +60645,7 @@ pub mod Fw {
         const CLASS_ORDER: Option<(u32, u32)> = Some((254u32, 255u32));
     }
     crate :: ghidra_struct ! (cCollisionSegmentBase , repr (C) , "Size 0x90" , 0x90usize , [
-        pub pVt : * mut * mut () = 0x0,
+        pub pVt : * mut crate :: bindings :: cModel :: Collision :: VTcCollisionSegment = 0x0,
         pub pP_batches : * mut crate :: bindings :: cModel :: Collision :: cCollisionBatch = 0x8,
         pub bounding_box : crate :: bindings :: Fw :: cBoundingBox = 0x10,
         pub nCollision_layer_mask : i32 = 0x30,

@@ -4,6 +4,33 @@
 //! it on to pixels. A point behind the camera has no place on the screen.
 
 use crate::bindings::cModel::Behavior::Behavior;
+use crate::game_globals;
+
+/// Minimum supported display aspect ratio (5:4).
+pub const MIN_ASPECT_RATIO_5_TO_4: f32 = 1.25;
+
+fn vertical_letterbox() -> (f32, f32) {
+    let (w, h) = match unsafe { game_globals().g_GraphicsGlobals.m_pGraphics.as_ref() } {
+        Some(graphics) => (
+            graphics.display.base.width as f32,
+            graphics.display.base.height as f32,
+        ),
+        None => (0.0, 0.0),
+    };
+    let inner = (w / h) * h * 0.8;
+    ((h - inner) * 0.5, inner)
+}
+
+/// Top black-bar margin in pixels for narrow displays.
+pub fn side_black_margin() -> f32 {
+    vertical_letterbox().0
+}
+
+/// Bottom edge of the active vertical region in pixels for narrow displays.
+pub fn screen_active_bottom() -> f32 {
+    let (margin, inner) = vertical_letterbox();
+    margin + inner
+}
 
 fn world_to_clip(world_pos: [f32; 3], view_proj: [[f32; 4]; 4]) -> [f32; 3] {
     let [x, y, z] = world_pos;

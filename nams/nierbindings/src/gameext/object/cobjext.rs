@@ -25,7 +25,10 @@ use crate::bindings::funcgen::Funcs::{
     cObj_ReplaceSocketParticle, cObj_ReplaceSocketParticleWithTag, cObj_has_saved_id,
     cObj_lerp_turn_towards, eObj_IsAlwaysShowDamageNumberEnemy,
 };
-use crate::bindings::funcgen::Funcs::{cObj_ClearLayoutUserSlotBits, eObj_IsBgd};
+use crate::bindings::funcgen::Funcs::{
+    cObj_ClearLayoutUserSlotBits, eObj_IsBgd, GetMetaParams_Dynamic, GetMetaParams_Static,
+};
+use crate::bindings::hap::MetaParamValues;
 use crate::gameext::animations::AnimSlot;
 use crate::gameext::entityhandleext;
 use crate::gameext::threads::{CanPlay, Scene};
@@ -185,6 +188,31 @@ impl cObj {
     /// Clears all 256 layout user slot bits.
     pub fn clear_layout_user_slot_bits(&mut self) {
         unsafe { cObj_ClearLayoutUserSlotBits(self) }
+    }
+
+    /// Entity record attached to this object, or the global fallback entry when detached.
+    #[inline(always)]
+    pub fn entity_or_default(&mut self) -> &mut Entity {
+        if self.entity_info.is_null() {
+            // SAFETY: fallback entry is initialized before scene objects run.
+            unsafe { &mut *(&raw mut *game_globals().g_SceneTimeScaleInfo).cast::<Entity>() }
+        } else {
+            // SAFETY: null-checked above.
+            unsafe { &mut *self.entity_info }
+        }
+    }
+
+    /// Meta parameter table for this object's scene state identifier, if assigned.
+    #[inline]
+    pub fn meta_param_values(&mut self) -> Option<&mut MetaParamValues> {
+        let id = self.scene_state_id;
+        // SAFETY: both lookup functions handle invalid IDs by returning null.
+        let ptr = if id < 0x80 {
+            unsafe { GetMetaParams_Static(id) }
+        } else {
+            unsafe { GetMetaParams_Dynamic(id) }
+        };
+        unsafe { ptr.as_mut() }
     }
 
     /// gets local time scale or the global one as fallback

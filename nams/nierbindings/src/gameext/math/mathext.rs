@@ -13,7 +13,7 @@ use crate::{
             self, Hw_cVec3_CalculateNormalizedVectorAngleRadians, Hw_cVec4_RotateByViewangles,
             Matrix4x4f_BuildRotationX, Matrix4x4f_BuildRotationY, Matrix4x4f_FromCameraPTU,
             Matrix4x4f_TransformFirstRowByMatrix, Matrix4x4f_Transpose, NormalizeAngle,
-            cBoundingBox_overlapsOther, cVec4_RotateByDegrees, cVec4_Scale,
+            cBoundingBox_overlapsOther, cVec4_RotateByDegrees,
             createRotationMatrixFromAxisAngle,
         },
     },
@@ -223,9 +223,7 @@ impl Math::cVec4 {
 
     /// Scales this vector by a scalar, writing into `out`.
     pub fn scale_into(&mut self, out: &mut cVec4, scalar: f32) {
-        unsafe {
-            cVec4_Scale(out, self, scalar);
-        }
+        *out = self.scale_lanes(scalar);
     }
 
     /// Rotates this vector in-place by an angle (reinterprets xyz as cVec3 source).

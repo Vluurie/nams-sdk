@@ -9,10 +9,10 @@
 //!   automatically when a HAP package loads.
 //! - Register the class once inside `set_on_init` using `custom_action::register::<T>(load)`.
 
+use nams_sdk::custom_action::{self, CustomAction, Tick};
+use nams_sdk::hap::EntityLayoutAction;
+use nams_sdk::threads::PluginLoad;
 use nams_sdk::tracing::info;
-use nierbindings::bindings::hap::EntityLayoutAction;
-use nierbindings::gameext::custom_action::{self, CustomAction, Tick};
-use nierbindings::gameext::threads::PluginLoad;
 
 /// Custom HAP action extending `EntityLayoutAction` with one integer property (`count`).
 #[derive(CustomAction)]

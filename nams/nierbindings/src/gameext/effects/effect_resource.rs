@@ -17,9 +17,11 @@ use std::ptr::null_mut;
 use crate::bindings::Effect::cEspBase;
 use crate::bindings::Hw::{EffectNode, EffectResource, cHeapInfo};
 use crate::bindings::Effect::{EffectContainerId, EffectContainerKind, ParticleSocket};
+use crate::bindings::app::Enums::eObj;
 use crate::bindings::funcgen::Funcs::{
-    Effect_NodeFree, Effect_NodeTreeInsert, EffectHandle_SetParticleSocket,
-    EffectResourceEntry_Allocate, EffectResourceEntry_InsertIntoBTree, ParticleSocket_DestroyMaybe,
+    EffectContainerId_FindEffectEntry, Effect_NodeFree, Effect_NodeTreeInsert,
+    EffectHandle_SetParticleSocket, EffectResourceEntry_Allocate,
+    EffectResourceEntry_InsertIntoBTree, ParticleSocket_DestroyMaybe,
     ParticleTargetType_FindEffectEntry,
 };
 use crate::bindings::hap::EffectResourceState;
@@ -286,6 +288,22 @@ impl EffectContainerId {
     /// The container of the bank of room `room_id`.
     pub const fn room(room_id: u32) -> Self {
         Self::new(EffectContainerKind::ROOM, room_id as i32)
+    }
+
+    /// Container for `obj_id`, mapping core effects to the global bank with id 0.
+    pub const fn from_obj_id(obj_id: eObj) -> Self {
+        if obj_id.to_repr() == eObj::OBJ_CORE_EFFECTS.to_repr() {
+            Self::GLOBAL
+        } else {
+            Self::new(EffectContainerKind::OBJECT, obj_id.to_repr() as i32)
+        }
+    }
+
+    /// Looks up the registered effect resource entry for this container id.
+    #[allow(deprecated)]
+    pub fn find_entry(&mut self) -> Option<&'static mut EffectResource> {
+        // SAFETY: `self` is a valid mutable container id for the lookup.
+        unsafe { EffectContainerId_FindEffectEntry(self).as_mut() }
     }
 }
 

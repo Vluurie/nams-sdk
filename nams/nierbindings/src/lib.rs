@@ -606,8 +606,14 @@ pub mod bindings {
     pub type undefined1 = u8;
     pub type undefined = u8;
 
+    #[cfg(feature = "unsafe_proxy")]
     pub mod datagen;
+    #[cfg(feature = "unsafe_proxy")]
     pub mod funcgen;
+    #[cfg(not(feature = "unsafe_proxy"))]
+    pub(crate) mod datagen;
+    #[cfg(not(feature = "unsafe_proxy"))]
+    pub(crate) mod funcgen;
 
     mod basemodel;
     pub use basemodel::*;
@@ -689,10 +695,7 @@ pub fn mod_heap() -> &'static mut cHeapInfo {
     unsafe { &mut *ptr }
 }
 
-use bindings::datagen::BEGINTHREADEX;
-use bindings::funcgen::Funcs::{
-    memfree as memfree_binding, strcat_s as strcat_s_binding, strcpy_s as strcpy_s_binding,
-};
+use bindings::funcgen::Funcs::memfree as memfree_binding;
 use bindings::{
     GAME_GLOBALS,
     Hw::{EMemDeviceType, cHeapInfo},
@@ -703,21 +706,17 @@ use bindings::{
 use bytemuck::cast_slice;
 use encoding_rs::SHIFT_JIS;
 use std::ptr::null_mut;
+use std::ffi::{CStr, CString, OsStr};
 use std::{
-    ffi::{CStr, CString, OsStr, c_void},
     fmt::{self, Debug, Display},
     mem::{MaybeUninit, transmute, transmute_copy},
     ops::{Deref, DerefMut, Not},
     os::windows::ffi::OsStrExt,
     slice::from_raw_parts,
     str::Utf8Error,
-    sync::{
-        LazyLock,
-        atomic::{AtomicPtr, Ordering},
-    },
+    sync::atomic::{AtomicPtr, Ordering},
 };
 use tracing::debug;
-use types::VOID;
 use windows::Win32::Globalization::{
     CP_ACP, MultiByteToWideChar, WC_NO_BEST_FIT_CHARS, WideCharToMultiByte,
 };
@@ -968,19 +967,6 @@ impl cstr {
     }
 }
 
-pub static _beginthreadex: LazyLock<
-    extern "C" fn(
-        _Security: *const c_void,
-        _StackSize: u32,
-        _StartAddress: unsafe extern "system" fn(Option<&mut VOID>) -> u32,
-        _ArgList: *const u8,
-        _InitFlag: u32,
-        _ThrdAddr: *mut u32,
-    ) -> bindings::HANDLE,
-> = LazyLock::new(|| unsafe { transmute(BEGINTHREADEX.address()) });
-
-pub static strcpy_s: LazyLock<extern "C" fn(dest: &mut cstr, size: usize, src: &cstr) -> i32> =
-    LazyLock::new(|| unsafe { transmute(strcpy_s_binding.address()) });
 
 /// Frees an allocation at `addr` of `size` bytes via the C allocator binding.
 ///
@@ -990,8 +976,6 @@ pub unsafe fn memfree<T>(addr: &mut T, size: usize) {
     unsafe { memfree_binding(addr as *mut T as *mut (), size as u64) }
 }
 
-pub static strcat_s: LazyLock<extern "C" fn(dest: &mut cstr, size: usize, src: &cstr) -> i32> =
-    LazyLock::new(|| unsafe { transmute(strcat_s_binding.address()) });
 
 pub type HWND = windows::Win32::Foundation::HWND;
 pub type HINSTANCE = windows::Win32::Foundation::HINSTANCE;

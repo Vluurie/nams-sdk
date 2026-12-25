@@ -9,15 +9,12 @@
 //! Always load an entity's assets through `g_ObjReadManager` before spawning, and poll across
 //! frames with `queue_main` instead of blocking the main thread.
 
+use nams_sdk::camera::ccameragameext::camera;
+use nams_sdk::entities::{SpawnData, eObj};
+use nams_sdk::math::{cVec3, cVec4};
+use nams_sdk::physics::raycast::{RaycastLayer, ground_below, raycast};
 use nams_sdk::tracing::{info, warn};
-use nierbindings::bindings::Hw::cVec3;
-use nierbindings::bindings::Math::cVec4;
-use nierbindings::bindings::app::Enums::eObj;
-use nierbindings::bindings::cModel::Entity::SpawnData;
-use nierbindings::game_globals;
-use nierbindings::gameext::camera::ccameragameext::camera;
-use nierbindings::gameext::physics::raycast::{RaycastLayer, ground_below, raycast};
-use nierbindings::gameext::{get_player, queue_main, spawn_entity_ex};
+use nams_sdk::{game_globals, get_player, queue_main, spawn_entity_ex};
 
 const MAX_LOAD_WAIT_FRAMES: u32 = 600;
 

@@ -10,13 +10,13 @@
 use std::str::from_utf8;
 
 use nams_sdk::entities::Enemy;
+use nams_sdk::hap::Puid;
+use nams_sdk::quest::{QuestID, QuestStateValue};
 use nams_sdk::services::host_services;
 use nams_sdk::signals::{
     ENDING_UNLOCKED, PAUSE_CHANGED, PAUSE_KIND_MAIN_MENU, QUEST_STATE_CHANGED,
 };
 use nams_sdk::tracing::info;
-use nierbindings::bindings::app::QuestManager::{QuestID, QuestStateValue};
-use nierbindings::bindings::hap::Puid;
 
 /// Registers signal listeners during `set_on_init`.
 pub fn register() {

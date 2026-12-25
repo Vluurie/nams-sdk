@@ -15,6 +15,7 @@ Source: [em_base.rs](../../../../nams/nierbindings/src/gameext/enemy/em_base.rs)
 | `fn EmBase::spawn_shooting_bullet(&mut self, dir: &mut cVec4, offset: &mut cVec4, speed_scale: f32, shooter: Option<&mut EmBase>, muzzle_parts_no: i32)` | Fires one shooting-section shot along `dir` from `offset`, both in the space of the muzzle: this enemy's transform, or bone `muzzle_parts_no` (-1: the transform) of `shooter`. |
 | `fn EmBase::spawn_shooting_bullet_burst(&mut self, dir: &mut cVec4, offset: &mut cVec4, linked: bool, speed_scale: f32)` | Fires the 50-shot burst of the shooting sections along `dir` from `offset`; with `linked` the other 49 shots are registered on the first one. |
 | `fn EmBase::deactivate(&mut self)` | Takes this enemy out of play through its class's `vDeactivate`. |
+| `fn EmBase::set_level(&mut self, level: i32) -> bool` | Sets this enemy's level and recalculates its level-scaled stats. |
 | `fn EmBase::reset_shooting_guns(&mut self)` | Empties the gun list of the shooting sections and, on an `em0030`, lists its gun parts that are set up as guns again. |
 | `fn EmBase::apply_node_shooting_params_to_gun(&mut self, node: i32, gun: i32)` | Gives gun `gun` of the shooting sections the firing values that node `node` of the followed curve action sets for it. |
 | `fn EmBase::update_shooting_guns(&mut self)` | Ticks the guns in the gun list of the shooting sections. |

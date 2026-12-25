@@ -19,6 +19,7 @@ Source: [mod.rs](../../../../nams/nierbindings/src/gameext/custom_behavior/mod.r
 | `fn publish_classes() -> Vec<&'static str>` | Publishes every `BehaviorClass` submitted in this image (NAMS or a plugin) to the one shared registry. `inventory` only sees the image it is linked into, so each image publishes its own. Returns the names another image already published. |
 | `fn behavior_class(name: &str) -> Option<&'static BehaviorClass>` | The class published under `name`, from whichever image published it. |
 | `fn register<B>() -> bool` | Builds `B`'s vtable from its base class's on the first call and returns true; later calls return false, and a call made while another thread builds it waits for that build. |
+| `fn register_with_hooks<B>() -> bool` | Builds `B`'s vtable with opt-in base hooks installed on the first call and returns true. |
 
 ### `base.rs`
 
@@ -46,10 +47,13 @@ Source: [hooks.rs](../../../../nams/nierbindings/src/gameext/custom_behavior/hoo
 
 | Item | What it does |
 | --- | --- |
-| `trait BehaviorHooks` | The hooks every behavior has. Each runs around the base class's own handler, in the order the game's subclasses keep. |
+| `trait BehaviorHooks` | The hooks every behavior has. Each runs around the base class's own handler, in the order subclasses keep. |
+| `trait ItemHooks` | Optional hooks for a behavior built on `BehaviorItem`, enabled with `#[behavior(..., hooks)]`. |
 | `trait SetItemHooks` | The hooks a behavior built on `BehaviorSetItem` adds. |
+| `trait BabHooks` | Optional hooks for a behavior built on `BehaviorAppBase`, enabled with `#[behavior(..., hooks)]`. |
 | `trait EmBaseHooks` | The hooks a behavior built on `EmBase` adds. |
 | `trait InstallHooks` | Puts the hooks a base adds into the behavior's vtable. |
+| `trait InstallOptInHooks` | Puts opt-in base hooks into the behavior's vtable when `#[behavior(..., hooks)]` is used. |
 
 ### `state.rs`
 

@@ -71,6 +71,24 @@ impl Entity {
         unsafe { self.behavior_0x60.as_ref().and_then(|b| b.downcast::<T>()) }
     }
 
+    /// Behavior `T` if this entity is neither marked for clearing nor awaiting assets.
+    #[inline(always)]
+    pub fn get_live_behavior<T: IscObjChild>(&self) -> Option<&T> {
+        if !self.is_not_terminated() {
+            return None;
+        }
+        self.get_behavior::<T>()
+    }
+
+    /// Mutable behavior `T` if this entity is neither marked for clearing nor awaiting assets.
+    #[inline(always)]
+    pub fn get_live_behavior_mut<T: IscObjChild>(&mut self) -> Option<&mut T> {
+        if !self.is_not_terminated() {
+            return None;
+        }
+        self.get_behavior_mut::<T>()
+    }
+
     /// The entity's stored name, read up to its first nul and at most 32 bytes; empty when it is not valid UTF-8.
     #[inline(always)]
     pub fn get_name(&self) -> &str {

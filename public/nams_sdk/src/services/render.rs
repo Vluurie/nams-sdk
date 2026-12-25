@@ -323,7 +323,7 @@ impl RenderApi {
     ///
     /// ```no_run
     /// use nams_sdk::services::{FrameStage, PassAt, RenderPass, RenderPassInfo, host_services};
-    /// use nierbindings::bindings::Hw::Graphics::cGraphicsRenderContext;
+    /// use nams_sdk::types::Hw::Graphics::cGraphicsRenderContext;
     ///
     /// fn init() -> Option<RenderPass> {
     ///     host_services()

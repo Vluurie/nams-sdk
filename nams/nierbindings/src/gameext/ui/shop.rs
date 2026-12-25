@@ -11,7 +11,7 @@ use crate::bindings::UI::{ShopMenu, ShopMenuMode};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetItemPrice, UIShopMenu_CalcDiscountedItemPrice, UIShopMenu_CanTransactItem,
+    AddItemOrChip, GetItemPrice, UIShopMenu_CalcDiscountedItemPrice, UIShopMenu_CanTransactItem,
     UIShopMenu_CanUpgradePod, UIShopMenu_CanUpgradeWeapon, UIShopMenu_GetMaxAffordableBuyCount,
 };
 use crate::game_globals;
@@ -217,5 +217,21 @@ impl<'t> ShopMenuMut<'t> {
     /// Marks the shop item list and detail widgets to refresh on the next update.
     pub fn request_refresh(&mut self) {
         self.shop_mut().needs_refresh = BOOL::TRUE;
+    }
+}
+
+impl ShopMenu {
+    /// Whether `item_id` can be transacted under this shop menu's current mode and quantity.
+    #[allow(deprecated)]
+    pub fn can_transact_item(&mut self, item_id: EItemId) -> bool {
+        // SAFETY: `self` is a live exclusively borrowed `ShopMenu`.
+        unsafe { UIShopMenu_CanTransactItem(self, item_id) }.get()
+    }
+
+    /// Completes the buy or sell transaction for `item_id` through this shop menu.
+    #[allow(deprecated)]
+    pub fn add_item_or_chip(&mut self, item_id: EItemId) {
+        // SAFETY: `self` is a live exclusively borrowed `ShopMenu`.
+        unsafe { AddItemOrChip(self, item_id) };
     }
 }

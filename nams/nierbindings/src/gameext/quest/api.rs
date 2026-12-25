@@ -4,16 +4,21 @@ use std::mem::zeroed;
 use crate::CStrPtr;
 use crate::bindings::BOOL;
 use crate::bindings::app::QuestId;
-use crate::bindings::app::QuestManager::{QuestCategory, QuestID, QuestStateValue, QuestStats};
+use crate::bindings::app::QuestManager::{
+    Condition, Item, QuestCategory, QuestID, QuestStateValue, QuestStats, sQuestMsgInfo,
+};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetQuestStatistics, IsQuestComplete, IsQuestCompletedByString, QuestManager_clearQuestItem,
-    QuestManager_getQuestClearRatePrecice, QuestManager_getQuestClearRateRounded,
-    QuestTranslateSaveState, areQuestStageConditionsMet, getQuestIndexFromProgressInfo,
-    isItemRequiredByActiveQuest, isQuestCompletable, isSubQuestActive,
+    GetQuestStatistics, IsQuestComplete, IsQuestCompletedByString, QuestManager_canClear,
+    QuestManager_clearQuestItem, QuestManager_getQuestClearRatePrecice,
+    QuestManager_getQuestClearRateRounded, QuestTranslateSaveState,
+    app_quest_QuestBind_Condition_EvalNegated, areQuestStageConditionsMet, copyQuestInfoById_BS,
+    getQuestIndexFromProgressInfo, getQuestsByCategory, isDlcQuest, isItemRequiredByActiveQuest,
+    isQuestCompletable, isSubQuestActive,
 };
 use crate::gameext::quest::state_request::request_quest_state;
+use crate::generics::DynamicArray;
 
 /// Whether a quest counts as complete. `check_savedata` also consults saved `_DONE`/`_FIN` markers.
 pub fn is_complete(quest_id: u32, check_savedata: bool) -> bool {
@@ -104,4 +109,41 @@ pub fn is_sub_quest_active(quest_id: QuestID) -> bool {
 pub fn quest_id(raw: i32) -> QuestID {
     // SAFETY: `QuestID` is a transparent `i32` newtype accepting any raw quest id.
     unsafe { QuestID::new_unchecked(raw) }
+}
+
+/// Copies message and stage info for `quest_id` into `out`, returning whether the quest was found.
+#[allow(deprecated)]
+pub fn copy_info(quest_id: QuestID, out: &mut sQuestMsgInfo) -> bool {
+    // SAFETY: `out` is a valid exclusively borrowed `sQuestMsgInfo`.
+    unsafe { copyQuestInfoById_BS(quest_id, out) }.get()
+}
+
+/// Appends quests matching `category` into `out`.
+#[allow(deprecated)]
+pub fn quests_by_category(out: &mut DynamicArray<Item>, category: QuestCategory) {
+    // SAFETY: `out` is an initialized dynamic array of quest items.
+    unsafe { getQuestsByCategory(out, category) };
+}
+
+/// Whether `quest_id` belongs to downloadable content.
+#[allow(deprecated)]
+pub fn is_dlc_quest(quest_id: i32) -> bool {
+    // SAFETY: pure scalar lookup over static quest id ranges.
+    unsafe { isDlcQuest(quest_id) }.get()
+}
+
+/// Whether `quest_id` can currently be cleared.
+#[allow(deprecated)]
+pub fn can_clear(quest_id: u32) -> bool {
+    // SAFETY: reads quest progress and inventory state.
+    unsafe { QuestManager_canClear(quest_id) }.get()
+}
+
+impl Condition {
+    /// Evaluates this quest-bind condition, applying its negation flag.
+    #[allow(deprecated)]
+    pub fn holds(&mut self) -> bool {
+        // SAFETY: `self` is a valid exclusively borrowed condition entry.
+        unsafe { app_quest_QuestBind_Condition_EvalNegated(self) }
+    }
 }

@@ -54,6 +54,7 @@ Source: [action_class.rs](../../../../nams/nierbindings/src/gameext/hap/action_c
 
 | Item | What it does |
 | --- | --- |
+| `fn HapActionNode::by_crc32(name_crc: crc) -> Option<&'static Self>` | Registered action descriptor matching `name_crc`, if present. |
 | `struct ActionClass` | One registered action class, readable while the token is borrowed. |
 | `fn ActionClass::type_id(&self) -> u32` | The type id of the class, the one every action of the class reports. |
 | `fn ActionClass::name(&self) -> Option<String>` | The class name, such as `BattleBgmAction`, whose crc is `name_crc`; `None` when the class has no name. |

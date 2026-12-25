@@ -55,7 +55,7 @@ use crate::bindings::funcgen::Funcs::{
     Settings_GetCamRel_9_Horizontal_auto_adjust, cCameraGame_CopyCamParams,
     cCameraGame_IsBossCameraLimitActive, cCameraGame_IsShootingTopFixed, cCameraGame_IsTopDownView,
     cCameraGame_ResetCameraShake, cCameraGame_ResetFollowParamsAndFov,
-    cCameraGame_ResetSlideOffsets, cCameraGame_SetBaseMatrixOverride,
+    cCameraGame_RequestHapOffsetCamera, cCameraGame_ResetSlideOffsets, cCameraGame_SetBaseMatrixOverride,
     cCameraGame_SetDistanceOverride, cCameraGame_SetFovOverride,
     cCameraGame_SetInterpSpeedOverride, cCameraGame_SetLockOnFollowRateScale,
     cCameraGame_SetOffset, cCameraGame_SetPathCameraInterpRate, cCameraGame_SetPositionOverride,
@@ -1133,6 +1133,13 @@ impl cCameraGame {
         // SAFETY: `self` is a live `cCameraGame`, exclusively borrowed for the call.
         unsafe { cCameraGame_ResetSlideOffsets(self) };
     }
+
+    /// Requests a HAP camera position offset toward `position`.
+    #[allow(deprecated)]
+    pub fn request_hap_offset_camera(&mut self, mut position: cVec3) {
+        // SAFETY: `self` is a live `cCameraGame` and `position` is a valid local vector.
+        unsafe { cCameraGame_RequestHapOffsetCamera(self, &mut position) };
+    }
 }
 
 impl cCameraApp {
@@ -1334,5 +1341,21 @@ impl cCameraBase {
             Fw_cCameraBase_UsesInvProj(from_ref(self).cast_mut(), &mut out, &mut screen_pos);
         }
         Some(out)
+    }
+
+    /// Recomputes this camera's view, inverse-view, and view-projection matrices from its eye, target, and up vectors.
+    #[allow(deprecated)]
+    pub fn update_view_matrices(&mut self, save_previous_matrix: bool, update_sub_camera: bool) {
+        if self.cam_instance.is_null() {
+            return;
+        }
+        // SAFETY: `self.cam_instance` was checked non-null immediately above.
+        unsafe {
+            cCameraInstance_auto_calc_inverse_view_proj(
+                self,
+                BOOL::from(save_previous_matrix),
+                BOOL::from(update_sub_camera),
+            );
+        }
     }
 }

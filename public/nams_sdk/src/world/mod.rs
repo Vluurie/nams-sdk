@@ -13,6 +13,7 @@ use nierbindings::bindings::cModel::Behavior::BAB::Player::BodyManager as Native
 use nierbindings::bindings::cModel::Behavior::BAB::PlayerFootPrint;
 use nierbindings::bindings::cModel::{LadderManagerImplement, PlayerFootPrintManagerImplement};
 use nierbindings::bindings::hap::YorhaManagerImplement;
+pub use nierbindings::gameext::world::*;
 
 /// Two-floor loop elevator manager (`LoopElevatorManager`).
 pub type LoopElevator = LoopElevatorManager;

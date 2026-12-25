@@ -17,7 +17,7 @@ use crate::bindings::cModel::Entity::{
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Entity_IsNotDestroyed, Entity_SetPosition, Entity_SetRotation, Entity_SetScale,
+    Entity_SetPosition, Entity_SetRotation, Entity_SetScale,
     Entity_TryGetPosition, Entity_TryGetRotation, Event_SetEntitySuspend,
     Event_SetEntityTransform, SceneEntitySystem_IsEmpty, SpawnManager_CreateEntity,
     SpawnManager_FindEntityByObjectIdExcluding, SpawnManager_SpawnEntityEx,
@@ -118,10 +118,8 @@ impl Entity {
     }
 
     /// Whether no destroy was requested for this entity yet.
-    #[allow(deprecated)]
     pub fn is_not_destroyed(&mut self) -> bool {
-        // SAFETY: `self` is a live entity, exclusively borrowed for the call.
-        unsafe { Entity_IsNotDestroyed(self) }.get()
+        self.is_not_terminated()
     }
 }
 

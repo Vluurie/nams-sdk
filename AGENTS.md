@@ -29,8 +29,8 @@ Prefer data or a standalone mruby script over a Rust plugin when they cover the 
 | `public/nams_sdk/src/services/` | versioned host services exposed through `host_services()` |
 | `public/nams_sdk/src/entities/` | plain-English type aliases mapping concepts to `nierbindings` classes |
 | `public/nams_sdk/src/events/` | event types passed to callbacks |
-| `nams/nierbindings/src/gameext/` | high-level Rust gameplay APIs grouped by subject |
-| `nams/nierbindings/src/bindings/` | generated structs, enums, and function bindings underneath `gameext`; search it, never read it whole |
+| `nams/nierbindings/src/gameext/` | high-level Rust gameplay APIs grouped by subject (re-exported through `nams_sdk`) |
+| `nams/nierbindings/src/bindings/structs.rs` | generated structs and enums re-exported through `nams_sdk::types`; search it, never read it whole |
 | `mods/example_plugin/` | working example plugin |
 
 Where a function has a doc comment, rely on it; otherwise read its body instead of guessing from the name. Search `gameext` by subject before writing code by hand.
@@ -50,15 +50,14 @@ crate-type = ["cdylib"]
 
 [dependencies]
 nams_sdk = { path = "../nams-sdk/public/nams_sdk" }
-nierbindings = { path = "../nams-sdk/nams/nierbindings" }
 ```
 
 `src/lib.rs`:
 
 ```rust
 use nams_sdk::plugin_config;
+use nams_sdk::threads::PluginLoad;
 use nams_sdk::tracing::info;
-use nierbindings::gameext::threads::PluginLoad;
 
 plugin_config!("my_plugin", |options| {
     options.set_on_init(on_init);
@@ -97,8 +96,8 @@ Build and install:
 | change the damage a player or an enemy takes before HP drops              | `set_on_player_damage`, `set_on_enemy_damage`                                                                                                                                                                                                                  |
 | react to steps and the floor they land on                                 | `set_on_footstep`                                                                                                                                                                                                                                              |
 | react to items, experience, equipment                                     | `set_on_item_used`, `set_on_item_drop_gotten`, `set_on_player_exp`, `set_on_weapon_equipped`, `set_on_accessory_equipped`                                                                                                                                      |
-| bind hotkeys, intercept window messages, or read/change input             | `set_on_message` (`WndprocEvent`), `set_on_input`, `set_on_character_input`, `nierbindings::gameext::input`                                                                                                                                                    |
-| change the camera or add freecam                                          | `set_on_camera_tick`, `set_on_camera_tick_after`, `nierbindings::gameext::camera` (or `[player_camera_settings]` TOML)                                                                                                                                         |
+| bind hotkeys, intercept window messages, or read/change input             | `set_on_message` (`WndprocEvent`), `set_on_input`, `set_on_character_input`, `nams_sdk::input`                                                                                                                                                                 |
+| change the camera or add freecam                                          | `set_on_camera_tick`, `set_on_camera_tick_after`, `nams_sdk::camera` (or `[player_camera_settings]` TOML)                                                                                                                                                      |
 | draw inside the frame                                                     | `host_services().render.add_pass(...)`                                                                                                                                                                                                                         |
 | draw an in-game overlay                                                   | `set_on_after_present_draw` plus `set_on_message` for input                                                                                                                                                                                                    |
 | inspect or replace a shader                                               | `set_on_shader_create`                                                                                                                                                                                                                                         |
@@ -113,7 +112,7 @@ Build and install:
 | a new kind of HAP action                                                  | `CustomAction`                                                                                                                                                                                                                                                 |
 | an enemy or object with its own logic                                     | `#[derive(CustomBehavior)]` plus an entity file                                                                                                                                                                                                                |
 | a player state of your own                                                | `PlayerState`                                                                                                                                                                                                                                                  |
-| hook a raw bound function when nothing above fits                         | `.proxy(..)` on a resolved binding (deprecated and unsupported: breaks on NAMS updates and collides with NAMS or other plugins; request a host callback instead)                                                                                               |
+| a missing callback or engine API                                          | request a host callback or `nams_sdk` helper instead of hooking raw bound functions                                                                                                                                                                            |
 
 See `public/nams_sdk/src/plugin/options/` for all callbacks, `public/nams_sdk/src/services/` for all
 host services, `public/nams_sdk/src/entities/` and
@@ -137,8 +136,8 @@ host services, `public/nams_sdk/src/entities/` and
 - **No locks (`Mutex`, `RwLock`, `OnceLock`, `LazyLock`).** Callbacks run across threads and can
   re-enter a plugin; locks stall frames or deadlock. Use atomics and `nams_sdk::arc_swap`. Never
   block or do slow I/O inside callbacks.
-- **No memory scanning or forged hooks.** Never scan memory or hardcode offsets. Direct `.proxy(..)`
-  hooks are unsupported in public plugins; use `InitOptions` callbacks and `gameext` APIs.
+- **No memory scanning or forged hooks.** Never scan memory or hardcode offsets. Raw function
+  bindings are crate-private inside `nierbindings`; use `InitOptions` callbacks and `nams_sdk` APIs.
 - **Post-update pod overrides.** Apply pod position changes in `set_on_after_behavior_post_update`
   via `pod.move_to(pos)` (or `set_pos` + `update_physics`).
 - **No panics.** A panic in plugin code ends the process. No `unwrap()`, `expect()`, or unchecked

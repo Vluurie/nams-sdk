@@ -19,5 +19,5 @@ pub use crate::services::{
     SignalTopic, StateAction, StateOverride, StateTransition, TransitionAction, fps_manager,
     host_services, time_manager,
 };
-pub use nierbindings::gameext::input::{GamepadInput, KeyboardInput, MouseInput};
-pub use nierbindings::gameext::threads::{Lane, PluginLoad, Present, Scene, Update};
+pub use crate::input::{GamepadInput, KeyboardInput, MouseInput};
+pub use crate::threads::{Lane, PluginLoad, Present, Scene, Update};

@@ -70,14 +70,14 @@ Source: [prelude.rs](../../../nams_sdk/src/prelude.rs)
 | `pub use nams_sdk::services::fps_manager` | Re-exported from `nams_sdk::services`. |
 | `pub use nams_sdk::services::host_services` | Re-exported from `nams_sdk::services`. |
 | `pub use nams_sdk::services::time_manager` | Re-exported from `nams_sdk::services`. |
-| `pub use nierbindings::gameext::input::GamepadInput` | Re-exported from `nierbindings::gameext::input`. |
-| `pub use nierbindings::gameext::input::KeyboardInput` | Re-exported from `nierbindings::gameext::input`. |
-| `pub use nierbindings::gameext::input::MouseInput` | Re-exported from `nierbindings::gameext::input`. |
-| `pub use nierbindings::gameext::threads::Lane` | Re-exported from `nierbindings::gameext::threads`. |
-| `pub use nierbindings::gameext::threads::PluginLoad` | Re-exported from `nierbindings::gameext::threads`. |
-| `pub use nierbindings::gameext::threads::Present` | Re-exported from `nierbindings::gameext::threads`. |
-| `pub use nierbindings::gameext::threads::Scene` | Re-exported from `nierbindings::gameext::threads`. |
-| `pub use nierbindings::gameext::threads::Update` | Re-exported from `nierbindings::gameext::threads`. |
+| `pub use nams_sdk::input::GamepadInput` | Re-exported from `nams_sdk::input`. |
+| `pub use nams_sdk::input::KeyboardInput` | Re-exported from `nams_sdk::input`. |
+| `pub use nams_sdk::input::MouseInput` | Re-exported from `nams_sdk::input`. |
+| `pub use nams_sdk::threads::Lane` | Re-exported from `nams_sdk::threads`. |
+| `pub use nams_sdk::threads::PluginLoad` | Re-exported from `nams_sdk::threads`. |
+| `pub use nams_sdk::threads::Present` | Re-exported from `nams_sdk::threads`. |
+| `pub use nams_sdk::threads::Scene` | Re-exported from `nams_sdk::threads`. |
+| `pub use nams_sdk::threads::Update` | Re-exported from `nams_sdk::threads`. |
 
 ## `nams_sdk::rng`
 

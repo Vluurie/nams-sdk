@@ -34,7 +34,10 @@ pub use hacking::{
 };
 pub use items::{AnimalBait, DropPickup, DroppedItem, ItemActor, WorldItem};
 pub use nierbindings::bindings::app::Enums::eObj;
-pub use nierbindings::bindings::cModel::Entity::EntityHandle;
+pub use nierbindings::bindings::cModel::Behavior::BehaviorBa::BehaviorBa;
+pub use nierbindings::bindings::cModel::Behavior::Entity;
+pub use nierbindings::bindings::cModel::Entity::{EntityHandle, SpawnData};
+pub use nierbindings::gameext::entity::*;
 pub use nierbindings::gameext::extension::ExtensionClass;
 pub use nierbindings::gameext::{
     ControlledBehaviorMut, ControlledBehaviorRef, SpawnBuilder, get_all_behaviors_mut,

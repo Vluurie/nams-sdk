@@ -1,6 +1,6 @@
 use std::ffi::CStr;
 use std::mem::{transmute, transmute_copy};
-use std::ptr::from_ref;
+use std::ptr::{from_ref, null_mut};
 
 use bindings_enums::enums::Hw::SaveData::ChipSet;
 
@@ -21,9 +21,10 @@ use crate::bindings::funcgen::Funcs::addPlayerExp;
 use crate::bindings::funcgen::Funcs::{
     Achievement_has, Achievement_set, CanUseRecoveryItem, ExExpInfo_CalculateLevel,
     ExExpInfo_GetExExpInfoByLevel, ExExpInfo_InitDefaultLevelTable, GetItemPrice,
-    GetItemSlot, ItemCompositionTable_GetUpgradePrice, ItemManager_GetIdByName,
+    GetItemSlot, IsAccessoryEquipped, ItemCompositionTable_GetUpgradePrice, ItemManager_GetIdByName,
     ItemManager_GetItemIdType, ItemManager_GetItemInfo, ItemManager_GetItemSellPrice,
-    ItemManager_IsItemUsable, ItemManager_UseItem, Pl0000_GetExp, Pl0000_GetNextLevelExp,
+    ItemManager_IsItemUsable, ItemManager_UseItem, ItemManager_getReword, Pl0000_GetExp,
+    Pl0000_GetNextLevelExp,
     PlayerInventory_UnlockChipStorageExpansion, PlayerItemManager_AddItem,
     PlayerItemManager_AddItemByName, PlayerItemManager_AddMoney, PlayerItemManager_FindItemSlot,
     PlayerItemManager_FindNearestFeedItem, PlayerItemManager_GetItemCount,
@@ -202,6 +203,20 @@ impl ItemManager {
         // SAFETY: `self` is a valid `ItemManager` and the lookup only reads item tables.
         unsafe { ItemManager_GetItemIdType(self, item) }
     }
+
+    /// Grants the item and currency bundle identified by `reward_id`.
+    #[allow(deprecated)]
+    pub fn grant_reward(reward_id: u32) {
+        // SAFETY: reads global reward table and writes to active player inventory.
+        unsafe { ItemManager_getReword(reward_id) };
+    }
+}
+
+/// Whether accessory `item_id` is currently equipped on the player.
+#[allow(deprecated)]
+pub fn is_accessory_equipped(item_id: EItemId) -> bool {
+    // SAFETY: first parameter is unused and only equipped accessory state is read.
+    unsafe { IsAccessoryEquipped(null_mut(), item_id) }.get()
 }
 
 impl PlayerItemManager {

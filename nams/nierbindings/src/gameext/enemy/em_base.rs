@@ -41,7 +41,8 @@ use crate::bindings::funcgen::Funcs::{
     EmBase_changeNPC, EmBase_clearDispHpBar, EmBase_endCoverBoar, EmBase_endSleep,
     EmBase_offAlwaysSuperArmor, EmBase_offHackingEnable, EmBase_onAlwaysSuperArmor,
     EmBase_onHackingEnable, EmBase_setDieRtn, EmBase_setSandAppearWaitClear, EmBase_startSlide,
-    EmBase_update_bounds, IsPlayerOriginAttack, RandomRange_Init, RandomRange_Roll,
+    EmBase_update_bounds, EmBase_vSetLevel, IsPlayerOriginAttack, RandomRange_Init,
+    RandomRange_Roll,
     ResetShootingGuns, SpawnShootingBullet, SpawnShootingBulletBurst, UpdateShootingGuns,
     UpdateShootingLaser, UpdateShootingLaserWeave, UpdateShootingWeaveAndFire,
     remote_control_machines,
@@ -116,6 +117,13 @@ impl EmBase {
     pub fn deactivate(&mut self) {
         let f = self.vt().vDeactivate;
         unsafe { f(self) }
+    }
+
+    /// Sets this enemy's level and recalculates its level-scaled stats.
+    #[allow(deprecated)]
+    pub fn set_level(&mut self, level: i32) -> bool {
+        // SAFETY: `self` is a valid exclusively borrowed `EmBase`.
+        unsafe { EmBase_vSetLevel(self, level) }
     }
 
     /// Empties the gun list of the shooting sections and, on an `em0030`, lists its gun parts that are set up as guns again.
@@ -822,7 +830,7 @@ impl EmBase {
         if !pos.is_finite() {
             return false;
         }
-        let mut target = cVec4::new(pos.x, pos.y, pos.z, 1.0);
+        let mut target = cVec4::from(pos);
         // SAFETY: `self` is a live `EmBase` and `target` is a local vector the callee only reads.
         unsafe { EmBase_ResetRecoveryCollisionPositions(self, &mut target) };
         true

@@ -3,7 +3,7 @@
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
 use std::marker::PhantomData;
-use std::ptr::NonNull;
+use std::ptr::{NonNull, null_mut};
 
 use nams_sdk_derive::with_unchecked;
 
@@ -12,9 +12,26 @@ use crate::bindings::Hw::Texture::{FilterWork, FilterWorkManager, FogParam};
 use crate::bindings::Math::cVec4;
 use crate::bindings::UI::HackingFilter;
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::SetManualFilterOverride;
+use crate::bindings::funcgen::Funcs::{GraphicAdjustInfo_GetActive, SetManualFilterOverride};
+use crate::bindings::sys::GraphicAdjustInfo;
 use crate::game_globals;
 use crate::gameext::threads::{Frame, Scene};
+
+impl GraphicAdjustInfo {
+    /// Returns the active graphic adjust entry and its room id, if one is active.
+    #[allow(deprecated)]
+    pub fn active() -> Option<(&'static mut Self, u32)> {
+        let mut info = null_mut();
+        let mut room_id: *mut u32 = null_mut();
+        // SAFETY: `info` and `room_id` are valid output slots written when a non-zero status is returned.
+        let found = unsafe { GraphicAdjustInfo_GetActive(&mut info, &mut room_id) };
+        if found == 0 {
+            return None;
+        }
+        // SAFETY: non-zero status guarantees `info` points at an active entry.
+        unsafe { info.as_mut() }.map(|entry| (entry, room_id.addr() as u32))
+    }
+}
 
 impl GadManager {
     /// Sets or clears the manual post-process filter override with a blend duration of `transition_secs` seconds.

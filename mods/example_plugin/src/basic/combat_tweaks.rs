@@ -17,9 +17,9 @@ use nams_sdk::entities::Player;
 use nams_sdk::events::{
     DamageEvent, DeathEvent, EnemyDamageEvent, OnUpdateResult, PlayerDamageEvent,
 };
+use nams_sdk::runtime::slow_motion::SloMoMut;
+use nams_sdk::threads::Scene;
 use nams_sdk::tracing::info;
-use nierbindings::gameext::runtime::slow_motion::SloMoMut;
-use nierbindings::gameext::threads::Scene;
 
 static TRIGGER_KILL_SLOMO: AtomicBool = AtomicBool::new(false);
 static TOTAL_PLAYER_DAMAGE: AtomicU64 = AtomicU64::new(0);

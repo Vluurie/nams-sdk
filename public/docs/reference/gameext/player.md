@@ -572,7 +572,7 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn ParticleTargetInfo::set_socket(&mut self, socket: &mut ParticleSocket)` | Sets the particle socket. |
 | `fn ParticleTargetInfo::set_tag(&mut self, tag: i32)` | Sets the tag integer assigned to effects emitted from this target info. |
 | `fn ParticleTargetInfo::with_tag(mut self, tag: i32) -> Self` | Returns this target info with `tag` assigned for subsequent emits. |
-| `fn ParticleTargetInfo::set_target_pos(&mut self, pos: &mut cVec4)` | Sets the target position. |
+| `fn ParticleTargetInfo::set_target_pos(&mut self, pos: &mut cVec4)` | Sets the position the emitted effects are moved by. They keep reading it from `pos` while they live, so `pos` has to outlive them: pass a field of the owner, not a local copy. |
 | `fn ParticleTargetInfo::set_active(&mut self, enabled: bool)` | Sets whether this particle info is active. |
 | `fn ParticleTargetInfo::assign_target(&mut self, entity: *mut crate::bindings::cModel::Behavior::Entity, slot: u8)` | Assigns an entity as a target on this PTI. |
 | `fn ParticleTargetInfo::assign_target_obj(&mut self, obj: &mut cObj, slot: u8)` | Assigns the entity owned by `obj` as a target on this particle target info. |
@@ -741,6 +741,7 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn Pl0000::resolve_lockon_ptr(&mut self) -> *mut ExLockOn` | The lock-on extension of the manual lock-on target, null when the handle points to no entity or the entity carries none. A pointer, so the caller holds no borrow on `self`. |
 | `fn Pl0000::teleport(&mut self, new_location: &cVec3, new_rotation: &cVec3)` | Teleports cleanly without voids etc. Uses Pl0000::ResetPlayerAtPosRot. Resets the camera to the player and applies no freeze frames. |
 | `fn Pl0000::teleport_with(&mut self, new_location: &cVec3, new_rotation: &cVec3, reset_camera: bool, freeze_duration: f32)` | Full-control variant of `teleport`. `reset_camera = true` re-targets the camera at the player; `freeze_duration` (seconds) holds input/ animation briefly to mask the position jump. |
+| `fn Pl0000::reset_at_pos_rot(&mut self, mut pos: cVec3, mut rot: cVec3, reset_camera: bool, freeze_duration: f32)` | Repositions the player to `pos` and `rot` without dismounting first. |
 | `fn Pl0000::kill(&mut self)` | Makes the player drop dead |
 | `const fn Pl0000::get_health_player(&self) -> i32` | The character's own health record in hit points, the one damage lowers and `Self::commit_health` copies to the behavior's health. |
 | `const fn Pl0000::set_health_player(&mut self, new_health: i32)` | Sets the character's own health record in hit points, the one damage lowers and `Self::commit_health` copies to the behavior's health; nothing is clamped. |

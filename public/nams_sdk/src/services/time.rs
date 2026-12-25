@@ -21,15 +21,19 @@ impl TimeManager {
         }
     }
 
-    /// Sets the time scale: `1.0` is normal speed, `0.5` half speed. Non-finite or non-positive
-    /// values are ignored.
+    /// Sets the time scale: `1.0` is normal speed, `0.5` half speed, `0.0` frozen. Non-finite or
+    /// negative values are ignored.
     pub fn set_timescale(&self, timescale: f32) {
-        if !timescale.is_finite() || timescale <= 0.0 {
+        if !timescale.is_finite() || timescale < 0.0 {
             return;
         }
-        let ticks = ((1.0 / timescale) * 60.0)
-            .round()
-            .clamp(1.0, u32::MAX as f32) as u32;
+        let ticks = if timescale == 0.0 {
+            u32::MAX
+        } else {
+            ((1.0 / timescale) * 60.0)
+                .round()
+                .clamp(1.0, u32::MAX as f32) as u32
+        };
         self.timescale_fps.store(ticks, Ordering::SeqCst);
     }
 

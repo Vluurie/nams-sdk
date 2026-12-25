@@ -2,14 +2,19 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use std::ptr::{copy_nonoverlapping, from_ref};
+
 use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
+use crate::bindings::cModel::Behavior::Behavior;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::{DamageTypeFlags, DmgWkDamageType, cAtHit, cDmgHitWk};
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{cDmgHitWk_ClearAtHitHitFlag, cDmgHitWk_GetAtHitIfActive};
+use crate::bindings::funcgen::Funcs::{
+    cAtHit_GetDamageDealer, cDmgHitWk_ClearAtHitHitFlag, cDmgHitWk_GetAtHitIfActive,
+};
 use crate::gameext::threads::Scene;
 
 /// How a hit record turns into damage on its receiver.
@@ -278,12 +283,28 @@ impl<'t> HitMut<'t> {
 }
 
 impl cDmgHitWk {
+    /// Copies all hit record fields from `src` into `self`.
+    #[inline]
+    pub fn copy_from(&mut self, src: &Self) {
+        // SAFETY: `cDmgHitWk` contains only plain scalar, vector, pointer, and handle fields.
+        unsafe { copy_nonoverlapping(src, self, 1) };
+    }
+
     /// Mutable access to the attack body behind this hit while it is still registered in its attack list.
     #[with_unchecked]
     #[allow(deprecated)]
     pub fn active_attack_mut(&mut self, _scene: &mut Scene<'_>) -> Option<&mut cAtHit> {
         // SAFETY: `&mut Scene` guards scene-thread access to the active attack list and `self` is live for the call.
         unsafe { cDmgHitWk_GetAtHitIfActive(self).as_mut() }
+    }
+}
+
+impl cAtHit {
+    /// Resolves the behavior that dealt this attack hit, if still live.
+    #[allow(deprecated)]
+    pub fn resolve_damage_dealer(&self) -> Option<&mut Behavior> {
+        // SAFETY: `self` is a live `cAtHit` and null results map to `None`.
+        unsafe { cAtHit_GetDamageDealer(from_ref(self).cast_mut()).as_mut() }
     }
 }
 

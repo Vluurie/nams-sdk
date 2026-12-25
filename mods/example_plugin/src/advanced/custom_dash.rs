@@ -7,15 +7,13 @@
 use std::f32::consts::PI;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use nams_sdk::animations::{AnimSlot, AnimationState, MotionNodeFlags};
+use nams_sdk::math::mathext::AngleExt;
 use nams_sdk::services::{ModMenuCard, ModMenuText, host_services};
+use nams_sdk::threads::Lane;
 use nams_sdk::tracing::info;
+use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
 use nams_sdk::{AnimationStateEvent, StateAction, StateOverride};
-use nierbindings::bindings::Animation::Motion::MotionNodeFlags;
-use nierbindings::bindings::app::Enums::AnimationState;
-use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use nierbindings::gameext::animations::AnimSlot;
-use nierbindings::gameext::mathext::AngleExt;
-use nierbindings::gameext::threads::Lane;
 
 const CARD_TITLE: ModMenuText = ModMenuText::new("Custom Dash Example");
 const CARD_SUBTITLE: ModMenuText = ModMenuText::new("Fast directional burst dash override");

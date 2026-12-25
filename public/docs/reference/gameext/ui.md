@@ -1166,6 +1166,7 @@ Source: [menu_tabs.rs](../../../../nams/nierbindings/src/gameext/ui/menu_tabs.rs
 | `fn QuestMenuRef::stats(self) -> QuestStatsSnapshot` | Snapshot of quest completion counters cached by the quest menu. |
 | `fn QuestMenuRef::detail_objective(self) -> String` | Formatted objective text currently buffered for the selected quest. |
 | `fn QuestMenuRef::detail_description(self) -> String` | Formatted description text currently buffered for the selected quest. |
+| `fn request_menu_tab(tab: MainMenuTab)` | Requests that the pause menu switch to `tab`. |
 
 ## `nierbindings::gameext::ui::message_windows`
 
@@ -1252,6 +1253,7 @@ Source: [options_menu.rs](../../../../nams/nierbindings/src/gameext/ui/options_m
 | `fn UISettingsMenuManager::refresh_visible_rows(&mut self, category: OptionCategory, first_row: i32)` | Fills the eight visible rows of `category` from row `first_row` and scrolls the scrollbar there. |
 | `fn UISettingsMenuManager::update_row_help_text(&mut self)` | Shows the help text of the selected row; does nothing when that row does not exist. |
 | `fn UISettingsMenuManager::enter_category(&mut self, category: OptionCategory)` | Shows the rows of `category` from its first row, as confirming the category does. |
+| `fn UISettingsMenuManager::apply_option(&mut self, option_id: OptionId)` | Applies the current value of `option_id`. |
 | `fn UISettingsMenuManager::was_decide_pressed(&mut self, allow: bool) -> bool` | Whether confirm was pressed this frame; a click counts only on the selected entry. |
 | `fn UISettingsMenuManager::was_cancel_pressed(&mut self, allow: bool) -> bool` | Whether cancel or a right click was pressed this frame; `false` ignores the press. |
 | `fn UISettingsMenuManager::was_up_pressed(&mut self, allow: bool, use_queued: bool) -> bool` | Whether up was pressed or repeats this frame, or a queued up press waits. |
@@ -1314,6 +1316,8 @@ Source: [shop.rs](../../../../nams/nierbindings/src/gameext/ui/shop.rs)
 | `fn ShopMenuMut::as_ref(&self) -> ShopMenuRef<'_>` | A read view that cannot outlive this write view. |
 | `fn ShopMenuMut::set_price_rate_percent(&mut self, percent: i32)` | Sets the price percentage multiplier applied to shop items, clamped at zero. |
 | `fn ShopMenuMut::request_refresh(&mut self)` | Marks the shop item list and detail widgets to refresh on the next update. |
+| `fn ShopMenu::can_transact_item(&mut self, item_id: EItemId) -> bool` | Whether `item_id` can be transacted under this shop menu's current mode and quantity. |
+| `fn ShopMenu::add_item_or_chip(&mut self, item_id: EItemId)` | Completes the buy or sell transaction for `item_id` through this shop menu. |
 
 ## `nierbindings::gameext::ui::subtitles`
 

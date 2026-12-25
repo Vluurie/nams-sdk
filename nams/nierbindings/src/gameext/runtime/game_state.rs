@@ -9,6 +9,8 @@ use crate::bindings::GameGlobals;
 use crate::bindings::Managers::PauseManagerState;
 use crate::gameext::threads::{CanReadInput, Update};
 use crate::bindings::UI::MainMenuTabs::MainMenuTab;
+use crate::bindings::app::Enums::eObj;
+use crate::bindings::cModel::TeamManagerImplement;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     IsDlcInstalled, IsTrialVersion, PauseMenu_IsInOpeningState, TestWinFocusFlags,
@@ -231,6 +233,23 @@ pub fn read_controller_state(_update: &mut Update) {
 pub fn is_dlc_installed() -> bool {
     // SAFETY: read-only flag query.
     unsafe { IsDlcInstalled() }.get()
+}
+
+/// Active scene tick counter value.
+pub fn scene_tick_counter() -> u32 {
+    *game_globals().SCENE_TICK_GLOBAL
+}
+
+/// Current main character model object identifier.
+pub fn main_char_model_index() -> eObj {
+    *game_globals().MAIN_CHAR_MODEL_INDEX
+}
+
+/// Active team manager instance, if allocated.
+pub fn team_manager() -> Option<&'static mut TeamManagerImplement> {
+    let ptr = *game_globals().g_TeamManagerImplement;
+    // SAFETY: global points to the scene-owned team manager when non-null.
+    unsafe { ptr.as_mut() }
 }
 
 impl GameGlobals {

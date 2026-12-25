@@ -421,6 +421,8 @@ Source: [cobjext.rs](../../../../nams/nierbindings/src/gameext/object/cobjext.rs
 | `fn cObj::apply_model_visibility(&mut self, visible: bool)` | Pushes a visibility decision down to the mesh work and the model info. |
 | `fn cObj::set_hidden(&mut self, hidden: bool)` | Sets or clears `IS_HIDDEN` and pushes the resulting visibility to the model. |
 | `fn cObj::clear_layout_user_slot_bits(&mut self)` | Clears all 256 layout user slot bits. |
+| `fn cObj::entity_or_default(&mut self) -> &mut Entity` | Entity record attached to this object, or the global fallback entry when detached. |
+| `fn cObj::meta_param_values(&mut self) -> Option<&mut MetaParamValues>` | Meta parameter table for this object's scene state identifier, if assigned. |
 | `fn cObj::get_time_scale(&self) -> f32` | gets local time scale or the global one as fallback |
 | `fn cObj::set_time_scale(&mut self, scale: f32)` | Sets the object's own time scale, the factor a hit stop sets too: 1 is normal speed and 0 holds the object and every effect that runs on it. The time scale manager multiplies it with the object's base scale and its category every frame. An object without an entity info has no scale of its own and is left alone. |
 | `fn cObj::get_scaled_frametime(&self) -> f32` | returns `get_time_scale` * 0.016666668 |

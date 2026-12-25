@@ -432,6 +432,7 @@ Source: [runtime_lights.rs](../../../../nams/nierbindings/src/gameext/light_mana
 
 | Item | What it does |
 | --- | --- |
+| `fn RoomLightWork::init(&mut self)` | Resets this light slot to a cleared default state while retaining its room id. |
 | `fn reset_light_slot(slot: usize)` | Blanks slot `slot` to a black point light with every slot bit cleared, so the light manager counts it as free; its room id is kept, a light already sent to the bounced-light system is not taken out of it, and 1024 or more does nothing. |
 | `fn init_light_slot(slot: usize, is_spotlight: bool)` | Takes slot `slot` for a black light of the look in force with a countdown of about 2.1 billion updates, a spot light when `is_spotlight` and a point light otherwise; it overwrites a taken slot too, and 1024 or more does nothing. |
 | `fn is_slot_free(slot: usize) -> bool` | True when slot `slot` is not lit for the look in force and carries room id 0, so a released slot from another room counts as taken; false for 1024 or more. |

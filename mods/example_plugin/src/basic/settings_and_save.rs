@@ -15,12 +15,12 @@
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 
 use nams_sdk::events::PlayerDamageEvent;
+use nams_sdk::progress::save::SaveDataMut;
 use nams_sdk::services::{
     ModMenuCard, ModMenuText, SaveProfileError, SettingsCategory, SettingsPage, host_services,
 };
+use nams_sdk::threads::{PluginLoad, Scene};
 use nams_sdk::tracing::{info, warn};
-use nierbindings::gameext::progress::save::SaveDataMut;
-use nierbindings::gameext::threads::{PluginLoad, Scene};
 
 /// Unique section name inside the NAMS companion save file (prefix with your plugin name).
 const SAVE_SECTION: &str = "example_plugin.combat_settings";

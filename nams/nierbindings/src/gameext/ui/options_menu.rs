@@ -17,7 +17,8 @@ use crate::bindings::funcgen::Funcs::{
     UIOptionMenuItemCategory_ctor, UIOptionMenuItemCategory_dtor,
     UIOptionMenuItemHead_SetEnabled, UIOptionMenuItemHead_SetLabel,
     UIOptionMenuItemHead_SetSliderValue, UIOptionMenuItemHead_SetWidgetType,
-    UIOptionMenuItemHead_ShowSliderBar, UISettingsMenuManager_EnterCategory,
+    UIOptionMenuItemHead_ShowSliderBar, UISettingsMenuManager_ApplyOption,
+    UISettingsMenuManager_EnterCategory,
     UISettingsMenuManager_RefreshVisibleRows, UISettingsMenuManager_UpdateRowHelpText,
     UISettingsMenuManager_WasCancelPressed, UISettingsMenuManager_WasDecidePressed,
     UISettingsMenuManager_WasDownPressed, UISettingsMenuManager_WasUpPressed,
@@ -78,6 +79,12 @@ impl UISettingsMenuManager {
         if usize::from(category) < OPTION_CATEGORY_COUNT {
             unsafe { UISettingsMenuManager_EnterCategory(self, category) }
         }
+    }
+
+    /// Applies the current value of `option_id`.
+    pub fn apply_option(&mut self, option_id: OptionId) {
+        // SAFETY: `self` is exclusively borrowed and valid for the option apply call.
+        unsafe { UISettingsMenuManager_ApplyOption(self, option_id) };
     }
 
     /// Whether confirm was pressed this frame; a click counts only on the selected entry.

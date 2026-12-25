@@ -106,6 +106,8 @@ Source: [entityinfoext.rs](../../../../nams/nierbindings/src/gameext/entity/enti
 | `fn Entity::destroy(&mut self)` | Flags the entity for removal: its behaviors are deactivated, hidden and unloaded, the animation manager is freed and the slot is cleared by the entity system. |
 | `fn Entity::get_behavior_mut<T: IscObjChild>(&mut self) -> Option<&mut T>` | Gets the `Behavior` or childclass that the `EntityInfo` is pointing at, mutable version |
 | `fn Entity::get_behavior<T: IscObjChild>(&self) -> Option<&T>` | Gets the `Behavior` or childclass that the `EntityInfo` is pointing at |
+| `fn Entity::get_live_behavior<T: IscObjChild>(&self) -> Option<&T>` | Behavior `T` if this entity is neither marked for clearing nor awaiting assets. |
+| `fn Entity::get_live_behavior_mut<T: IscObjChild>(&mut self) -> Option<&mut T>` | Mutable behavior `T` if this entity is neither marked for clearing nor awaiting assets. |
 | `fn Entity::get_name(&self) -> &str` | The entity's stored name, read up to its first nul and at most 32 bytes; empty when it is not valid UTF-8. |
 | `fn Entity::get_ex_lockon(&mut self) -> Option<&mut ExLockOn>` | The lock-on extension of the entity's behavior, `None` when it has no behavior or the behavior carries none; the entity's clear flag is not checked. |
 | `fn Entity::get_handle(&self) -> EntityHandle` | The entity's own handle, the one that resolves back to it while it exists. |

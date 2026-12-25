@@ -11,11 +11,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use nams_sdk::abi::mod_info;
 use nams_sdk::events::OnUpdateResult;
+use nams_sdk::runtime::game_state::{can_read_player_data, hud_shown};
 use nams_sdk::services::host_services;
+use nams_sdk::threads::{PluginLoad, Scene};
 use nams_sdk::tracing::info;
-use nierbindings::bindings::UI::sLogCtrlType;
-use nierbindings::gameext::runtime::game_state::{can_read_player_data, hud_shown};
-use nierbindings::gameext::threads::{PluginLoad, Scene};
+use nams_sdk::ui::sLogCtrlType;
 
 /// Unique key for our HUD text entry. Prefix keys with your plugin name so mods never collide.
 const LOG_ID: &str = "EXAMPLE_HELLO_WORLD_LOADED";

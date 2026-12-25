@@ -6,6 +6,7 @@ use nierbindings::bindings::Fw::RaycastHit as NativeRaycastHit;
 use nierbindings::bindings::Managers::Parsing::Xml::PrimAtData::PrimAtType as NativePrimAtType;
 use nierbindings::bindings::cModel::Entity::CollisionHitResult;
 use nierbindings::bindings::cModel::{HitPrimType as NativeHitPrimType, cHitPrim};
+pub use nierbindings::gameext::physics::*;
 
 /// Collision raycast hit point, surface normal, and surface attribute record (`RaycastHit`).
 pub type RaycastHit = NativeRaycastHit;

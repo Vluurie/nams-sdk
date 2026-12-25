@@ -23,10 +23,10 @@ impl HapCommandsApi {
     /// plugin's init callback, which you select with `options.set_on_init(init)`.
     ///
     /// ```no_run
+    /// use nams_sdk::hap_command;
     /// use nams_sdk::services::host_services;
-    /// use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-    /// use nierbindings::gameext::threads::PluginLoad;
-    /// use nierbindings::hap_command;
+    /// use nams_sdk::threads::PluginLoad;
+    /// use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
     /// use tracing::info;
     ///
     /// hap_command!(Pl0000, exampleHello, fn example_hello(player: &mut Pl0000) {

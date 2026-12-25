@@ -22,6 +22,11 @@ Source: [api.rs](../../../../nams/nierbindings/src/gameext/quest/api.rs)
 | `fn clear_stage_items(quest_id: u32, stage: i32)` | Remove a quest stage's required items from the player inventory. |
 | `fn is_sub_quest_active(quest_id: QuestID) -> bool` | Whether sub-quest `quest_id` is currently active. |
 | `fn quest_id(raw: i32) -> QuestID` | Build a `QuestID` from its raw numeric id. |
+| `fn copy_info(quest_id: QuestID, out: &mut sQuestMsgInfo) -> bool` | Copies message and stage info for `quest_id` into `out`, returning whether the quest was found. |
+| `fn quests_by_category(out: &mut DynamicArray<Item>, category: QuestCategory)` | Appends quests matching `category` into `out`. |
+| `fn is_dlc_quest(quest_id: i32) -> bool` | Whether `quest_id` belongs to downloadable content. |
+| `fn can_clear(quest_id: u32) -> bool` | Whether `quest_id` can currently be cleared. |
+| `fn Condition::holds(&mut self) -> bool` | Evaluates this quest-bind condition, applying its negation flag. |
 
 ## `nierbindings::gameext::quest::loader`
 

@@ -4,7 +4,7 @@
 
 Three ways to build mods with this SDK:
 
-- **Rust plugins (`nams_sdk` + `nierbindings`):** compiled Rust DLLs backed by versioned host services and `nierbindings::gameext` (resolved across builds at load time). See the [SDK reference](public/docs/reference/README.md) and [example plugin](mods/example_plugin/).
+- **Rust plugins (`nams_sdk`):** compiled Rust DLLs backed by versioned host services, typed runtime bindings (`nams_sdk::types`), and high-level helpers (`nams_sdk::*`, resolved across builds at load time). See the [SDK reference](public/docs/reference/README.md) and [example plugin](mods/example_plugin/).
 - **Ruby scripts (no compiler):** drop a `.rb` file into `nams/scripts/` (or package `[[mod_script]]` in a mod) with live hot-reload on save ([mruby scripts guide](public/docs/content/49_mruby_scripts.md) · [method catalog](public/docs/hap/_methods.md)).
 - **Data-only content mods (no compiler):** TOML and asset definitions with live hot-reload ([content guides](public/docs/content/README.md)).
 
@@ -244,17 +244,14 @@ crate-type = ["cdylib"]
 
 [dependencies]
 # Point at this repository's git URL:
-nams_sdk = { git = "https://github.com/Vluurie/nams-sdk", branch = "main" } # pin to a release tag once published, e.g. tag = "v0.1.0"
-nierbindings = { git = "https://github.com/Vluurie/nams-sdk", branch = "main" } # pin to a release tag once published, e.g. tag = "v0.1.0"
+nams_sdk = { git = "https://github.com/Vluurie/nams-sdk", tag = "v0.2.0" }
 
 # Or depend on a local clone of this repository:
 # nams_sdk = { path = "../nams-sdk/public/nams_sdk" }
-# nierbindings = { path = "../nams-sdk/nams/nierbindings" }
 ```
 
-`nams_sdk` is the entry point and the callbacks NAMS offers a plugin; it also re-exports
-`tracing`, the logging crate, so a plugin does not depend on it itself. `nierbindings` exposes the
-runtime types, functions, and globals, plus the `gameext` helpers built on top of them.
+`nams_sdk` is the single entry point for plugins: it provides callbacks, host services, typed runtime
+structs (`nams_sdk::types`), gameplay helpers (`nams_sdk::*`), and re-exports `tracing` for logging.
 
 ### Step 2: Write the entry point
 
@@ -262,8 +259,8 @@ runtime types, functions, and globals, plus the `gameext` helpers built on top o
 
 ```rust
 use nams_sdk::plugin_config;
+use nams_sdk::threads::PluginLoad;
 use nams_sdk::tracing::info;
-use nierbindings::gameext::threads::PluginLoad;
 
 plugin_config!("my_plugin", |options| {
     options.set_on_init(on_init);
@@ -345,8 +342,7 @@ plugin calls helpers on live world objects. Those helpers live in
 
 ```rust
 use nams_sdk::tracing::info;
-use nams_sdk::{DeathEvent, plugin_config};
-use nierbindings::gameext::get_player;
+use nams_sdk::{DeathEvent, get_player, plugin_config};
 
 plugin_config!("lifesteal", |options| {
     options.set_on_death(on_death);
@@ -435,8 +431,8 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use nams_sdk::events::PlayerDamageEvent;
 use nams_sdk::plugin_config;
 use nams_sdk::services::{SettingsCategory, SettingsPage, host_services};
+use nams_sdk::threads::PluginLoad;
 use nams_sdk::tracing::warn;
-use nierbindings::gameext::threads::PluginLoad;
 
 const SAVE_SECTION: &str = "my_plugin.combat_settings";
 const SAVE_VERSION: u16 = 1;
@@ -720,7 +716,7 @@ Plugins can also query runtime host and mod info through `nams_sdk::abi`:
 ### `text`: HUD log messages and UI strings
 
 `register_tmd(id, text)` stores a text under a name, `show_log(id, duration_frames, icon)` shows
-it as a HUD log line; `icon` is an `nierbindings::bindings::UI::sLogCtrlType` value.
+it as a HUD log line; `icon` is an `nams_sdk::ui::sLogCtrlType` value.
 `register_mcd_text(event_name, text, font_id)` stores a UI string of the active language that UI
 parts find through the hash of `event_name` (`u32::MAX` keeps the default font). To log to the HUD
 from a background or network thread, queue the call for the main thread:
@@ -990,59 +986,24 @@ for built-in topics.
 
 ## Finding a game function or field
 
-`nierbindings` plays the role CommonLibSSE and the Address Library play for SKSE plugins: the
-game's types with exact layouts, and its functions resolved against the module at runtime. The
-generated files live under `nams/nierbindings/src/bindings/`.
+`nams_sdk::types` (backed by `nierbindings`) plays the role CommonLibSSE and the Address Library
+play for SKSE plugins: runtime types with exact layouts, resolved against the module at load time.
 
-- **Functions** are in `funcgen.rs`, one binding declaration each with the argument names and
-  types. Import one from `nierbindings::bindings::funcgen::Funcs` and call it. Search the file for
-  the class or verb you need. A name ending in `_maybe` means the function or field has not been
-  identified yet.
-- **Types and their fields** are in `structs.rs`; **globals** in `basemodel.rs`, reached through
-  `game_globals()`.
-- **Helpers**: `nams/nierbindings/src/gameext/` holds the hand-written helpers (entities, handles,
-  HAP, UI, effects, mruby). When a helper exists for a raw function, the raw one carries a
-  deprecation note naming it.
+- **Types and their fields** are re-exported under `nams_sdk::types` (generated into
+  `nams/nierbindings/src/bindings/structs.rs`); **globals** are reached through `nams_sdk::game_globals()`.
+- **Helpers**: `nams_sdk::*` re-exports the hand-written `nams/nierbindings/src/gameext/` helpers
+  (entities, handles, HAP, UI, effects, mruby). Raw generated function bindings are crate-private
+  inside `nierbindings` and not called directly by plugins.
 
 ## Hooking a game function
 
 > [!WARNING]
-> **Direct `.proxy(..)` hooks are deprecated and unsupported.** Installing a direct proxy can
-> break on new NAMS updates and collides with NAMS's own hooks or any other plugin proxying the
-> same function (NAMS emits both a compile-time deprecation warning and a runtime log warning on
-> install). Never use `ReadProcessMemory`, byte/signature scanning, or hardcoded binary offsets
-> (raw `ProxyT` construction is unavailable in public builds). Prefer `InitOptions` callbacks and
-> `nierbindings::gameext` wrappers; if none covers what you need, open an issue and request a
-> coordinated host callback instead.
-
-Every function in `funcgen.rs` can be detoured: `.proxy(..)` puts your closure in front of it and
-hands the closure the next function as its last argument. The closure runs on every call to that
-function, on its calling threads. Halving the damage every enemy takes:
-
-```rust
-use nierbindings::bindings::funcgen::Funcs::EmBase_CalculateDamage;
-use nierbindings::gameext::threads::PluginLoad;
-
-fn on_init(_load: &mut PluginLoad) {
-    unsafe {
-        EmBase_CalculateDamage.proxy(|em, base_dmg, level_diff, next| {
-            next(em, base_dmg / 2, level_diff)
-        });
-    }
-}
-```
-
-`EmBase::CalculateDamage(this, base_dmg, level_diff)` computes the damage for an enemy hit; the
-hook passes half of `base_dmg` on. (For enemy damage in real plugins, use `set_on_enemy_damage`
-instead of hooking; this example only shows `.proxy(..)`.)
-
-- Install hooks in `on_init` or `on_dll_main`; the target image is loaded before either runs.
-- The closure must be `'static`: it can capture what it owns (`move` an owned value in, or read a
-  `static`), not a borrowed local.
-- A hook stays installed for the rest of the process; there is no call that removes it.
-- `proxy` is `unsafe`: the compiler holds the closure to the function's generated signature, but a
-  signature that does not match the game function, or a closure that breaks what the function's
-  callers rely on, is undefined behavior.
+> **Direct function hooks (`.proxy(..)`) on `nierbindings::bindings::funcgen::Funcs::*` are
+> deprecated and unsupported** (kept only for compatibility with existing plugins). Prefer the
+> versioned callbacks on `InitOptions` (`set_on_enemy_damage`, `set_on_player_damage`,
+> `set_on_item_acquire`, `set_on_camera_tick`, `set_on_shader_create`, etc.) and `nams_sdk`
+> helpers. Never use `ReadProcessMemory`, byte/signature scanning, or hardcoded binary offsets; if
+> no callback covers what you need, open an issue and request a coordinated host callback.
 
 ## Entity files
 
@@ -1073,7 +1034,7 @@ The `entity` kind, which registers an object with a behavior class, takes these 
 ## Behavior classes
 
 A behavior class is a `#[repr(C)]` struct with `#[derive(CustomBehavior)]` from
-`nierbindings::gameext::custom_behavior`. `#[behavior(key = "…", class = "…")]` names it: `key` is
+`nams_sdk::custom_behavior`. `#[behavior(key = "…", class = "…")]` names it: `key` is
 what an entity file's `class` picks, and `class` is the runtime class name. Classes are
 published when the DLL is loaded; no registration call in `on_init` is needed. For a full
 end-to-end walkthrough, see [Building a custom enemy](public/docs/custom_enemy.md).
@@ -1202,14 +1163,12 @@ player), queue a `CustomActEvent` instead so the request crosses safely to the m
 ```
 
 ```rust
-use nierbindings::bindings::Animation::Motion::MotionNodeFlags;
-use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use nierbindings::bindings::cModel::Entity::EntityHandle;
-use nierbindings::gameext::act_event::CustomActEvent;
-use nierbindings::gameext::animations::AnimSlot;
-use nierbindings::gameext::custom_behavior::{PlayerState, StateOutcome};
-use nierbindings::gameext::get_player;
-use nierbindings::inventory;
+use nams_sdk::animations::AnimSlot;
+use nams_sdk::custom_behavior::{CustomActEvent, PlayerState, StateOutcome};
+use nams_sdk::types::Animation::Motion::MotionNodeFlags;
+use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
+use nams_sdk::types::cModel::Entity::EntityHandle;
+use nams_sdk::{get_player, inventory};
 
 pub const HELD_BY_CREEPER: PlayerState = PlayerState::new("held_by_creeper", enter, update);
 pub const CREEPER_CATCH: CustomActEvent = CustomActEvent::new(8, start_catch);
@@ -1302,8 +1261,8 @@ on an object: the player, enemies, NPCs, HAP actions, about 80 receiver classes 
 closest thing NAMS has to a native Papyrus function.
 
 ```rust
-use nierbindings::hap_command;
-use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
+use nams_sdk::hap_command;
+use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
 
 hap_command!(Pl0000, exampleHello, fn example_hello(player: &mut Pl0000) {
     // ...
@@ -1410,7 +1369,7 @@ same folder. A successful plugin load logs:
 | [`public/nams_sdk/`](public/nams_sdk)                                                               | `plugin_config!`, `InitOptions`, the host services, the loader ABI                                                                                                                                                       |
 | [`public/nams_sdk_derive/`](public/nams_sdk_derive)                                                 | procedural derive macros (`CustomBehavior`, `CustomAction`, `Abi`)                                                                                                                                                       |
 | [`nams/nierbindings/src/gameext/`](nams/nierbindings/src/gameext)                                   | high-level Rust gameplay API grouped by subject (player, combat, AI, spawning, camera, rendering, HAP, UI, saves)                                                                                                        |
-| [`nams/nierbindings/src/bindings/`](nams/nierbindings/src/bindings)                                 | generated types and function bindings underneath `gameext`: `structs.rs`, `funcgen.rs`, `basemodel.rs`                                                                                                                   |
+| [`nams/nierbindings/src/bindings/structs.rs`](nams/nierbindings/src/bindings/structs.rs)           | generated runtime struct and enum layouts re-exported through `nams_sdk::types` (raw function bindings are crate-private)                                                                                                  |
 | [`public/docs/reference/`](public/docs/reference/README.md)                                         | generated API index across `nams_sdk` and every `nierbindings::gameext` module, one page per subject                                                                                                                     |
 | [`public/docs/content/`](public/docs/content/README.md) | content guides: mod folder, items, weapons, quests, phases, layouts, intel, and Ruby scripts                                                                                                                             |
 | [`public/docs/hap/`](public/docs/hap/README.md)                                                     | HAP reference: packages, groups, actions and fields, areas, conditions, signals, and script methods                                                                                                                      |
@@ -1462,10 +1421,10 @@ Everything else follows from that:
   and macOS), detects companion tools (ReShade, 3DMigoto, LodMod, NAIOM), bundles the content
   guides, and includes scaffolding builders for new mods.
 - **Bindings.** `structs.rs` defines runtime types as compile-time layout-checked `#[repr(C)]`
-  structs, and `funcgen.rs` exposes bound functions resolved at plugin load time.
-- **Hooks.** Every function in `funcgen.rs` can be detoured with `.proxy(..)` (see
-  [Hooking a game function](#hooking-a-game-function)). The callbacks of `InitOptions` are such
-  hooks, installed by NAMS and fanned out to every plugin.
+  structs re-exported through `nams_sdk::types`, while raw function bindings remain crate-private
+  inside `nierbindings` and are accessed through safe `nams_sdk` / `gameext` wrappers.
+- **Callbacks.** NAMS installs coordinated hooks internally and fans them out to plugins through
+  the versioned `InitOptions` callbacks.
 - **Classes.** `#[derive(CustomBehavior)]` copies the base class's vtable into your DLL and
   replaces the spawn, update and free slots and the slots of the hooks the base class adds. The
   entity file then registers a construction entry for your object id, copied from the `template`

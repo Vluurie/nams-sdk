@@ -31,8 +31,6 @@ pub static HAP_BEZIER_CONTROL_POINT_ARRAY_VT: DataRef = DataRef::new();
 pub static HAP_BEZIER_NODE_ARRAY_VT: DataRef = DataRef::new();
 # [doc = concat ! ("Binding id `" , stringify ! (0xd34c52bd223701be) , "`")]
 pub static HAP_DOCUMENT_ARCHIVE_Z_VT: DataRef = DataRef::new();
-# [doc = concat ! ("Binding id `" , stringify ! (0x34c372b3859d7256) , "`")]
-pub static BEGINTHREADEX: DataRef = DataRef::new();
 static DATA_SLOTS: &[(&AtomicUsize, u64)] = &[
     (&HAP_ACTION_VT.0, 0xa6738e63d7dd4474),
     (&HAP_ACTION_NODE.0, 0xe1dfa0fd6f856ab4),
@@ -49,7 +47,6 @@ static DATA_SLOTS: &[(&AtomicUsize, u64)] = &[
     (&HAP_BEZIER_CONTROL_POINT_ARRAY_VT.0, 0xbe48a505f50825d8),
     (&HAP_BEZIER_NODE_ARRAY_VT.0, 0xa9350a72803ebad8),
     (&HAP_DOCUMENT_ARCHIVE_Z_VT.0, 0xd34c52bd223701be),
-    (&BEGINTHREADEX.0, 0x34c372b3859d7256),
 ];
 #[doc = r" The slot and binding ID of every data symbol above; `nierbindings::hooks::resolve_bindings`"]
 #[doc = r" writes the address the host knows for each ID into its slot."]

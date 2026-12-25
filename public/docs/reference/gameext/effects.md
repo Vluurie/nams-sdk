@@ -431,6 +431,8 @@ Source: [effect_resource.rs](../../../../nams/nierbindings/src/gameext/effects/e
 | `fn EffectResource::unregister(&mut self)` | Hands the entry back. The engine releases its nodes and pool slot. |
 | `const fn EffectContainerId::new(kind: EffectContainerKind, id: i32) -> Self` | The container of kind `kind` and number `id`, the key banks are looked up by. |
 | `const fn EffectContainerId::room(room_id: u32) -> Self` | The container of the bank of room `room_id`. |
+| `const fn EffectContainerId::from_obj_id(obj_id: eObj) -> Self` | Container for `obj_id`, mapping core effects to the global bank with id 0. |
+| `fn EffectContainerId::find_entry(&mut self) -> Option<&'static mut EffectResource>` | Looks up the registered effect resource entry for this container id. |
 | `struct EffectSocket` | Owns a socket and the controller every emitted effect gets chained onto. |
 | `fn EffectSocket::create() -> Option<Self>` | A new socket with an effect controller of its own from the controller pool; `None` when the pool is not set up yet or gives no controller. |
 | `fn EffectSocket::running(&self) -> Vec<&'static mut cEspBase>` | Every effect on the list of the socket's controller, newest first; empty when the socket has no controller. |

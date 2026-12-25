@@ -41,6 +41,9 @@ Source: [game_state.rs](../../../../nams/nierbindings/src/gameext/runtime/game_s
 | `fn set_ghost_state(enabled: bool)` | Sets players to be displayed into ghost state or not based on `enabled` |
 | `fn read_controller_state(_update: &mut Update)` | Polls the pads again into `pad_device`. |
 | `fn is_dlc_installed() -> bool` | Whether the downloadable content is installed. |
+| `fn scene_tick_counter() -> u32` | Active scene tick counter value. |
+| `fn main_char_model_index() -> eObj` | Current main character model object identifier. |
+| `fn team_manager() -> Option<&'static mut TeamManagerImplement>` | Active team manager instance, if allocated. |
 | `fn GameGlobals::is_trial_version(&self) -> bool` | Whether this build is running in trial mode. |
 
 ## `nierbindings::gameext::runtime::hashed_str`

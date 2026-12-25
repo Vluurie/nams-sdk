@@ -1619,6 +1619,10 @@ pub type CollectionMixin_vValidateTypeID = unsafe extern "C" fn(
     *mut crate::bindings::hap::CollectionMixin,
     crate::bindings::lib::TypeId,
 ) -> bool;
+pub type CollisionHitCallback_OnHit = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::CollisionHitInfo,
+    *mut crate::bindings::Fw::RaytraceParam,
+);
 pub type CommandSend_execute = unsafe extern "C" fn(
     *mut crate::bindings::hap::CommandSend,
     *mut crate::bindings::hap::State,
@@ -7306,12 +7310,58 @@ pub type UIAppWorkBase_vVoid = unsafe extern "C" fn(*mut crate::bindings::UI::UI
 pub type UIClassFactory = unsafe extern "C" fn(
     *mut crate::bindings::UI::UIWorkHeap,
 ) -> *mut crate::bindings::UI::UIAppWorkBase;
+pub type VTcCollisionDataObject_CollideObjectAgainstCapsule = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+    *mut crate::bindings::Fw::RayTraceStruct2,
+    *mut crate::bindings::Fw::RaytraceParam,
+    *mut crate::bindings::Fw::CapsuleOverlapQuery,
+);
+pub type VTcCollisionDataObject_CollideObjectAgainstSphere = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+    *mut crate::bindings::Fw::RayTraceStruct2,
+    *mut crate::bindings::Fw::RaytraceParam,
+    *mut crate::bindings::Fw::SphereOverlapQuery,
+);
+pub type VTcCollisionDataObject_CollideObjectReportAllCapsuleHits = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+    *mut crate::bindings::Fw::CollisionHitCallback,
+    *mut crate::bindings::Fw::RaytraceParam,
+    *mut crate::bindings::Fw::CapsuleOverlapQuery,
+);
+pub type VTcCollisionDataObject_CollideObjectReportAllRayHits = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+    *mut crate::bindings::Fw::CollisionHitCallback,
+    *mut crate::bindings::Fw::RaytraceParam,
+    *mut crate::bindings::Fw::RayTraceQuery,
+);
+pub type VTcCollisionDataObject_CollideObjectReportAllSphereHits = unsafe extern "C" fn(
+    *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+    *mut crate::bindings::Fw::CollisionHitCallback,
+    *mut crate::bindings::Fw::RaytraceParam,
+    *mut crate::bindings::Fw::SphereOverlapQuery,
+);
+pub type VTcCollisionDataObject_RefreshObjectBounds =
+    unsafe extern "C" fn(*mut crate::bindings::Fw::cCollisionDataObjectImpl);
+pub type VTcCollisionDataObject_dtor =
+    unsafe extern "C" fn(*mut crate::bindings::Fw::cCollisionDataObjectImpl);
 pub type VTcCollisionDataObject_raytrace = unsafe extern "C" fn(
     *mut crate::bindings::Fw::cCollisionDataObjectImpl,
     *mut crate::bindings::Fw::RayTraceStruct2,
     *mut crate::bindings::Fw::RaytraceParam,
     *mut crate::bindings::Fw::RayTraceQuery,
 );
+pub type VTcCollisionDataObject_vFree =
+    unsafe extern "C" fn(
+        *mut crate::bindings::Fw::cCollisionDataObjectImpl,
+        u32,
+    ) -> *mut crate::bindings::Fw::cCollisionDataObjectImpl;
+pub type VTcCollisionSegment_vFree =
+    unsafe extern "C" fn(
+        *mut crate::bindings::Fw::cCollisionSegmentBase,
+        u32,
+    ) -> *mut crate::bindings::Fw::cCollisionSegmentBase;
+pub type VTcCollisionSegment_vUpdate =
+    unsafe extern "C" fn(*mut crate::bindings::Fw::cCollisionDataSegment);
 pub type VariantCore_vAssign = unsafe extern "C" fn(
     *mut crate::bindings::lib::variants::VariantCore,
     *mut (),

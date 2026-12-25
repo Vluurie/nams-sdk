@@ -25,6 +25,8 @@ pub use host::{
     HostApi, ModInfo, graphics_backend, host_api, is_mod_loaded, is_plugin_loaded, mod_info,
     nams_version, readable,
 };
+#[doc(hidden)]
+pub use nierbindings::abi::{Abi, AbiField};
 pub use plugin_api::PluginApi;
 pub use trampolines::{PUBLISH_GAME_VALUES, write_camera_tick_config};
 pub use version::{

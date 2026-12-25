@@ -5,21 +5,16 @@ use crate::bindings::cModel::Behavior::BAB::PodMask;
 use crate::bindings::cModel::Behavior::PlFaceMask;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    EntityHandle_GetHandlePtr, EntityHandle_copy, PlFaceMask_CopyBonesFromPlayer,
-    PlFaceMask_UpdateVisibilityAndEffects,
+    PlFaceMask_CopyBonesFromPlayer, PlFaceMask_UpdateVisibilityAndEffects,
 };
 
 impl PlFaceMask {
     /// Syncs the playerHandle field from the player's entity info.
     /// Required so that CopyBonesFromPlayer can find the correct player.
     pub fn sync_player_handle(&mut self, player: &mut Pl0000) {
-        unsafe {
-            if let Some(pe) = player.BehaviorAppBase.Behavior.cObj.entity_info.as_mut() {
-                let pe_handle = EntityHandle_GetHandlePtr(pe);
-                if let Some(src) = pe_handle.as_mut() {
-                    EntityHandle_copy(&mut self.playerHandle, src);
-                }
-            }
+        // SAFETY: `entity_info` is null-checked before reading its handle.
+        if let Some(pe) = unsafe { player.entity_info.as_ref() } {
+            self.playerHandle = pe.handle;
         }
     }
 

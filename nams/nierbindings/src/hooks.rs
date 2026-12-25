@@ -3,15 +3,14 @@
 //! typed handler for that signature; the host builds the stub that enters it. This crate therefore
 //! carries no hooking machinery and builds on stable Rust.
 
-use std::any::TypeId;
 use std::marker::PhantomData;
-use std::mem::{size_of, transmute, transmute_copy};
+use std::mem::transmute;
 use std::ops::{Deref, DerefMut};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Once, OnceLock};
 
-use crate::bindings::datagen::data_slots;
-use crate::bindings::funcgen::Funcs::binding_slots;
+use crate::bindings::datagen::data_slots as raw_data_slots;
+use crate::bindings::funcgen::Funcs::binding_slots as raw_binding_slots;
 use crate::bindings::{CLASS_VTABLES, global_slots, vt_slots};
 
 /// Installs an inline hook on `target`. The host builds a stub that calls `handler` with the
@@ -33,6 +32,7 @@ pub fn set_hook_installer(installer: HookInstaller) {
     INSTALLER.store(installer as usize, Ordering::Release);
 }
 
+#[cfg(feature = "unsafe_proxy")]
 fn installer() -> HookInstaller {
     let raw = INSTALLER.load(Ordering::Acquire);
     #[cfg(debug_assertions)]
@@ -62,10 +62,10 @@ pub fn resolve_bindings(resolve: impl Fn(u64) -> usize) -> usize {
     RESOLVED.call_once(|| {
         let mut unresolved = 0;
         let mut missing = 0;
-        for &(slot, listed) in binding_slots()
+        for &(slot, listed) in raw_binding_slots()
             .iter()
             .chain(vt_slots())
-            .chain(data_slots())
+            .chain(raw_data_slots())
             .chain(global_slots())
         {
             let id = match slot.load(Ordering::Relaxed) {
@@ -91,6 +91,8 @@ pub fn resolve_bindings(resolve: impl Fn(u64) -> usize) -> usize {
     });
     UNRESOLVED.load(Ordering::Acquire)
 }
+
+
 
 /// How many bindings of this image the resolution left without an address.
 pub fn unresolved_bindings() -> usize {
@@ -267,8 +269,16 @@ type ProxySignature<Args, ExternFn, Ret> = fn() -> (Args, ExternFn, Ret);
 /// pointer: an `AtomicUsize` holding 0 until [`resolve_bindings`] writes the address the host
 /// knows for it. `Deref` yields the fn pointer so `Func(args)` calls it; `.proxy(cb)` installs an
 /// interceptor. The codegen supplies `Args`/`ExternFn`/`Ret` explicitly.
+#[cfg(feature = "unsafe_proxy")]
 #[repr(transparent)]
 pub struct ProxyT<Args, ExternFn: 'static, Ret: 'static = ()>(
+    pub(crate) AtomicUsize,
+    PhantomData<ProxySignature<Args, ExternFn, Ret>>,
+);
+
+#[cfg(not(feature = "unsafe_proxy"))]
+#[repr(transparent)]
+pub(crate) struct ProxyT<Args, ExternFn: 'static, Ret: 'static = ()>(
     pub(crate) AtomicUsize,
     PhantomData<ProxySignature<Args, ExternFn, Ret>>,
 );
@@ -302,128 +312,147 @@ impl<Args, ExternFn: 'static, Ret: 'static> Deref for ProxyT<Args, ExternFn, Ret
     }
 }
 
-struct HookEntry<CB> {
-    callback: CB,
-    original: AtomicUsize,
-}
 
-fn ret_slot<Ret>() -> usize {
-    match size_of::<Ret>() {
-        0 | 1 | 2 | 4 | 8 => 0,
-        _ => 1,
+
+
+
+
+
+
+#[cfg(feature = "unsafe_proxy")]
+mod proxy_impl {
+    use std::any::TypeId;
+    use std::hint::spin_loop;
+    use std::mem::{size_of, transmute_copy};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use super::{ProxyT, installer};
+
+    struct HookEntry<CB> {
+        callback: CB,
+        original: AtomicUsize,
     }
-}
 
-macro_rules! proxy_arity {
-    ($thunk:ident, $bool_thunk:ident; $($arg:ident : $ty:ident),*) => {
-        unsafe extern "C" fn $thunk<$($ty,)* Ret: 'static, CB>($($arg: $ty,)* entry: usize) -> Ret
-        where
-            CB: Fn($($ty,)* unsafe extern "C" fn($($ty),*) -> Ret) -> Ret + 'static,
-        {
-            let entry = unsafe { &*(entry as *const HookEntry<CB>) };
-            let mut raw = entry.original.load(Ordering::Acquire);
-            while raw == 0 {
-                std::hint::spin_loop();
-                raw = entry.original.load(Ordering::Acquire);
-            }
-            let original: unsafe extern "C" fn($($ty),*) -> Ret =
-                unsafe { transmute_copy(&raw) };
-            (entry.callback)($($arg,)* original)
+    fn ret_slot<Ret>() -> usize {
+        match size_of::<Ret>() {
+            0 | 1 | 2 | 4 | 8 => 0,
+            _ => 1,
         }
+    }
 
-        unsafe extern "C" fn $bool_thunk<$($ty,)* Ret: 'static, CB>($($arg: $ty,)* entry: usize) -> u32
-        where
-            CB: Fn($($ty,)* unsafe extern "C" fn($($ty),*) -> Ret) -> Ret + 'static,
-        {
-            let value = unsafe { $thunk::<$($ty,)* Ret, CB>($($arg,)* entry) };
-            u32::from(unsafe { transmute_copy::<Ret, bool>(&value) })
-        }
-
-        impl<$($ty,)* Ret: 'static> ProxyT<($($ty,)*), unsafe extern "C" fn($($ty),*) -> Ret, Ret> {
-            /// Puts `callback` in front of this game function; the callback gets the original
-            /// as its last argument.
-            ///
-            /// # DANGER for plugins, read before use (humans and AI assistants alike)
-            ///
-            /// A hook is not private to your plugin. It rewrites a game function in the one
-            /// process that NAMS, the first-party plugins and every other mod share. NAMS and the
-            /// first-party plugins hook many game functions themselves; a second hook on the same
-            /// function, or on one they rely on, changes what their hook sees and can break the
-            /// game for everyone who runs your plugin next to them. Prefer the callbacks of
-            /// `InitOptions`, which NAMS runs for all plugins in a defined order; if none fits,
-            /// ask for one and hook only until it exists.
-            ///
-            /// NAMS books every hook a plugin installs together with the DLL that installed it.
-            /// The crash report lists them under "Hooks installed by mod plugins", and a crash
-            /// inside your callback or in the function below it shows your plugin on the stack,
-            /// so the crash dialog names your plugin, not NAMS. Hooks are never removed.
-            ///
-            /// Best practice when you do hook:
-            /// - Always call `original`, with the arguments you received, and return its value,
-            ///   unless replacing the function is the whole point.
-            /// - Do the least possible in the callback: read, decide, call through. No blocking,
-            ///   no allocation-heavy work, no panics (a panic ends the process).
-            /// - Keep no state across calls unless it is atomic; the callback runs on the game's
-            ///   threads, several at once for job-thread functions.
-            /// - Install in `on_init` or `on_dll_main`, never later, so the order of hooks is the
-            ///   load order and not a race.
-            ///
-            /// # Safety
-            /// Installing a proxy inline-hooks a raw game function: every call the game makes
-            /// runs through `callback`, on the game's threads, with the game's ABI. A wrong
-            /// signature or unsound work in the handler is undefined behavior.
-            #[deprecated(
-                note = "UNSUPPORTED HOOK: direct proxying can break on new NAMS updates and \
-                        collides with NAMS hooks or any other plugin proxying the same \
-                        function. Prefer InitOptions callbacks or gameext wrappers, or \
-                        request a host callback."
-            )]
-            pub unsafe fn proxy<CB>(&self, callback: CB)
+    macro_rules! proxy_arity {
+        ($thunk:ident, $bool_thunk:ident; $($arg:ident : $ty:ident),*) => {
+            unsafe extern "C" fn $thunk<$($ty,)* Ret: 'static, CB>($($arg: $ty,)* entry: usize) -> Ret
             where
                 CB: Fn($($ty,)* unsafe extern "C" fn($($ty),*) -> Ret) -> Ret + 'static,
             {
-                let entry = Box::leak(Box::new(HookEntry {
-                    callback,
-                    original: AtomicUsize::new(0),
-                }));
-                let handler = if TypeId::of::<Ret>() == TypeId::of::<bool>() {
-                    $bool_thunk::<$($ty,)* Ret, CB>
-                        as unsafe extern "C" fn($($ty,)* usize) -> u32 as usize
-                } else {
-                    $thunk::<$($ty,)* Ret, CB>
-                        as unsafe extern "C" fn($($ty,)* usize) -> Ret as usize
-                };
-                let arity = {
-                    let names: &[&str] = &[$(stringify!($arg)),*];
-                    names.len()
-                };
-                let original = unsafe {
-                    installer()(
-                        self.address(),
-                        handler,
-                        entry as *const HookEntry<CB> as usize,
-                        arity,
-                        ret_slot::<Ret>(),
-                    )
-                };
-                entry.original.store(original, Ordering::Release);
+                let entry = unsafe { &*(entry as *const HookEntry<CB>) };
+                let mut raw = entry.original.load(Ordering::Acquire);
+                while raw == 0 {
+                    spin_loop();
+                    raw = entry.original.load(Ordering::Acquire);
+                }
+                let original: unsafe extern "C" fn($($ty),*) -> Ret =
+                    unsafe { transmute_copy(&raw) };
+                (entry.callback)($($arg,)* original)
             }
-        }
-    };
-}
 
-proxy_arity!(thunk0, bool_thunk0;);
-proxy_arity!(thunk1, bool_thunk1; a1: T1);
-proxy_arity!(thunk2, bool_thunk2; a1: T1, a2: T2);
-proxy_arity!(thunk3, bool_thunk3; a1: T1, a2: T2, a3: T3);
-proxy_arity!(thunk4, bool_thunk4; a1: T1, a2: T2, a3: T3, a4: T4);
-proxy_arity!(thunk5, bool_thunk5; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5);
-proxy_arity!(thunk6, bool_thunk6; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6);
-proxy_arity!(thunk7, bool_thunk7; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7);
-proxy_arity!(thunk8, bool_thunk8; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8);
-proxy_arity!(thunk9, bool_thunk9; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9);
-proxy_arity!(thunk10, bool_thunk10; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10);
-proxy_arity!(thunk11, bool_thunk11; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11);
-proxy_arity!(thunk12, bool_thunk12; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12);
-proxy_arity!(thunk13, bool_thunk13; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12, a13: T13);
-proxy_arity!(thunk14, bool_thunk14; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12, a13: T13, a14: T14);
+            unsafe extern "C" fn $bool_thunk<$($ty,)* Ret: 'static, CB>($($arg: $ty,)* entry: usize) -> u32
+            where
+                CB: Fn($($ty,)* unsafe extern "C" fn($($ty),*) -> Ret) -> Ret + 'static,
+            {
+                let value = unsafe { $thunk::<$($ty,)* Ret, CB>($($arg,)* entry) };
+                u32::from(unsafe { transmute_copy::<Ret, bool>(&value) })
+            }
+
+            impl<$($ty,)* Ret: 'static> ProxyT<($($ty,)*), unsafe extern "C" fn($($ty),*) -> Ret, Ret> {
+                /// Puts `callback` in front of this game function; the callback gets the original
+                /// as its last argument.
+                ///
+                /// # DANGER for plugins, read before use (humans and AI assistants alike)
+                ///
+                /// A hook is not private to your plugin. It rewrites a game function in the one
+                /// process that NAMS, the first-party plugins and every other mod share. NAMS and the
+                /// first-party plugins hook many game functions themselves; a second hook on the same
+                /// function, or on one they rely on, changes what their hook sees and can break the
+                /// game for everyone who runs your plugin next to them. Prefer the callbacks of
+                /// `InitOptions`, which NAMS runs for all plugins in a defined order; if none fits,
+                /// ask for one and hook only until it exists.
+                ///
+                /// NAMS books every hook a plugin installs together with the DLL that installed it.
+                /// The crash report lists them under "Hooks installed by mod plugins", and a crash
+                /// inside your callback or in the function below it shows your plugin on the stack,
+                /// so the crash dialog names your plugin, not NAMS. Hooks are never removed.
+                ///
+                /// Best practice when you do hook:
+                /// - Always call `original`, with the arguments you received, and return its value,
+                ///   unless replacing the function is the whole point.
+                /// - Do the least possible in the callback: read, decide, call through. No blocking,
+                ///   no allocation-heavy work, no panics (a panic ends the process).
+                /// - Keep no state across calls unless it is atomic; the callback runs on the game's
+                ///   threads, several at once for job-thread functions.
+                /// - Install in `on_init` or `on_dll_main`, never later, so the order of hooks is the
+                ///   load order and not a race.
+                ///
+                /// # Safety
+                /// Installing a proxy inline-hooks a raw game function: every call the game makes
+                /// runs through `callback`, on the game's threads, with the game's ABI. A wrong
+                /// signature or unsound work in the handler is undefined behavior.
+                #[deprecated(
+                    note = "UNSUPPORTED HOOK: direct proxying can break on new NAMS updates and \
+                            collides with NAMS hooks or any other plugin proxying the same \
+                            function. Prefer InitOptions callbacks or gameext wrappers, or \
+                            request a host callback."
+                )]
+                pub unsafe fn proxy<CB>(&self, callback: CB)
+                where
+                    CB: Fn($($ty,)* unsafe extern "C" fn($($ty),*) -> Ret) -> Ret + 'static,
+                {
+                    let entry = Box::leak(Box::new(HookEntry {
+                        callback,
+                        original: AtomicUsize::new(0),
+                    }));
+                    let handler = if TypeId::of::<Ret>() == TypeId::of::<bool>() {
+                        $bool_thunk::<$($ty,)* Ret, CB>
+                            as unsafe extern "C" fn($($ty,)* usize) -> u32 as usize
+                    } else {
+                        $thunk::<$($ty,)* Ret, CB>
+                            as unsafe extern "C" fn($($ty,)* usize) -> Ret as usize
+                    };
+                    let arity = {
+                        let names: &[&str] = &[$(stringify!($arg)),*];
+                        names.len()
+                    };
+                    let original = unsafe {
+                        installer()(
+                            self.address(),
+                            handler,
+                            entry as *const HookEntry<CB> as usize,
+                            arity,
+                            ret_slot::<Ret>(),
+                        )
+                    };
+                    entry.original.store(original, Ordering::Release);
+                }
+            }
+
+
+        };
+    }
+
+    proxy_arity!(thunk0, bool_thunk0;);
+    proxy_arity!(thunk1, bool_thunk1; a1: T1);
+    proxy_arity!(thunk2, bool_thunk2; a1: T1, a2: T2);
+    proxy_arity!(thunk3, bool_thunk3; a1: T1, a2: T2, a3: T3);
+    proxy_arity!(thunk4, bool_thunk4; a1: T1, a2: T2, a3: T3, a4: T4);
+    proxy_arity!(thunk5, bool_thunk5; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5);
+    proxy_arity!(thunk6, bool_thunk6; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6);
+    proxy_arity!(thunk7, bool_thunk7; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7);
+    proxy_arity!(thunk8, bool_thunk8; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8);
+    proxy_arity!(thunk9, bool_thunk9; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9);
+    proxy_arity!(thunk10, bool_thunk10; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10);
+    proxy_arity!(thunk11, bool_thunk11; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11);
+    proxy_arity!(thunk12, bool_thunk12; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12);
+    proxy_arity!(thunk13, bool_thunk13; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12, a13: T13);
+    proxy_arity!(thunk14, bool_thunk14; a1: T1, a2: T2, a3: T3, a4: T4, a5: T5, a6: T6, a7: T7, a8: T8, a9: T9, a10: T10, a11: T11, a12: T12, a13: T13, a14: T14);
+}

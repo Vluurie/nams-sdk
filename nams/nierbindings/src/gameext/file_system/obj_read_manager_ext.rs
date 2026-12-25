@@ -28,7 +28,7 @@ use crate::bindings::app::Enums::eObj;
 use crate::bindings::app::cObjReadManager;
 use crate::bindings::funcgen::Funcs::{
     cObjReadManager_GetReadInfo, cObjReadManager_isReadEnd, cObjReadManager_requestEnd,
-    cObjReadManager_requestStart,
+    cObjReadManager_requestStart, cObjReadManager_useCountDown,
 };
 use crate::game_globals;
 
@@ -51,6 +51,12 @@ impl cObjReadManager {
             return;
         }
         unsafe { cObjReadManager_requestEnd(self, obj_id, set_type) };
+    }
+
+    /// Decrements the usage counter for `obj_id` and `set_type`.
+    pub fn use_count_down(&mut self, obj_id: eObj, set_type: i32) {
+        // SAFETY: `self` is exclusively borrowed and valid.
+        unsafe { cObjReadManager_useCountDown(self, obj_id, set_type) };
     }
 
     /// The object whose files `obj_id` is read from: while the id remap is on, the object the

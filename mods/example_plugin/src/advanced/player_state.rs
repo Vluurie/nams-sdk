@@ -8,10 +8,10 @@
 //! - While active, `on_enter` runs once on the first frame, and `on_update` runs every frame until
 //!   it returns `StateOutcome::Neutral` (hand control back) or `StateOutcome::Switch(&NEXT_STATE)`.
 
+use nams_sdk::custom_behavior::{PlayerState, StateOutcome};
+use nams_sdk::inventory;
 use nams_sdk::tracing::info;
-use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use nierbindings::gameext::custom_behavior::{PlayerState, StateOutcome};
-use nierbindings::inventory;
+use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
 
 /// Custom state definition pairing a unique name with its entry and per-frame callbacks.
 pub const EXAMPLE_HOLD: PlayerState = PlayerState::new("example_hold", hold, release);

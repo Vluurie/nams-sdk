@@ -97,5 +97,6 @@ Source: [obj_read_manager_ext.rs](../../../../nams/nierbindings/src/gameext/file
 | `fn cObjReadManager::request_start(&mut self, obj_id: eObj, set_type: i32)` | Requests the model data for the given eObj to be loaded. Increments the internal ref count. |
 | `fn cObjReadManager::is_loaded(&mut self, obj_id: eObj, set_type: i32) -> bool` | Returns true if the model data for the given eObj has finished loading. |
 | `fn cObjReadManager::decrement(&mut self, obj_id: eObj, set_type: i32)` | Decrements the ref count for the given eObj. No-op if obj_id is zero. |
+| `fn cObjReadManager::use_count_down(&mut self, obj_id: eObj, set_type: i32)` | Decrements the usage counter for `obj_id` and `set_type`. |
 | `fn cObjReadManager::remapped(obj_id: eObj) -> eObj` | The object whose files `obj_id` is read from: while the id remap is on, the object the remap table names for it (`pl0000` -> `pl000d`), else `obj_id`. |
 | `fn cObjReadManager::read_with(&mut self, obj_id: eObj, set_type: i32) -> Vec<eObj>` | `obj_id` and the objects whose files come along with it for `set_type`, as the read-info table lists them, each after `Self::remapped`. `obj_id` is the remapped id, the one the table is keyed by. |

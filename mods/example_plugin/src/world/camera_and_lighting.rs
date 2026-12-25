@@ -9,17 +9,17 @@
 
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use nams_sdk::effects::bank::{Bank, GlobalBank};
+use nams_sdk::effects::{Attach, HangOn};
 use nams_sdk::events::{CameraMode, CameraTickConfig};
-use nams_sdk::tracing::info;
-use nierbindings::gameext::effects::bank::{Bank, GlobalBank};
-use nierbindings::gameext::effects::{Attach, HangOn};
-use nierbindings::gameext::get_player;
-use nierbindings::gameext::light_manager::runtime_lights::{
+use nams_sdk::get_player;
+use nams_sdk::light_manager::runtime_lights::{
     init_light_slot, is_slot_free, reset_light_slot, set_light_color, set_light_distance,
     set_light_position,
 };
-use nierbindings::gameext::threads::Scene;
-use nierbindings::gameext::world::gad_area::MapFilterRef;
+use nams_sdk::threads::Scene;
+use nams_sdk::tracing::info;
+use nams_sdk::world::gad_area::MapFilterRef;
 
 /// Sentinel value stored in `LIGHT_SLOT` while no runtime point light is claimed.
 const NO_SLOT: usize = usize::MAX;

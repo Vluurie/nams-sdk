@@ -306,6 +306,7 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn cCameraGame::copy_cam_params(&mut self)` | Copies active camera parameters into this camera's runtime working state. |
 | `fn cCameraGame::set_lockon_follow_rate_scale(&mut self, rate_scale: f32)` | Sets the lock-on camera follow rate scale factor, ignoring non-finite values. |
 | `fn cCameraGame::reset_slide_offsets(&mut self)` | Resets camera slide offset timers and offset vectors to zero. |
+| `fn cCameraGame::request_hap_offset_camera(&mut self, mut position: cVec3)` | Requests a HAP camera position offset toward `position`. |
 | `fn cCameraApp::view_state(&self) -> &UsedInCharacterController` | The view the camera is drawn with: eye position, look-at target and up vector (shake, sway and roll included once the camera has committed its view), view angles and orbit distance. |
 | `fn cCameraApp::view_state_mut(&mut self) -> &mut UsedInCharacterController` | The editable view state of this camera: eye position, look-at target, up vector, view angles and orbit distance. Changes only become visible after `commit_cam_block`. |
 | `fn cCameraApp::sync_viewangles(&mut self)` | Recomputes the view angles (pitch and yaw from the eye→target direction, roll from the up vector) after the eye or target moved. |
@@ -327,6 +328,7 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn cCameraBase::is_on_screen(&self, pos: cVec3, margin: f32) -> bool` | Whether `pos` projects onto the screen, widened by `margin` (a fraction of the screen size) on every side. |
 | `fn cCameraBase::is_behind(&self, pos: cVec3) -> bool` | Whether `pos` lies behind the camera plane. |
 | `fn cCameraBase::screen_to_world(&self, mut screen_pos: cVec3) -> Option<cVec4>` | Unprojects `screen_pos` (viewport X/Y and depth Z) into world space, returning `None` when no camera instance is attached. |
+| `fn cCameraBase::update_view_matrices(&mut self, save_previous_matrix: bool, update_sub_camera: bool)` | Recomputes this camera's view, inverse-view, and view-projection matrices from its eye, target, and up vectors. |
 
 ## `nierbindings::gameext::camera::frame_capture`
 
@@ -351,6 +353,9 @@ Source: [screen.rs](../../../../nams/nierbindings/src/gameext/camera/screen.rs)
 
 | Item | What it does |
 | --- | --- |
+| `const MIN_ASPECT_RATIO_5_TO_4` | Minimum supported display aspect ratio (5:4). |
+| `fn side_black_margin() -> f32` | Top black-bar margin in pixels for narrow displays. |
+| `fn screen_active_bottom() -> f32` | Bottom edge of the active vertical region in pixels for narrow displays. |
 | `trait W2S` | Projection of a `Behavior`'s position onto the screen. |
 
 ## `nierbindings::gameext::camera::screen_size`

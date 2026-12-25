@@ -9,4 +9,3 @@ crate-type = ["cdylib", "lib"]
 
 [dependencies]
 nams_sdk = { path = "../../public/nams_sdk" }
-nierbindings = { path = "../../nams/nierbindings" }

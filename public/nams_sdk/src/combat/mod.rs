@@ -6,6 +6,7 @@ use nierbindings::bindings::cModel::Behavior::BAB::BehaviorBullet::BulletType as
 use nierbindings::bindings::cModel::Behavior::Funnel::SubLaser;
 use nierbindings::bindings::cModel::Behavior::StateMachine::StateMachineContextEnemy;
 use nierbindings::bindings::lib::StaticArrays::FlightMissile as NativeFlightMissile;
+pub use nierbindings::gameext::damagesys::*;
 
 /// Projectile behavior variant driving bullet updates (`BulletType`).
 pub type BulletType = NativeBulletType;

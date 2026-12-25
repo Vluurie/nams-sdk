@@ -46,9 +46,16 @@ use crate::bindings::cModel::Behavior::Entity;
 use crate::bindings::cModel::Behavior::cObj;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::ScrollMoveManagerImplement;
-use crate::zeroed_unchecked;
+use crate::{game_globals, zeroed_unchecked};
 
 impl ScrollMoveManagerImplement {
+    /// Active scroll move manager instance, if allocated.
+    pub fn get() -> Option<&'static mut Self> {
+        let ptr = *game_globals().g_pScrollMoveManager;
+        // SAFETY: global points to the scene-owned scroll move manager when non-null.
+        unsafe { ptr.as_mut() }
+    }
+
     /// Per-frame update — rotates the Bunker geometry around the player.
     pub fn update(&mut self) {
         unsafe { ((*self.pVt).Update)(self) }

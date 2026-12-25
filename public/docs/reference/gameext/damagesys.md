@@ -183,4 +183,6 @@ Source: [hit_record.rs](../../../../nams/nierbindings/src/gameext/damagesys/hit_
 | `fn HitMut::attack_is_active(&mut self) -> bool` | Whether the attack behind this hit is still registered in its attack list. |
 | `fn HitMut::active_attack_mut(&mut self) -> Option<&mut cAtHit>` | Mutable access to the attack body behind this hit while it is still registered in its attack list. |
 | `fn HitMut::cancel_attack_contact(&mut self)` | Clears the contact flag of the attack behind this hit while that attack is still registered. |
+| `fn cDmgHitWk::copy_from(&mut self, src: &Self)` | Copies all hit record fields from `src` into `self`. |
 | `fn cDmgHitWk::active_attack_mut(&mut self, _scene: &mut Scene<'_>) -> Option<&mut cAtHit>` | Mutable access to the attack body behind this hit while it is still registered in its attack list. |
+| `fn cAtHit::resolve_damage_dealer(&self) -> Option<&mut Behavior>` | Resolves the behavior that dealt this attack hit, if still live. |

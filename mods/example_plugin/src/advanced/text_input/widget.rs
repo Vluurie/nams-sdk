@@ -1,12 +1,10 @@
 use std::mem::take;
 use std::sync::atomic::Ordering;
 
-use nierbindings::bindings::UI::UIGroupMask;
-use nierbindings::game_globals;
-use nierbindings::gameext::play_sound;
-use nierbindings::gameext::ui::core::UIGroupMaskExt;
-use nierbindings::gameext::ui::menu_input::{MenuDevice, MenuInput, MenuSound};
-use nierbindings::gameext::ui::{Tick, UiMut, Widget};
+use nams_sdk::ui::core::UIGroupMaskExt;
+use nams_sdk::ui::menu_input::{MenuDevice, MenuInput, MenuSound};
+use nams_sdk::ui::{Tick, UIGroupMask, UiMut, Widget};
+use nams_sdk::{game_globals, play_sound};
 
 use super::input::{
     DialogFrameInput, KeyEvent, PAD_SHORTCUT_DEL, PAD_SHORTCUT_SPACE, PAD_SHORTCUT_SUBMIT,

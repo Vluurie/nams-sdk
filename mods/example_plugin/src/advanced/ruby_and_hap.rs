@@ -14,12 +14,12 @@ use std::sync::Arc;
 
 use nams_sdk::abi::mod_info;
 use nams_sdk::arc_swap::ArcSwapOption;
+use nams_sdk::entities::ControlledBehaviorRef;
+use nams_sdk::hap_command;
 use nams_sdk::services::{ScriptReturn, host_services};
+use nams_sdk::threads::Scene;
 use nams_sdk::tracing::info;
-use nierbindings::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use nierbindings::gameext::ControlledBehaviorRef;
-use nierbindings::gameext::threads::Scene;
-use nierbindings::hap_command;
+use nams_sdk::types::cModel::Behavior::BAB::Pl0000::Pl0000;
 
 #[derive(Clone, Copy)]
 struct SharedSnapshot {

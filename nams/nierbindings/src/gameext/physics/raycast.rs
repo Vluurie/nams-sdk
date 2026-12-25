@@ -15,7 +15,8 @@ use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    Raycast, cEsp_RaycastSegmentPos, cEsp_RaycastSegmentPosNormal, raycast_geometry,
+    PerformRaceTrace, Raycast, cEsp_RaycastSegmentPos, cEsp_RaycastSegmentPosNormal,
+    raycast_geometry,
 };
 use crate::gameext::threads::CanPlay;
 use crate::zeroed_unchecked;
@@ -93,6 +94,14 @@ pub fn raycast(from: &mut cVec4, to: &mut cVec4, layer: RaycastLayer) -> Option<
     } else {
         None
     }
+}
+
+/// Traces a segment from `start` to `end` against `collision_type`, returning the hit point on contact.
+pub fn raycast_trace(mut start: cVec4, mut end: cVec4, collision_type: i32) -> Option<cVec4> {
+    let mut out_hit = cVec4::zero();
+    // SAFETY: all three vector pointers refer to valid stack locals for the call.
+    let hit = unsafe { PerformRaceTrace(&mut out_hit, &mut start, &mut end, collision_type) };
+    hit.then_some(out_hit)
 }
 
 /// The height of the static ground under `at`, searched from `above` metres over it down to

@@ -67,6 +67,8 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn ItemManager::set_buy_price(&mut self, item: EItemId, price: i32) -> bool` | Sets the buy price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry. |
 | `fn ItemManager::set_sell_price(&mut self, item: EItemId, price: i32) -> bool` | Sets the sell price of `item` in G across all shop price tiers; returns `false` when `item` has no info entry. |
 | `fn ItemManager::item_id_type(&mut self, item: EItemId) -> EItemIdType` | Category enum of `item` as classified by the item manager. |
+| `fn ItemManager::grant_reward(reward_id: u32)` | Grants the item and currency bundle identified by `reward_id`. |
+| `fn is_accessory_equipped(item_id: EItemId) -> bool` | Whether accessory `item_id` is currently equipped on the player. |
 | `fn PlayerItemManager::add_money(&mut self, amount: i32)` | Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement. |
 | `fn PlayerItemManager::count_item_pickup(&mut self)` | Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects. |
 | `fn PlayerItemManager::item_slot(&self, slot: usize) -> Option<&InventoryItem>` | Consumable slot `slot` of the current save: 0..=255 are the main slots and 256..=455 the extra ones, the prologue corpse slots between them are not reachable, and any other index is `None`. |

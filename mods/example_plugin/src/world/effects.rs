@@ -1,4 +1,4 @@
-//! Visual particle effects via `nierbindings::gameext::effects`.
+//! Visual particle effects via `nams_sdk::effects`.
 //!
 //! Covers bank lookup (`GlobalBank`, `ObjectBank`, `RoomBank`, `PhaseBank`, `MapBank`,
 //! `EventBank`), managed attachment (`HangOn`), mod `.est` names (`EffectName`), modified
@@ -8,20 +8,17 @@ use std::num::NonZeroU16;
 use std::sync::Arc;
 
 use nams_sdk::arc_swap::ArcSwapOption;
-use nams_sdk::tracing::{info, warn};
-use nierbindings::bindings::Effect::EffectContainerId;
-use nierbindings::bindings::Hw::cVec3;
-use nierbindings::bindings::Math::cVec4;
-use nierbindings::bindings::app::Enums::eObj;
-use nierbindings::bindings::cModel::Behavior::Entity;
-use nierbindings::bindings::cModel::Entity::EntityHandle;
-use nierbindings::gameext::effects::bank::{
+use nams_sdk::effects::bank::{
     Bank, EventBank, GlobalBank, MapBank, ObjectBank, PhaseBank, RoomBank,
 };
-use nierbindings::gameext::effects::{
-    Attach, EffectError, EffectName, HangOn, HungEffect, ModEffectHandle, Place, Playback, Variant,
+use nams_sdk::effects::{
+    Attach, EffectContainerId, EffectError, EffectName, HangOn, HungEffect, ModEffectHandle, Place,
+    Playback, Variant,
 };
-use nierbindings::gameext::get_player;
+use nams_sdk::entities::{Entity, EntityHandle, eObj};
+use nams_sdk::get_player;
+use nams_sdk::math::{cVec3, cVec4};
+use nams_sdk::tracing::{info, warn};
 
 /// Core bank explosion effect (`effect/core.eff`, `001.est`).
 const EXPLOSION_CORE: i32 = 1;

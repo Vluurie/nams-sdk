@@ -28,7 +28,7 @@ impl TextApi {
 
     /// Shows the text registered under `id` as a HUD log message. `duration` is in frames
     /// (60 is one second), `icon` is a
-    /// [`sLogCtrlType`](nierbindings::bindings::UI::sLogCtrlType) or raw `u32`.
+    /// [`sLogCtrlType`](crate::ui::sLogCtrlType) or raw `u32`.
     pub fn show_log(&self, id: &str, duration: f32, icon: impl Into<u32>) {
         (self.show_log)(id.as_ptr(), id.len(), duration, icon.into())
     }

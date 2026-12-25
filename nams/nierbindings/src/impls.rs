@@ -7,16 +7,17 @@ use crate::bindings::Hw::{cHeapInfo, cVec3, cVec3Unaligned};
 use crate::bindings::Math::{Matrix4x4f, cVec4};
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
 use crate::bindings::cModel::Behavior::BAB::{BehaviorAppBase, EItemId};
+use crate::bindings::cModel::Behavior::EmBase::Em0110Container;
+use crate::bindings::cModel::Behavior::Pl1010;
 use crate::bindings::cModel::Behavior::{Behavior, Entity, cObj};
 use crate::bindings::cModel::CharaterController::CharacterController;
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::cModel::cModel;
 use crate::bindings::cModel::cModelWork::Camera::{CamPTUGroup, CameraInterpConfig, cCameraGame};
-use crate::bindings::funcgen::Funcs::{ComputeGridXZ, Hw_cVec3_CrossProduct};
+use crate::bindings::funcgen::Funcs::ComputeGridXZ;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetHighresGridNrForLocation, Hw_cVec4_Copy, Vector_Add, cVec4_FromXYZW, cVec4_Normalize,
-    cVec4_TransformDirection,
+    GetHighresGridNrForLocation, cVec4_Normalize, cVec4_TransformDirection,
 };
 use crate::bindings::hap::PuidMixin;
 use crate::gameext::cmodelext::get_grid_nr;
@@ -160,6 +161,30 @@ impl<T: 'static + Debug> IndexMut<usize> for Array<T> {
     }
 }
 
+impl Deref for Pl1010 {
+    type Target = BehaviorAppBase;
+
+    fn deref(&self) -> &Self::Target {
+        &self.bse
+    }
+}
+impl DerefMut for Pl1010 {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.bse
+    }
+}
+impl Deref for Em0110Container {
+    type Target = BehaviorAppBase;
+
+    fn deref(&self) -> &Self::Target {
+        &self.parent
+    }
+}
+impl DerefMut for Em0110Container {
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        &mut self.parent
+    }
+}
 impl Deref for Pl0000 {
     type Target = BehaviorAppBase;
 
@@ -927,13 +952,20 @@ impl cVec3 {
     }
 
     #[inline(always)]
-    pub fn cross(mut self, mut other: cVec3) -> cVec3 {
-        let mut result = cVec3::ZERO;
-        // SAFETY: result, self, and other are valid aligned stack locals.
-        unsafe {
-            Hw_cVec3_CrossProduct(&mut result, &mut self, &mut other);
-        }
+    pub fn cross(self, other: cVec3) -> cVec3 {
+        let mut result = cVec3::new(
+            self.y * other.z - self.z * other.y,
+            self.z * other.x - self.x * other.z,
+            self.x * other.y - self.y * other.x,
+        );
+        result.w = 0.0;
         result
+    }
+
+    /// True when any of x, y, or z differs (including NaN), matching SSE `cmpeqps` + `movmskps & 7 != 7`.
+    #[inline(always)]
+    pub const fn not_equals_xyz(&self, other: &Self) -> bool {
+        !(self.x == other.x && self.y == other.y && self.z == other.z)
     }
 
     #[inline(always)]
@@ -1018,7 +1050,10 @@ impl cVec3 {
     }
 
     pub fn distance(&self, other: &Self) -> f32 {
-        self.distance_squared(other).sqrt()
+        let dx = self.x - other.x;
+        let dy = self.y - other.y;
+        let dz = self.z - other.z;
+        (dx * dx + dz * dz + dy * dy).sqrt()
     }
     pub fn distance_squared(&self, other: &Self) -> f32 {
         let dx = self.x - other.x;
@@ -1143,24 +1178,91 @@ impl cVec4 {
     }
 
     /// True when x, y and z are all 0.0 (either sign).
+    #[inline(always)]
     pub const fn is_zero_xyz(&self) -> bool {
         self.x == 0.0 && self.y == 0.0 && self.z == 0.0
     }
 
+    /// Returns a copy with x, y and z replaced and w preserved.
+    #[inline(always)]
+    pub const fn with_xyz(self, x: f32, y: f32, z: f32) -> Self {
+        Self::new(x, y, z, self.w)
+    }
+
+    /// Sets x, y and z in place while preserving w.
+    #[inline(always)]
+    pub const fn set_xyz(&mut self, x: f32, y: f32, z: f32) {
+        self.x = x;
+        self.y = y;
+        self.z = z;
+    }
+
+    /// Four-lane sum matching SSE `ADDPS`.
+    #[inline(always)]
+    pub const fn add_lanes(self, other: Self) -> Self {
+        Self::new(
+            self.x + other.x,
+            self.y + other.y,
+            self.z + other.z,
+            self.w + other.w,
+        )
+    }
+
+    /// Four-lane difference matching SSE `SUBPS`.
+    #[inline(always)]
+    pub const fn sub_lanes(self, other: Self) -> Self {
+        Self::new(
+            self.x - other.x,
+            self.y - other.y,
+            self.z - other.z,
+            self.w - other.w,
+        )
+    }
+
+    /// Four-lane scalar product matching SSE `MULPS`.
+    #[inline(always)]
+    pub const fn scale_lanes(self, scalar: f32) -> Self {
+        Self::new(
+            self.x * scalar,
+            self.y * scalar,
+            self.z * scalar,
+            self.w * scalar,
+        )
+    }
+
+    /// Four-lane component-wise product matching SSE `MULPS`.
+    #[inline(always)]
+    pub const fn mul_lanes(self, other: Self) -> Self {
+        Self::new(
+            self.x * other.x,
+            self.y * other.y,
+            self.z * other.z,
+            self.w * other.w,
+        )
+    }
+
+    /// Scales all four lanes by `length / xyz_length`, matching `Vec3_ScaleToLength`.
+    #[inline(always)]
+    pub fn scale_to_length(self, length: f32) -> Self {
+        self.scale_lanes(length / self.truncate().length())
+    }
+
+    /// True when any of x, y, or z differs (including NaN), matching SSE `cmpeqps` + `movmskps & 7 != 7`.
+    #[inline(always)]
+    pub const fn not_equals_xyz(&self, other: &Self) -> bool {
+        !(self.x == other.x && self.y == other.y && self.z == other.z)
+    }
+
     /// In-place initialiser game uses
     #[deprecated = "just assign the vec: (let) vec = cVec4::new(x,y,z,w);"]
-    #[allow(deprecated)]
     pub fn assign_xyzw(&mut self, x: f32, y: f32, z: f32, w: f32) {
-        // SAFETY: self is a valid mutable cVec4 for the duration of the call.
-        unsafe { cVec4_FromXYZW(self, x, y, z, w) };
+        *self = Self::new(x, y, z, w);
     }
 
     /// Copies every component from `src` into `self`.
     #[deprecated = "just assign the vec: (let) vec = vec2;"]
-    #[allow(deprecated)]
     pub fn copy_from(&mut self, src: &mut cVec4) {
-        // SAFETY: self and src are valid mutable cVec4 references.
-        unsafe { Hw_cVec4_Copy(self, src) };
+        *self = *src;
     }
 
     /// equivalent to `self = matrix * src`.
@@ -1170,11 +1272,9 @@ impl cVec4 {
         unsafe { cVec4_TransformDirection(self, src, matrix) };
     }
 
-    /// `self = a + b`, component-wise. Wraps `Vector_Add`.
-    #[allow(deprecated)]
+    /// `self = a + b`, component-wise.
     pub fn add_into(&mut self, a: &mut cVec4, b: &mut cVec4) {
-        // SAFETY: self, a, and b are valid aligned mutable references.
-        unsafe { Vector_Add(self, a, b) };
+        *self = a.add_lanes(*b);
     }
 
     pub fn round(&self) -> Self {

@@ -38,7 +38,7 @@ use crate::bindings::{
         Entity::EntityHandle,
     },
     funcgen::Funcs::{
-        self, AllocParticleEmitterMaybe, BehaviorWeapoin_FromHandle, GetMicrosoftUnixRand,
+        self, AllocParticleEmitterMaybe, GetMicrosoftUnixRand,
         GetPlayedCharacter, ModelIndex_EmitParticle, ParticleTargetInfo_AssignTarget,
         ParticleTargetInfo_AssignTargetObj, ParticleTargetInfo_Emit,
         ParticleTargetInfo_SetSocket, ParticleTargetInfo_SetTag,
@@ -60,7 +60,8 @@ use crate::bindings::{
         Pl0000_startLaserKill, Pl0000_startPhaseEventFlightUnit,
         Pl0000_startTraining, Pl0000_startVirusLv1,
         Pl0000_startVirusLv2, Pl0000_startWeakMode, Pl0000_sync_to_hack_target,
-        Pl0000_vMakeParticleTargetInfo, control_pl0000_entities_by_handle, setSceneEntity,
+        Pl0000_vMakeParticleTargetInfo,
+        control_pl0000_entities_by_handle, setSceneEntity,
     },
 };
 use crate::{AsCString, CStrPtr, HasVTable, c_str};
@@ -213,7 +214,8 @@ impl ParticleTargetInfo {
         self
     }
 
-    /// Sets the target position.
+    /// Sets the position the emitted effects are moved by. They keep reading it from `pos` while they
+    /// live, so `pos` has to outlive them: pass a field of the owner, not a local copy.
     #[allow(deprecated)]
     pub fn set_target_pos(&mut self, pos: &mut cVec4) {
         unsafe {
@@ -1102,11 +1104,9 @@ impl Pl0000 {
     /// The weapon in slot `slot` (0..5), `None` for slot 5 or more, an empty slot, or a weapon that is gone or not a weapon.
     #[inline]
     pub fn weapon(&mut self, slot: usize) -> Option<&mut BehaviorWeapon> {
-        if slot >= 5 {
-            return None;
-        }
-        let handle: *mut EntityHandle = &mut self.weapon_handle_arr_5[slot];
-        unsafe { BehaviorWeapoin_FromHandle(handle).as_mut() }
+        self.weapon_handle_arr_5
+            .get(slot)
+            .and_then(|h| h.get_behavior_mut::<BehaviorWeapon>())
     }
 
     /// Read-only weapon in slot `slot` (0..5), or `None` when out of range or absent.
@@ -1268,14 +1268,26 @@ impl Pl0000 {
         freeze_duration: f32,
     ) {
         self.dismount();
+        self.reset_at_pos_rot(*new_location, *new_rotation, reset_camera, freeze_duration);
+    }
+
+    /// Repositions the player to `pos` and `rot` without dismounting first.
+    pub fn reset_at_pos_rot(
+        &mut self,
+        mut pos: cVec3,
+        mut rot: cVec3,
+        reset_camera: bool,
+        freeze_duration: f32,
+    ) {
+        // SAFETY: `self` is exclusively borrowed and `pos`/`rot` are valid local vectors.
         unsafe {
             Pl0000_ResetPlayerAtPosRot(
                 self,
-                from_ref(new_location).cast_mut(),
-                from_ref(new_rotation).cast_mut(),
-                reset_camera as u32,
+                &mut pos,
+                &mut rot,
+                u32::from(reset_camera),
                 freeze_duration,
-            )
+            );
         }
     }
 

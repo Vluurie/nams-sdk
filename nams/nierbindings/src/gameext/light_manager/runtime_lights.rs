@@ -7,15 +7,25 @@
 //! placed and coloured from code frame by frame. The spotlight that hangs over a model right after
 //! a hot reload is one.
 
+use crate::bindings::Hw::Texture::RoomLightWork;
 use crate::bindings::Math::cVec4;
 use crate::bindings::funcgen::Funcs::RoomLightWork_Init;
 use crate::gameext::light_manager::{get_current_light_data, get_light_manager};
+
+impl RoomLightWork {
+    /// Resets this light slot to a cleared default state while retaining its room id.
+    #[allow(deprecated)]
+    pub fn init(&mut self) {
+        // SAFETY: `self` is a valid exclusively borrowed light slot.
+        unsafe { (*RoomLightWork_Init)(self) };
+    }
+}
 
 /// Blanks slot `slot` to a black point light with every slot bit cleared, so the light manager counts it as free; its room id is kept, a light already sent to the bounced-light system is not taken out of it, and 1024 or more does nothing.
 pub fn reset_light_slot(slot: usize) {
     let manager = get_light_manager();
     if let Some(light) = manager.get_light_mut(slot) {
-        unsafe { (*RoomLightWork_Init)(light) };
+        light.init();
     }
 }
 
@@ -26,7 +36,7 @@ pub fn init_light_slot(slot: usize, is_spotlight: bool) {
         return;
     };
 
-    unsafe { (*RoomLightWork_Init)(light) };
+    light.init();
 
     let current_data = get_current_light_data();
     light.gadFileIndex = current_data.gad_file_index() as u32;

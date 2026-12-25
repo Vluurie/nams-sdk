@@ -16,10 +16,9 @@ use nams_sdk::abi::{ModInfo, mod_info};
 use nams_sdk::arc_swap::ArcSwapOption;
 use nams_sdk::services::host_services;
 use nams_sdk::tracing::warn;
-use nierbindings::bindings::UI::UIGroupMask;
-use nierbindings::gameext::ui::core::UIGroupMaskExt;
-use nierbindings::gameext::ui::uid::UidFile;
-use nierbindings::gameext::ui::{Handle, Tick, UiMut, Widget};
+use nams_sdk::ui::core::UIGroupMaskExt;
+use nams_sdk::ui::uid::UidFile;
+use nams_sdk::ui::{Handle, Tick, UIGroupMask, UiMut, Widget};
 
 const WIDGET_NAME: &str = "example_status_panel";
 const TITLE_LAYER_ID: u32 = 1;

@@ -11,15 +11,15 @@
 
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
+use nams_sdk::audio::SoundEventFlags;
 use nams_sdk::events::OnUpdateResult;
+use nams_sdk::items::items::{add_exp, add_gold, item_manager};
+use nams_sdk::progress::phase::PhaseRef;
 use nams_sdk::services::host_services;
+use nams_sdk::threads::{PluginLoad, Scene};
 use nams_sdk::tracing::info;
-use nierbindings::bindings::UI::sLogCtrlType;
-use nierbindings::bindings::cModel::Behavior::SoundEventFlags;
-use nierbindings::gameext::inventory::items::{add_exp, add_gold, item_manager};
-use nierbindings::gameext::progress::phase::PhaseRef;
-use nierbindings::gameext::threads::{PluginLoad, Scene};
-use nierbindings::gameext::{can_read_player_data, get_player, play_sound_event};
+use nams_sdk::ui::sLogCtrlType;
+use nams_sdk::{can_read_player_data, get_player, play_sound_event};
 
 const WELCOME_MSG: &str = "EXAMPLE_PLAYER_WELCOME";
 const REGEN_INTERVAL_FRAMES: u32 = 120;

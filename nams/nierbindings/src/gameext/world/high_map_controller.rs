@@ -33,7 +33,7 @@ use crate::bindings::cModel::Collision::COLHdr;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     DisableMapGrid, EnableMapSystem, IsMapGridReady, MapChunkLoaderIsInactive,
-    MapGridInfoWrapper_GridIsReady, RequestMapGridLoad,
+    MapGridInfoWrapper_GridIsReady, MapLoadingGridStatus, RequestMapGridLoad,
 };
 use crate::bindings::hap::{
     GridFileInfo, GridFileState, GridState, LayoutFileHdr, MapControllerInner, MapGridInfo,
@@ -321,4 +321,10 @@ pub fn grid_is_ready(_scene: &mut Scene<'_>, grid_id: i32) -> bool {
     game_globals().HIGHMAP_CONTROLLER.grid_ready(grid_id)
         // SAFETY: `&mut Scene` proves exclusive scene-thread access.
         && unsafe { IsMapGridReady(grid_id) }.get()
+}
+
+/// Whether any map grid is currently loading.
+pub fn map_loading_grid_status() -> bool {
+    // SAFETY: read-only status query.
+    unsafe { MapLoadingGridStatus() }.get()
 }

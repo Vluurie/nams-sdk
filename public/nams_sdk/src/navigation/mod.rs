@@ -7,6 +7,7 @@ use nierbindings::bindings::cModel::Route::{
     NavRouteCursor as NativeNavRouteCursor, RouteEdge as NativeRouteEdge,
     RouteGraph as NativeRouteGraph, RouteNodeGraph, WaypointNode as NativeWaypointNode,
 };
+pub use nierbindings::gameext::world::navigation::*;
 
 /// Global navigation graph and pathfinding job manager (`NavigationManager`).
 pub type NavigationManager = NativeNavigationManager;

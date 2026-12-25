@@ -11,11 +11,10 @@
 //! - Use `host_services().messaging.dispatch(...)` to send custom binary messages to a specific
 //!   plugin by name (`Some("plugin_name")`) or broadcast to every plugin (`None`).
 
+use nams_sdk::custom_behavior::act_event::CustomActEvent;
+use nams_sdk::entities::{EntityHandle, eObj};
+use nams_sdk::inventory;
 use nams_sdk::services::host_services;
-use nierbindings::bindings::app::Enums::eObj;
-use nierbindings::bindings::cModel::Entity::EntityHandle;
-use nierbindings::gameext::act_event::CustomActEvent;
-use nierbindings::inventory;
 
 /// Application-defined message ids shared between sender and receiver plugins.
 const ICE_CREAM: u32 = 0x1CE;

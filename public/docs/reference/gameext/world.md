@@ -222,6 +222,7 @@ Source: [gad.rs](../../../../nams/nierbindings/src/gameext/world/gad.rs)
 
 | Item | What it does |
 | --- | --- |
+| `fn GraphicAdjustInfo::active() -> Option<(&'static mut Self, u32)>` | Returns the active graphic adjust entry and its room id, if one is active. |
 | `fn GadManager::set_manual_filter_override(&mut self, _scene: &mut Scene<'_>, filter: HackingFilter, transition_secs: f32)` | Sets or clears the manual post-process filter override with a blend duration of `transition_secs` seconds. |
 | `struct FogLayerSnapshot` | Owned copy of one fog layer configuration. |
 | `struct GadRef` | Read view of graphics-adjust manager state safe to inspect while rendering runs. |
@@ -417,6 +418,7 @@ Source: [high_map_controller.rs](../../../../nams/nierbindings/src/gameext/world
 | `fn request_grid(_scene: &mut Scene<'_>, slot: usize, grid_id: i32, position: cVec3) -> bool` | Requests `grid_id` into high-detail slot `slot` at `position` while streaming is disabled. |
 | `fn release_grid(_scene: &mut Scene<'_>, slot: usize) -> bool` | Clears the desired grid in high-detail slot `slot` while streaming is disabled. |
 | `fn grid_is_ready(_scene: &mut Scene<'_>, grid_id: i32) -> bool` | Whether `grid_id` is loaded in the high-detail controller with its layout, room filter, and effects ready. |
+| `fn map_loading_grid_status() -> bool` | Whether any map grid is currently loading. |
 
 ## `nierbindings::gameext::world::ladders`
 
@@ -611,6 +613,7 @@ Source: [scrollmovemanagerext.rs](../../../../nams/nierbindings/src/gameext/worl
 
 | Item | What it does |
 | --- | --- |
+| `fn ScrollMoveManagerImplement::get() -> Option<&'static mut Self>` | Active scroll move manager instance, if allocated. |
 | `fn ScrollMoveManagerImplement::update(&mut self)` | Per-frame update — rotates the Bunker geometry around the player. |
 | `fn ScrollMoveManagerImplement::is_enabled(&mut self) -> bool` | The master gate; everything bails out when this is 0. |
 | `fn ScrollMoveManagerImplement::start(&mut self, player: &mut Entity, bg: &mut cObj)` | Binds the manager to a player and seeds the bg array with `bg`. |

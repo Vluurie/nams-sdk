@@ -16,10 +16,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use nams_sdk::abi::{ModInfo, mod_info};
 use nams_sdk::arc_swap::ArcSwapOption;
 use nams_sdk::services::{ModMenuCard, ModMenuText, host_services};
+use nams_sdk::shared_state::registry;
 use nams_sdk::tracing::{info, warn};
-use nierbindings::gameext::ui::Handle;
-use nierbindings::gameext::ui::uid::UidFile;
-use nierbindings::shared_state::registry;
+use nams_sdk::ui::Handle;
+use nams_sdk::ui::uid::UidFile;
 
 pub use input::{on_character_input, on_input, on_message, on_pre_update};
 

@@ -7,10 +7,12 @@ use std::ptr::NonNull;
 
 use crate::bindings::Hw::SaveData::EPodProgram;
 use crate::bindings::UI::MainMenuTabs::{
-    QuestMenuState, UIItemMenuManager, UIQuestMenuManager, UISkillMenuManager,
+    MainMenuTab, QuestMenuState, UIItemMenuManager, UIQuestMenuManager, UISkillMenuManager,
 };
 use crate::bindings::app::QuestManager::{QuestCategory, QuestID, QuestStats};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::RequestMenuTab;
 use crate::game_globals;
 use crate::gameext::runtime::stringext::CWcharArrayExt;
 use crate::gameext::threads::CanTouchUi;
@@ -315,4 +317,11 @@ impl<'t> QuestMenuRef<'t> {
     pub fn detail_description(self) -> String {
         self.mgr().detail_description_buf.to_string_lossy()
     }
+}
+
+/// Requests that the pause menu switch to `tab`.
+#[allow(deprecated)]
+pub fn request_menu_tab(tab: MainMenuTab) {
+    // SAFETY: writes only the global pending menu tab request.
+    unsafe { RequestMenuTab(tab) };
 }
