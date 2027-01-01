@@ -21,14 +21,14 @@ nams/mods/<your_mod>/
   mod.toml
   shim.toml
   nams_c_shim.dll
-  my_mod.dll
+  my_c_mod.dll
 ```
 
 `mod.toml`:
 
 ```toml
 id = "my_c_mod"
-name = "My C Mod"
+display_name = "My C Mod"
 version = "0.1.0"
 author = "You"
 plugin = "nams_c_shim.dll"
@@ -37,10 +37,14 @@ plugin = "nams_c_shim.dll"
 `shim.toml`:
 
 ```toml
-module = "my_mod.dll"
+module = "my_c_mod.dll"
 ```
 
-If `shim.toml` is omitted, `module.dll` is loaded by default. Only a plain filename ending in `.dll` in the same folder is accepted.
+Give your compiled module DLL a unique filename (such as `<mod_id>.dll`) so it never collides with other mods.
+
+Multiple C/C++ mods work side by side: the first loaded `nams_c_shim.dll` scans every enabled mod folder in `nams/mods/` that contains a `shim.toml` (respecting `disabled_mods.toml`, `mod_load_order.toml`, and `nams_min_version`) and gives each module its own `mod_id`, `plugin_name`, `mod_dir`, and `config_dir`. Extra copies of `nams_c_shim.dll` bundled in other mods are safely skipped. You can also install `nams_c_shim.dll` once in a shared mod folder (`nams/mods/nams_c_shim/`) and omit `nams_c_shim.dll` and `plugin = ...` from individual C/C++ mods.
+
+Only a plain filename ending in `.dll` in the same folder is accepted in `shim.toml`.
 
 ## Entry point
 

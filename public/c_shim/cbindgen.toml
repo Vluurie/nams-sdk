@@ -287,5 +287,9 @@ exclude = [
     "D3d12DrawCallbackHandle",
 ]
 
+[export.rename]
+"LANGUAGES" = "NAMS_MOD_MENU_LANGUAGES"
+"Option_ShaderOverrideSink" = "ShaderOverrideSink"
+
 [enum]
 prefix_with_name = true

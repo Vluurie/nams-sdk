@@ -386,7 +386,6 @@ typedef struct UiApi {
 
 #define NAMS_STAGE_UI_AFTER_POINT 2
 
-
 #define GRAPHICS_SUPPRESS_RT_SUN_SHADOWS (1 << 0)
 
 #define GRAPHICS_SUPPRESS_RTAO (1 << 1)

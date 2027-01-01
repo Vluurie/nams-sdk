@@ -41,6 +41,7 @@ pub struct ScriptValue {
 }
 
 impl ScriptValue {
+    /// cbindgen:ignore
     pub const NIL: ScriptValue = ScriptValue {
         size: size_of::<ScriptValue>() as u32,
         kind: ScriptValueKind::Nil,

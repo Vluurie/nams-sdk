@@ -20,7 +20,9 @@ features = [
     "Win32_Foundation",
     "Win32_Graphics_Direct3D11",
     "Win32_Graphics_Direct3D12",
+    "Win32_Security",
     "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
 ]
 
 [build-dependencies]

@@ -317,6 +317,10 @@ pub fn host_api() -> &'static HostApi {
     HOST.get().expect("nams_plugin_entry has not run")
 }
 
+pub(crate) fn has_game_base() -> bool {
+    HOST.get().is_some_and(|h| h.game_base != 0)
+}
+
 #[doc(hidden)]
 pub fn readable(address: *const c_void, len: usize) -> bool {
     if address.is_null() {

@@ -1,12 +1,18 @@
 use std::ffi::{CString, c_char, c_void};
-use std::mem::size_of;
+use std::mem::{size_of, transmute};
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::ptr::null;
+use std::ptr::{null, null_mut};
 use std::slice::from_raw_parts;
 use std::str::from_utf8;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
 use nams_sdk::abi::{graphics_backend, host_api, is_mod_loaded, is_plugin_loaded};
-use nams_sdk::services::{ServiceId, host_services};
+use nams_sdk::arc_swap::ArcSwapOption;
+use nams_sdk::game_globals;
+use nams_sdk::services::{
+    GraphicsApi, GraphicsCapabilities, Service, ServiceId, host_services,
+};
 use nams_sdk::tracing::{debug, error, info, trace, warn};
 
 use crate::constants::{
@@ -160,8 +166,52 @@ extern "C" fn bridge_graphics_backend() -> u32 {
     catch_unwind(AssertUnwindSafe(|| graphics_backend() as u32)).unwrap_or(0)
 }
 
+type CapabilitiesFn = extern "C" fn(*mut GraphicsCapabilities) -> bool;
+
+static GUARDED_GRAPHICS_API: ArcSwapOption<GraphicsApi> = ArcSwapOption::const_empty();
+static HOST_GRAPHICS_CAPABILITIES: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
+
+extern "C" fn guarded_graphics_capabilities(out: *mut GraphicsCapabilities) -> bool {
+    catch_unwind(AssertUnwindSafe(|| {
+        if host_api().game_base != 0 && game_globals().g_GraphicsGlobals.m_pGraphics.is_null() {
+            return false;
+        }
+        let raw = HOST_GRAPHICS_CAPABILITIES.load(Ordering::Acquire);
+        if raw.is_null() {
+            return false;
+        }
+        // SAFETY: `HOST_GRAPHICS_CAPABILITIES` stores the host's `GraphicsApi::capabilities` fn pointer.
+        let f: CapabilitiesFn = unsafe { transmute(raw) };
+        f(out)
+    }))
+    .unwrap_or(false)
+}
+
+pub(crate) fn init_guarded_services() {
+    let raw = (host_api().get_service)(ServiceId::GRAPHICS, GraphicsApi::VERSION);
+    if raw.is_null() {
+        return;
+    }
+    // SAFETY: host guarantees a non-null `GraphicsApi` starts with a `u32` byte size.
+    let host_size = unsafe { *raw.cast::<u32>() } as usize;
+    if host_size != size_of::<GraphicsApi>() {
+        return;
+    }
+    // SAFETY: `host_size == size_of::<GraphicsApi>()` so the whole table is readable.
+    let mut wrapped = unsafe { (*raw.cast::<GraphicsApi>()).clone() };
+    HOST_GRAPHICS_CAPABILITIES.store(wrapped.capabilities as *mut c_void, Ordering::Release);
+    wrapped.capabilities = guarded_graphics_capabilities;
+    GUARDED_GRAPHICS_API.store(Some(Arc::new(wrapped)));
+}
+
 extern "C" fn bridge_get_service(service_id: u32, version: u32) -> *const c_void {
     catch_unwind(AssertUnwindSafe(|| {
+        if service_id == ServiceId::GRAPHICS.0
+            && version == GraphicsApi::VERSION
+            && let Some(wrapped) = GUARDED_GRAPHICS_API.load().as_ref()
+        {
+            return Arc::as_ptr(wrapped).cast::<c_void>();
+        }
         (host_api().get_service)(ServiceId(service_id), version)
     }))
     .unwrap_or(null())

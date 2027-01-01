@@ -127,6 +127,7 @@ pub struct InitOptions {
 impl InitOptions {
     /// The number of job threads when no plugin calls
     /// [`set_max_thread_count`](Self::set_max_thread_count).
+    /// cbindgen:ignore
     pub const DEFAULT_MAX_THREAD_COUNT: u8 = 6;
 
     /// The plugin's name as given to [`plugin_config!`](crate::plugin_config).

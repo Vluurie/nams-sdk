@@ -19,7 +19,7 @@ use windows::Win32::UI::WindowsAndMessaging::{MB_ICONERROR, MB_OK, MessageBoxW};
 use windows::core::HSTRING;
 
 use super::InitOptions;
-use crate::abi::mod_info;
+use crate::abi::{is_plugin_loaded, mod_info};
 
 pub(crate) struct Registration {
     pub(crate) name: &'static str,
@@ -182,16 +182,17 @@ fn init_logging(name: &str) {
     let stem = safe_log_stem(name);
     let path = logs.join(format!("{stem}.log"));
     let _ = create_dir_all(&logs);
-    if let Err(e) = OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(true)
-        .open(&path)
+    if !is_plugin_loaded(name)
+        && let Err(e) = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(&path)
     {
         eprintln!("could not open the log file {path:?}: {e}");
         return;
     }
-    let file = match OpenOptions::new().append(true).open(&path) {
+    let file = match OpenOptions::new().create(true).append(true).open(&path) {
         Ok(file) => file,
         Err(e) => {
             eprintln!("could not open the log file {path:?}: {e}");

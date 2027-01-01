@@ -5,6 +5,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::ptr::{copy_nonoverlapping, null_mut, read_unaligned};
 
 use nierbindings::abi::Abi;
+use nierbindings::game_globals;
 use windows::Win32::Graphics::Direct3D12::{
     D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_RESOURCE_STATES, ID3D12CommandQueue, ID3D12Device,
     ID3D12GraphicsCommandList, ID3D12Resource,
@@ -13,6 +14,7 @@ use windows::Win32::Graphics::Dxgi::Common::DXGI_FORMAT;
 use windows::Win32::Graphics::Dxgi::IDXGISwapChain3;
 
 use super::render::{PassAt, PassPoint, RenderPassError};
+use crate::abi::has_game_base;
 use crate::events::GraphicsBackend;
 use crate::plugin::plugin_name;
 
@@ -1866,6 +1868,9 @@ impl GraphicsApi {
     pub const MAIN_LAYER: u8 = 1;
 
     pub fn capabilities(&self) -> Option<GraphicsCapabilities> {
+        if has_game_base() && game_globals().g_GraphicsGlobals.m_pGraphics.is_null() {
+            return None;
+        }
         let mut out = GraphicsCapabilities::default();
         (self.capabilities)(&mut out).then_some(out)
     }

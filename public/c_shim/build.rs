@@ -37,20 +37,7 @@ fn main() {
     let mut raw = Vec::new();
     bindings.write(&mut raw);
     let text = String::from_utf8(raw).expect("cbindgen output must be UTF-8");
-    let lf = text
-        .replace("\r\n", "\n")
-        .replace("typedef struct Option_ShaderOverrideSink Option_ShaderOverrideSink;\n\n", "")
-        .replace("struct Option_ShaderOverrideSink set_bytecode;", "ShaderOverrideSink set_bytecode;")
-        .replace("Option_ShaderOverrideSink set_bytecode;", "ShaderOverrideSink set_bytecode;")
-        .replace("[LANGUAGES]", "[NAMS_MOD_MENU_LANGUAGES]")
-        .lines()
-        .filter(|line| {
-            !line.starts_with("#define ScriptValue_NIL ")
-                && !line.starts_with("#define InitOptions_DEFAULT_MAX_THREAD_COUNT ")
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
-        + "\n";
+    let lf = text.replace("\r\n", "\n");
 
     let unchanged = read(&out_path)
         .ok()

@@ -16,6 +16,7 @@ use nams_sdk::services::AnimationStateEvent;
 
 use crate::bridge::NamsFileEvent;
 use crate::constants::NAMS_C_SDK_BRIDGE_VERSION;
+use crate::loader::LoadedModule;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -173,8 +174,15 @@ impl NamsModuleCallbacks {
     }
 }
 
-pub(crate) fn register_callbacks(options: &mut InitOptions, cb: &NamsModuleCallbacks) {
-    frame::register(options, cb);
-    world::register(options, cb);
-    gameplay::register(options, cb);
+pub(crate) fn any_callback(
+    modules: &[LoadedModule],
+    pred: impl Fn(&NamsModuleCallbacks) -> bool,
+) -> bool {
+    modules.iter().any(|m| pred(&m.callbacks))
+}
+
+pub(crate) fn register_callbacks(options: &mut InitOptions, modules: &[LoadedModule]) {
+    frame::register(options, modules);
+    world::register(options, modules);
+    gameplay::register(options, modules);
 }

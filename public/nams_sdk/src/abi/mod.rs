@@ -21,6 +21,7 @@ mod plugin_api;
 mod trampolines;
 mod version;
 
+pub(crate) use host::has_game_base;
 pub use host::{
     HostApi, ModInfo, graphics_backend, host_api, is_mod_loaded, is_plugin_loaded, mod_info,
     nams_version, readable,

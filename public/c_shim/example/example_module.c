@@ -8,6 +8,7 @@ static const TextApi *g_text = NULL;
 static const ScriptApi *g_script = NULL;
 static const GraphicsApi *g_graphics = NULL;
 static const NativeMenuSettingsApi *g_settings = NULL;
+static bool g_caps_logged = false;
 
 static const char SCRIPT_MODULE[] = "ExampleMod";
 static const char SCRIPT_FUNC[] = "add";
@@ -81,16 +82,20 @@ static void on_init(void) {
             log_msg(NAMS_C_LOG_INFO, "Registered Ruby method ExampleMod.add(a, b)");
         }
     }
-    if (g_graphics != NULL && g_graphics->capabilities != NULL) {
+    if (g_settings != NULL) {
+        log_msg(NAMS_C_LOG_INFO, "Native menu settings service available");
+    }
+}
+
+static void on_frame(void) {
+    if (!g_caps_logged && g_graphics != NULL && g_graphics->capabilities != NULL) {
         GraphicsCapabilities caps;
         memset(&caps, 0, sizeof(caps));
         caps.size = (uint32_t)sizeof(caps);
         if (g_graphics->capabilities(&caps)) {
+            g_caps_logged = true;
             log_msg(NAMS_C_LOG_INFO, caps.dxr_supported ? "DXR supported" : "DXR unavailable");
         }
-    }
-    if (g_settings != NULL) {
-        log_msg(NAMS_C_LOG_INFO, "Native menu settings service available");
     }
 }
 
@@ -148,6 +153,7 @@ NAMS_EXPORT bool nams_module_init(const NamsBridge *bridge, NamsModuleCallbacks 
     callbacks->size = (uint32_t)sizeof(*callbacks);
     callbacks->bridge_version = NAMS_C_SDK_BRIDGE_VERSION;
     callbacks->on_init = on_init;
+    callbacks->on_frame = on_frame;
     callbacks->on_death = on_death;
     callbacks->on_shutdown = on_shutdown;
     return true;
