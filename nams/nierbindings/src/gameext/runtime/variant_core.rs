@@ -1,7 +1,7 @@
 use std::ffi::c_void;
 use std::marker::PhantomData;
-use std::mem::{transmute_copy, zeroed};
-use std::ptr::null;
+use std::mem::zeroed;
+use std::ptr::{from_mut, from_ref, null_mut};
 
 use crate::HasVTable;
 use crate::bindings::{
@@ -11,7 +11,8 @@ use crate::bindings::{
         lib_tr_VariantCore_find_variant_by_crc,
     },
     hap::{Action, Hap, HashedString, IsActionChildClass},
-    lib::variants::{Variant, VariantCore},
+    lib::TypeId,
+    lib::variants::{AllocateType, Variant, VariantCore},
 };
 use crate::gameext::scenestate::crc32;
 use crate::generics::{DynamicArray, pair};
@@ -41,8 +42,8 @@ impl OwnedParams {
             unsafe {
                 hap_VariantMap_put(
                     list,
-                    (&raw const entry.a).cast_mut(),
-                    (&raw const entry.b).cast_mut(),
+                    from_ref(&entry.a).cast_mut(),
+                    from_ref(&entry.b).cast_mut(),
                 );
             }
         }
@@ -88,8 +89,8 @@ impl Variant {
             unbox(
                 self.core,
                 GetTypeId_sys_String(),
-                (&raw mut text).cast(),
-                (&raw const self.id).cast_mut().cast(),
+                from_mut(&mut text).cast(),
+                from_ref(&self.id).cast_mut().cast(),
             )
         };
         held.then(|| text.to_string())
@@ -105,52 +106,92 @@ impl Variant {
         let Some(vt) = (unsafe { core.vt.as_ref() }) else {
             return false;
         };
-        type Fn = extern "C" fn(*const VariantCore, u32, *const u32) -> bool;
-        let f: Fn = unsafe { std::mem::transmute_copy(&vt.inherits_from) };
-        let id = self.id as u32;
-        f(self.core, type_id, &id)
+        unsafe {
+            (vt.inherits_from)(
+                self.core,
+                TypeId::new_unchecked(type_id),
+                from_ref(&self.id).cast_mut().cast(),
+            )
+        }
     }
 
     /// Resolves the referenced object via the variant's `vGetByID` vtable slot.
     pub fn get_by_id(&self) -> *mut c_void {
         let Some(core) = (unsafe { self.core.as_ref() }) else {
-            return std::ptr::null_mut();
+            return null_mut();
         };
         let Some(vt) = (unsafe { core.vt.as_ref() }) else {
-            return std::ptr::null_mut();
+            return null_mut();
         };
-        type Fn = extern "C" fn(*const VariantCore, *const u32) -> *mut c_void;
-        let f: Fn = unsafe { std::mem::transmute_copy(&vt.vGetByID) };
-        let id = self.id as u32;
-        f(self.core, &id)
+        unsafe { (vt.vGetByID)(self.core, from_ref(&self.id).cast_mut().cast()).cast::<c_void>() }
+    }
+
+    /// Resolves a read-only pointer to the payload via the variant's `vGetByID` vtable slot.
+    pub fn get_by_id_ref(&self) -> *const c_void {
+        let Some(core) = (unsafe { self.core.as_ref() }) else {
+            return null_mut();
+        };
+        let Some(vt) = (unsafe { core.vt.as_ref() }) else {
+            return null_mut();
+        };
+        unsafe {
+            (vt.vGetByID)(self.core, from_ref(&self.id).cast_mut().cast())
+                .cast::<c_void>()
+                .cast_const()
+        }
+    }
+
+    /// Resolves a mutable pointer to the payload via the variant's `vGetByID` vtable slot.
+    pub fn get_by_id_mut(&mut self) -> *mut c_void {
+        let Some(core) = (unsafe { self.core.as_ref() }) else {
+            return null_mut();
+        };
+        let Some(vt) = (unsafe { core.vt.as_ref() }) else {
+            return null_mut();
+        };
+        unsafe { (vt.vGetByID)(self.core, from_mut(&mut self.id).cast()).cast::<c_void>() }
     }
 }
 
 impl VariantCore {
+    /// Stores `value` through this type's `vAssignValue` slot using `allocator`.
+    ///
+    /// # Safety
+    /// `self.vt` must point to a valid `VariantCore` vtable and `value` must match this core's
+    /// value type.
+    pub unsafe fn assign_value_with_alloc(
+        &self,
+        out_variant_id: &mut u64,
+        value: *const c_void,
+        allocator: &mut AllocateType,
+    ) -> bool {
+        let Some(vt) = (unsafe { self.vt.as_ref() }) else {
+            return false;
+        };
+        unsafe {
+            (vt.vAssignValue)(
+                from_ref(self).cast_mut(),
+                from_mut(out_variant_id).cast(),
+                value.cast_mut().cast(),
+                allocator,
+            )
+        }
+    }
     /// Stores `value` through this type's assign slot and returns a variant with only the resulting id set, or `None` when the type has no vtable or the slot fails.
     ///
     /// # Safety
     /// `self.vt` must be null or point to a valid `VariantCore` vtable, `value` must match this core's expected value type, and this core's assign slot must accept a null allocator.
     pub unsafe fn assign_ref<T>(&self, value: &T) -> Option<Variant> {
-        // SAFETY: caller guarantees `self.vt` is null or points to a valid vtable.
         let vt = unsafe { self.vt.as_ref()? };
-
-        type FnVAssignRef = unsafe extern "C" fn(
-            this: *const VariantCore,
-            out_variant_id: *mut u64,
-            value: *const c_void,
-            allocator: *const c_void,
-        ) -> bool;
-
-        // SAFETY: `vAssignValue` holds the assign slot function pointer for this `VariantCore`.
-        let assign_ref_fn: FnVAssignRef = unsafe { transmute_copy(&vt.vAssignValue) };
-
-        // SAFETY: an all-zero `Variant` has null core and zero id.
         let mut result_variant: Variant = unsafe { zeroed() };
-        let value_ptr = value as *const T as *const c_void;
-
-        // SAFETY: caller guarantees `value` matches this core's type and a null allocator is valid.
-        let success = unsafe { assign_ref_fn(self, &mut result_variant.id, value_ptr, null()) };
+        let success = unsafe {
+            (vt.vAssignValue)(
+                from_ref(self).cast_mut(),
+                from_mut(&mut result_variant.id).cast(),
+                from_ref(value).cast_mut().cast(),
+                null_mut(),
+            )
+        };
 
         if success { Some(result_variant) } else { None }
     }

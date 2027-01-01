@@ -183,6 +183,7 @@ Source: [behaviorext.rs](../../../../nams/nierbindings/src/gameext/object/behavi
 | `const fn cBone::world_matrix(&self) -> Matrix4x4f` | World-space 4x4 transform matrix assembled from this bone's world axes and position. |
 | `const fn cBone::set_world_matrix(&mut self, mat: Matrix4x4f)` | Writes `mat`'s four rows into this bone's world axes and position. |
 | `fn cModelBoneInfo::bone_index(&self, bone_id: u16) -> Option<usize>` | The index into the bones of the bone with part number `bone_id`, as the model's bone index translation table resolves it. |
+| `fn cModelBoneInfo::translated_bone_index(&self, bone_id: u16) -> Option<usize>` | The index the model's bone index translation table holds for part number `bone_id`, not checked against the number of bones; `None` when the table has no entry for it. |
 | `fn cModelBoneInfo::bone_ids(&self) -> Vec<(u16, usize)>` | Every part number the bone index translation table resolves, with the index of its bone, in ascending part number order. Reads the table entries `Self::bone_index` reads for these part numbers and no others. |
 | `fn cModelBoneInfo::update_bone_world_positions(&mut self, root_bone: &mut cBoneExt, mat_col: &Matrix4x4f)` | Recomputes world-space bone transforms from `root_bone` and `mat_col`. |
 | `fn ModelInfoExt::set_world_transform_uniform_scale(&mut self, mut pos: cVec4, scale: f32) -> bool` | Sets this model info's world transform position and uniform scale, returning `false` when no `ModelInfo` is attached. |

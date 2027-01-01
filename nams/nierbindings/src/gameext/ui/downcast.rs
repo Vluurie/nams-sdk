@@ -18,6 +18,20 @@ impl UIAppWorkBase {
             _ => vtable == T::vtable_address(),
         }
     }
+
+    /// `Some(self as T)` when the UI's class is `T` or derives from it.
+    pub fn downcast<T: UiClass>(&self) -> Option<&T> {
+        self.is_a::<T>()
+            .then(|| unsafe { &*(self as *const Self).cast::<T>() })
+    }
+
+    /// Mutable [`UIAppWorkBase::downcast`].
+    pub fn downcast_mut<T: UiClass>(&mut self) -> Option<&mut T> {
+        if !self.is_a::<T>() {
+            return None;
+        }
+        Some(unsafe { &mut *(self as *mut Self).cast::<T>() })
+    }
 }
 
 impl UiRef<'_> {

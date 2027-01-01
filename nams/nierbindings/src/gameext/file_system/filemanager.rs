@@ -789,4 +789,20 @@ impl cFmerge {
         // SAFETY: the caller vouches for both pointers.
         unsafe { Hw_cFmerge_Set(self, dat, dtt) }
     }
+
+    /// Opens a nested `.dat`/`.dtt` sub-container by file names inside `self`.
+    ///
+    /// # Safety
+    /// `self` must reference a live archive whose sub-archive buffers stay valid while used.
+    pub unsafe fn open_sub_container(&self, evn_name: &str, evt_name: &str) -> Option<cFmerge> {
+        // SAFETY: caller vouches for `self`.
+        let dat = unsafe { self.get_game_file_parts::<DATHeader>(evn_name) }?.as_ptr();
+        let dtt = unsafe { self.get_game_file_parts::<DATHeader>(evt_name) }
+            .map_or(null_mut(), NonNull::as_ptr);
+        // SAFETY: zeroed `cFmerge` is valid before setting `dat`/`dtt`.
+        let mut out: cFmerge = unsafe { zeroed_unchecked() };
+        out.dat = dat;
+        out.dtt = dtt;
+        Some(out)
+    }
 }

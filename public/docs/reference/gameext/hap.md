@@ -21,6 +21,7 @@ Source: [action.rs](../../../../nams/nierbindings/src/gameext/hap/action.rs)
 | `fn Action::node(&self) -> Option<&'static HapActionNode>` | The node of the action's class. |
 | `fn Action::reset(&mut self)` | Resets the action to its start state. |
 | `fn Action::set_state(&mut self, key: hap_action_state, value: i32) -> bool` | Sets and signals the action's state by crc and value; false when unchanged. |
+| `fn Action::set_state_value(&mut self, value: i32) -> bool` | Updates the numeric state value on this action; returns false when unchanged. |
 | `fn Action::set_state_named(&mut self, name: &str, value: i32) -> bool` | Interns `name` and sets and signals the action's state; false when unchanged. |
 | `struct ActionState` | The state an action is in: the crc of the state's name and its value. |
 | `struct ActionRef` | An action, readable while the token is borrowed. |
@@ -103,6 +104,7 @@ Source: [conditions.rs](../../../../nams/nierbindings/src/gameext/hap/conditions
 | `fn MultiConditionMixin::is_empty(&self) -> bool` | Whether the list holds no condition targeting a resolved object. |
 | `fn MultiConditionMixin::reset(&mut self)` | Clears the latched pass flag on every condition in the list. |
 | `fn MultiConditionMixin::check(&mut self) -> bool` | Evaluates the condition list according to its combine mode, latching passed items. |
+| `fn MultiConditionMixin::is_ok(&self) -> bool` | Reports whether this condition list is currently satisfied without re-evaluating items. |
 | `enum ConditionNow` | What the target of a condition reports now. |
 | `struct ConditionView` | What one condition asks. |
 | `struct ActionConditions` | The conditions an action carries. |
@@ -139,7 +141,69 @@ Source: [cutscene.rs](../../../../nams/nierbindings/src/gameext/hap/cutscene.rs)
 
 | Item | What it does |
 | --- | --- |
+| `struct PhaseEventActionRef` | Borrowed read-only view of a `PhaseEventAction`. |
+| `fn PhaseEventActionRef::action(&self) -> ActionRef<'t>` | Underlying generic `ActionRef` view. |
+| `fn PhaseEventActionRef::event_no(&self) -> i32` | Authored event number on this action. |
+| `fn PhaseEventActionRef::event_id(&self) -> EventId` | Resolved primary event identifier. |
+| `fn PhaseEventActionRef::event_type(&self) -> PhaseEventType` | Asset lookup mode (`normal`, `phase`, or `room`). |
+| `fn PhaseEventActionRef::start_type(&self) -> PhaseEventStartType` | Automatic loading and playback trigger mode. |
+| `fn PhaseEventActionRef::release_when_leave_load_area(&self) -> bool` | Whether leaving the load area releases preloaded data. |
+| `fn PhaseEventActionRef::override_leave_area_check(&self) -> bool` | Whether the leave-area release check is currently bypassed. |
+| `fn PhaseEventActionRef::preload_slots(&self) -> [(i32, EventId); 3]` | Three optional preload `(read_event_type, event_id)` slots. |
+| `fn PhaseEventActionRef::start_specific_sub_phase(&self) -> bool` | Whether playback is gated on matching `Self::sub_phase`. |
+| `fn PhaseEventActionRef::sub_phase(&self) -> String` | Sub-phase filter name string. |
+| `fn PhaseEventActionRef::is_finished(&self) -> bool` | Whether the action has finished executing. |
+| `fn PhaseEventActionRef::connect_type(&self) -> PhaseEventConnectType` | Transition mode executed before playback starts. |
+| `fn PhaseEventActionRef::connect_walk_dist(&self) -> f32` | Walk distance used when `Self::connect_type` is walk-in. |
+| `fn PhaseEventActionRef::connect_walk_caption_wait(&self) -> f32` | Caption wait duration used during walk-in connect. |
+| `fn PhaseEventActionRef::is_stop_sequence_triggered(&self) -> bool` | Whether the stop sequence has been triggered on this action. |
+| `fn PhaseEventActionRef::stops_overlays(&self) -> bool` | Whether starting this cutscene closes active message windows and conversations. |
+| `fn PhaseEventActionRef::black_time(&self) -> f32` | Pre-cutscene fade-to-black duration in seconds. |
+| `fn PhaseEventActionRef::black_fade_total_time(&self) -> f32` | Total duration of the active black fade timer. |
+| `fn PhaseEventActionRef::black_fade_timer(&self) -> f32` | Remaining seconds on the black fade timer. |
+| `fn PhaseEventActionRef::noise_time(&self) -> f32` | Pre-cutscene noise overlay duration in seconds. |
+| `fn PhaseEventActionRef::noise_effect_started(&self) -> bool` | Whether the pre-cutscene noise effect has started. |
+| `fn PhaseEventActionRef::noise_effect_total_time(&self) -> f32` | Total duration of the active noise effect timer. |
+| `fn PhaseEventActionRef::noise_effect_timer(&self) -> f32` | Remaining seconds on the noise effect timer. |
+| `fn PhaseEventActionRef::fade_id(&self) -> i32` | Active screen fade handle owned by this action, or negative when unused. |
+| `fn PhaseEventActionRef::is_data_released(&self) -> bool` | Whether preloaded cutscene data has been released. |
+| `fn PhaseEventActionRef::caption_wait_total_time(&self) -> f32` | Total wait duration for caption-connect mode. |
+| `fn PhaseEventActionRef::caption_wait_timer(&self) -> f32` | Remaining wait timer for caption-connect mode. |
+| `fn PhaseEventActionRef::caption_sequence_state(&self) -> i32` | State machine step for caption-connect mode. |
+| `fn PhaseEventActionRef::previous_state(&self) -> hap_action_state` | Action state prior to the latest transition. |
+| `fn PhaseEventActionRef::start_fade(&self) -> bool` | Whether the gentle start fade is enabled. |
+| `fn PhaseEventActionRef::fade_phase(&self) -> i32` | Phase group checked for `Self::start_fade`. |
+| `fn PhaseEventActionRef::fade_sub_phase(&self) -> String` | Sub-phase name checked for `Self::start_fade`. |
+| `fn PhaseEventActionRef::is_playing(&self) -> bool` | Whether this action currently tracks active cutscene playback. |
+| `fn PhaseEventActionRef::next_action(&self) -> Option<PhaseEventActionRef<'t>>` | Next linked cutscene action in the chain, if any. |
+| `struct PhaseEventActionMut` | Borrowed mutable view of a `PhaseEventAction`. |
+| `fn PhaseEventActionMut::as_ref(&self) -> PhaseEventActionRef<'_>` | Read-only view of this cutscene action. |
+| `fn PhaseEventActionMut::set_event_no(&mut self, event_no: i32)` | Sets the authored event number. |
+| `fn PhaseEventActionMut::set_event_type(&mut self, event_type: PhaseEventType)` | Sets the asset lookup mode (`normal`, `phase`, or `room`). |
+| `fn PhaseEventActionMut::set_start_type(&mut self, start_type: PhaseEventStartType)` | Sets the automatic trigger mode. |
+| `fn PhaseEventActionMut::set_release_when_leave_load_area(&mut self, release: bool)` | Sets whether leaving the load area releases preloaded data. |
+| `fn PhaseEventActionMut::set_connect_type(&mut self, connect_type: PhaseEventConnectType)` | Sets the pre-playback connect mode. |
+| `fn PhaseEventActionMut::set_connect_walk_dist(&mut self, dist: f32)` | Sets the walk-in connect distance. |
+| `fn PhaseEventActionMut::set_connect_walk_caption_wait(&mut self, wait: f32)` | Sets the walk-in connect caption wait duration. |
+| `fn PhaseEventActionMut::set_stops_overlays(&mut self, stop: bool)` | Sets whether starting playback clears active overlays and conversations. |
+| `fn PhaseEventActionMut::set_black_time(&mut self, seconds: f32)` | Sets the pre-playback fade-to-black duration in seconds. |
+| `fn PhaseEventActionMut::set_noise_time(&mut self, seconds: f32)` | Sets the pre-playback noise overlay duration in seconds. |
+| `fn PhaseEventActionMut::set_start_fade(&mut self, enabled: bool)` | Sets whether the gentle start fade is enabled. |
+| `fn PhaseEventActionMut::set_fade_phase(&mut self, phase: i32)` | Sets the phase group checked for `PhaseEventActionRef::start_fade`. |
+| `fn PhaseEventActionMut::resolve_data_ids(&mut self)` | Recomputes resolved primary and preload `EventId` values from the action fields. |
+| `fn PhaseEventActionMut::load(self) -> bool` | Runs the `LOAD` command on this cutscene action. |
+| `fn PhaseEventActionMut::play(self) -> bool` | Runs the `PLAY` command on this cutscene action. |
+| `fn PhaseEventActionMut::play_imm(self) -> bool` | Runs the immediate `PLAY_IMM` command on this cutscene action. |
+| `fn PhaseEventActionMut::pause(self) -> bool` | Runs the `PAUSE` command on this cutscene action. |
+| `fn PhaseEventActionMut::resume(self) -> bool` | Runs the `RESUME` command on this cutscene action. |
+| `fn PhaseEventActionMut::stop(self) -> bool` | Runs the `STOP` command on this cutscene action. |
+| `fn PhaseEventActionMut::release_data(self) -> bool` | Releases preloaded event data when not blocked by active playback states. |
+| `fn ActionRef::as_phase_event(self) -> Option<PhaseEventActionRef<'t>>` | Views this action as a `PhaseEventActionRef` when it is a cutscene action. |
+| `fn ActionMut::as_phase_event(&mut self) -> Option<PhaseEventActionMut<'_>>` | Views this action as a mutable `PhaseEventActionMut` when it is a cutscene action. |
 | `fn ActionMut::stop_cutscene(self) -> bool` | Runs the `STOP` command of a cutscene action: the playing event is stopped and its skip is requested, as when a list sends the command. `false` unless the action is a cutscene action that plays or is paused. Consumes the view, since the command sets and signals the action's state. |
+| `fn phase_event_queue(_scene: &Scene<'_>) -> Vec<Puid>` | Returns the queued cutscene action PUIDs waiting in the global phase event queue. |
+| `fn clear_phase_event_queue(_scene: &mut Scene<'_>)` | Clears all pending cutscene action PUIDs from the global phase event queue. |
+| `fn play_queued_phase_event(_scene: &mut Scene<'_>)` | Dequeues and starts the next cutscene action in the global phase event queue. |
 | `fn skip_cutscenes(scene: &mut Scene<'_>) -> usize` | Sends `STOP` to every cutscene action that plays or is paused, and returns how many took it. |
 
 ## `nierbindings::gameext::hap::document`
@@ -493,6 +557,8 @@ Source: [mixins.rs](../../../../nams/nierbindings/src/gameext/hap/mixins.rs)
 | Item | What it does |
 | --- | --- |
 | `unsafe trait ActionMixinClass` | A mixin class an action's mixin list can be searched for. Safety: `Self` is `repr(C)` and starts with `Mixin_Action`, and every mixin whose type check accepts `ActionMixinClass::type_id` is a `Self`. |
+| `fn CommandsMixin::send(&mut self) -> i32` | Dispatches all commands owned by this mixin. |
+| `fn CommandsMixin::reset(&mut self)` | Resets the dispatch state of all commands owned by this mixin. |
 | `fn Mixin_ClassClass::is(&self, type_id: TypeId) -> bool` | Whether the mixin is of the class with `type_id` or built on it, by its own type check; `false` for a mixin without a vtable. |
 | `fn Mixin_Action::is(&self, type_id: TypeId) -> bool` | Whether the mixin is of the class with `type_id` or built on it, by its own type check; `false` for a mixin without a vtable. |
 | `unsafe fn Mixin_Action::link_to(&mut self, action: &mut Action)` | Links the mixin into `action`'s mixin list. Safety: The mixin is part of `action`, has its class's vtable, and is neither moved nor freed while the action lives. |
@@ -510,6 +576,7 @@ Source: [mixins.rs](../../../../nams/nierbindings/src/gameext/hap/mixins.rs)
 | `fn ActionAreaMixin::label(&self) -> Option<String>` | The XML element name of this area mixin, when set. |
 | `fn ActionAreas::is_hit(&self, mut pos: cVec4) -> bool` | Whether `pos` lies inside any of the areas: the game's own hit test. A hit on areas with a layer claims that layer's trigger slot, as the game's own test does. |
 | `fn ActionAreas::contains_point(&self, point: [f32; 3]) -> bool` | True if `point` lies inside this area set. |
+| `fn ActionAreas::is_player_hit(&self, _scene: &mut Scene<'_>) -> bool` | Whether the controlled player currently lies inside any of these areas. |
 | `fn ActionAreas::shapes(&self) -> impl Iterator<Item = &Area>` | Each geometric shape owned directly by this area set. |
 | `fn ActionAreas::contains_point_readonly(&self, pos: cVec4) -> bool` | Whether `pos` lies inside any owned shape without mutating trigger slots. |
 | `fn ActionAreas::get_link_code(&self) -> u32` | The type id of the mixin the areas' link names; 0 when they link nothing. |
@@ -614,6 +681,7 @@ Source: [system.rs](../../../../nams/nierbindings/src/gameext/hap/system.rs)
 | `fn HapSystem::classes(self) -> impl Iterator<Item = ActionClass<'t>>` | Every registered action class, the last registered first. |
 | `fn HapSystem::class_by_type_id(self, type_id: u32) -> Option<ActionClass<'t>>` | The registered action class with the type id `type_id`, `None` when no class has it. |
 | `fn HapSystem::class_by_name(self, name: &str) -> Option<ActionClass<'t>>` | The class registered under `name`, the tag an action's `<code>` names in a file. |
+| `fn TalkMan::end_talk(&mut self) -> bool` | Ends the current talk session cleanly. |
 
 ## `nierbindings::gameext::hap::token`
 

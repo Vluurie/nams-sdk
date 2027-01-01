@@ -235,7 +235,11 @@ impl cHighMapController {
             }
             node = info.next;
         }
-        false
+        self.grid_infos().iter().any(|slot| {
+            slot.grid_load_state == GridState::STABLE
+                && slot.current_grid_id >= 0
+                && slot.current_grid_id as u32 == grid
+        })
     }
 }
 

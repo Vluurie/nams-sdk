@@ -6,7 +6,9 @@ use std::ffi::{CStr, CString};
 use std::fmt::{Debug, Display, Formatter, Result as FmtResult};
 use std::hash::{Hash, Hasher};
 use std::mem::{ManuallyDrop, transmute};
-use std::ptr::{NonNull, from_ref, null_mut};
+use std::ptr::{NonNull, addr_of, addr_of_mut, from_ref, null_mut};
+
+use windows::Win32::System::Threading::{EnterCriticalSection, LeaveCriticalSection};
 
 use nams_sdk_derive::with_unchecked;
 
@@ -17,7 +19,7 @@ use crate::bindings::funcgen::Funcs::{
     lib_HashedString_new_by_quest_id,
 };
 use crate::bindings::app::QuestId;
-use crate::bindings::hap::{HashedString, HashedStringInner, crc};
+use crate::bindings::hap::{HashedString, HashedStringInner, TreeState, crc};
 use crate::game_globals;
 use crate::gameext::scenestate::{crc32, crc32_bytes};
 use crate::gameext::threads::CanTouchEntities;
@@ -30,6 +32,47 @@ pub struct HashedStr {
 }
 
 impl HashedStr {
+    /// Looks up `bytes` in the hashed string pool without inserting a new entry; `None` if absent.
+    pub fn find_existing_bytes(bytes: &[u8]) -> Option<Self> {
+        let key = crc32_bytes(bytes);
+        let map = &mut *game_globals().m_map;
+        // SAFETY: `map.CRITICAL_SECTION` is initialized before pool access and released on exit.
+        unsafe { EnterCriticalSection(&mut map.CRITICAL_SECTION) };
+        let mut cur = map.scene_state.name.inner;
+        let mut found: *mut HashedStringInner = null_mut();
+        // SAFETY: RB-tree nodes remain valid while `map.CRITICAL_SECTION` is held; pool nodes are 4-byte aligned.
+        while !cur.is_null() && unsafe { (*cur).data_state } == TreeState::HAS_DATA {
+            let node_crc = u32::from(unsafe { addr_of!((*cur).crc).read_unaligned() });
+            if node_crc < key {
+                cur = unsafe { addr_of!((*cur).right.inner).read_unaligned() };
+            } else {
+                found = cur;
+                cur = unsafe { addr_of!((*cur).left.inner).read_unaligned() };
+            }
+        }
+        let result = if !found.is_null()
+            && unsafe { (*found).data_state } == TreeState::HAS_DATA
+            && u32::from(unsafe { addr_of!((*found).crc).read_unaligned() }) == key
+        {
+            // SAFETY: `map.CRITICAL_SECTION` is held while incrementing `refCount` on the live node.
+            unsafe {
+                let rc = addr_of_mut!((*found).refCount);
+                rc.write_unaligned(rc.read_unaligned().wrapping_add(1));
+            }
+            NonNull::new(found).map(|node| Self { node })
+        } else {
+            None
+        };
+        // SAFETY: matches the `EnterCriticalSection` call above on this thread.
+        unsafe { LeaveCriticalSection(&mut map.CRITICAL_SECTION) };
+        result
+    }
+
+    /// Looks up `text` in the hashed string pool without inserting a new entry; `None` if absent.
+    pub fn find_existing(text: &str) -> Option<Self> {
+        Self::find_existing_bytes(text.as_bytes())
+    }
+
     /// Interns `text` and takes one reference to it; `None` for a text with a NUL byte and while the pool hands out no string. Texts with the same CRC-32 share one string, the one interned first.
     #[allow(deprecated)]
     pub fn new(text: &str) -> Option<Self> {

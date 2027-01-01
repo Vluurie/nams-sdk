@@ -2,17 +2,20 @@
 
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
+use std::ffi::CStr;
 use std::marker::PhantomData;
 use std::ptr::NonNull;
 
+use crate::CStrPtr;
 use crate::CCharArrayExt;
 use crate::bindings::BOOL;
 use crate::bindings::UI::{ShopMenu, ShopMenuMode};
 use crate::bindings::cModel::Behavior::BAB::EItemId;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    AddItemOrChip, GetItemPrice, UIShopMenu_CalcDiscountedItemPrice, UIShopMenu_CanTransactItem,
-    UIShopMenu_CanUpgradePod, UIShopMenu_CanUpgradeWeapon, UIShopMenu_GetMaxAffordableBuyCount,
+    AddItemOrChip, GetItemPrice, OpenShop, UIShopMenu_CalcDiscountedItemPrice,
+    UIShopMenu_CanTransactItem, UIShopMenu_CanUpgradePod, UIShopMenu_CanUpgradeWeapon,
+    UIShopMenu_GetMaxAffordableBuyCount,
 };
 use crate::game_globals;
 use crate::gameext::threads::{CanTouchUi, Scene};
@@ -234,4 +237,11 @@ impl ShopMenu {
         // SAFETY: `self` is a live exclusively borrowed `ShopMenu`.
         unsafe { AddItemOrChip(self, item_id) };
     }
+}
+
+/// Opens the shop menu identified by `name`.
+#[allow(deprecated)]
+pub fn open_shop_by_name(name: &CStr) {
+    // SAFETY: `name` is NUL-terminated for the duration of the call.
+    unsafe { OpenShop(name.as_cptr()) };
 }

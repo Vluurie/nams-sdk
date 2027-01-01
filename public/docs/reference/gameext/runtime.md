@@ -19,6 +19,7 @@ Source: [game_state.rs](../../../../nams/nierbindings/src/gameext/runtime/game_s
 | `fn scene_fade_color() -> u32` | Packed fade color stored on the scene manager. |
 | `fn scene_fade_id() -> i32` | Identifier of the active scene fade, or a negative sentinel when none is active. |
 | `fn in_cutscene() -> bool` | True while the `STA_EVENT` or the `STA_SOFT_EVENT` state flag is set. |
+| `fn colosseum_score() -> i32` | Current colosseum score. |
 | `fn GameFlagSets::has_state_flags(&self, flags: STA_FLAGS_BITS_0) -> bool` | Whether every flag of `flags` is set among the first state flags. |
 | `fn GameFlagSets::set_state_flags(&mut self, flags: STA_FLAGS_BITS_0, enabled: bool)` | Sets every flag of `flags` among the first state flags when `enabled`, clears them otherwise; the other flags stay as they are. |
 | `fn GameFlagSets::has_state_flags_1(&self, flags: STA_FLAGS_BITS_1) -> bool` | Whether every flag of `flags` is set among the second state flags. |
@@ -27,6 +28,11 @@ Source: [game_state.rs](../../../../nams/nierbindings/src/gameext/runtime/game_s
 | `fn GameFlagSets::set_stop_flags(&mut self, flags: STOP_FLAGS_BITS_0, enabled: bool)` | Sets every flag of `flags` among the first stop flags when `enabled`, clears them otherwise; the other flags stay as they are. |
 | `fn GameFlagSets::has_game_flags(&self, flags: GAME_FLAGS_BITS_1) -> bool` | Whether every flag of `flags` is set among the second game flags. |
 | `fn GameFlagSets::set_game_flags(&mut self, flags: GAME_FLAGS_BITS_1, enabled: bool)` | Sets every flag of `flags` among the second game flags when `enabled`, clears them otherwise; the other flags stay as they are. |
+| `fn GameFlagSets::set_stop_flag_bit(&mut self, bit_idx: u32, on: bool)` | Sets or clears bit `bit_idx` across `STOP_FLAGS_0..=STOP_FLAGS_2`. |
+| `fn GameFlagSets::set_sta_flag_bit(&mut self, bit_idx: u32, on: bool)` | Sets or clears bit `bit_idx` across `STA_FLAGS_0..=STA_FLAGS_2`. |
+| `fn GameFlagSets::set_graphic_flag_bit(&mut self, bit_idx: u32, on: bool)` | Sets or clears bit `bit_idx` across `GRAPHIC_FLAGS_0..=GRAPHIC_FLAGS_2`. |
+| `fn GameFlagSets::set_game_flag_bit(&mut self, bit_idx: u32, on: bool)` | Sets or clears bit `bit_idx` across `GAME_FLAGS_1..=GAME_FLAGS_2`. |
+| `fn DispFlagSet::set_disp_flag_bit(&mut self, bit_idx: u32, on: bool)` | Sets or clears bit `bit_idx` across `DISP_FLAGS_0..=DISP_FLAGS_1`. |
 | `fn can_read_player_data() -> bool` | Whether it is safe to read player data (position, transform, etc.). Returns false during loading screens, title/START phase, and loading phases (0xFXX) — except the debug room (0xFA0/START). |
 | `fn can_render_primitives() -> bool` | Whether primitive overlays can be drawn in the current state. Returns false during loading phases `0xFXX` (except the debug room `0xFA0/START`), cutscenes, loading screens, and non-map menu tabs. |
 | `fn input_disabled() -> bool` | Whether player input is currently disabled. |
@@ -55,6 +61,8 @@ Source: [hashed_str.rs](../../../../nams/nierbindings/src/gameext/runtime/hashed
 | Item | What it does |
 | --- | --- |
 | `struct HashedStr` | One owned reference to a string of the hashed string pool; the string stays alive and unchanged while this value lives. |
+| `fn HashedStr::find_existing_bytes(bytes: &[u8]) -> Option<Self>` | Looks up `bytes` in the hashed string pool without inserting a new entry; `None` if absent. |
+| `fn HashedStr::find_existing(text: &str) -> Option<Self>` | Looks up `text` in the hashed string pool without inserting a new entry; `None` if absent. |
 | `fn HashedStr::new(text: &str) -> Option<Self>` | Interns `text` and takes one reference to it; `None` for a text with a NUL byte and while the pool hands out no string. Texts with the same CRC-32 share one string, the one interned first. |
 | `fn HashedStr::from_c_str(text: &CStr) -> Option<Self>` | Interns a NUL-terminated `CStr` and takes one reference to it; `None` while the pool hands out no string. |
 | `fn HashedStr::from_handle(handle: &HashedString, _token: &impl CanTouchEntities) -> Option<Self>` | Takes an own reference to the string `handle` points at; `None` for an empty handle. The token keeps the owner of `handle` from releasing it during the call. |
@@ -109,6 +117,7 @@ Source: [message_slot.rs](../../../../nams/nierbindings/src/gameext/runtime/mess
 | `fn MessageSlot::listen(&self, _scene: &Scene<'_>, priority: i32, callback: impl Fn(f32, i32) + Send + Sync + 'static) -> Option<SlotListener>` | Calls `callback` with the slot's value and frame every time this slot fires; listeners with a lower `priority` run first. Returns `None` while the slot's owner is not initialized yet. |
 | `fn MessageSlot::signal(&self, rri: &mut cRoomReadInfo)` | Delivers `rri` to every listener of this slot. |
 | `fn MessageSlot::listen(&self, _scene: &Scene<'_>, priority: i32, callback: impl Fn(&cRoomReadInfo) + Send + Sync + 'static) -> Option<SlotListener>` | Calls `callback` with the room every time this slot fires; listeners with a lower `priority` run first. Returns `None` while the slot's owner is not initialized yet. |
+| `unsafe fn MessageSlotImpl::emit_event_stopped(&mut self, id: &mut DataId, stop_reason: i32)` | Emits an event-stopped notification to connected listeners and the first handler. Safety: `self` must be a live event-stopped slot carrying callbacks matching `(DataId*, i32)`. |
 
 ## `nierbindings::gameext::runtime::ptr_chain`
 
@@ -252,6 +261,7 @@ Source: [time_scale.rs](../../../../nams/nierbindings/src/gameext/runtime/time_s
 | Item | What it does |
 | --- | --- |
 | `fn Entity::time_scale_group(&self) -> TimeScaleCategoryId` | The group whose time scale this entity follows, `Etc` when it has no time scale of its own. |
+| `fn Entity::time_scale(&mut self) -> f32` | How fast this entity runs, the scene's own factor when it has no time scale of its own. |
 | `fn Entity::assign_time_scale_group(&mut self, _scene: &mut Scene<'_>, category: TimeScaleCategoryId) -> bool` | Assigns this entity to time-scale `category`, returning `false` when the manager is absent or its pool is full. |
 | `fn Entity::set_base_time_scale(&mut self, scale: f32)` | Sets this entity's base time-scale factor before category multipliers are applied. |
 | `fn cObj::set_time_scale_group(&mut self, _scene: &mut Scene<'_>, category: TimeScaleCategoryId) -> bool` | Assigns this object's entity (or the fallback time-scale entry when detached) to `category`. |
@@ -277,6 +287,9 @@ Source: [variant_core.rs](../../../../nams/nierbindings/src/gameext/runtime/vari
 | `fn Variant::string(&self) -> Option<String>` | The variant's value as text, as its type hands it out; `None` when the type hands out none. |
 | `fn Variant::inherits_from(&self, type_id: u32) -> bool` | True when the variant's type is `type_id` or one of its ancestors (for a reference to a script object, the object's class chain is walked); false for a variant without a type. |
 | `fn Variant::get_by_id(&self) -> *mut c_void` | Resolves the referenced object via the variant's `vGetByID` vtable slot. |
+| `fn Variant::get_by_id_ref(&self) -> *const c_void` | Resolves a read-only pointer to the payload via the variant's `vGetByID` vtable slot. |
+| `fn Variant::get_by_id_mut(&mut self) -> *mut c_void` | Resolves a mutable pointer to the payload via the variant's `vGetByID` vtable slot. |
+| `unsafe fn VariantCore::assign_value_with_alloc(&self, out_variant_id: &mut u64, value: *const c_void, allocator: &mut AllocateType) -> bool` | Stores `value` through this type's `vAssignValue` slot using `allocator`. Safety: `self.vt` must point to a valid `VariantCore` vtable and `value` must match this core's value type. |
 | `unsafe fn VariantCore::assign_ref<T>(&self, value: &T) -> Option<Variant>` | Stores `value` through this type's assign slot and returns a variant with only the resulting id set, or `None` when the type has no vtable or the slot fails. Safety: `self.vt` must be null or point to a valid `VariantCore` vtable, `value` must match this core's expected value type, and this core's assign slot must accept a null allocator. |
 | `fn Variant::from_action<T: IsActionChildClass>(action: &mut T) -> Option<Self>` | A variant referring to `action` by its id, of the type registered for the action class's name hash; `None` when the action has no class node or no type is registered for it. |
 | `fn Variant::from_entity_layout(layout: &mut EntityLayout) -> Option<Self>` | A variant of type `app::EntityLayout` referring to `layout` by its scene id; `None` when that type is not registered. |

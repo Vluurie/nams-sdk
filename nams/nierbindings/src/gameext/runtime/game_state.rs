@@ -4,22 +4,23 @@
 use nams_sdk_derive::with_unchecked;
 
 use crate::bindings::Fw::MainSceneState;
-use crate::bindings::Hw::WinFocusFlags;
 use crate::bindings::GameGlobals;
+use crate::bindings::Hw::WinFocusFlags;
 use crate::bindings::Managers::PauseManagerState;
-use crate::gameext::threads::{CanReadInput, Update};
 use crate::bindings::UI::MainMenuTabs::MainMenuTab;
 use crate::bindings::app::Enums::eObj;
 use crate::bindings::cModel::TeamManagerImplement;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     IsDlcInstalled, IsTrialVersion, PauseMenu_IsInOpeningState, TestWinFocusFlags,
-    read_controller_state as game_read_controller_state,
+    get_colosseum_score, read_controller_state as game_read_controller_state,
 };
 use crate::bindings::lib::Game::{
-    DBG_FLAGS_BITS_2, GAME_FLAGS_BITS_1, GameFlagSets, STA_FLAGS_BITS_0, STA_FLAGS_BITS_1,
-    STOP_FLAGS_BITS_0,
+    DBG_FLAGS_BITS_2, DISP_FLAGS_BITS_0, DispFlagSet, GAME_FLAGS_BITS_1, GRAPHIC_FLAGS_BITS_0,
+    GRAPHIC_FLAGS_BITS_1, GRAPHIC_FLAGS_BITS_2, GameFlagSets, STA_FLAGS_BITS_0, STA_FLAGS_BITS_1,
+    STOP_FLAGS_BITS_0, STOP_FLAGS_BITS_1,
 };
+use crate::gameext::threads::{CanReadInput, Update};
 use crate::{NAMSToString, game_globals};
 
 /// The global flag sets: three words each of state, stop, graphic and game flags.
@@ -64,9 +65,24 @@ pub fn scene_fade_id() -> i32 {
 
 /// True while the `STA_EVENT` or the `STA_SOFT_EVENT` state flag is set.
 pub fn in_cutscene() -> bool {
-    (game_flags().STA_FLAGS_0
-        & (STA_FLAGS_BITS_0::STA_EVENT | STA_FLAGS_BITS_0::STA_SOFT_EVENT))
+    (game_flags().STA_FLAGS_0 & (STA_FLAGS_BITS_0::STA_EVENT | STA_FLAGS_BITS_0::STA_SOFT_EVENT))
         .any()
+}
+
+fn toggle_flag_bit(word: &mut u32, bit_idx: u32, on: bool) {
+    let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+    if on {
+        *word |= mask;
+    } else {
+        *word &= !mask;
+    }
+}
+
+/// Current colosseum score.
+#[allow(deprecated)]
+pub fn colosseum_score() -> i32 {
+    // SAFETY: reads the global colosseum score.
+    unsafe { get_colosseum_score() }
 }
 
 impl GameFlagSets {
@@ -110,6 +126,79 @@ impl GameFlagSets {
     pub fn set_game_flags(&mut self, flags: GAME_FLAGS_BITS_1, enabled: bool) {
         self.GAME_FLAGS_1.set_flag(flags, enabled);
     }
+
+    /// Sets or clears bit `bit_idx` across `STOP_FLAGS_0..=STOP_FLAGS_2`.
+    pub fn set_stop_flag_bit(&mut self, bit_idx: u32, on: bool) {
+        let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+        match bit_idx >> 5 {
+            0 => self
+                .STOP_FLAGS_0
+                .set_flag(unsafe { STOP_FLAGS_BITS_0::new_unchecked(mask) }, on),
+            1 => self
+                .STOP_FLAGS_1
+                .set_flag(unsafe { STOP_FLAGS_BITS_1::new_unchecked(mask) }, on),
+            2 => toggle_flag_bit(&mut self.STOP_FLAGS_2, bit_idx, on),
+            _ => {}
+        }
+    }
+
+    /// Sets or clears bit `bit_idx` across `STA_FLAGS_0..=STA_FLAGS_2`.
+    pub fn set_sta_flag_bit(&mut self, bit_idx: u32, on: bool) {
+        let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+        match bit_idx >> 5 {
+            0 => self
+                .STA_FLAGS_0
+                .set_flag(unsafe { STA_FLAGS_BITS_0::new_unchecked(mask) }, on),
+            1 => self
+                .STA_FLAGS_1
+                .set_flag(unsafe { STA_FLAGS_BITS_1::new_unchecked(mask) }, on),
+            2 => toggle_flag_bit(&mut self.STA_FLAGS_2, bit_idx, on),
+            _ => {}
+        }
+    }
+
+    /// Sets or clears bit `bit_idx` across `GRAPHIC_FLAGS_0..=GRAPHIC_FLAGS_2`.
+    pub fn set_graphic_flag_bit(&mut self, bit_idx: u32, on: bool) {
+        let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+        match bit_idx >> 5 {
+            0 => self
+                .GRAPHIC_FLAGS_0
+                .set_flag(unsafe { GRAPHIC_FLAGS_BITS_0::new_unchecked(mask) }, on),
+            1 => self
+                .GRAPHIC_FLAGS_1
+                .set_flag(unsafe { GRAPHIC_FLAGS_BITS_1::new_unchecked(mask) }, on),
+            2 => self
+                .GRAPHIC_FLAGS_2
+                .set_flag(unsafe { GRAPHIC_FLAGS_BITS_2::new_unchecked(mask) }, on),
+            _ => {}
+        }
+    }
+
+    /// Sets or clears bit `bit_idx` across `GAME_FLAGS_1..=GAME_FLAGS_2`.
+    pub fn set_game_flag_bit(&mut self, bit_idx: u32, on: bool) {
+        let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+        match bit_idx >> 5 {
+            0 => self
+                .GAME_FLAGS_1
+                .set_flag(unsafe { GAME_FLAGS_BITS_1::new_unchecked(mask) }, on),
+            1 => toggle_flag_bit(&mut self.GAME_FLAGS_2, bit_idx, on),
+            _ => {}
+        }
+    }
+}
+
+impl DispFlagSet {
+    /// Sets or clears bit `bit_idx` across `DISP_FLAGS_0..=DISP_FLAGS_1`.
+    pub fn set_disp_flag_bit(&mut self, bit_idx: u32, on: bool) {
+        let mask = 0x8000_0000u32 >> (bit_idx & 0x1f);
+        match bit_idx >> 5 {
+            0 => self
+                .DISP_FLAGS_0
+                .set_flag(unsafe { DISP_FLAGS_BITS_0::new_unchecked(mask) }, on),
+            1 => toggle_flag_bit(&mut self.DISP_FLAGS_1, bit_idx, on),
+            _ => {}
+        }
+    }
 }
 
 /// Whether it is safe to read player data (position, transform, etc.).
@@ -136,7 +225,8 @@ pub fn can_render_primitives() -> bool {
     let subphase = &globals.currentGlobalePhase.subPhase;
     let sta_flags = globals.g_GameFlagSets.STA_FLAGS_0;
     let is_loading = globals.SCENE_MANAGER.scene_state == MainSceneState::STATE_LOADINGSCREEN;
-    let is_menu_blocking = *globals.g_Menu_State_Open && *globals.curMainMenuTab != MainMenuTab::Map;
+    let is_menu_blocking =
+        *globals.g_Menu_State_Open && *globals.curMainMenuTab != MainMenuTab::Map;
 
     let is_debug_room = phase_group == 0xFA0 && subphase.to_string() == "START";
     let is_renderable_phase = (phase_group & 0xF00) != 0xF00 || is_debug_room;
@@ -198,7 +288,9 @@ pub fn test_win_focus_flags(mask: WinFocusFlags) -> WinFocusFlags {
 #[with_unchecked]
 pub fn pause_or_equip_menu_open(_input: &impl CanReadInput) -> bool {
     // SAFETY: caller upholds thread invariants for reading the pause-manager state scalar.
-    let state = unsafe { *((*GameGlobals::ptr()).SET_PAUSE_MENU_OPTION.as_ptr() as *const PauseManagerState) };
+    let state = unsafe {
+        *((*GameGlobals::ptr()).SET_PAUSE_MENU_OPTION.as_ptr() as *const PauseManagerState)
+    };
     state == PauseManagerState::STATE_OPEN_MENU || state == PauseManagerState::STATE_EQUIP_OPTIONS
 }
 
@@ -251,6 +343,7 @@ pub fn team_manager() -> Option<&'static mut TeamManagerImplement> {
     // SAFETY: global points to the scene-owned team manager when non-null.
     unsafe { ptr.as_mut() }
 }
+
 
 impl GameGlobals {
     /// Whether this build is running in trial mode.

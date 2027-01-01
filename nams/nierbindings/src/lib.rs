@@ -662,12 +662,6 @@ impl Debug for HandleContentTableEntry {
     }
 }
 
-impl Debug for RankingWorkRequest {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RankingWorkRequest").finish_non_exhaustive()
-    }
-}
-
 static mut MOD_HEAP: cHeapInfo = cHeapInfo::new();
 static mut INITED: bool = false;
 
@@ -695,13 +689,13 @@ pub fn mod_heap() -> &'static mut cHeapInfo {
     unsafe { &mut *ptr }
 }
 
+#[allow(deprecated)]
 use bindings::funcgen::Funcs::memfree as memfree_binding;
 use bindings::{
     GAME_GLOBALS,
     Hw::{EMemDeviceType, cHeapInfo},
     cModel::Entity::EntityList,
     hap::{HandleContentTableEntry, HapGroupRootEntry},
-    online::RankingWorkRequest,
 };
 use bytemuck::cast_slice;
 use encoding_rs::SHIFT_JIS;
@@ -936,10 +930,13 @@ impl fmt::Display for StringDecodeError {
 impl std::error::Error for StringDecodeError {}
 
 impl cstr {
-    pub fn to_string(&self) -> Result<String, StringDecodeError> {
+    pub fn as_c_str(&self) -> &CStr {
         let ptr = self as *const cstr as *const std::ffi::c_char;
+        unsafe { CStr::from_ptr(ptr) }
+    }
 
-        let bytes = unsafe { CStr::from_ptr(ptr).to_bytes() };
+    pub fn to_string(&self) -> Result<String, StringDecodeError> {
+        let bytes = self.as_c_str().to_bytes();
 
         if bytes.is_empty() {
             return Ok(String::new());
@@ -961,8 +958,7 @@ impl cstr {
     /// Decode this C string as ANSI-codepage (ACP) bytes — the encoding the game's
     /// `FindFirstFileA`/`CreateFileA` loader stores dir/file names in.
     pub fn to_string_acp(&self) -> String {
-        let ptr = self as *const cstr as *const std::ffi::c_char;
-        let bytes = unsafe { CStr::from_ptr(ptr).to_bytes() };
+        let bytes = self.as_c_str().to_bytes();
         string_from_acp(bytes)
     }
 }
@@ -972,6 +968,7 @@ impl cstr {
 ///
 /// # Safety
 /// `addr` must point to a valid allocation of `size` bytes owned by the caller and not used after freeing.
+#[allow(deprecated)]
 pub unsafe fn memfree<T>(addr: &mut T, size: usize) {
     unsafe { memfree_binding(addr as *mut T as *mut (), size as u64) }
 }
@@ -1094,6 +1091,11 @@ impl<const N: usize> CStrBuf<N> {
 
     pub fn as_mut_cptr(&mut self) -> *mut cstr {
         self.0.as_mut_ptr() as *mut cstr
+    }
+
+    /// Copies `src` into the buffer as a NUL-terminated byte string, truncating to fit and zeroing any trailing bytes.
+    pub fn set_from_bytes(&mut self, src: &[u8]) {
+        self.0.set_from_bytes(src);
     }
 
     /// Copies `src` into the buffer as a NUL-terminated string, truncating to fit and zeroing any trailing bytes.
@@ -1348,6 +1350,7 @@ pub struct c_string(CString);
 pub trait CCharArrayExt {
     fn to_str(&self) -> Result<&str, Utf8Error>;
     fn to_string_acp(&self) -> String;
+    fn set_from_bytes(&mut self, src: &[u8]);
     fn set_from_str(&mut self, src: &str);
 }
 
@@ -1379,12 +1382,16 @@ impl CCharArrayExt for [c_char] {
         string_from_acp(bytes)
     }
 
-    fn set_from_str(&mut self, src: &str) {
+    fn set_from_bytes(&mut self, src: &[u8]) {
         let len = src.len().min(self.len().saturating_sub(1));
         unsafe {
             std::ptr::write_bytes(self.as_mut_ptr(), 0, self.len());
             std::ptr::copy_nonoverlapping(src.as_ptr(), self.as_mut_ptr().cast(), len);
         }
+    }
+
+    fn set_from_str(&mut self, src: &str) {
+        self.set_from_bytes(src.as_bytes());
     }
 }
 

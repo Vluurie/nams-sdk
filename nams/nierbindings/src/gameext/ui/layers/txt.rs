@@ -98,10 +98,10 @@ impl From<&cUILayerText> for TXTLayerData {
         data.pos_y_hi = pos_y_hi;
         data.scaleX = txt.renderConfig.scaleX;
         data.scaleY = txt.renderConfig.scaleY;
-        data.alignH = (flags & u32::from(FontAlignFlags::CENTER_X)) != 0;
-        data.alignV = (flags & u32::from(FontAlignFlags::CENTER_Y)) != 0;
-        data.offset_align_x = (flags & u32::from(FontAlignFlags::OFFSET_CENTER_X)) != 0;
-        data.offset_align_y = (flags & u32::from(FontAlignFlags::OFFSET_CENTER_Y)) != 0;
+        data.alignH = u8::from((flags & u32::from(FontAlignFlags::CENTER_X)) != 0);
+        data.alignV = u8::from((flags & u32::from(FontAlignFlags::CENTER_Y)) != 0);
+        data.offset_align_x = u8::from((flags & u32::from(FontAlignFlags::OFFSET_CENTER_X)) != 0);
+        data.offset_align_y = u8::from((flags & u32::from(FontAlignFlags::OFFSET_CENTER_Y)) != 0);
         data.isEnabled = (flags & FLAG_ENABLED) != 0;
         data.unknown_0x45 = txt.renderState.unknown_0x50 != 0;
         data.center_lines = (flags & u32::from(FontAlignFlags::CENTER_LINES)) != 0;
@@ -132,16 +132,16 @@ impl cUILayerText {
         self.renderConfig.scaleY = data.scaleY;
 
         let mut flags = 0u32;
-        if data.alignH {
+        if data.alignH != 0 {
             flags |= u32::from(FontAlignFlags::CENTER_X);
         }
-        if data.alignV {
+        if data.alignV != 0 {
             flags |= u32::from(FontAlignFlags::CENTER_Y);
         }
-        if data.offset_align_x {
+        if data.offset_align_x != 0 {
             flags |= u32::from(FontAlignFlags::OFFSET_CENTER_X);
         }
-        if data.offset_align_y {
+        if data.offset_align_y != 0 {
             flags |= u32::from(FontAlignFlags::OFFSET_CENTER_Y);
         }
         if data.isEnabled {

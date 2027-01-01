@@ -1,5 +1,7 @@
 //! Message windows: the text windows of `cUIMessageWindowManager` that scripts write lines and selections to.
 
+use std::ptr::from_mut;
+
 use crate::bindings::UI::{
     SpeakerIndex, cUICenterMessageWindow, cUIMessageWindow, cUIMessageWindowManager,
     cUINormalMessageWindow, cUINovelWindow, cUIPlayableMessageWindow, cUIPodTalkWindow,
@@ -7,8 +9,14 @@ use crate::bindings::UI::{
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    cUIMessageWindowManager_AbortAllWindows, cUIMessageWindow_vIsBlockedByFade,
-    cUIMessageWindow_vIsWorkActive, cUIMessageWindow_vSetWindowAlpha,
+    PromptManager_fade, PromptManager_kill_pod_talk, PromptManager_set_default_talk_range,
+    PromptManager_set_talk_range, cUIMessageWindowManager_AbortAllWindows,
+    cUIMessageWindowManager_CleanupPodTalkWindow, cUIMessageWindowManager_ClearWindow,
+    cUIMessageWindowManager_HasPrompt, cUIMessageWindowManager_IsBusy,
+    cUIMessageWindowManager_IsWindowCreated, cUIMessageWindowManager_PodNoiseAppear,
+    cUIMessageWindowManager_PodNoiseDisappear, cUIMessageWindow_BeginChoiceSelect,
+    cUIMessageWindow_vIsBlockedByFade, cUIMessageWindow_vIsWorkActive,
+    cUIMessageWindow_vSetWindowAlpha,
 };
 use crate::bindings::hap::{HashedString, PromptType};
 use crate::bindings::lib::variants::Variant;
@@ -229,6 +237,83 @@ impl cUIMessageWindowManager {
     pub fn abort_all_windows(&mut self) {
         // SAFETY: `self` is a live `cUIMessageWindowManager`, exclusively borrowed for the call.
         unsafe { cUIMessageWindowManager_AbortAllWindows(self) };
+    }
+
+    /// Clears the text inside the message window matching `prompt_type`.
+    #[allow(deprecated)]
+    pub fn clear_window(&mut self, prompt_type: PromptType) {
+        unsafe { cUIMessageWindowManager_ClearWindow(self, prompt_type) };
+    }
+
+    /// Whether the message window matching `prompt_type` is busy.
+    #[allow(deprecated)]
+    pub fn is_busy(&mut self, prompt_type: PromptType) -> bool {
+        unsafe { cUIMessageWindowManager_IsBusy(self, prompt_type) }.get()
+    }
+
+    /// Whether the message window matching `prompt_type` has an active prompt.
+    #[allow(deprecated)]
+    pub fn has_prompt(&mut self, prompt_type: PromptType) -> bool {
+        unsafe { cUIMessageWindowManager_HasPrompt(self, prompt_type) }.get()
+    }
+
+    /// Starts choice selection with `choice_count` rows on the matching selection window.
+    #[allow(deprecated)]
+    pub fn begin_choice_select(&mut self, prompt_type: PromptType, choice_count: i32) -> bool {
+        let win: *mut cUIMessageWindow = match prompt_type {
+            PromptType::WINTYPE_TALK | PromptType::WINTYPE_SIMPLE_TALK => {
+                from_mut(&mut self.m_NormalWindow).cast()
+            }
+            PromptType::WINTYPE_NOVEL => from_mut(&mut self.m_NovelWindow).cast(),
+            PromptType::WINTYPE_PODTALK => from_mut(&mut self.m_PodTalkWindow).cast(),
+            _ => return false,
+        };
+        // SAFETY: talk, novel, and pod talk windows inherit `cUIMessageWindow` at offset 0.
+        unsafe { cUIMessageWindow_BeginChoiceSelect(win, choice_count) }.get()
+    }
+
+    /// Sets the prompt talk range on this manager.
+    #[allow(deprecated)]
+    pub fn set_talk_range(&mut self, talk_range: f32) {
+        unsafe { PromptManager_set_talk_range(self, talk_range) };
+    }
+
+    /// Resets the prompt talk range on this manager to its default value.
+    #[allow(deprecated)]
+    pub fn set_default_talk_range(&mut self) {
+        unsafe { PromptManager_set_default_talk_range(self) };
+    }
+
+    /// Triggers a black (`white == false`) or white (`white == true`) prompt fade over `frames`.
+    #[allow(deprecated)]
+    pub fn fade(&mut self, white: bool, frames: u32) {
+        unsafe { PromptManager_fade(self, u32::from(white), frames) };
+    }
+
+    /// Terminates any active pod talk window.
+    #[allow(deprecated)]
+    pub fn kill_pod_talk(&mut self) {
+        unsafe { PromptManager_kill_pod_talk(self) };
+    }
+
+    /// Prepares the pod talk noise overlay for appearance.
+    #[allow(deprecated)]
+    pub fn pod_noise_appear(&mut self) {
+        unsafe { cUIMessageWindowManager_PodNoiseAppear(self) };
+    }
+
+    /// Closes an active pod talk window if needed and runs the noise disappear transition.
+    #[allow(deprecated)]
+    pub fn pod_noise_disappear(&mut self) {
+        let created = unsafe {
+            cUIMessageWindowManager_IsWindowCreated(self, PromptType::WINTYPE_PODTALK)
+        } != 0;
+        if (created || self.m_PodTalkWindow.is_pod_talk_active.get())
+            && !self.m_PodTalkWindow.is_pod_talk_opening.get()
+        {
+            unsafe { cUIMessageWindowManager_CleanupPodTalkWindow(self) };
+        }
+        unsafe { cUIMessageWindowManager_PodNoiseDisappear(self) };
     }
 }
 

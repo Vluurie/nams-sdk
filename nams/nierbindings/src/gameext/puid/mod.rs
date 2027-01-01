@@ -80,6 +80,22 @@ impl Puid {
         )
     }
 
+    /// The hap group with this id.
+    pub fn group(group_id: u32) -> Option<Self> {
+        Self::of(
+            u32::from(game_globals().hap_GroupImpl__Node.name_crc32),
+            group_id,
+        )
+    }
+
+    /// The hap list with this id.
+    pub fn hap(hap_id: u32) -> Option<Self> {
+        Self::of(
+            u32::from(game_globals().hap_Hap__Node.name_crc32),
+            hap_id,
+        )
+    }
+
     /// The global group, the target a script names as `global`.
     pub fn global_group() -> Option<Self> {
         let group =
@@ -227,6 +243,17 @@ impl Puid {
     pub fn behavior(&self) -> Option<&'static mut Behavior> {
         let entity = self.entity()?;
         entity.get_behavior_mut::<Behavior>()
+    }
+
+    /// Builds a `PuidRef` pairing this identifier with its owner class's `EntityGet` mixin.
+    pub fn to_puid_ref(&self) -> PuidRef {
+        // SAFETY: `PuidRef` is plain data whose fields are initialized immediately below.
+        let mut out: PuidRef = unsafe { zeroed() };
+        out.any_mixin = self
+            .owner()
+            .map_or(null_mut(), |node| unsafe { GetEntityGetMixinByNode(node.as_ptr()) }.cast());
+        out.puid = self.clone();
+        out
     }
 }
 

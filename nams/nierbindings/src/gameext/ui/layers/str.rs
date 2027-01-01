@@ -37,7 +37,7 @@ impl From<&cUILayerString> for STRLayerData {
         data.anchorH = s.anchorH as u32;
         data.anchorV = s.anchorV as u32;
         data.letterSpacing = s.letterSpacing;
-        data.unknown_0x14 = s.unknown_0x34;
+        data.unknown_0x14 = s.lineSpacing.to_bits();
         data.unknown_0x18 = s.unknown_0x38;
         data.fontId = s.fontId;
         data.alphaFlag = s.alphaFlag as u8;
@@ -75,7 +75,7 @@ impl cUILayerString {
         self.anchorH = data.anchorH as i32;
         self.anchorV = data.anchorV as i32;
         self.letterSpacing = data.letterSpacing;
-        self.unknown_0x34 = data.unknown_0x14;
+        self.lineSpacing = f32::from_bits(data.unknown_0x14);
         self.unknown_0x38 = data.unknown_0x18;
         self.fontId = data.fontId;
         self.alphaFlag = data.alphaFlag as i32;

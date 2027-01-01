@@ -579,6 +579,7 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn ParticleTargetInfo::emit(&mut self, model: eObj, particle_id: i32)` | Emits via ModelIndex::EmitParticle (used by dodge, combat effects). |
 | `fn ParticleTargetInfo::emit_targeted(&mut self, particle_id: i32)` | Emits via the EffectContainerId path (used by mirage, specials, etc.). This is distinct from `emit()` which uses ModelIndex::EmitParticle. |
 | `fn ParticleTargetInfo::emit_for(&mut self, mut target: EffectContainerId, particle_id: i32)` | Emits `particle_id` from the resource registered for `target`. |
+| `fn ParticleTargetInfo::emit_to_targets(&mut self, container: &mut EffectContainerId, effect_no: i32, emit_matrix: &mut Matrix4x4f) -> i32` | Emits `effect_no` from `container` at `emit_matrix` onto all targets registered in `self`. |
 | `fn ParticleTargetInfo::emit_for_at(&mut self, mut target: EffectContainerId, particle_id: i32, offset: cVec3)` | `Self::emit_for` with the emitter moved by `offset` in the space it is attached to. |
 | `fn ParticleTargetInfo::clear_targets(&mut self)` | Clears all target entities registered on this particle target info. |
 | `fn ParticleTargetInfo::set_local_space_parts_no(&mut self, parts_no: i16)` | Sets the local-space bone or part index used when emitting effects. |
@@ -825,8 +826,13 @@ Source: [playerext.rs](../../../../nams/nierbindings/src/gameext/player/playerex
 | `fn Pl0000::can_interact_with_entity(&self, target: &Entity, check_facing_angle: bool, check_target_front: bool, extra_range: f32) -> bool` | Whether this character is in range and orientation to interact with `target`. |
 | `fn controlled_player_entity(_scene: &Scene<'_>) -> Option<&'static mut Entity>` | Entity of the currently controlled player, or `None` when none is controlled. |
 | `fn buddy_if_2b(_scene: &Scene<'_>) -> Option<&'static mut Pl0000>` | The active AI buddy of the controlled player when that buddy is 2B (`pl0000`), or `None`. |
+| `fn partner_player<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000>` | The active AI partner of the controlled player, or `None`. |
+| `fn buddy_if_9s<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000>` | The active AI buddy of the controlled player when that buddy is 9S, or `None`. |
+| `fn buddy_if_a2<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000>` | The active AI buddy of the controlled player when that buddy is A2, or `None`. |
+| `fn buddy_pascal<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Behavior>` | The active AI Pascal buddy when present, or `None`. |
 | `fn controlled_player_pos(_token: &impl CanPlay) -> cVec3` | World position of the currently controlled player (or zero when none is controlled). |
 | `fn played_character() -> Option<&'static mut Pl0000>` | The character the player controls right now, `None` when there is none. |
+| `fn Pl0000::set_talk_range(&mut self, origin: &cVec3, talk_range: f32)` | Updates the active talk interaction range relative to `origin`. |
 
 ## `nierbindings::gameext::player::plfacemask_ext`
 

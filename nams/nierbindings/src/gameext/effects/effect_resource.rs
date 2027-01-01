@@ -19,8 +19,8 @@ use crate::bindings::Hw::{EffectNode, EffectResource, cHeapInfo};
 use crate::bindings::Effect::{EffectContainerId, EffectContainerKind, ParticleSocket};
 use crate::bindings::app::Enums::eObj;
 use crate::bindings::funcgen::Funcs::{
-    EffectContainerId_FindEffectEntry, Effect_NodeFree, Effect_NodeTreeInsert,
-    EffectHandle_SetParticleSocket, EffectResourceEntry_Allocate,
+    EffectContainerId_FindEffectEntry, EffectResourceId_HasSstRemapped, Effect_NodeFree,
+    Effect_NodeTreeInsert, EffectHandle_SetParticleSocket, EffectResourceEntry_Allocate,
     EffectResourceEntry_InsertIntoBTree, ParticleSocket_DestroyMaybe,
     ParticleTargetType_FindEffectEntry,
 };
@@ -304,6 +304,11 @@ impl EffectContainerId {
     pub fn find_entry(&mut self) -> Option<&'static mut EffectResource> {
         // SAFETY: `self` is a valid mutable container id for the lookup.
         unsafe { EffectContainerId_FindEffectEntry(self).as_mut() }
+    }
+
+    /// Returns whether this container has an SST entry for `sst_id` (remapping core effects to global).
+    pub fn has_sst(&mut self, sst_id: i32) -> bool {
+        unsafe { EffectResourceId_HasSstRemapped(self, sst_id) != 0 }
     }
 }
 

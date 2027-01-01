@@ -193,7 +193,7 @@ fn resolve_ctor_class(_ui: &impl CanTouchUi, entry: &UIClassCtorInfo) -> Option<
     };
     if !vt.is_null() {
         // SAFETY: `vt` belongs to `work`, which is freed once with `delete_flag = 1`.
-        unsafe { ((*vt).work_vt.vFree)(work.cast(), 1) };
+        unsafe { ((*vt).vFree)(work.cast(), 1) };
     }
     class
 }

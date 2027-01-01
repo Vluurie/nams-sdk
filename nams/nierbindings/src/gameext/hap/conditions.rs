@@ -4,7 +4,9 @@ use std::ptr::from_ref;
 
 use crate::bindings::app::EntityLayout;
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::hap_PuidCondition_check;
+use crate::bindings::funcgen::Funcs::{
+    hap_MultiConditionMixin_is_ok, hap_PuidCondition_check,
+};
 use crate::bindings::hap::ConditionMixins::MultiConditionMixin;
 use crate::bindings::hap::hap_action::HapConditional;
 use crate::bindings::hap::{
@@ -64,6 +66,13 @@ impl MultiConditionMixin {
             HapConditional::OR => passed != 0,
             _ => false,
         }
+    }
+
+    /// Reports whether this condition list is currently satisfied without re-evaluating items.
+    #[allow(deprecated)]
+    pub fn is_ok(&self) -> bool {
+        // SAFETY: `is_ok` inspects the condition flags without mutating `self`.
+        unsafe { hap_MultiConditionMixin_is_ok(from_ref(self).cast_mut()) }
     }
 }
 

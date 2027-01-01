@@ -14,6 +14,8 @@ Source: [mod.rs](../../../../nams/nierbindings/src/gameext/puid/mod.rs)
 | `fn Puid::is_set(&self) -> bool` | Whether this puid points at anything. |
 | `fn Puid::layout(scene_id: u32) -> Option<Self>` | The layout entity with this scene id, as an XML `<puid>` with the `app::EntityLayout` code resolves it. |
 | `fn Puid::action(action_id: u32) -> Option<Self>` | The hap action with this id, the puid a script `Action` object answers. |
+| `fn Puid::group(group_id: u32) -> Option<Self>` | The hap group with this id. |
+| `fn Puid::hap(hap_id: u32) -> Option<Self>` | The hap list with this id. |
 | `fn Puid::global_group() -> Option<Self>` | The global group, the target a script names as `global`. |
 | `fn Puid::scene_entity(alias: &str) -> Option<Self>` | The named scene entity with alias `alias`, such as `"player"` or `"buddy"`. |
 | `fn Puid::state_object(name: &str) -> Option<Self>` | The singleton state object named `name`, such as `"@MISC"`, `"@SCENE"`, or `"@Quest"`. |
@@ -25,6 +27,7 @@ Source: [mod.rs](../../../../nams/nierbindings/src/gameext/puid/mod.rs)
 | `fn Puid::entity_get(&self) -> Option<&'static mut EntityGet>` | The EntityGet mixin of the class this puid's mixin belongs to. |
 | `fn Puid::entity(&self) -> Option<&'static mut Entity>` | The live entity: the mixin's by-id lookup, then the EntityGet of its class. |
 | `fn Puid::behavior(&self) -> Option<&'static mut Behavior>` | The behavior of the live entity. |
+| `fn Puid::to_puid_ref(&self) -> PuidRef` | Builds a `PuidRef` pairing this identifier with its owner class's `EntityGet` mixin. |
 | `fn PuidRef::entity(&mut self) -> Option<&'static mut Entity>` | Resolves this reference to its live `Entity` when its mixin is an `EntityGet`. |
 | `fn MatrixPuid::set(&mut self, puid: &Puid, n_parts: i32)` | Names the object `puid` names, and which of its matrices: `n_parts`, or -1 for its own. The getter becomes the MatrixGet mixin of `puid`'s class, as the game's own reader sets it. |
 | `fn MatrixPuid::world_matrix(&self) -> Option<Matrix4x4f>` | The world matrix of the object it names, `None` when it names nothing or the object does not resolve. |

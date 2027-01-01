@@ -1,0 +1,5 @@
+id = "example_c_shim"
+name = "Example C Shim"
+version = "0.1.0"
+author = "NAMS"
+plugin = "nams_c_shim.dll"

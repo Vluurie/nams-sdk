@@ -171,6 +171,8 @@ Source: [shader.rs](../../../nams_sdk/src/events/shader.rs) (re-exported from `n
 | `fn ShaderCreate::source_bytecode(&self) -> &[u8]` | Initial bytecode before any plugin override. |
 | `fn ShaderCreate::checksum(&self) -> Option<[u8; 16]>` | DXBC header checksum (`bytes[4..20]`) of `bytecode`, when valid DXBC. |
 | `fn ShaderCreate::source_checksum(&self) -> Option<[u8; 16]>` | DXBC header checksum (`bytes[4..20]`) of `source_bytecode`. |
+| `fn ShaderCreate::bytecode_hash(&self) -> u64` | 64-bit FNV-1a hash of `bytecode`. |
+| `fn ShaderCreate::source_bytecode_hash(&self) -> u64` | 64-bit FNV-1a hash of `source_bytecode`. |
 | `fn ShaderCreate::is_overridden(&self) -> bool` | Whether this shader has already been replaced by an earlier plugin or this callback. |
 | `fn ShaderCreate::override_bytecode(&mut self, bytecode: &[u8]) -> Result<(), ShaderOverrideError>` | Validates and copies replacement bytecode into NAMS. Returns an error and leaves the shader unchanged if validation fails. |
 

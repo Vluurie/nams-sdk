@@ -6,6 +6,8 @@ use std::marker::PhantomData;
 use std::ptr::NonNull;
 
 use crate::bindings::UI::UIPlHudManager;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::ui_call;
 use crate::game_globals;
 use crate::gameext::threads::CanTouchUi;
 
@@ -88,5 +90,15 @@ impl<'t> PlayerHudRef<'t> {
     /// Whether the enemy projectile warning widget is allocated.
     pub fn has_ciws(self) -> bool {
         !self.hud().uiCiws.is_null()
+    }
+}
+
+impl UIPlHudManager {
+    /// Activates the damage HUD widget and records its flag bit.
+    #[allow(deprecated)]
+    pub fn trigger_damage_hud(&mut self) {
+        // SAFETY: `self.huds` is exclusively borrowed.
+        unsafe { ui_call(&mut self.huds, 5) };
+        self.damage_hud_flags |= 1;
     }
 }

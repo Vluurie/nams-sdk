@@ -242,6 +242,9 @@ Source: [scene_entity_map.rs](../../../../nams/nierbindings/src/gameext/entity/s
 | `fn Array::upsert(&mut self, identity: &str, handle: &mut EntityHandle) -> *mut HashedString` | Stores `handle` under `identity`: the entry whose name has the same hash gets the new name and handle, else a new entry goes in at its place in hash order; returns that entry. |
 | `fn Array::puid_from_state(&mut self, puid: &mut Puid, state: &mut SceneState) -> *mut Puid` |  |
 | `fn Array::signal_state_except(&mut self, entity: &mut Entity, state: &mut State) -> bool` | Queues `state` as a signal under every name this map holds for `entity`, skipping a signal already pending; true when the map holds at least one name for it. |
+| `fn Array::contains_hashed(&mut self, name: &mut HashedString) -> bool` | Whether an entry is stored under the Shift-JIS `HashedString`. |
+| `fn Array::bind_entity_hashed(&mut self, identifier: &mut HashedString, entity: &mut Entity) -> bool` | Stores the handle of `entity` under the Shift-JIS `HashedString`. |
+| `fn Array::puid_from_state_key(&mut self, puid: &mut Puid, state: &mut SceneState) -> bool` | Resolves a `Puid` from a `SceneState` key. |
 | `fn signal_global_state_except(entity: &mut Entity, state: &mut State) -> bool` | `Array::signal_state_except` on the scene's own name map. |
 | `fn signal_state_for_alias(alias: &str, entity: &mut Entity, state: &mut State) -> bool` | When the scene's name map holds `alias`, does `signal_global_state_except`, signalling under every name of `entity`, not only `alias`; false when it does not hold `alias`. |
 

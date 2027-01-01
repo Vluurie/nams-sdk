@@ -1,5 +1,6 @@
 mod effects;
 mod fst;
+pub mod graphics;
 mod hap_commands;
 mod messaging;
 mod mod_menu;
@@ -17,6 +18,29 @@ pub mod ui;
 
 pub use effects::EffectsApi;
 pub use fst::CustomFstApi;
+pub use graphics::{
+    D3D12_DRAW_CALLBACK_ALLOW_COMMAND_LIST, D3D12_DRAW_CALLBACK_MATCH_PIXEL_SHADER,
+    D3D12_DRAW_CALLBACK_MATCH_SOURCE_HASH, D3D12_DRAW_CALLBACK_MATCH_VERTEX_SHADER,
+    D3d12DrawAction, D3d12DrawCallback, D3d12DrawCallbackDesc, D3d12DrawCallbackHandle,
+    D3d12DrawContext, D3d12DrawView, D3d12PassCallback, D3d12PassContext, D3d12PassView,
+    D3d12RenderPass, D3d12RtInstanceInfo, D3d12RtTextureInfo, D3d12TargetInfo, D3d12TargetView,
+    D3d12TlasInfo, D3d12TlasView, FrameCameraInfo, FrameTargetId, GRAPHICS_CULL_DISABLE_CAMERA,
+    GRAPHICS_CULL_DISABLE_MANUAL, GRAPHICS_CULL_FORCE_ALL_SHADOW_CASTERS,
+    GRAPHICS_CULL_FORCE_HQ_SHADOW_MESHES, GRAPHICS_JITTER_MODE_DEFAULT,
+    GRAPHICS_JITTER_MODE_DISABLED, GRAPHICS_JITTER_MODE_PLUGIN, GRAPHICS_PIPELINE_FORCE_GBUFFER,
+    GRAPHICS_PIPELINE_KEEP_VELOCITY_PASS, GRAPHICS_PIPELINE_USE_UPSCALED_OUTPUT,
+    GRAPHICS_RT_SCENE_CAPTURE_MAIN_PASS, GRAPHICS_RT_SCENE_INCLUDE_NON_OPAQUE,
+    GRAPHICS_RT_SCENE_KEEP_TLAS, GRAPHICS_SUPPRESS_BLOOM, GRAPHICS_SUPPRESS_DOF,
+    GRAPHICS_SUPPRESS_FXAA, GRAPHICS_SUPPRESS_MAIN_OPAQUE_DRAWS, GRAPHICS_SUPPRESS_MOTION_BLUR,
+    GRAPHICS_SUPPRESS_MSAA, GRAPHICS_SUPPRESS_RT_SUN_SHADOWS,
+    GRAPHICS_SUPPRESS_RT_WATER_REFLECTIONS, GRAPHICS_SUPPRESS_RTAO,
+    GRAPHICS_SUPPRESS_SHADOW_MAPS, GRAPHICS_SUPPRESS_SMAA, GRAPHICS_SUPPRESS_SSAO,
+    GRAPHICS_SUPPRESS_SUBSURFACE, GRAPHICS_SUPPRESS_TONEMAP, GRAPHICS_SUPPRESS_UPSCALER,
+    GRAPHICS_SUPPRESS_VOLUMETRIC_LIGHT, GraphicsApi, GraphicsCapabilities, GraphicsOverride,
+    GraphicsOverrideDesc, RT_INSTANCE_FLAG_NON_OPAQUE, RT_INSTANCE_FLAG_NORMAL_IS_TANGENT,
+    RT_INSTANCE_FLAG_OPAQUE, RT_INSTANCE_FLAG_SKINNED, RT_INSTANCE_MAX_TEXTURES,
+    material_name_hash, shader_bytecode_hash,
+};
 pub use hap_commands::HapCommandsApi;
 pub use messaging::{Message, MessageFn, MessagingApi};
 pub use mod_menu::{
@@ -196,6 +220,8 @@ define_services! {
     player_states: PlayerStatesApi => (PLAYER_STATES = 15, 1, PLAYER_STATES),
     /// Typed event bus for NAMS signals, native HAP signals, and custom topics.
     signals: SignalsApi => (SIGNALS = 16, 1, SIGNALS),
+    /// Native D3D12 passes, frame targets, DXR scene access, camera, and runtime overrides.
+    graphics: GraphicsApi => (GRAPHICS = 17, 1, GRAPHICS),
 }
 
 /// The part of the host's [`HostServices`] a plugin reads; the services come from

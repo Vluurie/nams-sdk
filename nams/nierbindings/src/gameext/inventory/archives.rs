@@ -2,7 +2,10 @@ use crate::bindings::BOOL;
 use crate::bindings::GameGlobals;
 use crate::bindings::Hw::SaveData::ArchiveSlot;
 use crate::bindings::cModel::Behavior::BAB::EItemId;
-use crate::bindings::funcgen::Funcs::GetItemNameById;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    ArchiveItemsManager_can_sell, ArchiveItemsManager_sell, GetItemNameById,
+};
 use crate::bindings::hap::crc;
 use crate::game_globals;
 use crate::gameext::scenestate::{CrcFromText, decimal_digits};
@@ -119,6 +122,20 @@ impl GameGlobals {
                 slot.item_id != EItemId::invalid && !slot.item_id.is_archive_category_header()
             })
             .count() as i32
+    }
+
+    /// Whether any sellable archive entries exist.
+    #[allow(deprecated)]
+    pub fn can_sell_archive(&mut self) -> bool {
+        // SAFETY: queries the global archive manager pointer slot.
+        unsafe { ArchiveItemsManager_can_sell(self.g_ArchiveItemsManager.as_ptr()) != 0 }
+    }
+
+    /// Sells all sellable archive entries.
+    #[allow(deprecated)]
+    pub fn sell_archive(&mut self) {
+        // SAFETY: sells through the global archive manager pointer slot.
+        unsafe { ArchiveItemsManager_sell(self.g_ArchiveItemsManager.as_ptr()) };
     }
 
     /// The 96 archive slots of the player data the Archives list reads, each an archive id and its new mark; empty when no player data is set there.

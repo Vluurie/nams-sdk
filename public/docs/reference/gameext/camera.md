@@ -19,6 +19,8 @@ Source: [camera_instance.rs](../../../../nams/nierbindings/src/gameext/camera/ca
 | `fn cCameraInstance::right(&self) -> cVec3` | The direction to the right of the view in world space, of length 1. |
 | `fn cCameraInstance::up(&self) -> cVec3` | The up direction of the view in world space, of length 1. |
 | `fn cCameraInstance::forward(&self) -> cVec3` | The direction the view looks along in world space, of length 1. |
+| `fn LightAndCameraRelManager::start_commu(&mut self, kind: i32) -> bool` | Starts communication sequence `kind` on this manager. |
+| `fn LightAndCameraRelManager::end_commu(&mut self, kind: i32)` | Ends communication sequence `kind` on this manager. |
 
 ## `nierbindings::gameext::camera::camera_shake`
 
@@ -261,6 +263,8 @@ Source: [ccameragameext.rs](../../../../nams/nierbindings/src/gameext/camera/cca
 | `fn CameraRequest::set_fovy_rad(&mut self, fovy_rad: f32)` | Sets the requested vertical field of view in radians, ignoring non-finite values. |
 | `fn auto_lockon_list() -> &'static mut AutoLockonStruct` | The lock-on list: the enemies and registered players the auto lock-on picks targets from. |
 | `fn camera() -> &'static mut cCameraGame` | The single global game camera, which follows one actor (see `cCameraGame::followed_actor`). |
+| `fn cCameraGame::begin_talk_camera(&mut self, target: Option<&mut Entity>)` | Starts the talk camera aimed at `target`, or no-ops when `target` is `None`. |
+| `fn cCameraGame::end_talk_camera(&mut self)` | Ends an active talk camera session. |
 | `fn cCameraGame::camera_data(&self) -> &CameraData` | Active follow camera parameter table loaded for the followed entity. |
 | `fn cCameraGame::camera_data_mut(&mut self) -> &mut CameraData` | Mutable follow camera parameter table loaded for the followed entity. |
 | `fn cCameraGame::eye(&self) -> cVec3` | The eye position in world units from the camera's own position-target-up data, without the timed view offsets that are added on top of it. |

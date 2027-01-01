@@ -68,9 +68,9 @@ use crate::bindings::funcgen::Funcs::{
     Fw_cCameraBase_set_cam_block, Fw_cCameraTransform_UpdateSourceFromViewangles,
     Fw_cCameraTransform_UpdateTargetFromViewangles, Fw_cCameraTransform_UpdateUpFromViewangles,
     ResetCamera, cCameraApp_ApplyUpVectorRotations, cCameraApp_SyncViewangles,
-    cCameraApp_SyncViewanglesAndDistance, cCameraGame_Default, cCameraGame_SetCameraMode,
-    cCameraGame_SetCameraParamsForObj, cCameraGame_UpdateOrbitViewer,
-    cCameraInstance_auto_calc_inverse_view_proj,
+    cCameraApp_SyncViewanglesAndDistance, cCameraGame_BeginTalkCamera, cCameraGame_Default,
+    cCameraGame_EndTalkCamera, cCameraGame_SetCameraMode, cCameraGame_SetCameraParamsForObj,
+    cCameraGame_UpdateOrbitViewer, cCameraInstance_auto_calc_inverse_view_proj,
 };
 use crate::game_globals;
 use crate::gameext::threads::{CanPlay, Scene};
@@ -849,6 +849,20 @@ pub fn camera() -> &'static mut cCameraGame {
 }
 
 impl cCameraGame {
+    /// Starts the talk camera aimed at `target`, or no-ops when `target` is `None`.
+    #[allow(deprecated)]
+    pub fn begin_talk_camera(&mut self, target: Option<&mut Entity>) {
+        // SAFETY: `self` is exclusively borrowed and `target` is null or a live entity.
+        unsafe { cCameraGame_BeginTalkCamera(self, target.map_or(null_mut(), from_mut)) };
+    }
+
+    /// Ends an active talk camera session.
+    #[allow(deprecated)]
+    pub fn end_talk_camera(&mut self) {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { cCameraGame_EndTalkCamera(self) };
+    }
+
     /// Active follow camera parameter table loaded for the followed entity.
     pub fn camera_data(&self) -> &CameraData {
         &self.camera_data_block.data

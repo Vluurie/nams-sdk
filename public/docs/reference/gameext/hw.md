@@ -521,8 +521,10 @@ Source: [movie.rs](../../../../nams/nierbindings/src/gameext/hw/movie.rs)
 | `fn MovieQueueMut::of(_scene: &'t mut Scene<'_>) -> Self` | Borrows the movie queue for mutation on the scene thread. |
 | `fn MovieQueueMut::as_ref(&self) -> MovieQueueRef<'_>` | Read-only view of the movie queue. |
 | `fn MovieQueueMut::start(&mut self, path: &str, params: &mut MoviePlayParams) -> Option<MovieHandle>` | Starts playing `path` with `params` using the default movie file heap pool. |
+| `unsafe fn MovieQueueMut::start_with_heap(&mut self, path: &str, params: &mut MoviePlayParams, heap: *mut cHeapInfo) -> Option<MovieHandle>` | Starts playing `path` with `params` allocated on `heap` (or the default pool when null). Safety: `heap` must be null or point to a live heap valid for the movie slot's lifetime. |
 | `fn MovieQueueMut::play(&mut self, handle: MovieHandle)` | Requests playback start on the slot identified by `handle`. |
 | `fn MovieQueueMut::play_all(&mut self)` | Requests playback start on every queued and active slot. |
 | `fn MovieQueueMut::stop(&mut self, handle: MovieHandle)` | Requests playback stop on the slot identified by `handle`. |
+| `fn MovieQueueMut::set_requested_seek_frame(&mut self, handle: MovieHandle, seek_frame: i32) -> bool` | Writes `seek_frame` into `requested_seek_frame` for the queued or active slot matching `handle`. |
 | `fn MovieQueueMut::stop_all(&mut self)` | Requests playback stop on every queued and active slot. |
 | `fn MovieQueueMut::set_volume(&mut self, volume: f32)` | Sets the global movie audio volume multiplier. |

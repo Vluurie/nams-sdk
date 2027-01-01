@@ -50,7 +50,7 @@ pub mod world;
 
 pub mod types {
     pub use nierbindings::bindings::{
-        Animation, App, BOOL, CRITICAL_SECTION, Effect, EnemyHacking, FileRead, Font, Fw,
+        Animation, App, BOOL, CRITICAL_SECTION, Effect, EnemyHacking, Event, FileRead, Font, Fw,
         GameGlobals, HANDLE, Hw, LPCRITICAL_SECTION, Managers, Math, OVERLAPPED, ObjReadSystem,
         Shader, UI, app, b32, cModel, c_char, criware, func_ptr, hap, job_manager, lib, mruby,
         online, steam, sys, void, zlib,
@@ -97,6 +97,10 @@ pub mod effects {
 
 pub mod enemy {
     pub use nierbindings::gameext::enemy::*;
+}
+
+pub mod event {
+    pub use nierbindings::gameext::event::*;
 }
 
 pub mod extension {
@@ -212,9 +216,14 @@ pub use nierbindings::{
     hap_command, inventory, shared_state,
 };
 pub use plugin::InitOptions;
+pub use services::graphics;
 pub use services::signals;
 pub use services::{
-    AnimationStateEvent, CustomPlayerState, SaveProfileError, SignalEnvelope, SignalHandle,
-    SignalTopic, StateAction, StateOverride, StateTransition, TransitionAction,
+    AnimationStateEvent, CustomPlayerState, D3d12DrawAction, D3d12DrawCallbackDesc,
+    D3d12DrawCallbackHandle, D3d12DrawView, D3d12PassView, D3d12RenderPass, D3d12RtInstanceInfo,
+    D3d12RtTextureInfo, D3d12TargetView, D3d12TlasView, FrameCameraInfo, FrameStage,
+    FrameTargetId, GraphicsCapabilities, GraphicsOverride, GraphicsOverrideDesc, PassAt, PassPoint,
+    SaveProfileError, SignalEnvelope, SignalHandle, SignalTopic, StateAction, StateOverride,
+    StateTransition, TransitionAction, material_name_hash, shader_bytecode_hash,
 };
 pub use tracing;

@@ -8,7 +8,7 @@ use std::ptr::{NonNull, null_mut};
 
 use crate::bindings::Hw::{
     MovieControlFlags, MovieCreateFlags, MovieDecoderFlags, MovieDecoderState, MoviePlayParams,
-    MovieSlot, MovieStatus, MovieStatusState,
+    MovieSlot, MovieStatus, MovieStatusState, cHeapInfo,
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
@@ -262,6 +262,22 @@ impl<'t> MovieQueueMut<'t> {
         MovieHandle::new(id)
     }
 
+    /// Starts playing `path` with `params` allocated on `heap` (or the default pool when null).
+    ///
+    /// # Safety
+    /// `heap` must be null or point to a live heap valid for the movie slot's lifetime.
+    #[allow(deprecated)]
+    pub unsafe fn start_with_heap(
+        &mut self,
+        path: &str,
+        params: &mut MoviePlayParams,
+        heap: *mut cHeapInfo,
+    ) -> Option<MovieHandle> {
+        let c_path = CString::new(path).ok()?;
+        let id = unsafe { MovieQueue_Start(c_path.as_cptr(), params, heap) };
+        MovieHandle::new(id)
+    }
+
     /// Requests playback start on the slot identified by `handle`.
     #[allow(deprecated)]
     pub fn play(&mut self, handle: MovieHandle) {
@@ -281,6 +297,25 @@ impl<'t> MovieQueueMut<'t> {
     pub fn stop(&mut self, handle: MovieHandle) {
         // SAFETY: Mutates control flags and active-slot mask on the scene thread.
         unsafe { MovieQueue_StopById(handle.raw()) };
+    }
+
+    /// Writes `seek_frame` into `requested_seek_frame` for the queued or active slot matching `handle`.
+    pub fn set_requested_seek_frame(&mut self, handle: MovieHandle, seek_frame: i32) -> bool {
+        let mut lists = [
+            *game_globals().g_MoviePendingHead,
+            *game_globals().g_MovieActiveHead,
+        ];
+        for head in &mut lists {
+            let mut cur = *head;
+            while let Some(slot) = unsafe { cur.as_mut() } {
+                if slot.handle_id == handle.raw() {
+                    slot.requested_seek_frame = seek_frame;
+                    return true;
+                }
+                cur = slot.next;
+            }
+        }
+        false
     }
 
     /// Requests playback stop on every queued and active slot.

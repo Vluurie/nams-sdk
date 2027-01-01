@@ -92,7 +92,7 @@ impl FpsManager {
         if !self.uncapped.load(Ordering::Relaxed)
             && let Some(graphics) = unsafe { game_globals().g_GraphicsGlobals.m_pGraphics.as_mut() }
         {
-            let step = (50.0 * (60.0 / fps)).clamp(1.0, i32::MAX as f32) as i32;
+            let step = (3000.0 / f64::from(fps)).round().clamp(1.0, i32::MAX as f64) as i32;
             graphics.m_iTimeStep2 = step;
         }
         self.target_fps.store(fps.to_bits(), Ordering::Relaxed);

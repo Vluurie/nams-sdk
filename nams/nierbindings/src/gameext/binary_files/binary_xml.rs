@@ -3,25 +3,20 @@
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
 use std::borrow::Cow;
-use std::cell::Cell;
-use std::ffi::{CStr, CString};
-use std::mem::MaybeUninit;
-use std::ptr::{NonNull, null_mut};
+use std::ffi::{CStr, OsStr};
+use std::mem::size_of;
+use std::ptr::{NonNull, null, null_mut};
 use std::slice;
+use std::str;
 
 use encoding_rs::SHIFT_JIS;
 
+use crate::{EngineOwned, acp_cstring_from_os};
 use crate::bindings::Hw::cObject;
-use crate::bindings::Managers::Parsing::Xml::{cXmlAttribute, cXmlNode};
+use crate::bindings::Managers::Parsing::Xml::cXmlNode;
 use crate::bindings::Math::cVec4;
-use crate::bindings::cModel::Behavior::cXmlBinary;
-#[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{
-    cBinaryXml_read, cXmlBinary_Destructor, cXmlBinary_GetAttributeValueStringAnsi,
-    cXmlBinary_GetNodeValueStringAnsi, cXmlBinary_Initialize, cXmlBinary_ctor,
-};
-use crate::c_str;
 
+const CXML_SIZE: usize = 0x40;
 const MAGIC_SIZE: usize = 4;
 const HEADER_SIZE: usize = 0x10;
 const NODE_SIZE: usize = 8;
@@ -77,8 +72,20 @@ pub struct XmlNode(i64);
 impl XmlNode {
     pub const NONE: Self = Self(-1);
 
-    const fn raw(self) -> cXmlNode {
+    /// Wraps a raw `cXmlNode` index.
+    pub const fn from_raw(raw: cXmlNode) -> Self {
+        Self(raw.index)
+    }
+
+    /// Returns the raw `cXmlNode` index.
+    pub const fn raw(self) -> cXmlNode {
         cXmlNode { index: self.0 }
+    }
+}
+
+impl From<cXmlNode> for XmlNode {
+    fn from(raw: cXmlNode) -> Self {
+        Self::from_raw(raw)
     }
 }
 
@@ -89,10 +96,6 @@ pub struct XmlAttribute(i64);
 
 impl XmlAttribute {
     pub const NONE: Self = Self(-1);
-
-    const fn raw(self) -> cXmlAttribute {
-        cXmlAttribute { index: self.0 }
-    }
 }
 
 #[derive(Clone, Copy)]
@@ -131,6 +134,23 @@ impl Layout {
     }
 }
 
+#[repr(C)]
+#[derive(Debug)]
+pub struct cXmlBinary {
+    vt: *const (),
+    heap: *mut (),
+    parent_nodes: *mut (),
+    data: *const u8,
+    node_table: *const u8,
+    data_table: *const u8,
+    string_pool: *const u8,
+    flags: u32,
+    _pad_end: u32,
+    _engine_owned: EngineOwned,
+}
+
+const _: () = assert!(size_of::<cXmlBinary>() == CXML_SIZE);
+
 /// A binary XML document over a BXM buffer, which it only reads. Opening it checks the whole
 /// document once: every child range lies in the node table, every attribute range in the data
 /// table, and every name and value in the string pool, ended by a NUL. A node or attribute the
@@ -142,8 +162,6 @@ impl Layout {
 /// getter's type. Names are byte strings; text getters that give a `str` decode the bytes as
 /// UTF-8, borrowed from the document, or as Shift-JIS when they are no valid UTF-8.
 pub struct BinaryXml<'a> {
-    /// The game's reader over `bytes`, built on first use by the calls that need it.
-    xml: Cell<Option<NonNull<cXmlBinary>>>,
     bytes: &'a [u8],
     layout: Layout,
 }
@@ -157,37 +175,7 @@ impl<'a> BinaryXml<'a> {
         if !valid_document(bytes, &layout) {
             return None;
         }
-        Some(Self {
-            xml: Cell::new(None),
-            bytes,
-            layout,
-        })
-    }
-
-    /// The game's reader over this document; `None` when it does not accept the document.
-    #[allow(deprecated)]
-    fn game_reader(&self) -> Option<NonNull<cXmlBinary>> {
-        if let Some(xml) = self.xml.get() {
-            return Some(xml);
-        }
-        let xml = NonNull::from(Box::leak(Box::<cXmlBinary>::new_uninit())).cast::<cXmlBinary>();
-        // SAFETY: `xml` is a fresh allocation sized and aligned for `cXmlBinary`. The constructor
-        // writes the vtable and every field and keeps no pointer to the object.
-        unsafe { cXmlBinary_ctor(xml.as_ptr()) };
-        // SAFETY: `xml` was just constructed. `Initialize` only reads the header of `bytes` and
-        // stores pointers into it, and gets no heap; `bytes` outlives the document.
-        let initialized = unsafe {
-            cXmlBinary_Initialize(xml.as_ptr(), self.bytes.as_ptr().cast_mut().cast(), null_mut())
-        };
-        if !initialized.get() {
-            // SAFETY: `xml` was built by `cXmlBinary_ctor` above and is never stored or reused.
-            unsafe { cXmlBinary_Destructor(xml.as_ptr()) };
-            // SAFETY: `xml` comes from `Box::leak` of a `Box<MaybeUninit<cXmlBinary>>` above.
-            drop(unsafe { Box::from_raw(xml.as_ptr().cast::<MaybeUninit<cXmlBinary>>()) });
-            return None;
-        }
-        self.xml.set(Some(xml));
-        Some(xml)
+        Some(Self { bytes, layout })
     }
 
     /// Opens the BXM document of `len` bytes at `data`, for a buffer that something else owns.
@@ -227,6 +215,15 @@ impl<'a> BinaryXml<'a> {
         // SAFETY: the caller guarantees the whole document, `layout.size` bytes as its header
         // gives, valid and unchanged for `'a`.
         unsafe { Self::from_raw(data, layout.size) }
+    }
+
+    /// Opens the BXM document referenced by an initialized `cXmlBinary`.
+    ///
+    /// # Safety
+    /// `xml.bxm_data` must be null or point to a complete BXM buffer valid and unchanged for `'a`.
+    pub unsafe fn from_cxml(xml: &'a cXmlBinary) -> Option<Self> {
+        // SAFETY: caller guarantees the buffer stored in `xml` is null or a complete BXM buffer.
+        unsafe { xml.as_binary_xml() }
     }
 
     const fn holds(&self, node: XmlNode) -> bool {
@@ -380,24 +377,11 @@ impl<'a> BinaryXml<'a> {
     /// The text of `node` in the ANSI code page, for ANSI Windows calls: ASCII text as it is
     /// stored, other UTF-8 text converted, text that reads as Shift-JIS copied unchanged. Empty
     /// when the conversion fails.
-    #[allow(deprecated)]
     pub fn value_string_ansi(&self, node: XmlNode) -> Cow<'a, CStr> {
         let Some(text) = self.value_cstr(node) else {
             return Cow::Borrowed(c"");
         };
-        if text.to_bytes().is_ascii() {
-            return Cow::Borrowed(text);
-        }
-        let Some(xml) = self.game_reader() else {
-            return Cow::Borrowed(c"");
-        };
-        let xml = xml.as_ptr();
-        copy_ansi(|buffer, size| {
-            // SAFETY: `xml` was initialized over `bytes`, which `open` checked, so the lookup of
-            // the node and its text stays inside the document. The call only reads
-            // the document and writes at most `size` bytes to `buffer`.
-            unsafe { cXmlBinary_GetNodeValueStringAnsi(xml, node.raw(), buffer, size) }
-        })
+        cstr_to_ansi(text)
     }
 
     /// The text of `node` read as a decimal number with `strtoul`, cut to 8 bits.
@@ -582,25 +566,11 @@ impl<'a> BinaryXml<'a> {
     /// The value of `attr` in the ANSI code page, for ANSI Windows calls: ASCII text as it is
     /// stored, other UTF-8 text converted, text that reads as Shift-JIS copied unchanged. Empty
     /// when the conversion fails.
-    #[allow(deprecated)]
     pub fn attribute_string_ansi(&self, attr: XmlAttribute) -> Cow<'a, CStr> {
         let Some(text) = self.attribute_cstr(attr) else {
             return Cow::Borrowed(c"");
         };
-        if text.to_bytes().is_ascii() {
-            return Cow::Borrowed(text);
-        }
-        let Some(xml) = self.game_reader() else {
-            return Cow::Borrowed(c"");
-        };
-        let xml = xml.as_ptr();
-        copy_ansi(|buffer, size| {
-            // SAFETY: `xml` was initialized over `bytes`, which `open` checked, and `attr` is an
-            // entry of a node's attribute range, so the lookup of its text stays
-            // inside the document. The call only reads the document and writes at most `size`
-            // bytes to `buffer`.
-            unsafe { cXmlBinary_GetAttributeValueStringAnsi(xml, attr.raw(), buffer, size) }
-        })
+        cstr_to_ansi(text)
     }
 
     /// The value of `attr` read as a decimal number with `strtoul`, cut to 8 bits.
@@ -708,6 +678,22 @@ impl<'a> BinaryXml<'a> {
         strtol(self.attribute_text(attr), 16)
     }
 
+    /// Fills `out` with the space-separated numbers in the value of `attr`, read with `strtoul`
+    /// and cut to 8 bits. Entries the value has no number for keep what they hold.
+    pub const fn attribute_u8_array(&self, attr: XmlAttribute, out: &mut [u8]) {
+        if let Some(value) = self.attribute_cstr(attr) {
+            fill_fields!(out, value.to_bytes(), |field| strtoul(field, 10) as u8);
+        }
+    }
+
+    /// Fills `out` with the space-separated numbers in the value of `attr`, read with `strtoul`
+    /// and cut to 16 bits. Entries the value has no number for keep what they hold.
+    pub const fn attribute_u16_array(&self, attr: XmlAttribute, out: &mut [u16]) {
+        if let Some(value) = self.attribute_cstr(attr) {
+            fill_fields!(out, value.to_bytes(), |field| strtoul(field, 10) as u16);
+        }
+    }
+
     /// Fills `out` with the space-separated numbers in the value of `attr`, read with `atol`
     /// and cut to 8 bits. Entries the value has no number for keep what they hold.
     pub const fn attribute_i8_array(&self, attr: XmlAttribute, out: &mut [i8]) {
@@ -764,85 +750,86 @@ impl<'a> BinaryXml<'a> {
         }
     }
 
-    /// Fills the object at `output` from the children of `node` with `cBinaryXml::read`. Does
-    /// nothing for a node the document does not hold.
+    /// No-op stub kept for public SDK compatibility.
     ///
     /// # Safety
-    /// `output` points to a live object whose vtable is set to a class with reflection data;
-    /// the graphics-settings file loader sets it on its target before this call. The reader
-    /// calls that vtable, writes every member the reflection data names, past
-    /// `size_of::<cObject>()`, and reads nested object members through their own vtables, which
-    /// have to be set too. So `output` has to carry the provenance of the whole object, and
-    /// nothing else may access the object during the call.
-    #[allow(deprecated)]
-    pub unsafe fn read_into(&mut self, node: XmlNode, output: NonNull<cObject>) {
-        if !self.holds(node) {
-            return;
-        }
-        let Some(xml) = self.game_reader() else {
-            return;
-        };
-        // SAFETY: `xml` was initialized over `bytes`, which `open` checked. The reflection
-        // reader only reads the document, and every lookup it makes from a node of this
-        // document stays inside it. `output` is valid for the call as the caller guarantees.
-        unsafe { cBinaryXml_read(xml.as_ptr(), node.raw(), output.as_ptr()) };
-    }
-}
-
-impl Drop for BinaryXml<'_> {
-    #[allow(deprecated)]
-    fn drop(&mut self) {
-        let Some(xml) = self.xml.get() else {
-            return;
-        };
-        // SAFETY: `xml` was built by the constructor in `game_reader` and is not used after this
-        // call. The destructor frees a parent table only when the document got a heap, which it
-        // never gets, and clears three fields; it does not free `xml`.
-        unsafe { cXmlBinary_Destructor(xml.as_ptr()) };
-        // SAFETY: `xml` comes from `Box::leak` of a `Box<MaybeUninit<cXmlBinary>>` in
-        // `game_reader` and is freed only here.
-        drop(unsafe { Box::from_raw(xml.as_ptr().cast::<MaybeUninit<cXmlBinary>>()) });
-    }
+    /// Retained for signature compatibility only; does nothing.
+    #[deprecated(note = "use typed pure-Rust XML readers such as cDofWork::read_from_xml")]
+    pub unsafe fn read_into(&mut self, _node: XmlNode, _output: NonNull<cObject>) {}
 }
 
 impl cXmlBinary {
-    /// Points a document that its owner already constructed, such as the one inside a sound
-    /// field, at the BXM buffer `data`. `false` when the data is no BXM document.
+    pub const fn empty() -> Self {
+        Self {
+            vt: null(),
+            heap: null_mut(),
+            parent_nodes: null_mut(),
+            data: null(),
+            node_table: null(),
+            data_table: null(),
+            string_pool: null(),
+            flags: 0,
+            _pad_end: 0,
+            _engine_owned: EngineOwned::new(),
+        }
+    }
+
+    pub const fn clear(&mut self) {
+        self.heap = null_mut();
+        self.parent_nodes = null_mut();
+        self.data = null();
+        self.node_table = null();
+        self.data_table = null();
+        self.string_pool = null();
+        self.flags = 0;
+    }
+
+    /// Opens the BXM buffer stored in this `cXmlBinary`.
     ///
     /// # Safety
-    /// `self` was built by the document's constructor. `data` points to a BXM buffer that stays
-    /// valid and unchanged until the document is destroyed or initialized again.
-    #[allow(deprecated)]
+    /// `data` must be null or point to a complete, immutable BXM document.
+    pub unsafe fn as_binary_xml(&self) -> Option<BinaryXml<'_>> {
+        // SAFETY: caller guarantees `data` is null or a complete immutable BXM document.
+        unsafe { BinaryXml::from_header(self.data) }
+    }
+
+    /// Points this `cXmlBinary` at the BXM buffer `data`. `false` when the data is no BXM document.
+    ///
+    /// # Safety
+    /// `data` must be null or point to a complete BXM buffer that outlives this `cXmlBinary`.
     pub unsafe fn initialize(&mut self, data: *mut ()) -> bool {
-        // SAFETY: `self` is a constructed document and `data` a BXM buffer, as the caller
-        // guarantees. `Initialize` only reads the buffer's header, stores pointers
-        // into it, and gets no heap.
-        unsafe { cXmlBinary_Initialize(self, data, null_mut()) }.get()
+        self.clear();
+        self.data = data.cast();
+        // SAFETY: caller guarantees `data` is null or a complete immutable BXM document.
+        let layout = match unsafe { self.as_binary_xml() } {
+            Some(xml) => xml.layout,
+            None => return false,
+        };
+        // SAFETY: `BinaryXml::from_header` validated that `HEADER_SIZE`, `data_table`, and `pool`
+        // lie inside the BXM buffer starting at `self.data`.
+        unsafe {
+            self.node_table = self.data.add(HEADER_SIZE);
+            self.data_table = self.data.add(layout.data_table);
+            self.string_pool = self.data.add(layout.pool);
+        }
+        self.flags = u32::from(layout.wide);
+        true
     }
 }
 
-fn copy_ansi<'a>(mut copy: impl FnMut(*mut c_str, u64) -> u64) -> Cow<'a, CStr> {
-    let size = copy(null_mut(), 0);
-    let Some(capacity) = usize::try_from(size)
-        .ok()
-        .and_then(|size| size.checked_add(1))
-    else {
-        return Cow::Borrowed(c"");
-    };
-    if size == 0 {
-        return Cow::Borrowed(c"");
+fn cstr_to_ansi(text: &CStr) -> Cow<'_, CStr> {
+    let bytes = text.to_bytes();
+    if bytes.is_empty() || bytes.is_ascii() {
+        return Cow::Borrowed(text);
     }
-    let mut buffer = vec![0u8; capacity];
-    if copy(buffer.as_mut_ptr().cast(), size) == 0 {
-        return Cow::Borrowed(c"");
+    match str::from_utf8(bytes) {
+        Ok(utf8) => acp_cstring_from_os(OsStr::new(utf8)).map_or(Cow::Borrowed(c""), Cow::Owned),
+        Err(_) => Cow::Borrowed(text),
     }
-    let end = buffer.iter().position(|&byte| byte == 0).unwrap_or(capacity - 1);
-    buffer.truncate(end + 1);
-    CString::from_vec_with_nul(buffer).map_or(Cow::Borrowed(c""), Cow::Owned)
 }
 
 fn decode(text: &[u8]) -> Cow<'_, str> {
-    match std::str::from_utf8(text) {
+    match str::from_utf8(text) {
         Ok(text) => Cow::Borrowed(text),
         Err(_) => SHIFT_JIS.decode_without_bom_handling(text).0,
     }

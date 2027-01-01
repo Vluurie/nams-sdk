@@ -136,7 +136,7 @@ impl UIOptionMenuItemCategory {
     /// Readies the tile in its linked part as closed and unselected; `false` when that failed.
     pub fn on_load(&mut self) -> bool {
         unsafe {
-            let on_load = (*self.vt).work_vt.vOnLoad;
+            let on_load = (*self.vt).vOnLoad;
             on_load(from_mut(self).cast()) != 0
         }
     }
@@ -144,7 +144,7 @@ impl UIOptionMenuItemCategory {
     /// Runs one frame of the tile: show and hide, highlight, open pose and label reveal.
     pub fn tick(&mut self) {
         unsafe {
-            let tick = (*self.vt).work_vt.vTick;
+            let tick = (*self.vt).vTick;
             tick(from_mut(self).cast());
         }
     }

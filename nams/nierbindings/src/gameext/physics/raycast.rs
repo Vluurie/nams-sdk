@@ -10,7 +10,7 @@ use std::ptr::from_ref;
 
 use nams_sdk_derive::with_unchecked;
 
-use crate::bindings::Fw::{Matrix4x4Ext, RaycastHit, RaytraceParam};
+use crate::bindings::Fw::{CollisionChannel, Matrix4x4Ext, RaycastHit, RaytraceParam};
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::cVec4;
 #[allow(deprecated)]
@@ -54,7 +54,7 @@ impl RaycastHit {
 
     /// Raw collision hit flag bitmask recorded on this hit.
     pub fn hit_flags(&self) -> u32 {
-        self.hit_flags_0
+        self.pad_0x24
     }
 
     /// Raw surface flag byte recorded on this hit.
@@ -100,8 +100,15 @@ pub fn raycast(from: &mut cVec4, to: &mut cVec4, layer: RaycastLayer) -> Option<
 pub fn raycast_trace(mut start: cVec4, mut end: cVec4, collision_type: i32) -> Option<cVec4> {
     let mut out_hit = cVec4::zero();
     // SAFETY: all three vector pointers refer to valid stack locals for the call.
-    let hit = unsafe { PerformRaceTrace(&mut out_hit, &mut start, &mut end, collision_type) };
-    hit.then_some(out_hit)
+    let hit = unsafe {
+        PerformRaceTrace(
+            &mut out_hit,
+            &mut start,
+            &mut end,
+            CollisionChannel::new_unchecked(collision_type),
+        )
+    };
+    hit.get().then_some(out_hit)
 }
 
 /// The height of the static ground under `at`, searched from `above` metres over it down to

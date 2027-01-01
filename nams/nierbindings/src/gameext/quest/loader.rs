@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
 use crate::{
-    bindings::app::{Loader, QuestManager::QuestLoadState},
+    bindings::app::{Loader, QuestId, QuestManager::QuestLoadState},
     bindings::funcgen::Funcs::{
-        app_quest_Loader_LoadQuests, app_quest_Loader_request, app_quest_Loader_terminate,
+        app_quest_Loader_LoadQuests, app_quest_Loader_does_quest_exist, app_quest_Loader_mounted,
+        app_quest_Loader_request, app_quest_Loader_terminate,
     },
     game_globals,
 };
@@ -57,6 +58,20 @@ impl Loader {
     /// Whether `quest_id`'s `.dat` is fully loaded and post-processed.
     pub fn is_ready(&self, quest_id: i32) -> bool {
         self.load_state(quest_id) == Some(QuestLoadState::READY)
+    }
+
+    /// Whether `quest_id` is declared in the loaded quest documents.
+    #[allow(deprecated)]
+    pub fn does_quest_exist(&mut self, quest_id: QuestId) -> bool {
+        // SAFETY: `self` is a valid quest loader.
+        unsafe { app_quest_Loader_does_quest_exist(self, quest_id) }
+    }
+
+    /// Whether `quest_id` is currently mounted by this loader.
+    #[allow(deprecated)]
+    pub fn is_mounted(&mut self, quest_id: QuestId) -> bool {
+        // SAFETY: `self` is a valid quest loader.
+        unsafe { app_quest_Loader_mounted(self, quest_id) }
     }
 
     /// Request `quest_id` to be mounted: adds it to the loaded list and activates

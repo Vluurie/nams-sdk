@@ -1,5 +1,9 @@
-/target
+target/
 Cargo.lock
 .vscode/
+*.dll
+*.lib
+*.exp
+*.obj
 *.pdb
 *.log

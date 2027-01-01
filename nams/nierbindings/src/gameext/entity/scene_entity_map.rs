@@ -76,6 +76,21 @@ impl Array<pair<HashedString, EntityHandle>> {
         // SAFETY: `self`, `entity`, and `state` are valid mutable references.
         unsafe { SceneEntityMap_signalStateExcept(from_mut(self), entity, state) }
     }
+
+    /// Whether an entry is stored under the Shift-JIS `HashedString`.
+    pub fn contains_hashed(&mut self, name: &mut HashedString) -> bool {
+        unsafe { SceneEntityMap_contains(from_mut(self), name) }
+    }
+
+    /// Stores the handle of `entity` under the Shift-JIS `HashedString`.
+    pub fn bind_entity_hashed(&mut self, identifier: &mut HashedString, entity: &mut Entity) -> bool {
+        unsafe { SceneEntityMap_bindEntity(from_mut(self), identifier, entity) }
+    }
+
+    /// Resolves a `Puid` from a `SceneState` key.
+    pub fn puid_from_state_key(&mut self, puid: &mut Puid, state: &mut SceneState) -> bool {
+        !unsafe { SceneEntityMap_puidFromState(from_mut(self), puid, state) }.is_null()
+    }
 }
 
 /// [`Array::signal_state_except`] on the scene's own name map.

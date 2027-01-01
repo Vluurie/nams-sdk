@@ -36,24 +36,29 @@ use crate::bindings::app::Location;
 use crate::bindings::app::area::Area;
 use crate::bindings::datagen::{HAP_ACTION_AREA_MIXIN_VT, HAP_ACTION_MIXIN_VT};
 use crate::bindings::funcgen::Funcs::{
-    GetTypeID_LocationMixin, hap_ActionAreaMixin_GetTypeID_ActionAreaMixin,
-    hap_ActionAreas_Default, hap_EntityLayoutsMixin_vGetTypeID,
+    GetTypeID_CommandsMixin, GetTypeID_LocationMixin, GetTypeID_MultiConditionMixin,
+    hap_ActionAreaMixin_GetTypeID_ActionAreaMixin, hap_ActionAreas_Default,
+    hap_CommandsMixin_reset, hap_CommandsMixin_send, hap_EntityLayoutsMixin_vGetTypeID,
 };
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     LinkMixinToAction_lt_TE_gt_, app_entity_layout_MatrixGet_get_rotation, hap_ActionAreas_IsHit,
-    hap_BezierCurveMixinT_AdvanceAlongCurve, hap_BezierCurveMixinT_IsProgressPastLastSegment,
+    hap_ActionAreas_IsPlayerHit, hap_BezierCurveMixinT_AdvanceAlongCurve,
+    hap_BezierCurveMixinT_IsProgressPastLastSegment,
 };
 use crate::bindings::hap::Actions::Mixins::ActionAreaMixin;
 use crate::bindings::hap::Actions::Mixins::EntityLayout::{
     EntityLayoutsMixin, EntityLayoutsMixins,
 };
+use crate::bindings::hap::CommandsMixin::CommandsMixin;
+use crate::bindings::hap::ConditionMixins::MultiConditionMixin;
 use crate::bindings::hap::{
     Action, ActionAreas, ActionMixinList, BezierCurveMixinT_BezierCurveAction_MyNode,
     LocationMixin, Mixin_Action, Mixin_ClassClass, Puid, VT_Mixin_Action,
 };
 use crate::bindings::lib::TypeId;
 use crate::gameext::HashedStr;
+use crate::gameext::threads::Scene;
 use crate::{
     CStrPtr,
     bindings::{Hw::cVec3, Math::cVec4, funcgen::Funcs::hap_LocationMixin_Default},
@@ -88,6 +93,36 @@ unsafe impl ActionMixinClass for LocationMixin {
 unsafe impl ActionMixinClass for EntityLayoutsMixin {
     fn type_id() -> TypeId {
         unsafe { hap_EntityLayoutsMixin_vGetTypeID() }
+    }
+}
+
+// SAFETY: `CommandsMixin` starts with `ActionMixin` and checks `GetTypeID_CommandsMixin`.
+unsafe impl ActionMixinClass for CommandsMixin {
+    #[allow(deprecated)]
+    fn type_id() -> TypeId {
+        unsafe { GetTypeID_CommandsMixin() }
+    }
+}
+
+// SAFETY: `MultiConditionMixin` starts with `ActionMixin` and checks `GetTypeID_MultiConditionMixin`.
+unsafe impl ActionMixinClass for MultiConditionMixin {
+    #[allow(deprecated)]
+    fn type_id() -> TypeId {
+        unsafe { GetTypeID_MultiConditionMixin() }
+    }
+}
+
+impl CommandsMixin {
+    /// Dispatches all commands owned by this mixin.
+    #[allow(deprecated)]
+    pub fn send(&mut self) -> i32 {
+        unsafe { hap_CommandsMixin_send(self) }
+    }
+
+    /// Resets the dispatch state of all commands owned by this mixin.
+    #[allow(deprecated)]
+    pub fn reset(&mut self) {
+        unsafe { hap_CommandsMixin_reset(self) };
     }
 }
 
@@ -291,6 +326,13 @@ impl ActionAreas {
     /// True if `point` lies inside this area set.
     pub fn contains_point(&self, point: [f32; 3]) -> bool {
         self.is_hit(cVec4::new(point[0], point[1], point[2], 1.0))
+    }
+
+    /// Whether the controlled player currently lies inside any of these areas.
+    #[allow(deprecated)]
+    pub fn is_player_hit(&self, _scene: &mut Scene<'_>) -> bool {
+        // SAFETY: `IsPlayerHit` queries the active player against this area set on the scene thread.
+        unsafe { hap_ActionAreas_IsPlayerHit(from_ref(self).cast_mut()) }
     }
 
     /// Each geometric shape owned directly by this area set.

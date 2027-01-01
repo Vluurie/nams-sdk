@@ -579,6 +579,15 @@ impl cModelBoneInfo {
             .then_some(index as usize)
     }
 
+    /// The index the model's bone index translation table holds for part number `bone_id`, not
+    /// checked against the number of bones; `None` when the table has no entry for it.
+    #[allow(deprecated)]
+    pub fn translated_bone_index(&self, bone_id: u16) -> Option<usize> {
+        // SAFETY: `self` is a live bone info, which the call only reads.
+        let index = unsafe { cModelBoneInfo_GetBone_nParts(from_ref(self).cast_mut(), bone_id) };
+        usize::try_from(index).ok()
+    }
+
     /// Every part number the bone index translation table resolves, with the index of its bone,
     /// in ascending part number order. Reads the table entries [`Self::bone_index`] reads for
     /// these part numbers and no others.

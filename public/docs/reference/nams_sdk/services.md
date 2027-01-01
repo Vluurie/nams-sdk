@@ -255,6 +255,181 @@ Source: [time.rs](../../../nams_sdk/src/services/time.rs) (re-exported from `nam
 | `fn FpsApi::get_target_fps(&self) -> f32` | The current frame-rate limit. |
 | `fn FpsApi::is_uncapped(&self) -> bool` | Whether the frame-rate limit is switched off. |
 
+## `nams_sdk::services::graphics`
+
+Source: [graphics.rs](../../../nams_sdk/src/services/graphics.rs)
+
+| Item | What it does |
+| --- | --- |
+| `const GRAPHICS_SUPPRESS_RT_SUN_SHADOWS` |  |
+| `const GRAPHICS_SUPPRESS_RTAO` |  |
+| `const GRAPHICS_SUPPRESS_RT_WATER_REFLECTIONS` |  |
+| `const GRAPHICS_SUPPRESS_UPSCALER` |  |
+| `const GRAPHICS_SUPPRESS_SHADOW_MAPS` |  |
+| `const GRAPHICS_SUPPRESS_MAIN_OPAQUE_DRAWS` |  |
+| `const GRAPHICS_SUPPRESS_SSAO` |  |
+| `const GRAPHICS_SUPPRESS_VOLUMETRIC_LIGHT` |  |
+| `const GRAPHICS_SUPPRESS_MOTION_BLUR` |  |
+| `const GRAPHICS_SUPPRESS_BLOOM` |  |
+| `const GRAPHICS_SUPPRESS_TONEMAP` |  |
+| `const GRAPHICS_SUPPRESS_SUBSURFACE` |  |
+| `const GRAPHICS_SUPPRESS_DOF` |  |
+| `const GRAPHICS_SUPPRESS_FXAA` |  |
+| `const GRAPHICS_SUPPRESS_MSAA` |  |
+| `const GRAPHICS_SUPPRESS_SMAA` |  |
+| `const GRAPHICS_PIPELINE_KEEP_VELOCITY_PASS` |  |
+| `const GRAPHICS_PIPELINE_FORCE_GBUFFER` |  |
+| `const GRAPHICS_PIPELINE_USE_UPSCALED_OUTPUT` |  |
+| `const GRAPHICS_CULL_DISABLE_CAMERA` |  |
+| `const GRAPHICS_CULL_DISABLE_MANUAL` |  |
+| `const GRAPHICS_CULL_FORCE_HQ_SHADOW_MESHES` |  |
+| `const GRAPHICS_CULL_FORCE_ALL_SHADOW_CASTERS` |  |
+| `const GRAPHICS_RT_SCENE_KEEP_TLAS` |  |
+| `const GRAPHICS_RT_SCENE_CAPTURE_MAIN_PASS` |  |
+| `const GRAPHICS_RT_SCENE_INCLUDE_NON_OPAQUE` |  |
+| `const GRAPHICS_JITTER_MODE_DEFAULT` |  |
+| `const GRAPHICS_JITTER_MODE_PLUGIN` |  |
+| `const GRAPHICS_JITTER_MODE_DISABLED` |  |
+| `const RT_INSTANCE_FLAG_OPAQUE` |  |
+| `const RT_INSTANCE_FLAG_SKINNED` |  |
+| `const RT_INSTANCE_FLAG_NON_OPAQUE` |  |
+| `const RT_INSTANCE_FLAG_NORMAL_IS_TANGENT` |  |
+| `const RT_INSTANCE_MAX_TEXTURES` |  |
+| `const D3D12_DRAW_CALLBACK_MATCH_PIXEL_SHADER` |  |
+| `const D3D12_DRAW_CALLBACK_MATCH_VERTEX_SHADER` |  |
+| `const D3D12_DRAW_CALLBACK_MATCH_SOURCE_HASH` |  |
+| `const D3D12_DRAW_CALLBACK_ALLOW_COMMAND_LIST` |  |
+| `const fn shader_bytecode_hash(bytes: &[u8]) -> u64` |  |
+| `const fn material_name_hash(name: &str) -> u64` |  |
+| `enum FrameTargetId` | Identifies a frame render target exposed to D3D12 pass callbacks. |
+| `const fn FrameTargetId::from_raw(raw: u32) -> Option<Self>` |  |
+| `struct D3d12TargetInfo` | Raw D3D12 render target description passed across the C ABI. |
+| `struct D3d12TargetView` | Borrowed view of a D3D12 frame target valid for the duration of a pass callback. |
+| `fn D3d12TargetView::resource(&self) -> Option<&ID3D12Resource>` |  |
+| `const fn D3d12TargetView::dimensions(&self) -> (u32, u32)` |  |
+| `const fn D3d12TargetView::format(&self) -> DXGI_FORMAT` |  |
+| `const fn D3d12TargetView::sample_count(&self) -> u32` |  |
+| `const fn D3d12TargetView::state(&self) -> D3D12_RESOURCE_STATES` |  |
+| `const fn D3d12TargetView::srv_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `const fn D3d12TargetView::rtv_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `const fn D3d12TargetView::dsv_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `const fn D3d12TargetView::uav_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `struct D3d12TlasInfo` | Raw DXR top-level acceleration structure metadata passed across the C ABI. |
+| `struct D3d12TlasView` | Borrowed view of the active DXR top-level acceleration structure. |
+| `fn D3d12TlasView::resource(&self) -> Option<&ID3D12Resource>` |  |
+| `const fn D3d12TlasView::gpu_address(&self) -> u64` |  |
+| `const fn D3d12TlasView::instance_count(&self) -> u32` |  |
+| `const fn D3d12TlasView::rigid_instances(&self) -> u32` |  |
+| `const fn D3d12TlasView::skinned_instances(&self) -> u32` |  |
+| `const fn D3d12TlasView::frame_index(&self) -> u64` |  |
+| `const fn D3d12TlasView::srv_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `struct D3d12RtTextureInfo` | Bound texture metadata attached to a DXR TLAS instance. |
+| `const fn D3d12RtTextureInfo::format(&self) -> DXGI_FORMAT` |  |
+| `const fn D3d12RtTextureInfo::srv_handle(&self) -> Option<D3D12_CPU_DESCRIPTOR_HANDLE>` |  |
+| `struct D3d12RtInstanceInfo` | Per-instance metadata matching the active DXR TLAS ordering. |
+| `fn D3d12RtInstanceInfo::textures(&self) -> &[D3d12RtTextureInfo]` |  |
+| `enum D3d12DrawAction` | Action returned by a D3D12 per-draw callback. |
+| `const fn D3d12DrawAction::from_raw(raw: u32) -> Self` |  |
+| `struct D3d12DrawCallbackDesc` | Filter describing which D3D12 draws trigger a registered draw callback. |
+| `const fn D3d12DrawCallbackDesc::new() -> Self` |  |
+| `const fn D3d12DrawCallbackDesc::match_pixel_shader(mut self, hash: u64) -> Self` |  |
+| `const fn D3d12DrawCallbackDesc::match_vertex_shader(mut self, hash: u64) -> Self` |  |
+| `const fn D3d12DrawCallbackDesc::match_source_hash(mut self) -> Self` |  |
+| `const fn D3d12DrawCallbackDesc::allow_command_list(mut self) -> Self` |  |
+| `struct D3d12DrawContext` | Raw D3D12 draw context passed to shader-matched per-draw callbacks. |
+| `type D3d12DrawCallback` | C-ABI callback invoked inside the D3D12 recorder for draws matching a filter. |
+| `struct D3d12DrawView` | Borrowed safe wrapper around `D3d12DrawContext`. |
+| `fn D3d12DrawView::device(&self) -> Option<&ID3D12Device>` |  |
+| `fn D3d12DrawView::command_list(&self) -> Option<&ID3D12GraphicsCommandList>` |  |
+| `const fn D3d12DrawView::is_indexed(&self) -> bool` |  |
+| `const fn D3d12DrawView::index_or_vertex_count(&self) -> u32` |  |
+| `const fn D3d12DrawView::instance_count(&self) -> u32` |  |
+| `const fn D3d12DrawView::start_index_or_vertex(&self) -> u32` |  |
+| `const fn D3d12DrawView::base_vertex(&self) -> i32` |  |
+| `const fn D3d12DrawView::start_instance(&self) -> u32` |  |
+| `const fn D3d12DrawView::topology(&self) -> u32` |  |
+| `const fn D3d12DrawView::vertex_shader_hash(&self) -> u64` |  |
+| `const fn D3d12DrawView::vertex_shader_source_hash(&self) -> u64` |  |
+| `const fn D3d12DrawView::pixel_shader_hash(&self) -> u64` |  |
+| `const fn D3d12DrawView::pixel_shader_source_hash(&self) -> u64` |  |
+| `const fn D3d12DrawView::frame_index(&self) -> u64` |  |
+| `unsafe fn D3d12DrawView::set_vertex_srv(&self, slot: u32, srv: D3D12_CPU_DESCRIPTOR_HANDLE) -> bool` | Safety: `srv` must be a live non-shader-visible CPU descriptor handle valid through draw completion. |
+| `unsafe fn D3d12DrawView::set_pixel_srv(&self, slot: u32, srv: D3D12_CPU_DESCRIPTOR_HANDLE) -> bool` | Safety: `srv` must be a live non-shader-visible CPU descriptor handle valid through draw completion. |
+| `fn D3d12DrawView::clear_srv(&self, stage: u32, slot: u32) -> bool` |  |
+| `fn D3d12DrawView::set_vertex_cbv_gpu(&self, slot: u32, gpu_address: u64, size_bytes: u32) -> bool` |  |
+| `fn D3d12DrawView::set_pixel_cbv_gpu(&self, slot: u32, gpu_address: u64, size_bytes: u32) -> bool` |  |
+| `fn D3d12DrawView::set_vertex_cbv_data(&self, slot: u32, data: &[u8]) -> bool` |  |
+| `fn D3d12DrawView::set_pixel_cbv_data(&self, slot: u32, data: &[u8]) -> bool` |  |
+| `unsafe fn D3d12DrawView::set_vertex_sampler(&self, slot: u32, sampler: D3D12_CPU_DESCRIPTOR_HANDLE) -> bool` | Safety: `sampler` must be a live non-shader-visible CPU descriptor handle valid through draw completion. |
+| `unsafe fn D3d12DrawView::set_pixel_sampler(&self, slot: u32, sampler: D3D12_CPU_DESCRIPTOR_HANDLE) -> bool` | Safety: `sampler` must be a live non-shader-visible CPU descriptor handle valid through draw completion. |
+| `fn D3d12DrawView::clear_sampler(&self, stage: u32, slot: u32) -> bool` |  |
+| `fn D3d12DrawView::vertex_cbv_gpu(&self, slot: u32) -> Option<(u64, u32)>` |  |
+| `fn D3d12DrawView::pixel_cbv_gpu(&self, slot: u32) -> Option<(u64, u32)>` |  |
+| `fn D3d12DrawView::cbv_gpu(&self, stage: u32, slot: u32) -> Option<(u64, u32)>` |  |
+| `fn D3d12DrawView::read_vertex_cbv(&self, slot: u32, out: &mut [u8]) -> usize` |  |
+| `fn D3d12DrawView::read_pixel_cbv(&self, slot: u32, out: &mut [u8]) -> usize` |  |
+| `fn D3d12DrawView::read_cbv(&self, stage: u32, slot: u32, out: &mut [u8]) -> usize` |  |
+| `fn D3d12DrawView::vertex_srv(&self, slot: u32) -> Option<D3d12TargetView<'_>>` |  |
+| `fn D3d12DrawView::pixel_srv(&self, slot: u32) -> Option<D3d12TargetView<'_>>` |  |
+| `fn D3d12DrawView::srv(&self, stage: u32, slot: u32) -> Option<D3d12TargetView<'_>>` |  |
+| `struct D3d12DrawCallbackHandle` | RAII handle for a registered D3D12 draw callback. Dropping unregisters it. |
+| `const fn D3d12DrawCallbackHandle::id(&self) -> u32` |  |
+| `fn D3d12DrawCallbackHandle::keep(self)` |  |
+| `struct D3d12PassContext` | Raw D3D12 pass execution context passed to plugin callbacks inside the recorder. |
+| `type D3d12PassCallback` | C-ABI callback invoked inside the D3D12 command recorder at a registered order-table slot. |
+| `struct D3d12PassView` | Borrowed safe wrapper around `D3d12PassContext`. |
+| `fn D3d12PassView::device(&self) -> Option<&ID3D12Device>` |  |
+| `fn D3d12PassView::queue(&self) -> Option<&ID3D12CommandQueue>` |  |
+| `fn D3d12PassView::command_list(&self) -> Option<&ID3D12GraphicsCommandList>` |  |
+| `fn D3d12PassView::swap_chain(&self) -> Option<&IDXGISwapChain3>` |  |
+| `const fn D3d12PassView::back_buffer_index(&self) -> u32` |  |
+| `const fn D3d12PassView::swap_chain_format(&self) -> DXGI_FORMAT` |  |
+| `const fn D3d12PassView::swap_chain_color_space(&self) -> i32` |  |
+| `const fn D3d12PassView::layer(&self) -> u8` |  |
+| `const fn D3d12PassView::slot(&self) -> u8` |  |
+| `const fn D3d12PassView::point(&self) -> PassPoint` |  |
+| `const fn D3d12PassView::render_size(&self) -> (u32, u32)` |  |
+| `const fn D3d12PassView::display_size(&self) -> (u32, u32)` |  |
+| `const fn D3d12PassView::frame_index(&self) -> u64` |  |
+| `fn D3d12PassView::target(&self, id: FrameTargetId) -> Option<D3d12TargetView<'_>>` |  |
+| `fn D3d12PassView::transition_target(&self, id: FrameTargetId, state: D3D12_RESOURCE_STATES) -> bool` |  |
+| `fn D3d12PassView::flush_barriers(&self)` |  |
+| `fn D3d12PassView::uav_barrier(&self, target: Option<FrameTargetId>) -> bool` |  |
+| `fn D3d12PassView::tlas(&self) -> Option<D3d12TlasView<'_>>` |  |
+| `fn D3d12PassView::build_tlas(&self) -> bool` |  |
+| `fn D3d12PassView::rt_instance_count(&self) -> usize` |  |
+| `fn D3d12PassView::rt_instances(&self, out: &mut [D3d12RtInstanceInfo]) -> usize` |  |
+| `struct GraphicsOverrideDesc` | Runtime pass, pipeline, culling, RT scene, scaling, and jitter overrides requested by a plugin. |
+| `const fn GraphicsOverrideDesc::new() -> Self` |  |
+| `const fn GraphicsOverrideDesc::pipeline(mut self, flags: u32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::suppress(mut self, flags: u64) -> Self` |  |
+| `const fn GraphicsOverrideDesc::culling(mut self, flags: u32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::rt_scene(mut self, flags: u32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::render_scale(mut self, scale: f32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::display_scale(mut self, scale: f32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::mip_bias(mut self, bias: f32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::rt_cull_margin(mut self, margin: f32) -> Self` |  |
+| `const fn GraphicsOverrideDesc::jitter_mode(mut self, mode: u32) -> Self` |  |
+| `struct FrameCameraInfo` | Per-frame unjittered camera matrices, jitter offset, and dimensions. |
+| `struct GraphicsCapabilities` | Active graphics backend capabilities and feature state. |
+| `const fn GraphicsCapabilities::backend(&self) -> GraphicsBackend` |  |
+| `struct D3d12RenderPass` | RAII handle for a registered D3D12 render pass. Dropping unregisters the pass. |
+| `const fn D3d12RenderPass::id(&self) -> u32` |  |
+| `fn D3d12RenderPass::keep(self)` |  |
+| `struct GraphicsOverride` | RAII handle for runtime graphics overrides. Dropping restores NAMS defaults. |
+| `const fn GraphicsOverride::id(&self) -> u32` |  |
+| `fn GraphicsOverride::update(&self, desc: &GraphicsOverrideDesc) -> bool` |  |
+| `fn GraphicsOverride::keep(self)` |  |
+| `struct GraphicsApi` | Versioned D3D12, DXR, camera, jitter, and pass-override service. |
+| `fn GraphicsApi::capabilities(&self) -> Option<GraphicsCapabilities>` |  |
+| `fn GraphicsApi::add_d3d12_pass<F: Fn(&D3d12PassView<'_>) + Send + Sync + 'static>(&self, at: PassAt, callback: F) -> Result<D3d12RenderPass, RenderPassError>` |  |
+| `fn GraphicsApi::add_d3d12_pass_ordered<F: Fn(&D3d12PassView<'_>) + Send + Sync + 'static>(&self, at: PassAt, order: u32, callback: F) -> Result<D3d12RenderPass, RenderPassError>` |  |
+| `fn GraphicsApi::add_d3d12_pass_on_layer<F: Fn(&D3d12PassView<'_>) + Send + Sync + 'static>(&self, layer: u8, at: PassAt, order: u32, callback: F) -> Result<D3d12RenderPass, RenderPassError>` |  |
+| `fn GraphicsApi::acquire_override(&self, desc: &GraphicsOverrideDesc) -> Option<GraphicsOverride>` |  |
+| `fn GraphicsApi::frame_camera(&self) -> Option<FrameCameraInfo>` |  |
+| `fn GraphicsApi::set_jitter(&self, jitter_x_px: f32, jitter_y_px: f32, reset_history: bool) -> bool` |  |
+| `fn GraphicsApi::add_d3d12_draw_callback<F: Fn(&D3d12DrawView<'_>) -> D3d12DrawAction + Send + Sync + 'static>(&self, desc: &D3d12DrawCallbackDesc, callback: F) -> Option<D3d12DrawCallbackHandle>` |  |
+
 ## `nams_sdk::services::signals`
 
 Source: [mod.rs](../../../nams_sdk/src/services/signals/mod.rs)

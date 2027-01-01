@@ -291,8 +291,19 @@ pub mod Hw {
             pub m_uConstantBufferTypeId : u32 = 0xf4,
             pub m_uConstantBufferSlot : u32 = 0xf8,
             pad offset_for_m_pListHead : [u8 ; 4] ; pub m_pListHead : * mut crate :: bindings :: Hw :: Graphics :: FadeListNode = 0x100,
-            pub m_pQueueHead : * mut crate :: bindings :: Hw :: Graphics :: FadeListNode = 0x108,
+            pub m_pListTail : * mut () = 0x108,
         ] , impls (IsFadeManagerChildClass) , owner _engine_owned);
+        #[allow(non_snake_case)]
+        impl FadeManager {
+            #[deprecated(note = "renamed to m_pListTail")]
+            pub fn m_pQueueHead(&self) -> &*mut () {
+                &self.m_pListTail
+            }
+            #[deprecated(note = "renamed to m_pListTail")]
+            pub fn m_pQueueHead_mut(&mut self) -> &mut *mut () {
+                &mut self.m_pListTail
+            }
+        }
         crate :: ghidra_struct ! (FadePoolConfig , repr (C) , "Size 0x38" , 0x38usize , [
             pub m_nEntryCount : u32 = 0x0,
             pad offset_for_m_VertexShader : [u8 ; 4] ; pub m_VertexShader : crate :: bindings :: Hw :: Graphics :: cOwningResourceSlot = 0x8,
@@ -2146,7 +2157,6 @@ pub mod Hw {
             
             
             pub m_nCpuCopyAlignment: u64,
-            
             
             pub u8_0x20: i64,
         }
@@ -4090,8 +4100,16 @@ pub mod Hw {
             pub m_uRefCount : u32 = 0x50,
             pad offset_for_m_pNext : [u8 ; 20] ; pub m_pNext : * mut crate :: bindings :: Hw :: Graphics :: cViewConstantBufferBatch = 0x68,
         ] , impls (IscViewConstantBufferBatchChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (cViewConstantBufferEntry , repr (C) , "Size 0x38" , 0x38usize , [
+            pub m_VertexShader : crate :: bindings :: Hw :: Graphics :: cShaderHandle = 0x0,
+            pub m_PixelShader : crate :: bindings :: Hw :: Graphics :: cOwningResourceSlot = 0x10,
+            pub m_PixelShaderSecondary : crate :: bindings :: Hw :: Graphics :: cOwningResourceSlot = 0x20,
+            pub m_iLayoutIndex : i32 = 0x30,
+            pub _pad_0x34 : crate :: bindings :: undefined4 = 0x34,
+        ] , impls (IscViewConstantBufferEntryChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (cViewConstantBufferManager , repr (C) , "Size 0x3a8" , 0x3a8usize , [
-            pad offset_for_m_bEnabled : [u8 ; 912] ; pub m_bEnabled : i32 = 0x390,
+            pad offset_for_m_Entries : [u8 ; 48] ; pub m_Entries : [crate :: bindings :: Hw :: Graphics :: cViewConstantBufferEntry ; 8] = 0x30,
+            pad offset_for_m_bEnabled : [u8 ; (const { if 864usize < std :: mem :: size_of :: < [crate :: bindings :: Hw :: Graphics :: cViewConstantBufferEntry ; 8] > () { panic ! ("underflow cViewConstantBufferManager offset_for_m_bEnabled 864") ; } 864usize - std :: mem :: size_of :: < [crate :: bindings :: Hw :: Graphics :: cViewConstantBufferEntry ; 8] > () })] ; pub m_bEnabled : i32 = 0x390,
             pad offset_for_m_pBatches : [u8 ; 12] ; pub m_pBatches : * mut crate :: bindings :: Hw :: Graphics :: cViewConstantBufferBatch = 0x3a0,
         ] , impls (IscViewConstantBufferManagerChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (cViewConstantBufferRef , repr (C) , "Size 0x10" , 0x10usize , [
@@ -7353,9 +7371,6 @@ pub mod Hw {
         pub binderId : u32 = 0x28,
         pub padding : u32 = 0x2c,
     ] , impls (IsCriFsBinderFileInfoChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (CutDataHolder , repr (C) , "Size 0x58" , 0x58usize , [
-        pub base : crate :: bindings :: Hw :: DataHolderBase = 0x0,
-    ] , padend endoffset : [u8 ; 72] , impls (IsCutDataHolderChildClass , deref base : crate :: bindings :: Hw :: DataHolderBase) , owner _engine_owned);
     crate :: ghidra_struct ! (DIDATAFORMAT , repr (C) , "Size 0x20" , 0x20usize , [
         pub dwSize : u32 = 0x0,
         pub dwObjSize : u32 = 0x4,
@@ -7395,7 +7410,8 @@ pub mod Hw {
     crate :: ghidra_struct ! (EffectDependencyLink , repr (C) , "Size 0x40" , 0x40usize , [
         pub owner : * mut crate :: bindings :: Hw :: EffectResource = 0x0,
         pub id : u32 = 0x8,
-        pad offset_for_tree_red : [u8 ; 4] ; pub tree_red : i32 = 0x10,
+        pub ref_count : i32 = 0xc,
+        pub tree_red : i32 = 0x10,
         pad offset_for_tree_parent : [u8 ; 4] ; pub tree_parent : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x18,
         pub tree_left : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x20,
         pub tree_right : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x28,
@@ -7450,9 +7466,10 @@ pub mod Hw {
     ] , impls (IsEffectNodeChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectPrimitiveData , repr (C) , "Size 0x18" , 0x18usize , [
         pub primitive_id : u32 = 0x0,
-        pad offset_for_epb_file : [u8 ; 12] ; pub epb_file : crate :: bindings :: FileRead :: FileHandle = 0x10,
+        pad offset_for_work_ptr : [u8 ; 4] ; pub work_ptr : * mut () = 0x8,
+        pub epb_file : crate :: bindings :: FileRead :: FileHandle = 0x10,
         pad offset_for_flags : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () { panic ! ("underflow EffectPrimitiveData offset_for_flags 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () })] ; pub flags : u32 = 0x14,
-    ] , impls (IsEffectPrimitiveDataChildClass));
+    ] , impls (IsEffectPrimitiveDataChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectPrimitiveDep , repr (C) , "Size 0x60" , 0x60usize , [
         pub link : crate :: bindings :: Hw :: EffectDependencyLink = 0x0,
         pub data : crate :: bindings :: Hw :: EffectPrimitiveData = 0x40,
@@ -7481,7 +7498,9 @@ pub mod Hw {
         pub ref_count : i32 = 0x98,
         pub register_count : i32 = 0x9c,
         pub release_countdown : i32 = 0xa0,
-        pad offset_for_name : [u8 ; 6] ; pub name : [crate :: c_char ; 32usize] = 0xaa,
+        pub tail_flags_0xa4 : u32 = 0xa4,
+        pub tail_flags_0xa8 : u16 = 0xa8,
+        pub name : [crate :: c_char ; 32usize] = 0xaa,
     ] , padend endoffset : [u8 ; 6] , impls (IsEffectResourceChildClass) , owner _engine_owned);
     #[allow(non_snake_case)]
     impl EffectResource {
@@ -7544,9 +7563,6 @@ pub mod Hw {
         pub int_0x50 : i32 = 0x50,
         pub int_0x54 : i32 = 0x54,
     ] , impls (IsEngineLoopRelStruct2ChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (DataHolderBase , repr (C) , "Size 0x10" , 0x10usize , [
-        pub vt : * mut crate :: bindings :: hap :: EventHolder :: VT_EventDataHolder = 0x0,
-    ] , padend endoffset : [u8 ; 8] , impls (IsDataHolderBaseChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (FileSystemTable , repr (C) , "Size 0x70" , 0x70usize , [
         pub file_scan_done : crate :: bindings :: BOOL = 0x0,
         pad offset_for_root_dir : [u8 ; 4] ; pub root_dir : crate :: bindings :: Hw :: FileSystemTableEntry = 0x8,
@@ -7668,8 +7684,8 @@ pub mod Hw {
         pub blendProgress_FogLUT : f32 = 0x49dc,
         pub blendProgress_Grading : f32 = 0x49e0,
         pub isCutsceneFilterActive : crate :: bindings :: BOOL = 0x49e4,
-        pub eventHandle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x49e8,
-        pad offset_for_blurEnabled : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow GadManager offset_for_blurEnabled 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub blurEnabled : crate :: bindings :: BOOL = 0x49f4,
+        pub eventHandle : crate :: bindings :: Event :: DataId = 0x49e8,
+        pad offset_for_blurEnabled : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow GadManager offset_for_blurEnabled 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub blurEnabled : crate :: bindings :: BOOL = 0x49f4,
         pub manualFilterActive : crate :: bindings :: BOOL = 0x49f8,
         pub manualFilterType : i32 = 0x49fc,
         pub manualFilterType_PauseBackup : i32 = 0x4a00,
@@ -8779,10 +8795,10 @@ pub mod Hw {
         pub free_callback : * mut () = 0x20,
         pub present_callback : * mut () = 0x28,
     ] , impls (IsMovieInitConfigChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (MoviePlayParams , repr (C) , "Size 0x40" , 0x40usize , [
+    crate :: ghidra_struct ! (MoviePlayParams , repr (C) , "Size 0x78" , 0x78usize , [
         pub quad : crate :: bindings :: Hw :: MovieRenderQuad = 0x0,
         pub create_flags : crate :: bindings :: Hw :: MovieCreateFlags = 0x30,
-        pad offset_for_tag : [u8 ; 4] ; pub tag : [crate :: c_char ; 8usize] = 0x38,
+        pad offset_for_tag : [u8 ; 4] ; pub tag : [crate :: c_char ; 64usize] = 0x38,
     ] , impls (IsMoviePlayParamsChildClass));
     crate :: ghidra_struct ! (MovieQuadVertex , repr (C) , "Size 0x8" , 0x8usize , [
         pub u : f32 = 0x0,
@@ -9526,6 +9542,10 @@ pub mod Hw {
         pub vGetName : crate :: bindings :: func_ptr :: cObject_vGetClassMeta = 0x0,
         pad offset_for_vFree : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cObject_vGetClassMeta > () { panic ! ("underflow VT_cObject offset_for_vFree 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cObject_vGetClassMeta > () })] ; pub vFree : crate :: bindings :: func_ptr :: cObject_vFree = 0x8,
     ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cObject_vFree > ()] , impls (IsVT_cObjectChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (VfdHeader , repr (C) , "Size 0x80" , 0x80usize , [
+        pub magic : u32 = 0x0,
+        pad offset_for_elem_count : [u8 ; 108] ; pub elem_count : u32 = 0x70,
+    ] , padend endoffset : [u8 ; 12] , impls (IsVfdHeaderChildClass));
     #[repr(C)]
     
     
@@ -10032,6 +10052,20 @@ pub mod Hw {
 }
 pub mod app {
     pub mod wwise {
+        crate :: ghidra_struct ! (AkActionList , repr (C) , "Size 0x30" , 0x30usize , [
+            pub p_head : * mut () = 0x0,
+            pub p_tail : * mut () = 0x8,
+            pub p_free : * mut () = 0x10,
+            pub u_max_count : u32 = 0x18,
+            pub u_flags_or_cap : u32 = 0x1c,
+            pub u_count : u32 = 0x20,
+            pad offset_for_p_pool_mem : [u8 ; 4] ; pub p_pool_mem : * mut () = 0x28,
+        ] , impls (IsAkActionListChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkArrayHeader , repr (C) , "Size 0x10" , 0x10usize , [
+            pub ptr : * mut () = 0x0,
+            pub len : u32 = 0x8,
+            pub cap : u32 = 0xc,
+        ] , impls (IsAkArrayHeaderChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (AkAsyncIOTransferInfo , repr (C) , "Size 0x28" , 0x28usize , [
             pub uFilePosition : u64 = 0x0,
             pub pBuffer : * mut () = 0x8,
@@ -10040,6 +10074,104 @@ pub mod app {
             pub pCallback : * mut () = 0x18,
             pub pCookie : * mut () = 0x20,
         ] , impls (IsAkAsyncIOTransferInfoChildClass));
+        crate :: ghidra_struct ! (AkAudioBuffer , repr (C) , "Size 0x18" , 0x18usize , [
+            pub p_data : * mut f32 = 0x0,
+            pub channel_config : u32 = 0x8,
+            pub e_state : i32 = 0xc,
+            pub u_max_frames : u16 = 0x10,
+            pub u_valid_frames : u16 = 0x12,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkAudioBufferChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkAudioBufferBus , repr (C) , "Size 0x20" , 0x20usize , [
+            pub base : crate :: bindings :: app :: wwise :: AkAudioBuffer = 0x0,
+            pad offset_for_f_gain_prev : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioBuffer > () { panic ! ("underflow AkAudioBufferBus offset_for_f_gain_prev 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioBuffer > () })] ; pub f_gain_prev : f32 = 0x18,
+            pub f_gain_cur : f32 = 0x1c,
+        ] , impls (IsAkAudioBufferBusChildClass , deref base : crate :: bindings :: app :: wwise :: AkAudioBuffer) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkAudioFormat , repr (C) , "Size 0xc" , 0xcusize , [
+            pub u_sample_rate : u32 = 0x0,
+            pub u_channel_config : u32 = 0x4,
+            pub u_extra : u32 = 0x8,
+        ] , impls (IsAkAudioFormatChildClass));
+        crate :: ghidra_struct ! (AkBankKeyHashList , repr (C) , "Size 0x610" , 0x610usize , [
+            pub buckets : [* mut () ; 193] = 0x0,
+            pub size : u32 = 0x608,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkBankKeyHashListChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkBankKeyHashNode , repr (C) , "Size 0x28" , 0x28usize , [
+            pad offset_for_u_bank_id : [u8 ; 16] ; pub u_bank_id : u32 = 0x10,
+            pad offset_for_u_ptr : [u8 ; 4] ; pub u_ptr : u64 = 0x18,
+            pub p_next : * mut () = 0x20,
+        ] , impls (IsAkBankKeyHashNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkBankMgrPrepareList , repr (C) , "Size 0x40" , 0x40usize , [
+            pub unk_00 : u64 = 0x0,
+            pub unk_08 : u64 = 0x8,
+            pub cs_lock : crate :: bindings :: CRITICAL_SECTION = 0x10,
+            pad offset_for_h_event : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow AkBankMgrPrepareList offset_for_h_event 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub h_event : * mut () = 0x38,
+        ] , impls (IsAkBankMgrPrepareListChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkBankReader , repr (C) , "Size 0x40" , 0x40usize , [
+            pub buffer : * mut u8 = 0x0,
+            pub read_ptr : * mut u8 = 0x8,
+            pub remaining_bytes : u32 = 0x10,
+            pub buffer_size : u32 = 0x14,
+            pub granularity : u32 = 0x18,
+            pad offset_for_allocated_temp : [u8 ; 4] ; pub allocated_temp : * mut u8 = 0x20,
+            pub in_memory_cursor : u64 = 0x28,
+            pub stream : * mut () = 0x30,
+            pub throughput : f32 = 0x38,
+            pub priority : u8 = 0x3c,
+        ] , padend endoffset : [u8 ; 3] , impls (IsAkBankReaderChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkBiquadBank , repr (C) , "Size 0xb0" , 0xb0usize , [
+            pub coeffs : [u8 ; 160] = 0x0,
+            pub p_state : * mut f32 = 0xa0,
+            pub u_state_bytes : u32 = 0xa8,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkBiquadBankChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkBiquadSmooth , repr (C) , "Size 0x10" , 0x10usize , [
+            pub f_prev : f32 = 0x0,
+            pub f_cur : f32 = 0x4,
+            pub u_step : u16 = 0x8,
+            pub u_countdown : u8 = 0xa,
+            pub b_dirty : u8 = 0xb,
+            pub u_flags : u8 = 0xc,
+            pub b_bypass : u8 = 0xd,
+        ] , padend endoffset : [u8 ; 2] , impls (IsAkBiquadSmoothChildClass));
+        crate :: ghidra_struct ! (AkBiquadState , repr (C) , "Size 0xb0" , 0xb0usize , [
+            pad offset_for_coeffs : [u8 ; 128] ; pub coeffs : [f32 ; 5] = 0x80,
+            pad offset_for_delay_state : [u8 ; 12] ; pub delay_state : [u8 ; 16] = 0xa0,
+        ] , impls (IsAkBiquadStateChildClass));
+        crate :: ghidra_struct ! (AkBusCallbackMgr , repr (C) , "Size 0x48" , 0x48usize , [
+            pub arr_0 : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x0,
+            pub arr_1 : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x10,
+            pub cs_lock : crate :: bindings :: CRITICAL_SECTION = 0x20,
+        ] , padend endoffset : [u8 ; (40usize) - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > ()] , impls (IsAkBusCallbackMgrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkChainCtx , repr (C) , "Size 0x10" , 0x10usize , [
+            pad offset_for_i64_start_time : [u8 ; 8] ; pub i64_start_time : i64 = 0x8,
+        ] , impls (IsAkChainCtxChildClass));
+        crate :: ghidra_struct ! (AkConversionTable , repr (C) , "Size 0x10" , 0x10usize , [
+            pub p_points : * mut u8 = 0x0,
+            pub u_count : u32 = 0x8,
+            pub e_scaling : i32 = 0xc,
+        ] , impls (IsAkConversionTableChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkDynamicSequence , repr (C) , "Size 0x80" , 0x80usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pad offset_for_u_playing_id : [u8 ; 96] ; pub u_playing_id : u32 = 0x78,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkDynamicSequenceChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkEventMgrThread , repr (C) , "Size 0x10" , 0x10usize , [
+            pub h_event : * mut () = 0x0,
+            pub b_stop : u8 = 0x8,
+        ] , padend endoffset : [u8 ; 7] , impls (IsAkEventMgrThreadChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkExtSrcWrap , repr (C) , "Size 0x18" , 0x18usize , [
+            pub custom_param : u64 = 0x0,
+            pub custom_param_size : u32 = 0x8,
+            pad offset_for_p_array : [u8 ; 4] ; pub p_array : * mut () = 0x10,
+        ] , impls (IsAkExtSrcWrapChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkFFTBuf , repr (C) , "Size 0x10" , 0x10usize , [
+            pub p_data : * mut () = 0x0,
+            pad offset_for_b_ready : [u8 ; 4] ; pub b_ready : u8 = 0xc,
+        ] , padend endoffset : [u8 ; 3] , impls (IsAkFFTBufChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkFeedbackSource , repr (C) , "Size 0x28" , 0x28usize , [
+            pad offset_for_f_volume : [u8 ; 36] ; pub f_volume : f32 = 0x24,
+        ] , impls (IsAkFeedbackSourceChildClass));
         crate :: ghidra_struct ! (AkFileDesc , repr (C) , "Size 0x30" , 0x30usize , [
             pub iFileSize : i64 = 0x0,
             pub uSector : u64 = 0x8,
@@ -10061,10 +10193,35 @@ pub mod app {
             pub uLanguageID : u16 = 0x1a,
             pub overrideBankID : i32 = 0x1c,
         ] , impls (IsAkFileSystemFlagsChildClass));
+        crate :: ghidra_struct ! (AkFxSlot , repr (C) , "Size 0x38" , 0x38usize , [
+            pub unk_00 : u64 = 0x0,
+            pub p_param : * mut () = 0x8,
+            pub p_fx : * mut () = 0x10,
+            pub u_fx_id : u32 = 0x18,
+            pad offset_for_p_effect : [u8 ; 4] ; pub p_effect : * mut () = 0x20,
+            pub p_context : * mut () = 0x28,
+            pub u_flags : u8 = 0x30,
+        ] , padend endoffset : [u8 ; 7] , impls (IsAkFxSlotChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkHashListHeader , repr (C) , "Size 0x618" , 0x618usize , [
+            pub mem_pool_id : i32 = 0x0,
+            pad offset_for_buckets : [u8 ; 4] ; pub buckets : [* mut () ; 193] = 0x8,
+            pub size : u32 = 0x610,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkHashListHeaderChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (AkIoHeuristics , repr (C) , "Size 0x8" , 0x8usize , [
             pub fDeadline : f32 = 0x0,
             pub priority : i32 = 0x4,
         ] , impls (IsAkIoHeuristicsChildClass));
+        crate :: ghidra_struct ! (AkLimiterNode , repr (C) , "Size 0x20" , 0x20usize , [
+            pad offset_for_p_next : [u8 ; 24] ; pub p_next : * mut () = 0x18,
+        ] , impls (IsAkLimiterNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkMixerPluginHolder , repr (C) , "Size 0x20" , 0x20usize , [
+            pad offset_for_p_mixer_iface : [u8 ; 24] ; pub p_mixer_iface : * mut () = 0x18,
+        ] , impls (IsAkMixerPluginHolderChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkMusicMediaSource , repr (C) , "Size 0x24" , 0x24usize , [
+            pad offset_for_u_flags : [u8 ; 12] ; pub u_flags : u32 = 0xc,
+            pad offset_for_u_src_type_or_block_align : [u8 ; 10] ; pub u_src_type_or_block_align : u16 = 0x1a,
+            pad offset_for_i_look_ahead_time : [u8 ; 4] ; pub i_look_ahead_time : i32 = 0x20,
+        ] , impls (IsAkMusicMediaSourceChildClass));
         crate :: ghidra_struct ! (AkOpenCallParams , repr (C) , "Size 0x24" , 0x24usize , [
             pub useFileID : u32 = 0x0,
             pub languageID : u32 = 0x4,
@@ -10077,6 +10234,90 @@ pub mod app {
             pub overrideBankID : u8 = 0x1e,
             pad offset_for_pad_trailing : [u8 ; 3] ; pub pad_trailing : crate :: bindings :: undefined2 = 0x22,
         ] , impls (IsAkOpenCallParamsChildClass));
+        crate :: ghidra_struct ! (AkPendingAction , repr (C) , "Size 0x50" , 0x50usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_action : * mut () = 0x8,
+            pub u_launch_frame : u32 = 0x10,
+            pub u_sample_offset : u32 = 0x14,
+            pub u_pause_tick : u32 = 0x18,
+            pad offset_for_pfn_callback : [u8 ; 4] ; pub pfn_callback : * mut () = 0x20,
+            pub u_callback_flags : u32 = 0x28,
+            pad offset_for_p_external_src : [u8 ; 4] ; pub p_external_src : * mut () = 0x30,
+            pub playing_id : u32 = 0x38,
+            pad offset_for_u_pause_count : [u8 ; 4] ; pub u_pause_count : u32 = 0x40,
+            pub ui_flags : u32 = 0x44,
+            pub p_game_obj : * mut () = 0x48,
+        ] , impls (IsAkPendingActionChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkPerfMonitor , repr (C) , "Size 0x50" , 0x50usize , [
+            pad offset_for_b_enabled : [u8 ; 8] ; pub b_enabled : i32 = 0x8,
+            pad offset_for_i64_start_qpc : [u8 ; 60] ; pub i64_start_qpc : i64 = 0x48,
+        ] , impls (IsAkPerfMonitorChildClass));
+        crate :: ghidra_struct ! (AkPhaseVocoderChannel , repr (C) , "Size 0x78" , 0x78usize , [
+            pub in_delay_fifo : crate :: bindings :: app :: wwise :: AkPhaseVocoderDelayFifo = 0x0,
+            pad offset_for_ola_fifo : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPhaseVocoderDelayFifo > () { panic ! ("underflow AkPhaseVocoderChannel offset_for_ola_fifo 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPhaseVocoderDelayFifo > () })] ; pub ola_fifo : crate :: bindings :: app :: wwise :: AkPhaseVocoderFifo = 0x18,
+            pub fft_buf_0 : crate :: bindings :: app :: wwise :: AkFFTBuf = 0x38,
+            pub fft_buf_1 : crate :: bindings :: app :: wwise :: AkFFTBuf = 0x48,
+            pub fft_synth : crate :: bindings :: app :: wwise :: AkFFTBuf = 0x58,
+            pub p_prev_phase : * mut f32 = 0x68,
+            pub u_slot_idx : u8 = 0x70,
+        ] , padend endoffset : [u8 ; 7] , impls (IsAkPhaseVocoderChannelChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkPhaseVocoderDelayFifo , repr (C) , "Size 0x18" , 0x18usize , [
+            pub u_capacity : u32 = 0x0,
+            pad offset_for_u_fill_count : [u8 ; 8] ; pub u_fill_count : u32 = 0xc,
+        ] , padend endoffset : [u8 ; 8] , impls (IsAkPhaseVocoderDelayFifoChildClass));
+        crate :: ghidra_struct ! (AkPhaseVocoderFifo , repr (C) , "Size 0x20" , 0x20usize , [
+            pub u_capacity : u32 = 0x0,
+            pad offset_for_u_fill_count : [u8 ; 8] ; pub u_fill_count : u32 = 0xc,
+        ] , padend endoffset : [u8 ; 16] , impls (IsAkPhaseVocoderFifoChildClass));
+        crate :: ghidra_struct ! (AkPipelineBuffer , repr (C) , "Size 0x38" , 0x38usize , [
+            pub base : crate :: bindings :: app :: wwise :: AkAudioBuffer = 0x0,
+            pad offset_for_u_num_markers : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioBuffer > () { panic ! ("underflow AkPipelineBuffer offset_for_u_num_markers 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioBuffer > () })] ; pub u_num_markers : u16 = 0x18,
+            pad offset_for_p_markers : [u8 ; 6] ; pub p_markers : * mut u8 = 0x20,
+            pub u_sample_pos : u32 = 0x28,
+            pub f_rate : f32 = 0x2c,
+            pub u_file_end : u32 = 0x30,
+            pub u_file_offset : u32 = 0x34,
+        ] , impls (IsAkPipelineBufferChildClass , deref base : crate :: bindings :: app :: wwise :: AkAudioBuffer) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkPositionListExtent , repr (C) , "Size 0x18" , 0x18usize , [
+            pad offset_for_f_half_x : [u8 ; 12] ; pub f_half_x : f32 = 0xc,
+            pub f_half_z : f32 = 0x10,
+            pub f_half_y : f32 = 0x14,
+        ] , impls (IsAkPositionListExtentChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgExecuteActionOnEvent , repr (C) , "Size 0x28" , 0x28usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_event : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgExecuteActionOnEvent offset_for_event 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub event : * mut () = 0x8,
+            pub game_obj_id : u64 = 0x10,
+            pub action_type : u32 = 0x18,
+            pub transition_ms : i32 = 0x1c,
+            pub fade_curve : u32 = 0x20,
+            pub playing_id : u32 = 0x24,
+        ] , impls (IsAkQueuedMsgExecuteActionOnEventChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkQueuedMsgHeader , repr (C) , "Size 0x4" , 0x4usize , [
+            pub size : u16 = 0x0,
+            pub msg_type : u16 = 0x2,
+        ] , impls (IsAkQueuedMsgHeaderChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgPinEventInStreamCache , repr (C) , "Size 0x20" , 0x20usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_event : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgPinEventInStreamCache offset_for_event 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub event : * mut () = 0x8,
+            pub game_obj_id : u64 = 0x10,
+            pub active_prio : u8 = 0x18,
+            pub inactive_prio : u8 = 0x19,
+            pub b_pin : u8 = 0x1a,
+        ] , padend endoffset : [u8 ; 5] , impls (IsAkQueuedMsgPinEventInStreamCacheChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkQueuedMsgPostEvent , repr (C) , "Size 0x38" , 0x38usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgPostEvent offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+            pub playing_id : u32 = 0x10,
+            pub in_playing_id : u32 = 0x14,
+            pub ext_wrap : crate :: bindings :: app :: wwise :: AkExtSrcWrap = 0x18,
+            pad offset_for_event : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkExtSrcWrap > () { panic ! ("underflow AkQueuedMsgPostEvent offset_for_event 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkExtSrcWrap > () })] ; pub event : * mut () = 0x30,
+        ] , impls (IsAkQueuedMsgPostEventChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkQueuedMsgRegisterGameObj , repr (C) , "Size 0x20" , 0x20usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgRegisterGameObj offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+            pub listener_mask : u32 = 0x10,
+            pad offset_for_p_name_or_null : [u8 ; 4] ; pub p_name_or_null : u64 = 0x18,
+        ] , impls (IsAkQueuedMsgRegisterGameObjChildClass));
         crate :: ghidra_struct ! (AkQueuedMsgSeek , repr (C) , "Size 0x28" , 0x28usize , [
             pub size : u16 = 0x0,
             pub msg_type : u16 = 0x2,
@@ -10087,6 +10328,107 @@ pub mod app {
             pub is_relative_to_duration : u8 = 0x20,
             pub snap_to_nearest_marker : u8 = 0x21,
         ] , padend endoffset : [u8 ; 6] , impls (IsAkQueuedMsgSeekChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkQueuedMsgSetAttenuationScalingFactor , repr (C) , "Size 0x18" , 0x18usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetAttenuationScalingFactor offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+            pub f_scale : f32 = 0x10,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkQueuedMsgSetAttenuationScalingFactorChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetGameObjAuxSendValues , repr (C) , "Size 0x38" , 0x38usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetGameObjAuxSendValues offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+            pub u_count : u32 = 0x10,
+            pub aux_send_values : [u8 ; 32] = 0x14,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkQueuedMsgSetGameObjAuxSendValuesChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetListenerPosition , repr (C) , "Size 0x30" , 0x30usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_u_listener_idx : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetListenerPosition offset_for_u_listener_idx 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub u_listener_idx : u32 = 0x8,
+            pub orientation_front : [f32 ; 3] = 0xc,
+            pub orientation_top : [f32 ; 3] = 0x18,
+            pub position : [f32 ; 3] = 0x24,
+        ] , impls (IsAkQueuedMsgSetListenerPositionChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetPosition , repr (C) , "Size 0x28" , 0x28usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetPosition offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+            pub pos : crate :: bindings :: app :: wwise :: AkSoundPosition = 0x10,
+        ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkSoundPosition > ()] , impls (IsAkQueuedMsgSetPositionChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetRTPCValue , repr (C) , "Size 0x20" , 0x20usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_rtpc_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetRTPCValue offset_for_rtpc_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub rtpc_id : u32 = 0x8,
+            pub value : f32 = 0xc,
+            pub game_obj_id : u64 = 0x10,
+            pub duration_ms : i32 = 0x18,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkQueuedMsgSetRTPCValueChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetRTPCValueInterp , repr (C) , "Size 0x30" , 0x30usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_rtpc_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetRTPCValueInterp offset_for_rtpc_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub rtpc_id : u32 = 0x8,
+            pub value : f32 = 0xc,
+            pub game_obj_id : u64 = 0x10,
+            pub duration_ms : i32 = 0x18,
+            pad offset_for_curve_type : [u8 ; 4] ; pub curve_type : i32 = 0x20,
+            pub param_6 : i32 = 0x24,
+            pub bypass_internal : u8 = 0x28,
+        ] , padend endoffset : [u8 ; 7] , impls (IsAkQueuedMsgSetRTPCValueInterpChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgSetState , repr (C) , "Size 0x14" , 0x14usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_state_group_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgSetState offset_for_state_group_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub state_group_id : u32 = 0x8,
+            pub state_id : u32 = 0xc,
+            pub skip_transition : u8 = 0x10,
+            pub skip_extension : u8 = 0x11,
+        ] , padend endoffset : [u8 ; 2] , impls (IsAkQueuedMsgSetStateChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgStopAll , repr (C) , "Size 0x10" , 0x10usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgStopAll offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+        ] , impls (IsAkQueuedMsgStopAllChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgStopPlayingID , repr (C) , "Size 0x14" , 0x14usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_playing_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgStopPlayingID offset_for_playing_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub playing_id : u32 = 0x8,
+            pub transition_ms : i32 = 0xc,
+            pub fade_curve : i32 = 0x10,
+        ] , impls (IsAkQueuedMsgStopPlayingIDChildClass));
+        crate :: ghidra_struct ! (AkQueuedMsgUnregisterGameObj , repr (C) , "Size 0x10" , 0x10usize , [
+            pub hdr : crate :: bindings :: app :: wwise :: AkQueuedMsgHeader = 0x0,
+            pad offset_for_game_obj_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () { panic ! ("underflow AkQueuedMsgUnregisterGameObj offset_for_game_obj_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkQueuedMsgHeader > () })] ; pub game_obj_id : u64 = 0x8,
+        ] , impls (IsAkQueuedMsgUnregisterGameObjChildClass));
+        crate :: ghidra_struct ! (AkRTPCTransition , repr (C) , "Size 0x50" , 0x50usize , [
+            pad offset_for_p_next : [u8 ; 8] ; pub p_next : * mut () = 0x8,
+            pub p_inner : * mut () = 0x10,
+            pad offset_for_p_game_obj : [u8 ; 8] ; pub p_game_obj : * mut () = 0x20,
+            pub i_playing_id : i32 = 0x28,
+            pad offset_for_i_pin : [u8 ; 4] ; pub i_pin : i32 = 0x30,
+            pad offset_for_i_channel : [u8 ; 4] ; pub i_channel : [crate :: c_char ; 1usize] = 0x38,
+            pad offset_for_i_note : [u8 ; 7] ; pub i_note : [crate :: c_char ; 1usize] = 0x40,
+            pad offset_for_p_ctx : [u8 ; 7] ; pub p_ctx : * mut () = 0x48,
+        ] , impls (IsAkRTPCTransitionChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkRTPCTransitionInner , repr (C) , "Size 0x10" , 0x10usize , [
+            pad offset_for_f_value : [u8 ; 12] ; pub f_value : f32 = 0xc,
+        ] , impls (IsAkRTPCTransitionInnerChildClass));
+        crate :: ghidra_struct ! (AkRandomInfo , repr (C) , "Size 0x38" , 0x38usize , [
+            pad offset_for_total_weight : [u8 ; 8] ; pub total_weight : i32 = 0x8,
+            pub remaining_weight : i32 = 0xc,
+            pub remaining_items_to_play : u16 = 0x10,
+            pad offset_for_p_bit_vec_28 : [u8 ; 22] ; pub p_bit_vec_28 : * mut u8 = 0x28,
+            pub p_bit_vec_30 : * mut u8 = 0x30,
+        ] , impls (IsAkRandomInfoChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkSegmentCtx , repr (C) , "Size 0x98" , 0x98usize , [
+            pad offset_for_u_entry_pos : [u8 ; 144] ; pub u_entry_pos : u32 = 0x90,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkSegmentCtxChildClass));
+        crate :: ghidra_struct ! (AkSoundPosition , repr (C) , "Size 0x18" , 0x18usize , [
+            pub pos_x : f32 = 0x0,
+            pub pos_y : f32 = 0x4,
+            pub pos_z : f32 = 0x8,
+            pub orient_x : f32 = 0xc,
+            pub orient_y : f32 = 0x10,
+            pub orient_z : f32 = 0x14,
+        ] , impls (IsAkSoundPositionChildClass));
+        crate :: ghidra_struct ! (AkStaticList , repr (C) , "Size 0x30" , 0x30usize , [
+            pub p_first : * mut () = 0x0,
+            pub p_last : * mut () = 0x8,
+            pub p_free : * mut () = 0x10,
+            pub u_reserved : u32 = 0x18,
+            pub u_max_size : u32 = 0x1c,
+            pub u_len : u32 = 0x20,
+            pad offset_for_p_pool_ptr : [u8 ; 4] ; pub p_pool_ptr : * mut () = 0x28,
+        ] , impls (IsAkStaticListChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (AkStreamMgr , repr (C) , "Size 0x18" , 0x18usize , [
             pub vt : * mut () = 0x0,
             pub pFileLocationResolver : * mut () = 0x8,
@@ -10101,9 +10443,194 @@ pub mod app {
             pub languageID : u16 = 0x1a,
             pub pad_0x1C : crate :: bindings :: undefined4 = 0x1c,
         ] , impls (IsAkStreamOpenParamsChildClass));
+        crate :: ghidra_struct ! (AkSwitchNodeParamsNode , repr (C) , "Size 0x18" , 0x18usize , [
+            pub p_next : * mut () = 0x0,
+            pub u_node_id : u32 = 0x8,
+            pub u_fade_out_time : u32 = 0xc,
+            pub u_fade_in_time : u32 = 0x10,
+            pub u_flags : u32 = 0x14,
+        ] , impls (IsAkSwitchNodeParamsNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkSwitchPackageNode , repr (C) , "Size 0x20" , 0x20usize , [
+            pub p_next : * mut () = 0x0,
+            pub u_switch_id : u32 = 0x8,
+            pad offset_for_arr_node_ids : [u8 ; 4] ; pub arr_node_ids : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x10,
+        ] , impls (IsAkSwitchPackageNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkTremoloFX , repr (C) , "Size 0x88" , 0x88usize , [
+            pub vptr : * mut () = 0x0,
+            pub params : * mut () = 0x8,
+            pub alloc : * mut () = 0x10,
+            pub cur_params : [u8 ; 43] = 0x18,
+            pad offset_for_prev_params : [u8 ; 1] ; pub prev_params : [u8 ; 44] = 0x44,
+            pub sample_rate : u32 = 0x70,
+            pad offset_for_lfo_states : [u8 ; 4] ; pub lfo_states : * mut () = 0x78,
+            pub num_lfo_ch : u32 = 0x80,
+        ] , padend endoffset : [u8 ; 4] , impls (IsAkTremoloFXChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkTremoloFXParams , repr (C) , "Size 0x38" , 0x38usize , [
+            pub vptr : * mut () = 0x0,
+            pub depth : f32 = 0x8,
+            pub lfo_waveform : i32 = 0xc,
+            pub lfo_frequency : f32 = 0x10,
+            pub lfo_smoothing : f32 = 0x14,
+            pub lfo_pwm : f32 = 0x18,
+            pub lfo_phase_offset : f32 = 0x1c,
+            pub lfo_phase_mode : i32 = 0x20,
+            pub lfo_phase_spread : f32 = 0x24,
+            pub output_gain : f32 = 0x28,
+            pub dirty_lfo : u8 = 0x2c,
+            pad offset_for_process_center : [u8 ; 3] ; pub process_center : u8 = 0x30,
+            pub process_lfe : u8 = 0x31,
+            pub dirty_ch_mask : u8 = 0x32,
+        ] , padend endoffset : [u8 ; 5] , impls (IsAkTremoloFXParamsChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AkVPLState , repr (C) , "Size 0x58" , 0x58usize , [
+            pub buf : crate :: bindings :: app :: wwise :: AkPipelineBuffer = 0x0,
+            pad offset_for_e_result : [u8 ; (const { if 56usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () { panic ! ("underflow AkVPLState offset_for_e_result 56") ; } 56usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () })] ; pub e_result : i32 = 0x38,
+            pub b_stop : u8 = 0x3c,
+            pad offset_for_p_cbx : [u8 ; 3] ; pub p_cbx : * mut () = 0x40,
+            pub p_vpl : * mut u8 = 0x48,
+            pub b_virtual : u8 = 0x50,
+        ] , padend endoffset : [u8 ; 7] , impls (IsAkVPLStateChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkAction , repr (C) , "Size 0x38" , 0x38usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub target_id : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub p_next_action : * mut () = 0x18,
+            pub p_props : * mut u8 = 0x20,
+            pub p_ranged_props : * mut u8 = 0x28,
+            pub u_element_or_sub_id : u32 = 0x30,
+            pub e_action_type : u16 = 0x34,
+            pub u_flags : u8 = 0x36,
+        ] , padend endoffset : [u8 ; 1] , impls (IsCAkActionChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkActorMixer , repr (C) , "Size 0xc8" , 0xc8usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_u_flags_7b : [u8 ; 91] ; pub u_flags_7b : u8 = 0x7b,
+            pad offset_for_children_ptr : [u8 ; 60] ; pub children_ptr : u64 = 0xb8,
+            pub children_len_cap : u64 = 0xc0,
+        ] , impls (IsCAkActorMixerChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkAttenuation , repr (C) , "Size 0xb8" , 0xb8usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub f_cone_inside_angle_cos : f32 = 0x18,
+            pub f_cone_outside_angle_cos : f32 = 0x1c,
+            pub u_cone_outside_vol : u32 = 0x20,
+            pub u_cone_lpf : u32 = 0x24,
+            pub u_cone_hpf : u32 = 0x28,
+            pad offset_for_curves : [u8 ; 4] ; pub curves : [crate :: bindings :: app :: wwise :: AkConversionTable ; 7] = 0x30,
+            pub curve_to_use : [u8 ; 7] = 0xa0,
+            pub u_flags : u8 = 0xa7,
+            pub p_rtpc_entries : * mut () = 0xa8,
+            pub u_rtpc_len : u32 = 0xb0,
+            pub u_rtpc_cap : u32 = 0xb4,
+        ] , impls (IsCAkAttenuationChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (CAkAudioMgr , repr (C) , "Size 0xb8" , 0xb8usize , [
-            pad offset_for_writer_lock : [u8 ; 172] ; pub writer_lock : i32 = 0xac,
-        ] , padend endoffset : [u8 ; 8] , impls (IsCAkAudioMgrChildClass));
+            pub m_p_msg_read : * mut u8 = 0x0,
+            pub m_p_msg_write : * mut u8 = 0x8,
+            pub m_p_msg_start : * mut u8 = 0x10,
+            pub m_p_msg_end : * mut u8 = 0x18,
+            pub m_u_msg_queue_size : u32 = 0x20,
+            pad offset_for_m_list_pending : [u8 ; 4] ; pub m_list_pending : crate :: bindings :: app :: wwise :: AkActionList = 0x28,
+            pub m_list_paused : crate :: bindings :: app :: wwise :: AkActionList = 0x58,
+            pub m_u_buffer_tick : u32 = 0x88,
+            pub m_c_pending_lists : i32 = 0x8c,
+            pub m_event_mgr_thread : crate :: bindings :: app :: wwise :: AkEventMgrThread = 0x90,
+            pub m_i64_last_qpc : i64 = 0xa0,
+            pub m_u_idle_frames : u32 = 0xa8,
+            pub writer_lock : i32 = 0xac,
+            pub m_f_time_remainder : f32 = 0xb0,
+        ] , padend endoffset : [u8 ; 4] , impls (IsCAkAudioMgrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkAuxBus , repr (C) , "Size 0x168" , 0x168usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_bus_intf_vtable : [u8 ; 16] ; pub p_bus_intf_vtable : * mut () = 0x18,
+        ] , padend endoffset : [u8 ; 328] , impls (IsCAkAuxBusChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkBankMgr , repr (C) , "Size 0x1318" , 0x1318usize , [
+            pub vtable : * mut () = 0x0,
+            pub m_bank_reader : crate :: bindings :: app :: wwise :: AkBankReader = 0x8,
+            pub m_media_hash_cs : crate :: bindings :: CRITICAL_SECTION = 0x48,
+            pad offset_for_m_b_master_bus_created : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow CAkBankMgr offset_for_m_b_master_bus_created 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub m_b_master_bus_created : u8 = 0x70,
+            pad offset_for_m_media_id_to_data : [u8 ; 7] ; pub m_media_id_to_data : crate :: bindings :: app :: wwise :: AkHashListHeader = 0x78,
+            pad offset_for_m_bank_key_hash_list : [u8 ; (const { if 1560usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () { panic ! ("underflow CAkBankMgr offset_for_m_bank_key_hash_list 1560") ; } 1560usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () })] ; pub m_bank_key_hash_list : crate :: bindings :: app :: wwise :: AkBankKeyHashList = 0x690,
+            pub m_filename_to_data : crate :: bindings :: app :: wwise :: AkHashListHeader = 0xca0,
+            pad offset_for_m_b_feedback_in_bank : [u8 ; (const { if 1560usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () { panic ! ("underflow CAkBankMgr offset_for_m_b_feedback_in_bank 1560") ; } 1560usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () })] ; pub m_b_feedback_in_bank : u8 = 0x12b8,
+            pad offset_for_m_unk_12c0 : [u8 ; 7] ; pub m_unk_12c0 : u64 = 0x12c0,
+            pub m_unk_12c8 : u64 = 0x12c8,
+            pub m_unk_12d0 : u8 = 0x12d0,
+            pad offset_for_m_u_bank_load_mode : [u8 ; 3] ; pub m_u_bank_load_mode : u32 = 0x12d4,
+            pub m_prepare_list : crate :: bindings :: app :: wwise :: AkBankMgrPrepareList = 0x12d8,
+        ] , impls (IsCAkBankMgrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkBankMgrThreaded , repr (C) , "Size 0x1378" , 0x1378usize , [
+            pub vtable : * mut () = 0x0,
+            pub m_bank_reader : crate :: bindings :: app :: wwise :: AkBankReader = 0x8,
+            pub m_media_hash_cs : crate :: bindings :: CRITICAL_SECTION = 0x48,
+            pad offset_for_m_b_master_bus_created : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow CAkBankMgrThreaded offset_for_m_b_master_bus_created 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub m_b_master_bus_created : u8 = 0x70,
+            pad offset_for_m_media_id_to_data : [u8 ; 7] ; pub m_media_id_to_data : crate :: bindings :: app :: wwise :: AkHashListHeader = 0x78,
+            pad offset_for_m_bank_key_hash_list : [u8 ; (const { if 1560usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () { panic ! ("underflow CAkBankMgrThreaded offset_for_m_bank_key_hash_list 1560") ; } 1560usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () })] ; pub m_bank_key_hash_list : crate :: bindings :: app :: wwise :: AkBankKeyHashList = 0x690,
+            pub m_filename_to_data : crate :: bindings :: app :: wwise :: AkHashListHeader = 0xca0,
+            pad offset_for_m_b_feedback_in_bank : [u8 ; (const { if 1560usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () { panic ! ("underflow CAkBankMgrThreaded offset_for_m_b_feedback_in_bank 1560") ; } 1560usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkHashListHeader > () })] ; pub m_b_feedback_in_bank : u8 = 0x12b8,
+            pad offset_for_m_u_bank_load_mode : [u8 ; 27] ; pub m_u_bank_load_mode : u32 = 0x12d4,
+            pub m_prepare_list : crate :: bindings :: app :: wwise :: AkBankMgrPrepareList = 0x12d8,
+            pub m_unk_1318 : u64 = 0x1318,
+            pub m_b_stop_thread : u8 = 0x1320,
+            pad offset_for_m_thread_cs : [u8 ; 7] ; pub m_thread_cs : crate :: bindings :: CRITICAL_SECTION = 0x1328,
+            pad offset_for_m_unk_1368 : [u8 ; (const { if 64usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow CAkBankMgrThreaded offset_for_m_unk_1368 64") ; } 64usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub m_unk_1368 : u64 = 0x1368,
+            pub m_unk_1370 : u32 = 0x1370,
+        ] , padend endoffset : [u8 ; 4] , impls (IsCAkBankMgrThreadedChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkBusCtx , repr (C) , "Size 0x168" , 0x168usize , [
+            pad offset_for_key : [u8 ; 16] ; pub key : u32 = 0x10,
+            pad offset_for_rtpc_key_base : [u8 ; 4] ; pub rtpc_key_base : * mut () = 0x18,
+            pub p_rtpc_bitmask : * mut u64 = 0x20,
+            pad offset_for_p_prop_bundle : [u8 ; 72] ; pub p_prop_bundle : * mut u8 = 0x70,
+            pad offset_for_u_hdr_flags : [u8 ; 232] ; pub u_hdr_flags : u8 = 0x160,
+        ] , padend endoffset : [u8 ; 7] , impls (IsCAkBusCtxChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkBusFXContext , repr (C) , "Size 0x30" , 0x30usize , [
+            pub vptr : * mut () = 0x0,
+            pub fx_slot_index : u32 = 0x8,
+            pad offset_for_cache : [u8 ; 4] ; pub cache : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x10,
+            pub owner_pbi_or_bus : * mut () = 0x20,
+            pub bus_node_info : * mut () = 0x28,
+        ] , impls (IsCAkBusFXContextChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkDialogueEvent , repr (C) , "Size 0x30" , 0x30usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub decision_tree : [u8 ; 16] = 0x18,
+            pub u_probability : u16 = 0x28,
+            pub e_mode : u8 = 0x2a,
+        ] , padend endoffset : [u8 ; 5] , impls (IsCAkDialogueEventChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkDualBiquadFilter , repr (C) , "Size 0x1a0" , 0x1a0usize , [
+            pad offset_for_lpf : [u8 ; 16] ; pub lpf : crate :: bindings :: app :: wwise :: AkBiquadState = 0x10,
+            pub hpf : crate :: bindings :: app :: wwise :: AkBiquadState = 0xc0,
+            pub lpf_smooth : crate :: bindings :: app :: wwise :: AkBiquadSmooth = 0x170,
+            pub hpf_smooth : crate :: bindings :: app :: wwise :: AkBiquadSmooth = 0x180,
+            pub channel_config : u32 = 0x190,
+            pub curve_flag : u8 = 0x194,
+        ] , padend endoffset : [u8 ; 11] , impls (IsCAkDualBiquadFilterChildClass));
+        crate :: ghidra_struct ! (CAkEvent , repr (C) , "Size 0x30" , 0x30usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub unk_18 : u64 = 0x18,
+            pub p_first_action : * mut () = 0x20,
+            pub u_flags_28 : u32 = 0x28,
+        ] , padend endoffset : [u8 ; 4] , impls (IsCAkEventChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkFeedbackBus , repr (C) , "Size 0x168" , 0x168usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_bus_intf_vtable : [u8 ; 16] ; pub p_bus_intf_vtable : * mut () = 0x18,
+            pad offset_for_p_master_info_block : [u8 ; 96] ; pub p_master_info_block : * mut u64 = 0x80,
+        ] , padend endoffset : [u8 ; 224] , impls (IsCAkFeedbackBusChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkFeedbackNode , repr (C) , "Size 0xc8" , 0xc8usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_p_active_pbi_list_hdr : [u8 ; 56] ; pub p_active_pbi_list_hdr : * mut () = 0x58,
+            pad offset_for_u_flags_7b : [u8 ; 27] ; pub u_flags_7b : u8 = 0x7b,
+            pad offset_for_p_sources : [u8 ; 60] ; pub p_sources : * mut () = 0xb8,
+            pub u_num_sources : u32 = 0xc0,
+            pub u_cap_sources : u32 = 0xc4,
+        ] , impls (IsCAkFeedbackNodeChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (CAkFileLocationBase , repr (C) , "Size 0x620" , 0x620usize , [
             pub vtable : * mut () = 0x0,
         ] , padend endoffset : [u8 ; 1560] , impls (IsCAkFileLocationBaseChildClass));
@@ -10117,14 +10644,295 @@ pub mod app {
             const CLASS_NAME: &'static str = "CAkFileLocationBase";
             const CLASS_ORDER: Option<(u32, u32)> = Some((55u32, 55u32));
         }
+        crate :: ghidra_struct ! (CAkFxBase , repr (C) , "Size 0x58" , 0x58usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub u_fx_id : u32 = 0x18,
+            pad offset_for_p_param : [u8 ; 4] ; pub p_param : * mut () = 0x20,
+            pub p_media_map_ptr : * mut () = 0x28,
+            pub u_media_map_len : u32 = 0x30,
+            pub u_media_map_cap : u32 = 0x34,
+            pub p_rtpc_ptr : * mut () = 0x38,
+            pub u_rtpc_len : u32 = 0x40,
+            pub u_rtpc_cap : u32 = 0x44,
+            pub p_prop_map_ptr : * mut () = 0x48,
+            pub u_prop_map_len : u32 = 0x50,
+            pub u_prop_map_cap : u32 = 0x54,
+        ] , impls (IsCAkFxBaseChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (CAkIndexItem , repr (C) , "Size 0x638" , 0x638usize , [
             pub cs : crate :: bindings :: CRITICAL_SECTION = 0x0,
             pad offset_for_buckets : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow CAkIndexItem offset_for_buckets 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub buckets : [* mut () ; 193] = 0x28,
             pub count : u32 = 0x630,
         ] , padend endoffset : [u8 ; 4] , impls (IsCAkIndexItemChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (CAkIndexMgr , repr (C) , "Size 0x4aa0" , 0x4aa0usize , [
-            pad offset_for_idx_events : [u8 ; 4776] ; pub idx_events : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x12a8,
-        ] , padend endoffset : [u8 ; (14328usize) - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > ()] , impls (IsCAkIndexMgrChildClass) , owner _engine_owned);
+            pub idx_audio_nodes : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x0,
+            pad offset_for_idx_busses : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_busses 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_busses : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x638,
+            pad offset_for_idx_states : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_states 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_states : crate :: bindings :: app :: wwise :: CAkIndexItem = 0xc70,
+            pad offset_for_idx_events : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_events 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_events : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x12a8,
+            pad offset_for_idx_actions : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_actions 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_actions : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x18e0,
+            pad offset_for_idx_unknown_5 : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_unknown_5 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_unknown_5 : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x1f18,
+            pad offset_for_idx_attenuations : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_attenuations 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_attenuations : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x2550,
+            pad offset_for_idx_modulators : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_modulators 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_modulators : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x2b88,
+            pad offset_for_idx_dynamic_sequences : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_dynamic_sequences 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_dynamic_sequences : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x31c0,
+            pad offset_for_idx_dialogue_events : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_dialogue_events 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_dialogue_events : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x37f8,
+            pad offset_for_idx_fx_share_sets : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_fx_share_sets 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_fx_share_sets : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x3e30,
+            pad offset_for_idx_fx_custom : [u8 ; (const { if 1592usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () { panic ! ("underflow CAkIndexMgr offset_for_idx_fx_custom 1592") ; } 1592usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > () })] ; pub idx_fx_custom : crate :: bindings :: app :: wwise :: CAkIndexItem = 0x4468,
+        ] , padend endoffset : [u8 ; (1592usize) - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: CAkIndexItem > ()] , impls (IsCAkIndexMgrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkIndexable , repr (C) , "Size 0x18" , 0x18usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+        ] , impls (IsCAkIndexableChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkInsertFXContext , repr (C) , "Size 0x28" , 0x28usize , [
+            pub vptr : * mut () = 0x0,
+            pub fx_slot_index : u32 = 0x8,
+            pad offset_for_cache : [u8 ; 4] ; pub cache : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x10,
+            pub owner_pbi_or_bus : * mut () = 0x20,
+        ] , impls (IsCAkInsertFXContextChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkLayerCntr , repr (C) , "Size 0xe8" , 0xe8usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_arr_layers : [u8 ; 184] ; pub arr_layers : crate :: bindings :: app :: wwise :: AkArrayHeader = 0xd8,
+        ] , impls (IsCAkLayerCntrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkMusicNode , repr (C) , "Size 0xe8" , 0xe8usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_parent_node : [u8 ; 88] ; pub p_parent_node : * mut () = 0x60,
+            pad offset_for_meter_info : [u8 ; 96] ; pub meter_info : [u8 ; 20] = 0xc8,
+            pub u_music_flags : u8 = 0xdc,
+        ] , padend endoffset : [u8 ; 11] , impls (IsCAkMusicNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkPBI , repr (C) , "Size 0x2b0" , 0x2b0usize , [
+            pub vtable : * mut () = 0x0,
+            pub u_flags_08 : u32 = 0x8,
+            pad offset_for_p_game_obj : [u8 ; 28] ; pub p_game_obj : * mut () = 0x28,
+            pad offset_for_p_next_pbi : [u8 ; 80] ; pub p_next_pbi : * mut () = 0x80,
+            pub p_next_node_pbi : * mut () = 0x88,
+            pad offset_for_f_fade_vol_db : [u8 ; 28] ; pub f_fade_vol_db : f32 = 0xac,
+            pad offset_for_u_playing_id : [u8 ; 48] ; pub u_playing_id : u32 = 0xe0,
+            pad offset_for_p_param_node : [u8 ; 36] ; pub p_param_node : * mut () = 0x108,
+            pub p_feedback_src : * mut () = 0x110,
+            pub p_owner_cbx : * mut () = 0x118,
+            pub format : crate :: bindings :: app :: wwise :: AkAudioFormat = 0x120,
+            pad offset_for_f_base_vol_db : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioFormat > () { panic ! ("underflow CAkPBI offset_for_f_base_vol_db 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkAudioFormat > () })] ; pub f_base_vol_db : f32 = 0x12c,
+            pub f_lin_scale : f32 = 0x130,
+            pad offset_for_f_aux_lpf : [u8 ; 4] ; pub f_aux_lpf : f32 = 0x138,
+            pub f_aux_hpf : f32 = 0x13c,
+            pad offset_for_f_src_vol_db : [u8 ; 4] ; pub f_src_vol_db : f32 = 0x144,
+            pub u_fade_flags : u8 = 0x148,
+            pad offset_for_f_hdr_active_range : [u8 ; 3] ; pub f_hdr_active_range : f32 = 0x14c,
+            pub u_hdr_flags : u8 = 0x150,
+            pad offset_for_f_direct_vol_db : [u8 ; 3] ; pub f_direct_vol_db : f32 = 0x154,
+            pub f_dry_lpf_floor : f32 = 0x158,
+            pub f_dry_hpf_floor : f32 = 0x15c,
+            pad offset_for_f_pitch_rate : [u8 ; 60] ; pub f_pitch_rate : f32 = 0x19c,
+            pad offset_for_i_skip_frames : [u8 ; 76] ; pub i_skip_frames : i32 = 0x1ec,
+            pub u_loop_cnt : u16 = 0x1f0,
+            pad offset_for_u_flags_1f3 : [u8 ; 1] ; pub u_flags_1f3 : u8 = 0x1f3,
+            pub u_flags_1f4 : u8 = 0x1f4,
+            pub u_flags_1f5 : u8 = 0x1f5,
+            pub u_flags_1f6 : u8 = 0x1f6,
+            pub u_flags_1f7 : u8 = 0x1f7,
+            pad offset_for_i_pitch_mode_flags : [u8 ; 4] ; pub i_pitch_mode_flags : i32 = 0x1fc,
+            pub u_flags_200 : u8 = 0x200,
+            pad offset_for_f_priority : [u8 ; 3] ; pub f_priority : f32 = 0x204,
+            pad offset_for_i_init_offset_samples : [u8 ; 16] ; pub i_init_offset_samples : i32 = 0x218,
+            pad offset_for_p_bank_data : [u8 ; 4] ; pub p_bank_data : * mut u8 = 0x220,
+            pub u_bank_size : u32 = 0x228,
+            pad offset_for_prev_param_a : [u8 ; 20] ; pub prev_param_a : u64 = 0x240,
+            pub prev_param_b : u64 = 0x248,
+            pub cur_param_a : u64 = 0x250,
+            pub cur_param_b : u64 = 0x258,
+            pad offset_for_p_feedback_info : [u8 ; 16] ; pub p_feedback_info : * mut () = 0x270,
+            pub i_duration_samples : i32 = 0x278,
+            pad offset_for_p_mod_ctx : [u8 ; 44] ; pub p_mod_ctx : * mut () = 0x2a8,
+        ] , impls (IsCAkPBIChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkParameterNodeBase , repr (C) , "Size 0xb8" , 0xb8usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub p_param_node_intf_vtable : * mut () = 0x18,
+            pub p_rtpc_bitmask : * mut u64 = 0x20,
+            pad offset_for_p_active_pbi_list_hdr : [u8 ; 48] ; pub p_active_pbi_list_hdr : * mut () = 0x58,
+            pub p_parent_node : * mut () = 0x60,
+            pub p_bus_output_node : * mut () = 0x68,
+            pub p_props : * mut u8 = 0x70,
+            pad offset_for_u_flags_7b : [u8 ; 3] ; pub u_flags_7b : u8 = 0x7b,
+            pub u_flags_7c : u8 = 0x7c,
+            pad offset_for_p_ranged_props : [u8 ; 27] ; pub p_ranged_props : * mut u8 = 0x98,
+        ] , padend endoffset : [u8 ; 24] , impls (IsCAkParameterNodeBaseChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkPositionList , repr (C) , "Size 0x30" , 0x30usize , [
+            pad offset_for_p_positions : [u8 ; 8] ; pub p_positions : * mut u8 = 0x8,
+            pub p_played_array : * mut () = 0x10,
+            pub p_current_pos : * mut u8 = 0x18,
+            pub u_current_idx : u16 = 0x20,
+            pub u_count : u16 = 0x22,
+            pad offset_for_u_flags : [u8 ; 4] ; pub u_flags : u8 = 0x28,
+        ] , padend endoffset : [u8 ; 7] , impls (IsCAkPositionListChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkRanSeqCntr , repr (C) , "Size 0x100" , 0x100usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_u_flags_7b : [u8 ; 91] ; pub u_flags_7b : u8 = 0x7b,
+            pad offset_for_p_play_list : [u8 ; 76] ; pub p_play_list : * mut () = 0xc8,
+            pub p_container_info_array : * mut () = 0xd0,
+            pub u_container_info_count : u32 = 0xd8,
+            pad offset_for_p_global_container_info : [u8 ; 4] ; pub p_global_container_info : * mut () = 0xe0,
+            pub u_trans_time : u32 = 0xe8,
+            pub u_trans_min : u32 = 0xec,
+            pub u_trans_max : u32 = 0xf0,
+            pub u_loop_count : u16 = 0xf4,
+            pub u_loop_min : u16 = 0xf6,
+            pub u_loop_max : u16 = 0xf8,
+            pub u_avoid_repeat_count : u16 = 0xfa,
+            pub u_trans_and_random_mode : u8 = 0xfc,
+            pub u_mode_flags : u8 = 0xfd,
+            pub u_flags_fe : u8 = 0xfe,
+        ] , padend endoffset : [u8 ; 1] , impls (IsCAkRanSeqCntrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkRegisteredObj , repr (C) , "Size 0xa0" , 0xa0usize , [
+            pad offset_for_u_listener_mask : [u8 ; 50] ; pub u_listener_mask : u8 = 0x32,
+            pad offset_for_f_attenuation_scaling_factor : [u8 ; 69] ; pub f_attenuation_scaling_factor : f32 = 0x78,
+            pad offset_for_u_ref_count : [u8 ; 28] ; pub u_ref_count : u32 = 0x98,
+        ] , padend endoffset : [u8 ; 4] , impls (IsCAkRegisteredObjChildClass));
+        crate :: ghidra_struct ! (CAkSound , repr (C) , "Size 0xd8" , 0xd8usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_u_flags_7b : [u8 ; 91] ; pub u_flags_7b : u8 = 0x7b,
+            pad offset_for_source_hdr : [u8 ; 60] ; pub source_hdr : [u8 ; 12] = 0xb8,
+            pub u_src_flags : u32 = 0xc4,
+        ] , padend endoffset : [u8 ; 16] , impls (IsCAkSoundChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkState , repr (C) , "Size 0x28" , 0x28usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next_item : * mut () = 0x8,
+            pub key : u32 = 0x10,
+            pub l_ref : i32 = 0x14,
+            pub p_props : * mut u8 = 0x18,
+            pub unk_20 : u64 = 0x20,
+        ] , impls (IsCAkStateChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkStateMgr , repr (C) , "Size 0xc0" , 0xc0usize , [
+            pub state_groups : crate :: bindings :: app :: wwise :: AkArrayHeader = 0x0,
+            pub pool1_first : * mut () = 0x10,
+            pub pool1_last : * mut () = 0x18,
+            pub pool1_free : * mut () = 0x20,
+            pub pool1_reserved : u32 = 0x28,
+            pub pool1_max_size : u32 = 0x2c,
+            pub pool1_len : u32 = 0x30,
+            pad offset_for_pool1_mem : [u8 ; 4] ; pub pool1_mem : * mut () = 0x38,
+            pub unk_40 : u64 = 0x40,
+            pub pool2_first : * mut () = 0x48,
+            pub pool2_last : * mut () = 0x50,
+            pub pool2_free : * mut () = 0x58,
+            pub pool2_reserved : u32 = 0x60,
+            pub pool2_max_size : u32 = 0x64,
+            pub pool2_len : u32 = 0x68,
+            pad offset_for_pool2_mem : [u8 ; 4] ; pub pool2_mem : * mut () = 0x70,
+            pub m_cs_lock : crate :: bindings :: CRITICAL_SECTION = 0x78,
+            pad offset_for_m_list_chg_notif : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow CAkStateMgr offset_for_m_list_chg_notif 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub m_list_chg_notif : [u8 ; 32] = 0xa0,
+        ] , impls (IsCAkStateMgrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkSwitchCntr , repr (C) , "Size 0x198" , 0x198usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_param_node_intf_vtable : [u8 ; 16] ; pub p_param_node_intf_vtable : * mut () = 0x18,
+            pad offset_for_u_flags_7c : [u8 ; 92] ; pub u_flags_7c : u8 = 0x7c,
+            pad offset_for_p_switch_aware_vtable : [u8 ; 91] ; pub p_switch_aware_vtable : * mut () = 0xd8,
+            pub p_switch_intf_vtable : * mut () = 0xe0,
+            pub unk_e8 : u64 = 0xe8,
+            pub unk_f0 : u32 = 0xf0,
+            pad offset_for_e_group_type : [u8 ; 4] ; pub e_group_type : u32 = 0xf8,
+            pub u_group_id : u32 = 0xfc,
+            pub u_default_switch : u32 = 0x100,
+            pad offset_for_list_switch_packages : [u8 ; 4] ; pub list_switch_packages : crate :: bindings :: app :: wwise :: AkStaticList = 0x108,
+            pub list_node_params : crate :: bindings :: app :: wwise :: AkStaticList = 0x138,
+            pub list_switch_3 : crate :: bindings :: app :: wwise :: AkStaticList = 0x168,
+        ] , impls (IsCAkSwitchCntrChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLFilterNodeInPlace , repr (C) , "Size 0x60" , 0x60usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_input : * mut () = 0x8,
+            pad offset_for_p_secondary_vtable : [u8 ; 16] ; pub p_secondary_vtable : * mut () = 0x20,
+            pub unk_28 : u64 = 0x28,
+            pub unk_30 : u64 = 0x30,
+            pub u_last_state_38 : u32 = 0x38,
+            pad offset_for_u_flags_58 : [u8 ; 28] ; pub u_flags_58 : u8 = 0x58,
+        ] , padend endoffset : [u8 ; 7] , impls (IsCAkVPLFilterNodeInPlaceChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLFilterNodeOutOfPlace , repr (C) , "Size 0xe8" , 0xe8usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_input : * mut () = 0x8,
+            pad offset_for_p_secondary_vtable : [u8 ; 16] ; pub p_secondary_vtable : * mut () = 0x20,
+            pub unk_28 : u64 = 0x28,
+            pub unk_30 : u64 = 0x30,
+            pub u_last_state_38 : u32 = 0x38,
+            pad offset_for_buf0_ptr : [u8 ; 28] ; pub buf0_ptr : u64 = 0x58,
+            pub buf0_flags : u8 = 0x60,
+            pad offset_for_buf0_state_64 : [u8 ; 3] ; pub buf0_state_64 : [u8 ; 8] = 0x64,
+            pad offset_for_buf0_markers : [u8 ; 4] ; pub buf0_markers : u16 = 0x70,
+            pad offset_for_buf0_p_markers : [u8 ; 6] ; pub buf0_p_markers : u64 = 0x78,
+            pad offset_for_buf1_ptr : [u8 ; 16] ; pub buf1_ptr : u64 = 0x90,
+            pub buf1_flags : u8 = 0x98,
+            pad offset_for_buf1_state_9c : [u8 ; 3] ; pub buf1_state_9c : [u8 ; 8] = 0x9c,
+            pad offset_for_buf1_markers : [u8 ; 4] ; pub buf1_markers : u16 = 0xa8,
+            pad offset_for_buf1_p_markers : [u8 ; 6] ; pub buf1_p_markers : u64 = 0xb0,
+        ] , padend endoffset : [u8 ; 48] , impls (IsCAkVPLFilterNodeOutOfPlaceChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLGainNode , repr (C) , "Size 0x20" , 0x20usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_input : * mut () = 0x8,
+            pub p_ctx : * mut () = 0x10,
+        ] , padend endoffset : [u8 ; 8] , impls (IsCAkVPLGainNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLLPFNode , repr (C) , "Size 0x1b0" , 0x1b0usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_input : * mut () = 0x8,
+            pub filter : crate :: bindings :: app :: wwise :: CAkDualBiquadFilter = 0x10,
+        ] , impls (IsCAkVPLLPFNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLPitchNode , repr (C) , "Size 0x100" , 0x100usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_input : * mut () = 0x8,
+            pub resampler : [u8 ; 96] = 0x10,
+            pub buf_in : crate :: bindings :: app :: wwise :: AkPipelineBuffer = 0x70,
+            pad offset_for_buf_out : [u8 ; (const { if 56usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () { panic ! ("underflow CAkVPLPitchNode offset_for_buf_out 56") ; } 56usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () })] ; pub buf_out : crate :: bindings :: app :: wwise :: AkPipelineBuffer = 0xa8,
+            pad offset_for_p_cbx : [u8 ; (const { if 56usize < std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () { panic ! ("underflow CAkVPLPitchNode offset_for_p_cbx 56") ; } 56usize - std :: mem :: size_of :: < crate :: bindings :: app :: wwise :: AkPipelineBuffer > () })] ; pub p_cbx : * mut () = 0xe0,
+            pub p_ctx : * mut () = 0xe8,
+            pub b_last : u8 = 0xf0,
+            pub b_has_pos : u8 = 0xf1,
+            pub b_first_buf : u8 = 0xf2,
+        ] , padend endoffset : [u8 ; 13] , impls (IsCAkVPLPitchNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLSrcCbxNode , repr (C) , "Size 0x590" , 0x590usize , [
+            pub vtable : * mut () = 0x0,
+            pub p_next : * mut () = 0x8,
+            pub p_sources : [* mut () ; 2] = 0x10,
+            pub p_hdr_bus : * mut () = 0x20,
+            pub p_rays : * mut () = 0x28,
+            pub u_num_rays : u32 = 0x30,
+            pub u_max_rays : u32 = 0x34,
+            pub f_base_gain : f32 = 0x38,
+            pub f_hdr_peak_db : f32 = 0x3c,
+            pub e_state : i32 = 0x40,
+            pub e_below_thresh_behav : i32 = 0x44,
+            pub e_virtual_behav : i32 = 0x48,
+            pub u_flags : u8 = 0x4c,
+            pad offset_for_u_num_connections : [u8 ; 3] ; pub u_num_connections : u32 = 0x50,
+            pad offset_for_p_connections : [u8 ; 4] ; pub p_connections : * mut () = 0x58,
+            pub a_aux_sends : [u8 ; 128] = 0x60,
+            pub u_num_aux_sends : u8 = 0xe0,
+            pad offset_for_u_sample_rate : [u8 ; 7] ; pub u_sample_rate : u32 = 0xe8,
+            pub channel_config : u32 = 0xec,
+            pub pitch_node : crate :: bindings :: app :: wwise :: CAkVPLPitchNode = 0xf0,
+            pub lpf_node : crate :: bindings :: app :: wwise :: CAkVPLLPFNode = 0x1f0,
+            pub p_insert_fx : [* mut () ; 4] = 0x3a0,
+            pub vol_node : crate :: bindings :: app :: wwise :: CAkVPLGainNode = 0x3c0,
+            pub direct_lpf_node : crate :: bindings :: app :: wwise :: CAkVPLLPFNode = 0x3e0,
+        ] , impls (IsCAkVPLSrcCbxNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CAkVPLSrcNode , repr (C) , "Size 0x28" , 0x28usize , [
+            pub vtable : * mut () = 0x0,
+            pad offset_for_p_fade : [u8 ; 8] ; pub p_fade : * mut f32 = 0x10,
+            pub p_ctx : * mut () = 0x18,
+            pub u_flags : u8 = 0x20,
+        ] , padend endoffset : [u8 ; 7] , impls (IsCAkVPLSrcNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (PgFlexParams , repr (C) , "Size 0x58" , 0x58usize , [
+            pub vptr : * mut () = 0x0,
+            pub data : [u8 ; 68] = 0x8,
+            pub ring_size_sel : i32 = 0x4c,
+            pub realloc_dirty : u8 = 0x50,
+            pub param_dirty : u8 = 0x51,
+        ] , padend endoffset : [u8 ; 6] , impls (IsPgFlexParamsChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (WspLookupResult , repr (C) , "Size 0x48" , 0x48usize , [
             pub wspPath : [crate :: c_char ; 64usize] = 0x0,
             pub chunkOffset : u32 = 0x40,
@@ -23579,6 +24387,21 @@ pub mod cModel {
                 pub uint_0x44 : u32 = 0x44,
                 pub uint_0x48 : u32 = 0x48,
             ] , impls (IsMovieVolumeEntryChildClass));
+            crate :: ghidra_struct ! (PrismVertex , repr (C) , "Size 0x30" , 0x30usize , [
+                pad offset_for_m_flDepth : [u8 ; 16] ; pub m_flDepth : f32 = 0x10,
+                pub pad_0x14 : [u8 ; 12] = 0x14,
+            ] , padend endoffset : [u8 ; 16] , impls (IsPrismVertexChildClass));
+            crate :: ghidra_struct ! (RailNode , repr (C) , "Size 0x50" , 0x50usize , [
+                pad offset_for_m_flHeight : [u8 ; 32] ; pub m_flHeight : f32 = 0x20,
+                pub m_flParam : f32 = 0x24,
+                pub pad_0x28 : [u8 ; 8] = 0x28,
+                pad offset_for_m_flSegBoundRadius : [u8 ; 16] ; pub m_flSegBoundRadius : f32 = 0x40,
+                pub pad_0x44 : [u8 ; 12] = 0x44,
+            ] , impls (IsRailNodeChildClass));
+            crate :: ghidra_struct ! (ShapeLineNode , repr (C) , "Size 0x30" , 0x30usize , [
+                pad offset_for_m_flSegBoundRadius : [u8 ; 32] ; pub m_flSegBoundRadius : f32 = 0x20,
+                pub pad_0x24 : [u8 ; 12] = 0x24,
+            ] , impls (IsShapeLineNodeChildClass));
             crate :: ghidra_struct ! (AreaState , repr (C) , "Size 0x40" , 0x40usize , [
                 pub m_bInside : i32 = 0x0,
                 pub m_flInsideRate : f32 = 0x4,
@@ -23604,7 +24427,16 @@ pub mod cModel {
             ] , impls (IsBgmWorkChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (EffectWork , repr (C) , "Size 0x120" , 0x120usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Work = 0x0,
-            ] , padend endoffset : [u8 ; 280] , impls (IsEffectWorkChildClass) , owner _engine_owned);
+                pub m_szEffect0 : [crate :: c_char ; 64usize] = 0x8,
+                pub m_szEffect1 : [crate :: c_char ; 64usize] = 0x48,
+                pub m_szParam : [crate :: c_char ; 64usize] = 0x88,
+                pub m_szSyncState : [crate :: c_char ; 64usize] = 0xc8,
+                pub m_flLevels : [f32 ; 2] = 0x108,
+                pub m_uFieldFlags : u32 = 0x110,
+                pub m_uSyncStateHash : u32 = 0x114,
+                pub m_iSyncStateIndex : i32 = 0x118,
+                pub pad_0x11c : u32 = 0x11c,
+            ] , impls (IsEffectWorkChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (FieldWork , repr (C) , "Size 0x78" , 0x78usize , [
                 pub m_bInit : i32 = 0x0,
                 pub pad_0x4 : u32 = 0x4,
@@ -23644,7 +24476,11 @@ pub mod cModel {
                 pub m_szSyncState : [crate :: c_char ; 64usize] = 0xcc,
                 pub m_uStateFlags : u32 = 0x10c,
                 pub m_uPlayingId : u32 = 0x110,
-                pad offset_for_m_uSyncStateHash : [u8 ; 52] ; pub m_uSyncStateHash : u32 = 0x148,
+                pub pad_0x114 : [u8 ; 12] = 0x114,
+                pad offset_for_pad_0x130 : [u8 ; 16] ; pub pad_0x130 : [u8 ; 16] = 0x130,
+                pub m_flMaxDistance : f32 = 0x140,
+                pub m_flParamScale : f32 = 0x144,
+                pub m_uSyncStateHash : u32 = 0x148,
                 pub m_iSyncStateIndex : i32 = 0x14c,
             ] , impls (IsSeWorkChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (Shape , repr (C) , "Size 0x8" , 0x8usize , [
@@ -23653,7 +24489,12 @@ pub mod cModel {
             crate :: ghidra_struct ! (ShapeBorder , repr (C) , "Size 0xe0" , 0xe0usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
                 pub m_iWorkType : i32 = 0x8,
-            ] , padend endoffset : [u8 ; 212] , impls (IsShapeBorderChildClass) , owner _engine_owned);
+                pub pad_0xc : u32 = 0xc,
+                pad offset_for_m_RotMatrix : [u8 ; 48] ; pub m_RotMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x40,
+                pub m_InvMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x80,
+                pub m_bHasPrev : i32 = 0xc0,
+                pub pad_0xc4 : [u8 ; 12] = 0xc4,
+            ] , padend endoffset : [u8 ; 16] , impls (IsShapeBorderChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapeBox , repr (C) , "Size 0xe0" , 0xe0usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
                 pub m_iWorkType : i32 = 0x8,
@@ -23711,23 +24552,77 @@ pub mod cModel {
             ] , impls (IsShapeGroupWorkChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapeLine , repr (C) , "Size 0x50" , 0x50usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
-                pub m_iWorkType : i32 = 0x8,
-            ] , padend endoffset : [u8 ; 68] , impls (IsShapeLineChildClass) , owner _engine_owned);
+                pub m_bNodesInit : i32 = 0x8,
+                pub pad_0xc : u32 = 0xc,
+                pub m_ppNodes : * mut * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: ShapeLineNode = 0x10,
+                pub m_nNodesCap : i32 = 0x18,
+                pub m_nNodes : i32 = 0x1c,
+                pub m_iWorkType : i32 = 0x20,
+                pub m_flEdgeRadius : f32 = 0x24,
+                pub m_flCoreRadius : f32 = 0x28,
+                pub m_bIsLoop : i32 = 0x2c,
+                pad offset_for_m_flBoundRadius : [u8 ; 16] ; pub m_flBoundRadius : f32 = 0x40,
+                pub pad_0x44 : [u8 ; 12] = 0x44,
+            ] , impls (IsShapeLineChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapePrism , repr (C) , "Size 0x100" , 0x100usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
-                pub m_iWorkType : i32 = 0x8,
-            ] , padend endoffset : [u8 ; 244] , impls (IsShapePrismChildClass) , owner _engine_owned);
+                pub m_bVerticesInit : i32 = 0x8,
+                pub pad_0xc : u32 = 0xc,
+                pub m_ppVertices : * mut * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: PrismVertex = 0x10,
+                pub m_nVerticesCap : i32 = 0x18,
+                pub m_nVertices : i32 = 0x1c,
+                pub m_iWorkType : i32 = 0x20,
+                pub pad_0x24 : [u8 ; 12] = 0x24,
+                pad offset_for_m_flHeight : [u8 ; 32] ; pub m_flHeight : f32 = 0x50,
+                pub m_flDepthTop : f32 = 0x54,
+                pub m_flDepthBottom : f32 = 0x58,
+                pub pad_0x5c : i32 = 0x5c,
+                pub m_RotMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x60,
+                pub m_InvMatrix : crate :: bindings :: Math :: Matrix4x4f = 0xa0,
+                pad offset_for_m_flBoundRadius : [u8 ; 16] ; pub m_flBoundRadius : f32 = 0xf0,
+                pub pad_0xf4 : [u8 ; 12] = 0xf4,
+            ] , impls (IsShapePrismChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapeRail , repr (C) , "Size 0xf0" , 0xf0usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
-                pub m_iWorkType : i32 = 0x8,
-            ] , padend endoffset : [u8 ; 228] , impls (IsShapeRailChildClass) , owner _engine_owned);
+                pub m_bNodesInit : i32 = 0x8,
+                pub pad_0xc : u32 = 0xc,
+                pub m_ppNodes : * mut * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: RailNode = 0x10,
+                pub m_nNodesCap : i32 = 0x18,
+                pub m_nNodes : i32 = 0x1c,
+                pub m_iWorkType : i32 = 0x20,
+                pub pad_0x24 : [u8 ; 12] = 0x24,
+                pad offset_for_m_RotMatrix : [u8 ; 32] ; pub m_RotMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x50,
+                pub m_InvMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x90,
+                pad offset_for_m_flBoundRadius : [u8 ; 16] ; pub m_flBoundRadius : f32 = 0xe0,
+                pub m_bWasInside : i32 = 0xe4,
+                pub pad_0xe8 : [u8 ; 8] = 0xe8,
+            ] , impls (IsShapeRailChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapeSphere , repr (C) , "Size 0x30" , 0x30usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
-            ] , padend endoffset : [u8 ; 40] , impls (IsShapeSphereChildClass) , owner _engine_owned);
+                pub m_iWorkType : i32 = 0x8,
+                pub pad_0xc : u32 = 0xc,
+                pad offset_for_m_flEdgeRadius : [u8 ; 16] ; pub m_flEdgeRadius : f32 = 0x20,
+                pub m_flCoreRadius : f32 = 0x24,
+                pub pad_0x28 : [u8 ; 8] = 0x28,
+            ] , impls (IsShapeSphereChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (ShapeWall , repr (C) , "Size 0x100" , 0x100usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Shape = 0x0,
-                pub m_iWorkType : i32 = 0x8,
-            ] , padend endoffset : [u8 ; 244] , impls (IsShapeWallChildClass) , owner _engine_owned);
+                pub m_bVerticesInit : i32 = 0x8,
+                pub pad_0xc : u32 = 0xc,
+                pub m_ppVertices : * mut * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: WallVertex = 0x10,
+                pub m_nVerticesCap : i32 = 0x18,
+                pub m_nVertices : i32 = 0x1c,
+                pub m_iWorkType : i32 = 0x20,
+                pub pad_0x24 : [u8 ; 12] = 0x24,
+                pad offset_for_m_flEdgeRadius : [u8 ; 32] ; pub m_flEdgeRadius : f32 = 0x50,
+                pub m_flCoreRadius : f32 = 0x54,
+                pub m_bIsLoop : u32 = 0x58,
+                pub pad_0x5c : i32 = 0x5c,
+                pub m_RotMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x60,
+                pub m_InvMatrix : crate :: bindings :: Math :: Matrix4x4f = 0xa0,
+                pad offset_for_m_flBoundRadius : [u8 ; 16] ; pub m_flBoundRadius : f32 = 0xf0,
+                pub pad_0xf4 : [u8 ; 12] = 0xf4,
+            ] , impls (IsShapeWallChildClass) , owner _engine_owned);
             crate :: ghidra_struct ! (Work , repr (C) , "Size 0x8" , 0x8usize , [
                 pub vt : * mut crate :: bindings :: cModel :: Behavior :: SoundArea :: VT_SoundArea_Work = 0x0,
             ] , impls (IsWorkChildClass) , owner _engine_owned);
@@ -23760,10 +24655,17 @@ pub mod cModel {
                 pad offset_for_vGetBounds : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SoundArea_vGetStructSize > () { panic ! ("underflow VT_SoundArea_Work offset_for_vGetBounds 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SoundArea_vGetStructSize > () })] ; pub vGetBounds : crate :: bindings :: func_ptr :: SoundArea_vGetBounds = 0x18,
                 pad offset_for_vUpdate : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SoundArea_vGetBounds > () { panic ! ("underflow VT_SoundArea_Work offset_for_vUpdate 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SoundArea_vGetBounds > () })] ; pub vUpdate : crate :: bindings :: func_ptr :: SoundArea_vUpdate = 0x20,
             ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SoundArea_vUpdate > ()] , impls (IsVT_SoundArea_WorkChildClass) , owner _engine_owned);
+            crate :: ghidra_struct ! (WallVertex , repr (C) , "Size 0x40" , 0x40usize , [
+                pad offset_for_m_flHeight : [u8 ; 16] ; pub m_flHeight : f32 = 0x10,
+                pub pad_0x14 : [u8 ; 12] = 0x14,
+                pad offset_for_m_flSegBoundRadius : [u8 ; 16] ; pub m_flSegBoundRadius : f32 = 0x30,
+                pub pad_0x34 : [u8 ; 12] = 0x34,
+            ] , impls (IsWallVertexChildClass));
             pub use bindings_enums::enums::cModel::Behavior::SoundArea::{
                 eSoundAreaFieldType, eSoundAreaShapeType,
             };
         }
+        pub use crate::gameext::binary_xml::cXmlBinary;
         crate :: ghidra_struct ! (AkMusicSyncCallbackInfo , repr (C) , "Size 0x30" , 0x30usize , [
             pub pCookie : * mut crate :: bindings :: cModel :: Behavior :: WWisePlayingEvent = 0x0,
             pub gameObjID : u64 = 0x8,
@@ -23771,6 +24673,59 @@ pub mod cModel {
             pub eventID : u32 = 0x14,
             pad offset_for_pszUserCueName : [u8 ; 16] ; pub pszUserCueName : * mut crate :: c_str = 0x28,
         ] , impls (IsAkMusicSyncCallbackInfoChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AmbientHullPools , repr (C) , "Size 0x88" , 0x88usize , [
+            pub edge_empty : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x0,
+            pub edge_base : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x8,
+            pub edge_cap : u32 = 0x10,
+            pub edge_pad : u32 = 0x14,
+            pub edge_count : i32 = 0x18,
+            pub pad_0x1c : u32 = 0x1c,
+            pub edge_owned : u32 = 0x20,
+            pub pad_0x24 : u32 = 0x24,
+            pub face_empty : * mut crate :: bindings :: cModel :: Behavior :: HullFace = 0x28,
+            pub face_base : * mut crate :: bindings :: cModel :: Behavior :: HullFace = 0x30,
+            pub face_cap : u32 = 0x38,
+            pub face_pad : u32 = 0x3c,
+            pub face_count : i32 = 0x40,
+            pub pad_0x44 : u32 = 0x44,
+            pub face_owned : u32 = 0x48,
+            pub pad_0x4c : u32 = 0x4c,
+            pub flip_empty : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x50,
+            pub flip_base : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x58,
+            pub flip_cap : u32 = 0x60,
+            pub flip_pad : u32 = 0x64,
+            pub flip_count : i32 = 0x68,
+            pub pad_0x6c : u32 = 0x6c,
+            pub flip_free : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x70,
+            pub flip_active : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x78,
+            pub flip_sentinel : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x80,
+        ] , impls (IsAmbientHullPoolsChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AmbientRayPool , repr (C) , "Size 0x38" , 0x38usize , [
+            pub empty_sentinel : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x0,
+            pub alloc_base : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x8,
+            pub capacity : u32 = 0x10,
+            pub pad_0x14 : u32 = 0x14,
+            pub active_count : i32 = 0x18,
+            pub pad_0x1c : u32 = 0x1c,
+            pub free_head : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x20,
+            pub active_head : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x28,
+            pub sentinel : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x30,
+        ] , impls (IsAmbientRayPoolChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (AmbientSoundRayHit , repr (C) , "Size 0x60" , 0x60usize , [
+            pub hit_pos : crate :: bindings :: Math :: cVec4 = 0x0,
+            pub reflectance : f32 = 0x10,
+            pub filter : f32 = 0x14,
+            pub material_index : i32 = 0x18,
+            pub hit_flag : u32 = 0x1c,
+            pub ttl_frames : i32 = 0x20,
+            pub pad_0x24 : [u8 ; 12] = 0x24,
+            pub dir_rotated : crate :: bindings :: Math :: cVec4 = 0x30,
+            pub dist : f32 = 0x40,
+            pub dir_hash : u32 = 0x44,
+            pub hull_face : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x48,
+            pub prev : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x50,
+            pub next : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x58,
+        ] , impls (IsAmbientSoundRayHitChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (BGMEvent , repr (C) , "Size 0x8" , 0x8usize , [
             pub handle : u32 = 0x0,
             pub playingId : u32 = 0x4,
@@ -24853,6 +25808,11 @@ pub mod cModel {
         crate :: ghidra_struct ! (DowncastList , repr (C) , "Size 0x8" , 0x8usize , [
             pub parent : * mut crate :: bindings :: cModel :: Behavior :: DowncastList = 0x0,
         ] , impls (IsDowncastListChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (EdgeFlipNode , repr (C) , "Size 0x18" , 0x18usize , [
+            pub edge : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x0,
+            pub prev : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x8,
+            pub next : * mut crate :: bindings :: cModel :: Behavior :: EdgeFlipNode = 0x10,
+        ] , impls (IsEdgeFlipNodeChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (Em0030Parts , repr (C) , "Size 0xc40" , 0xc40usize , [
             pub base : crate :: bindings :: cModel :: Behavior :: Behavior = 0x0,
             pub attach_target_handle : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x830,
@@ -25198,6 +26158,15 @@ pub mod cModel {
             pub handle : u32 = 0x0,
             pad offset_for_object : [u8 ; 4] ; pub object : * mut () = 0x8,
         ] , impls (IsHandleTableEntryChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (HullFace , repr (C) , "Size 0x8" , 0x8usize , [
+            pub edge : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x0,
+        ] , impls (IsHullFaceChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (HullHalfEdge , repr (C) , "Size 0x20" , 0x20usize , [
+            pub next : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x0,
+            pub twin : * mut crate :: bindings :: cModel :: Behavior :: HullHalfEdge = 0x8,
+            pub origin : * mut crate :: bindings :: cModel :: Behavior :: AmbientSoundRayHit = 0x10,
+            pub face : * mut crate :: bindings :: cModel :: Behavior :: HullFace = 0x18,
+        ] , impls (IsHullHalfEdgeChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (IdleLoopSoundEntry , repr (C) , "Size 0x40" , 0x40usize , [
             pub handle : u32 = 0x0,
             pub flags : u32 = 0x4,
@@ -25256,13 +26225,15 @@ pub mod cModel {
             pad offset_for_m_pInstanceData : [u8 ; 8] ; pub m_pInstanceData : * mut () = 0x30,
             pub m_pBones : * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x38,
             pub bone_count : i32 = 0x40,
-            pad offset_for_m_vPosition : [u8 ; 44] ; pub m_vPosition : crate :: bindings :: Math :: cVec4 = 0x70,
+            pad offset_for_bounds_extent : [u8 ; 28] ; pub bounds_extent : crate :: bindings :: Hw :: cVec3Unaligned = 0x60,
+            pad offset_for_m_vPosition : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow ModelInfo offset_for_m_vPosition 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub m_vPosition : crate :: bindings :: Math :: cVec4 = 0x70,
             pub m_Flags : u32 = 0x80,
             pad offset_for_f_0x90 : [u8 ; 12] ; pub f_0x90 : f32 = 0x90,
             pad offset_for_m_pCameraStates : [u8 ; 20] ; pub m_pCameraStates : * mut crate :: bindings :: cModel :: Behavior :: ModelInfoCameraState = 0xa8,
             pub m_nCameraStates : u32 = 0xb0,
             pad offset_for_pmat_0xc0 : [u8 ; 12] ; pub pmat_0xc0 : * mut crate :: bindings :: Math :: Matrix4x4f = 0xc0,
-            pad offset_for_active_bone_index : [u8 ; 4] ; pub active_bone_index : i32 = 0xcc,
+            pub main_bone_index : i32 = 0xc8,
+            pub active_bone_index : i32 = 0xcc,
             pub flag_0xd0_transparency_related : crate :: bindings :: cModel :: Behavior :: ModelnfoMode = 0xd0,
         ] , impls (IsModelInfoChildClass) , owner _engine_owned);
         #[allow(non_snake_case)]
@@ -25623,22 +26594,36 @@ pub mod cModel {
             pub soundHash : u32 = 0x8,
             pub flags : crate :: bindings :: cModel :: Behavior :: SoundEventFlags = 0xc,
         ] , impls (IsSoundEventInfoChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (SoundEventNode , repr (C) , "Size 0x28" , 0x28usize , [
+        crate :: ghidra_struct ! (SoundEventNode , repr (C) , "Size 0x40" , 0x40usize , [
             pub next : * mut crate :: bindings :: cModel :: Behavior :: SoundEventNode = 0x0,
             pub prev : * mut crate :: bindings :: cModel :: Behavior :: SoundEventNode = 0x8,
-            pub soundHash : u32 = 0x10,
-            pad offset_for_priority : [u8 ; 4] ; pub priority : i32 = 0x18,
-            pad offset_for_sourceAttachment : [u8 ; 4] ; pub sourceAttachment : * mut crate :: bindings :: cModel :: Behavior :: SoundSourceAttachment = 0x20,
+            pub event : crate :: bindings :: cModel :: Behavior :: SoundEvent = 0x10,
         ] , impls (IsSoundEventNodeChildClass) , owner _engine_owned);
+        #[allow(non_snake_case)]
+        impl SoundEventNode {
+            #[deprecated(note = "renamed to event")]
+            pub fn soundHash(&self) -> &crate::bindings::cModel::Behavior::SoundEvent {
+                &self.event
+            }
+            #[deprecated(note = "renamed to event")]
+            pub fn soundHash_mut(&mut self) -> &mut crate::bindings::cModel::Behavior::SoundEvent {
+                &mut self.event
+            }
+        }
         crate :: ghidra_struct ! (SoundEventPool , repr (C) , "Size 0x4c" , 0x4cusize , [
             pub capacity : u32 = 0x0,
             pub activeCount : u32 = 0x4,
             pub freeList : * mut crate :: bindings :: cModel :: Behavior :: SoundEventNode = 0x8,
             pub activeEventList : * mut crate :: bindings :: cModel :: Behavior :: SoundEventNode = 0x10,
             pub activeHead : * mut crate :: bindings :: cModel :: Behavior :: SoundEventNode = 0x18,
-            pub cs : crate :: bindings :: LPCRITICAL_SECTION = 0x20,
-            pad offset_for_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () { panic ! ("underflow SoundEventPool offset_for_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () })] ; pub initialized : crate :: bindings :: BOOL = 0x48,
+            pub cs : crate :: bindings :: CRITICAL_SECTION = 0x20,
+            pad offset_for_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow SoundEventPool offset_for_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub initialized : crate :: bindings :: BOOL = 0x48,
         ] , impls (IsSoundEventPoolChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (SoundHandleObjectHeader , repr (C) , "Size 0x14" , 0x14usize , [
+            pub vt_or_header : * mut () = 0x0,
+            pub ak_game_obj_id : u64 = 0x8,
+            pub sound_hash : u32 = 0x10,
+        ] , impls (IsSoundHandleObjectHeaderChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (SoundRequest , repr (C) , "Size 0x38" , 0x38usize , [
             pub sound_name : [crate :: c_char ; 48usize] = 0x0,
             pub boneIndex : u32 = 0x30,
@@ -25751,6 +26736,12 @@ pub mod cModel {
             pub prev : * mut crate :: bindings :: cModel :: Behavior :: WwiseBankNode = 0x8,
             pub handle_data : crate :: bindings :: cModel :: Behavior :: WwiseBankHandle = 0x10,
         ] , impls (IsWwiseBankNodeChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (WwiseRtpcQueryEntry , repr (C) , "Size 0x18" , 0x18usize , [
+            pub game_obj_id : u64 = 0x0,
+            pub rtpc_id : u32 = 0x8,
+            pub value : f32 = 0xc,
+            pub ref_count_or_pad : u64 = 0x10,
+        ] , impls (IsWwiseRtpcQueryEntryChildClass));
         crate :: ghidra_struct ! (cObj , repr (C) , "Size 0x670" , 0x670usize , [
             pub cModel : crate :: bindings :: cModel :: cModel = 0x0,
             pub set_type_2 : i32 = 0x590,
@@ -25792,26 +26783,6 @@ pub mod cModel {
             pub vptr_ : * mut crate :: bindings :: cModel :: Behavior :: BAB :: VTablePl0000 = 0x0,
         ] , impls (IscPartsChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (cTextureData , repr (C) , "Size 0x1" , 0x1usize , [] , padend endoffset : [u8 ; 1usize] , impls (IscTextureDataChildClass));
-        crate :: ghidra_struct ! (cXmlBinary , repr (C) , "Size 0x40" , 0x40usize , [
-            pub base : crate :: bindings :: cModel :: cXml = 0x0,
-            pad offset_for_heap : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: cXml > () { panic ! ("underflow cXmlBinary offset_for_heap 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: cXml > () })] ; pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x8,
-            pub parent_nodes : * mut crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode = 0x10,
-            pub bxm_data : * mut () = 0x18,
-            pub node_table : * mut u8 = 0x20,
-            pub data_table : * mut u8 = 0x28,
-            pub string_pool : * mut crate :: c_str = 0x30,
-            pub flags : u32 = 0x38,
-        ] , padend endoffset : [u8 ; 4] , impls (IscXmlBinaryChildClass , deref base : crate :: bindings :: cModel :: cXml) , owner _engine_owned);
-        #[doc(hidden)]
-        pub static VTSLOT_cXmlBinary: ::std::sync::atomic::AtomicUsize =
-            ::std::sync::atomic::AtomicUsize::new(0);
-        impl crate::VTClass for cXmlBinary {
-            fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-                &VTSLOT_cXmlBinary
-            }
-            const CLASS_NAME: &'static str = "cXmlBinary";
-            const CLASS_ORDER: Option<(u32, u32)> = Some((1296u32, 1296u32));
-        }
         #[repr(C)]
         
         
@@ -28190,8 +29161,8 @@ pub mod cModel {
                 pub hackingMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x280,
                 pub hacking_matrix_inv : crate :: bindings :: Math :: Matrix4x4f = 0x2c0,
                 pub event_blend_active : crate :: bindings :: BOOL = 0x300,
-                pub phase_event_handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x304,
-                pad offset_for_blend_start_source : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow cCameraApp offset_for_blend_start_source 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub blend_start_source : crate :: bindings :: Math :: cVec4 = 0x310,
+                pub phase_event_handle : crate :: bindings :: Event :: DataId = 0x304,
+                pad offset_for_blend_start_source : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow cCameraApp offset_for_blend_start_source 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub blend_start_source : crate :: bindings :: Math :: cVec4 = 0x310,
                 pub blend_start_target : crate :: bindings :: Math :: cVec4 = 0x320,
                 pub blend_start_vec : crate :: bindings :: Math :: cVec4 = 0x330,
                 pub blend_start_up : crate :: bindings :: Math :: cVec4 = 0x340,
@@ -31130,11 +32101,11 @@ pub mod cModel {
             pub hit_normal : crate :: bindings :: Hw :: cVec3 = 0x10,
             pub resolved_pos : crate :: bindings :: Hw :: cVec3 = 0x20,
             pub tri_normal : crate :: bindings :: Hw :: cVec3 = 0x30,
-            pub hit_scr_obj : * mut () = 0x40,
+            pub hit_scr_obj : * mut crate :: bindings :: cModel :: ObjHitScrObject = 0x40,
             pub hit_scr_id : i32 = 0x48,
             pub hit_entity : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x4c,
-            pad offset_for_tri_entry : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow CollisionHitResult offset_for_tri_entry 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub tri_entry : * mut () = 0x50,
-            pub mesh_ctx : * mut u32 = 0x58,
+            pad offset_for_tri_entry : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow CollisionHitResult offset_for_tri_entry 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub tri_entry : * mut crate :: bindings :: cModel :: ObjHitTriEntry = 0x50,
+            pub mesh_ctx : * mut crate :: bindings :: cModel :: ObjHitBvhNode = 0x58,
             pub chunk_index : u32 = 0x60,
             pub surface_flags : u32 = 0x64,
             pub surface_type : u32 = 0x68,
@@ -32682,7 +33653,7 @@ pub mod cModel {
             pad offset_for_vUpdate : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vFree > () { panic ! ("underflow VTcCollisionSegment offset_for_vUpdate 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vFree > () })] ; pub vUpdate : crate :: bindings :: func_ptr :: VTcCollisionSegment_vUpdate = 0x8,
         ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: VTcCollisionSegment_vUpdate > ()] , impls (IsVTcCollisionSegmentChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (cCollisionBatch , repr (C) , "Size 0x20" , 0x20usize , [
-            pub m_pVertices : * mut crate :: bindings :: cModel :: Collision :: cCollisionVertex = 0x0,
+            pub m_pVertices : * mut crate :: bindings :: Math :: cVec4 = 0x0,
             pub m_pIndices : * mut u16 = 0x8,
             pub m_iBoneIndex : i32 = 0x10,
             pub m_iVertexCount : i32 = 0x14,
@@ -33259,79 +34230,6 @@ pub mod cModel {
         pub buffer_owned : crate :: bindings :: BOOL = 0x58,
         pad offset_for_initialized : [u8 ; 4] ; pub initialized : crate :: bindings :: BOOL = 0x60,
     ] , padend endoffset : [u8 ; 4] , impls (IsEntityHitFilterTableChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ObjReadEntry , repr (C) , "Size 0x8" , 0x8usize , [
-        pub obj_id : crate :: bindings :: app :: Enums :: eObj = 0x0,
-        pub set_type : i32 = 0x4,
-    ] , impls (IsObjReadEntryChildClass));
-    crate :: ghidra_struct ! (ObjReadList , repr (C) , "Size 0x28" , 0x28usize , [
-        pub active : crate :: bindings :: BOOL = 0x0,
-        pad offset_for_unk_0x8 : [u8 ; 4] ; pub unk_0x8 : * mut () = 0x8,
-        pub items : * mut crate :: bindings :: cModel :: ObjReadEntry = 0x10,
-        pub capacity : i32 = 0x18,
-        pub count : i32 = 0x1c,
-        pub flags : u32 = 0x20,
-    ] , padend endoffset : [u8 ; 4] , impls (IsObjReadListChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnit , repr (C) , "Size 0x8" , 0x8usize , [
-        pub vt : * mut crate :: bindings :: cModel :: VT_EventRead = 0x0,
-    ] , impls (IsReadUnitChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnitDebug , repr (C) , "Size 0x718" , 0x718usize , [
-        pub base : crate :: bindings :: cModel :: ReadUnit = 0x0,
-        pad offset_for_handle : [u8 ; (const { if 120usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () { panic ! ("underflow ReadUnitDebug offset_for_handle 120") ; } 120usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () })] ; pub handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x78,
-    ] , padend endoffset : [u8 ; (1696usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsReadUnitDebugChildClass , deref base : crate :: bindings :: cModel :: ReadUnit) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnitExternal , repr (C) , "Size 0x6b8" , 0x6b8usize , [
-        pub base : crate :: bindings :: cModel :: ReadUnit = 0x0,
-        pad offset_for_handle : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () { panic ! ("underflow ReadUnitExternal offset_for_handle 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () })] ; pub handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x18,
-    ] , padend endoffset : [u8 ; (1696usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsReadUnitExternalChildClass , deref base : crate :: bindings :: cModel :: ReadUnit) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnitNorm , repr (C) , "Size 0x778" , 0x778usize , [
-        pub base : crate :: bindings :: cModel :: ReadUnit = 0x0,
-        pad offset_for_flags : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () { panic ! ("underflow ReadUnitNorm offset_for_flags 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnit > () })] ; pub flags : u32 = 0x8,
-        pub state : i32 = 0xc,
-        pub step : i32 = 0x10,
-        pub movieNodeId : i32 = 0x14,
-        pad offset_for_evnFile : [u8 ; 184] ; pub evnFile : u32 = 0xd0,
-        pub evtFile : u32 = 0xd4,
-        pub handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0xd8,
-    ] , padend endoffset : [u8 ; (1696usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsReadUnitNormChildClass , deref base : crate :: bindings :: cModel :: ReadUnit) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnitPhase , repr (C) , "Size 0x6b8" , 0x6b8usize , [
-        pub base : crate :: bindings :: cModel :: ReadUnitExternal = 0x0,
-    ] , padend endoffset : [u8 ; (1720usize) - std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnitExternal > ()] , impls (IsReadUnitPhaseChildClass , deref base : crate :: bindings :: cModel :: ReadUnitExternal) , owner _engine_owned);
-    crate :: ghidra_struct ! (ReadUnitRoom , repr (C) , "Size 0x6b8" , 0x6b8usize , [
-        pub base : crate :: bindings :: cModel :: ReadUnitExternal = 0x0,
-    ] , padend endoffset : [u8 ; (1720usize) - std :: mem :: size_of :: < crate :: bindings :: cModel :: ReadUnitExternal > ()] , impls (IsReadUnitRoomChildClass , deref base : crate :: bindings :: cModel :: ReadUnitExternal) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventActorSpawnParam , repr (C) , "Size 0x48" , 0x48usize , [
-        pub spawn_mode : i32 = 0x0,
-        pub arg0 : i32 = 0x4,
-        pub set_type : i32 = 0x8,
-        pub set_rtn : i32 = 0xc,
-        pub field_0x10 : i32 = 0x10,
-        pub keep_on_leave : i32 = 0x14,
-        pad offset_for_alias_name : [u8 ; 16] ; pub alias_name : [crate :: c_char ; 32usize] = 0x28,
-    ] , impls (IsEventActorSpawnParamChildClass));
-    crate :: ghidra_struct ! (EventBgmPlayRequest , repr (C) , "Size 0x10" , 0x10usize , [
-        pub track_name : * mut crate :: c_str = 0x0,
-        pub param_0x8 : u32 = 0x8,
-        pub flags : i32 = 0xc,
-    ] , impls (IsEventBgmPlayRequestChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventBranchCondition , repr (C) , "Size 0x34" , 0x34usize , [
-        pub cond_type : u8 = 0x0,
-        pad offset_for_cond_name : [u8 ; 3] ; pub cond_name : [crate :: c_char ; 32usize] = 0x4,
-        pub true_target_cut : i32 = 0x24,
-        pub false_target_cut : i32 = 0x28,
-    ] , padend endoffset : [u8 ; 8] , impls (IsEventBranchConditionChildClass));
-    crate :: ghidra_struct ! (EventCameraPose , repr (C) , "Size 0x50" , 0x50usize , [
-        pub eye : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub target : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub up : crate :: bindings :: Math :: cVec4 = 0x20,
-        pub roll : f32 = 0x30,
-        pub fov : f32 = 0x34,
-        pad offset_for_attach_actor_a : [u8 ; 8] ; pub attach_actor_a : i32 = 0x40,
-        pub attach_actor_b : i32 = 0x44,
-        pub attach_flags : i32 = 0x48,
-    ] , padend endoffset : [u8 ; 4] , impls (IsEventCameraPoseChildClass));
-    crate :: ghidra_struct ! (EventControlFlagEntry , repr (C) , "Size 0x8" , 0x8usize , [
-        pub cmd_type : u8 = 0x0,
-        pad offset_for_blend_frame_offset : [u8 ; 3] ; pub blend_frame_offset : i32 = 0x4,
-    ] , impls (IsEventControlFlagEntryChildClass));
     crate :: ghidra_struct ! (EventEntityLookupEntry , repr (C) , "Size 0x68" , 0x68usize , [
         pub group : i32 = 0x0,
         pad offset_for_entityType : [u8 ; 4] ; pub entityType : i32 = 0x8,
@@ -33340,31 +34238,6 @@ pub mod cModel {
         pad offset_for_entries : [u8 ; 120] ; pub entries : * mut crate :: bindings :: cModel :: EventEntityLookupEntry = 0x78,
         pad offset_for_entryCount : [u8 ; 4] ; pub entryCount : i32 = 0x84,
     ] , impls (IsEventEntityLookupTableChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventEntityRegistry , repr (C) , "Size 0x30" , 0x30usize , [
-        pub pSceneWork : * mut crate :: bindings :: hap :: MusicSceneWork = 0x0,
-        pub lookupTable : * mut crate :: bindings :: cModel :: EventEntityLookupTable = 0x8,
-        pad offset_for_slots : [u8 ; 8] ; pub slots : * mut crate :: bindings :: cModel :: EventEntitySlot = 0x18,
-        pad offset_for_slotCount : [u8 ; 4] ; pub slotCount : i32 = 0x24,
-    ] , padend endoffset : [u8 ; 8] , impls (IsEventEntityRegistryChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventEntitySlot , repr (C) , "Size 0x78" , 0x78usize , [
-        pub pScene : * mut crate :: bindings :: hap :: MusicSceneWork = 0x0,
-        pad offset_for_type_0x38 : [u8 ; 48] ; pub type_0x38 : * mut i32 = 0x38,
-        pub entity : * mut crate :: bindings :: cModel :: Behavior :: Entity = 0x40,
-        pub animation_manager : * mut crate :: bindings :: Animation :: AnimationManager = 0x48,
-        pad offset_for_flag_0x54 : [u8 ; 4] ; pub flag_0x54 : u32 = 0x54,
-    ] , padend endoffset : [u8 ; 32] , impls (IsEventEntitySlotChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventSePlayRequest , repr (C) , "Size 0x18" , 0x18usize , [
-        pub se_name : * mut crate :: c_str = 0x0,
-        pub se_hash : u32 = 0x8,
-        pub bone_or_param : u32 = 0xc,
-        pub flags : crate :: bindings :: cModel :: Behavior :: SoundEventFlags = 0x10,
-    ] , padend endoffset : [u8 ; 4] , impls (IsEventSePlayRequestChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (EventUiActParam , repr (C) , "Size 0x10" , 0x10usize , [
-        pub act_type : i32 = 0x0,
-        pub arg0 : i32 = 0x4,
-        pub language_mask : u32 = 0x8,
-        pub arg2 : i32 = 0xc,
-    ] , impls (IsEventUiActParamChildClass));
     crate :: ghidra_struct ! (FlightUnitManagerImplement , repr (C) , "Size 0x428" , 0x428usize , [
         pub vt : * mut crate :: bindings :: cModel :: VT_FlightUnitManagerImplement = 0x0,
         pub flight_units : crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 256 > = 0x8,
@@ -33744,21 +34617,6 @@ pub mod cModel {
         pad offset_for_offset : [u8 ; 4] ; pub offset : crate :: bindings :: Hw :: cVec3 = 0x10,
         pub rotation : crate :: bindings :: Hw :: cVec3 = 0x20,
     ] , impls (IsPartsAttachChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (PhaseEventSlot , repr (C) , "Size 0x60" , 0x60usize , [
-        pub flags : u32 = 0x0,
-        pub assetType : crate :: bindings :: hap :: Actions :: PhaseAssetType = 0x4,
-        pub eventNo : i32 = 0x8,
-        pub phase : i32 = 0xc,
-        pub debug_count : i32 = 0x10,
-        pub state : crate :: bindings :: cModel :: PhaseLoadState = 0x14,
-        pub nReleaseStep : i32 = 0x18,
-        pub releaseDelay : i32 = 0x1c,
-        pub readUnit : * mut crate :: bindings :: cModel :: ReadUnit = 0x20,
-        pub sceneWork : * mut crate :: bindings :: hap :: MusicSceneWork = 0x28,
-        pub transform1 : crate :: bindings :: Math :: cVec4 = 0x30,
-        pub transform2 : crate :: bindings :: Math :: cVec4 = 0x40,
-        pad offset_for_startCut : [u8 ; 8] ; pub startCut : i32 = 0x58,
-    ] , padend endoffset : [u8 ; 4] , impls (IsPhaseEventSlotChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (PhaseJumpParams , repr (C) , "Size 0x10" , 0x10usize , [
         pub color : i32 = 0x0,
         pub speed : i32 = 0x4,
@@ -35372,7 +36230,7 @@ pub mod cModel {
     }
     pub use bindings_enums::enums::cModel::{
         AttackShapeType, DamageTypeFlags, DmgWkDamageType, HitPrimType, HitboxShape, MouseButton,
-        PhaseJumpTransitionType, PhaseLoadState, SAP_Flags,
+        PhaseJumpTransitionType, SAP_Flags,
     };
 }
 pub mod UI {
@@ -36527,10 +37385,10 @@ pub mod UI {
             pub pos_y_hi : i16 = 0x36,
             pub scaleX : f32 = 0x38,
             pub scaleY : f32 = 0x3c,
-            pub alignH : bool = 0x40,
-            pub alignV : bool = 0x41,
-            pub offset_align_x : bool = 0x42,
-            pub offset_align_y : bool = 0x43,
+            pub alignH : u8 = 0x40,
+            pub alignV : u8 = 0x41,
+            pub offset_align_x : u8 = 0x42,
+            pub offset_align_y : u8 = 0x43,
             pub isEnabled : bool = 0x44,
             pub unknown_0x45 : bool = 0x45,
             pub center_lines : bool = 0x46,
@@ -36686,7 +37544,8 @@ pub mod UI {
             pub cropBottom : f32 = 0x64,
             pub animSpeed : i32 = 0x68,
             pub frameCount : i32 = 0x6c,
-            pad offset_for_pad_0x74 : [u8 ; 4] ; pub pad_0x74 : u32 = 0x74,
+            pub unk_0x70 : i32 = 0x70,
+            pub pad_0x74 : u32 = 0x74,
         ] , impls (IscUILayerImageChildClass , deref base : crate :: bindings :: UI :: Layer :: cUILayerBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUILayerImage: ::std::sync::atomic::AtomicUsize =
@@ -36728,8 +37587,8 @@ pub mod UI {
             pub anchorY : i32 = 0x1c,
             pub maskWidth : f32 = 0x20,
             pub maskHeight : f32 = 0x24,
-            pub width_copy : u32 = 0x28,
-            pub height_copy : u32 = 0x2c,
+            pub width_copy : f32 = 0x28,
+            pub height_copy : f32 = 0x2c,
             pub primwork : * mut crate :: bindings :: UI :: cUIPrimWorkMask = 0x30,
         ] , impls (IscUILayerMaskChildClass , deref base : crate :: bindings :: UI :: Layer :: cUILayerBase) , owner _engine_owned);
         #[doc(hidden)]
@@ -36804,9 +37663,10 @@ pub mod UI {
             pub fontId : u32 = 0x20,
             pub alphaFlag : i32 = 0x24,
             pad offset_for_letterSpacing : [u8 ; 8] ; pub letterSpacing : f32 = 0x30,
-            pub unknown_0x34 : u32 = 0x34,
+            pub lineSpacing : f32 = 0x34,
             pub unknown_0x38 : u32 = 0x38,
-            pad offset_for_shadowOffsetX : [u8 ; 4] ; pub shadowOffsetX : f32 = 0x40,
+            pub scale_0x3c : f32 = 0x3c,
+            pub shadowOffsetX : f32 = 0x40,
             pub shadowOffsetY : f32 = 0x44,
             pub totalWidth : f32 = 0x48,
             pub totalHeight : f32 = 0x4c,
@@ -36872,7 +37732,8 @@ pub mod UI {
         crate :: ghidra_struct ! (System , repr (C) , "Size 0x18" , 0x18usize , [
             pub vt : * mut [* mut () ; 1] = 0x0,
             pub p_next : * mut crate :: bindings :: undefined = 0x8,
-        ] , padend endoffset : [u8 ; 8] , impls (IsSystemChildClass) , owner _engine_owned);
+            pub p_tail : * mut () = 0x10,
+        ] , impls (IsSystemChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (WorkBlack , repr (C) , "Size 0x70" , 0x70usize , [
             pub vt : * mut [* mut () ; 1] = 0x0,
             pub state : u32 = 0x8,
@@ -37020,10 +37881,20 @@ pub mod UI {
         crate :: ghidra_struct ! (WorkWhite , repr (C) , "Size 0x60" , 0x60usize , [
             pub vt : * mut [* mut () ; 1] = 0x0,
             pub lifecycleState : i32 = 0x8,
-            pad offset_for_disicion_state : [u8 ; 44] ; pub disicion_state : i32 = 0x38,
-            pad offset_for_final_answer : [u8 ; 4] ; pub final_answer : crate :: bindings :: UI :: DialogResult = 0x40,
-            pad offset_for_confirmed : [u8 ; 12] ; pub confirmed : i32 = 0x50,
-            pad offset_for_work : [u8 ; 4] ; pub work : * mut crate :: bindings :: UI :: cUIWork = 0x58,
+            pub sub_state : i32 = 0xc,
+            pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x10,
+            pad offset_for_text_buf : [u8 ; 8] ; pub text_buf : * mut () = 0x20,
+            pub text_len : u64 = 0x28,
+            pub dialog_mode : i32 = 0x30,
+            pub default_selection : i32 = 0x34,
+            pub disicion_state : i32 = 0x38,
+            pub flags : u32 = 0x3c,
+            pub final_answer : crate :: bindings :: UI :: DialogResult = 0x40,
+            pub white_kind : i32 = 0x44,
+            pub arg0 : i32 = 0x48,
+            pub arg1 : i32 = 0x4c,
+            pub confirmed : i32 = 0x50,
+            pad offset_for_work : [u8 ; 4] ; pub work : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x58,
         ] , impls (IsWorkWhiteChildClass) , owner _engine_owned);
     }
     pub mod Extend {
@@ -37069,10 +37940,11 @@ pub mod UI {
                 }
             }
         }
-        crate :: ghidra_struct ! (UIEx0001Data , repr (C) , "Size 0xc" , 0xcusize , [
+        crate :: ghidra_struct ! (UIEx0001Data , repr (C) , "Size 0x10" , 0x10usize , [
             pub startAngle : i32 = 0x0,
             pub endAngle : i32 = 0x4,
             pub usePivot : i32 = 0x8,
+            pub extraAngleDeg : i32 = 0xc,
         ] , impls (IsUIEx0001DataChildClass));
         crate :: ghidra_struct ! (UIEx0002Data , repr (C) , "Size 0x4" , 0x4usize , [
             pub tilingMode : i32 = 0x0,
@@ -37202,7 +38074,8 @@ pub mod UI {
             pub segments : [crate :: bindings :: UI :: Extend :: UIExt0001PieSegment ; 8] = 0x24,
             pad offset_for_skipCustomRender : [u8 ; 40] ; pub skipCustomRender : crate :: bindings :: BOOL = 0xcc,
             pub useAnchorBasedCalc : crate :: bindings :: BOOL = 0xd0,
-        ] , padend endoffset : [u8 ; 4] , impls (IscUIEx0001ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+            pub extraAngleRad : f32 = 0xd4,
+        ] , impls (IscUIEx0001ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx0001: ::std::sync::atomic::AtomicUsize =
             ::std::sync::atomic::AtomicUsize::new(0);
@@ -37251,7 +38124,8 @@ pub mod UI {
         }
         crate :: ghidra_struct ! (cUIEx0004 , repr (C) , "Size 0x20" , 0x20usize , [
             pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
-        ] , padend endoffset : [u8 ; (32usize) - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > ()] , impls (IscUIEx0004ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+            pad offset_for_powParam : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx0004 offset_for_powParam 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub powParam : f32 = 0x18,
+        ] , padend endoffset : [u8 ; 4] , impls (IscUIEx0004ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx0004: ::std::sync::atomic::AtomicUsize =
             ::std::sync::atomic::AtomicUsize::new(0);
@@ -37457,10 +38331,11 @@ pub mod UI {
             pub paletteIndex : i32 = 0x30,
             pub tone : f32 = 0x34,
             pub vShift : f32 = 0x38,
-            pad offset_for_palette1 : [u8 ; 16] ; pub palette1 : [f32 ; 4] = 0x4c,
-            pub palette2 : [f32 ; 4] = 0x5c,
-            pub palette3 : [f32 ; 4] = 0x6c,
-            pub palette4 : [f32 ; 4] = 0x7c,
+            pub cachedIds : [i32 ; 4] = 0x3c,
+            pub palette1 : [u32 ; 4] = 0x4c,
+            pub palette2 : [u32 ; 4] = 0x5c,
+            pub palette3 : [u32 ; 4] = 0x6c,
+            pub palette4 : [u32 ; 4] = 0x7c,
         ] , padend endoffset : [u8 ; 4] , impls (IscUIEx1031ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx1031: ::std::sync::atomic::AtomicUsize =
@@ -37472,14 +38347,15 @@ pub mod UI {
             const CLASS_NAME: &'static str = "cUIEx1031";
             const CLASS_ORDER: Option<(u32, u32)> = Some((980u32, 980u32));
         }
-        crate :: ghidra_struct ! (cUIEx5000 , repr (C) , "Size 0x38" , 0x38usize , [
+        crate :: ghidra_struct ! (cUIEx5000 , repr (C) , "Size 0xa38" , 0xa38usize , [
             pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
-            pad offset_for_values : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx5000 offset_for_values 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub values : * mut [crate :: bindings :: UI :: Extend :: cValue ; 64] = 0x18,
-            pub debugMode : i32 = 0x20,
-            pub shiftAmount : f32 = 0x24,
-            pub appearTime : f32 = 0x28,
-            pub displayTime : f32 = 0x2c,
-            pub disappearTime : f32 = 0x30,
+            pad offset_for_values : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx5000 offset_for_values 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub values : [crate :: bindings :: UI :: Extend :: cValue ; 64] = 0x18,
+            pad offset_for_unk_0xa18 : [u8 ; (const { if 2560usize < std :: mem :: size_of :: < [crate :: bindings :: UI :: Extend :: cValue ; 64] > () { panic ! ("underflow cUIEx5000 offset_for_unk_0xa18 2560") ; } 2560usize - std :: mem :: size_of :: < [crate :: bindings :: UI :: Extend :: cValue ; 64] > () })] ; pub unk_0xa18 : i32 = 0xa18,
+            pub appearTime : f32 = 0xa1c,
+            pub shiftAmount : f32 = 0xa20,
+            pub displayTime : f32 = 0xa24,
+            pub disappearTime : f32 = 0xa28,
+            pad offset_for_debugMode : [u8 ; 4] ; pub debugMode : i32 = 0xa30,
         ] , padend endoffset : [u8 ; 4] , impls (IscUIEx5000ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx5000: ::std::sync::atomic::AtomicUsize =
@@ -37500,11 +38376,41 @@ pub mod UI {
             pub displayEndTime : f32 = 0x1c,
             pub disappearEndTime : f32 = 0x20,
         ] , padend endoffset : [u8 ; 4] , impls (IscValueChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (cUIEx9001 , repr (C) , "Size 0x28" , 0x28usize , [
+            pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
+            pad offset_for_count : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx9001 offset_for_count 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub count : i32 = 0x18,
+            pad offset_for_entries : [u8 ; 4] ; pub entries : * mut () = 0x20,
+        ] , impls (IscUIEx9001ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+        #[doc(hidden)]
+        pub static VTSLOT_cUIEx9001: ::std::sync::atomic::AtomicUsize =
+            ::std::sync::atomic::AtomicUsize::new(0);
+        impl crate::VTClass for cUIEx9001 {
+            fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+                &VTSLOT_cUIEx9001
+            }
+            const CLASS_NAME: &'static str = "cUIEx9001";
+            const CLASS_ORDER: Option<(u32, u32)> = Some((982u32, 982u32));
+        }
+        crate :: ghidra_struct ! (cUIEx9002 , repr (C) , "Size 0x28" , 0x28usize , [
+            pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
+            pad offset_for_count : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx9002 offset_for_count 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub count : i32 = 0x18,
+            pad offset_for_entries : [u8 ; 4] ; pub entries : * mut () = 0x20,
+        ] , impls (IscUIEx9002ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+        #[doc(hidden)]
+        pub static VTSLOT_cUIEx9002: ::std::sync::atomic::AtomicUsize =
+            ::std::sync::atomic::AtomicUsize::new(0);
+        impl crate::VTClass for cUIEx9002 {
+            fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+                &VTSLOT_cUIEx9002
+            }
+            const CLASS_NAME: &'static str = "cUIEx9002";
+            const CLASS_ORDER: Option<(u32, u32)> = Some((983u32, 983u32));
+        }
         crate :: ghidra_struct ! (cUIEx9003 , repr (C) , "Size 0x28" , 0x28usize , [
             pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
             pad offset_for_count_0x18 : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx9003 offset_for_count_0x18 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub count_0x18 : i32 = 0x18,
-            pad offset_for_index_maybe : [u8 ; 4] ; pub index_maybe : crate :: bindings :: undefined1 = 0x20,
-        ] , padend endoffset : [u8 ; 7] , impls (IscUIEx9003ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+            pad offset_for_entries : [u8 ; 4] ; pub entries : * mut () = 0x20,
+        ] , impls (IscUIEx9003ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx9003: ::std::sync::atomic::AtomicUsize =
             ::std::sync::atomic::AtomicUsize::new(0);
@@ -37517,7 +38423,9 @@ pub mod UI {
         }
         crate :: ghidra_struct ! (cUIEx9004 , repr (C) , "Size 0x28" , 0x28usize , [
             pub base : crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x0,
-        ] , padend endoffset : [u8 ; (40usize) - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > ()] , impls (IscUIEx9004ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
+            pad offset_for_count : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () { panic ! ("underflow cUIEx9004 offset_for_count 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: Extend :: cUIExtendBase > () })] ; pub count : i32 = 0x18,
+            pad offset_for_entries : [u8 ; 4] ; pub entries : * mut () = 0x20,
+        ] , impls (IscUIEx9004ChildClass , deref base : crate :: bindings :: UI :: Extend :: cUIExtendBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_cUIEx9004: ::std::sync::atomic::AtomicUsize =
             ::std::sync::atomic::AtomicUsize::new(0);
@@ -37927,7 +38835,8 @@ pub mod UI {
             pub all_chapters : crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > = 0xaf0,
             pad offset_for_visible_chapters : [u8 ; (const { if 10784usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > > () { panic ! ("underflow UIChapterSelectLayout offset_for_visible_chapters 10784") ; } 10784usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > > () })] ; pub visible_chapters : crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > = 0x3510,
             pad offset_for_scrollbar : [u8 ; (const { if 10784usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > > () { panic ! ("underflow UIChapterSelectLayout offset_for_scrollbar 10784") ; } 10784usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sChpterData , 128 > > () })] ; pub scrollbar : crate :: bindings :: UI :: ChapterSelect :: UIWideUseScrollBar = 0x5f30,
-            pad offset_for_uint_0x6014 : [u8 ; 4] ; pub uint_0x6014 : u32 = 0x6014,
+            pub scrollBaseY : f32 = 0x6010,
+            pub uint_0x6014 : u32 = 0x6014,
             pub float_0x6018 : f32 = 0x6018,
             pub float_0x601c : f32 = 0x601c,
             pub cursor_index : i32 = 0x6020,
@@ -37936,8 +38845,12 @@ pub mod UI {
             pub int_0x6030 : i32 = 0x6030,
             pad offset_for_chapter_count : [u8 ; 4] ; pub chapter_count : i32 = 0x6038,
             pub visible_row_count : i32 = 0x603c,
-            pad offset_for_input_enabled : [u8 ; 72] ; pub input_enabled : i32 = 0x6088,
-            pad offset_for_misc_texture_idx : [u8 ; 28] ; pub misc_texture_idx : i32 = 0x60a8,
+            pad offset_for_pulldown_close_state : [u8 ; 64] ; pub pulldown_close_state : i32 = 0x6080,
+            pad offset_for_input_enabled : [u8 ; 4] ; pub input_enabled : i32 = 0x6088,
+            pub activeMajor : i32 = 0x608c,
+            pub activeSub : i32 = 0x6090,
+            pub activeLeaf : i32 = 0x6094,
+            pad offset_for_misc_texture_idx : [u8 ; 16] ; pub misc_texture_idx : i32 = 0x60a8,
         ] , padend endoffset : [u8 ; 228] , impls (IsUIChapterSelectLayoutChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
         #[doc(hidden)]
         pub static VTSLOT_UIChapterSelectLayout: ::std::sync::atomic::AtomicUsize =
@@ -37953,7 +38866,9 @@ pub mod UI {
             pub finished : i32 = 0x0,
             pub state : i32 = 0x4,
             pub sub_state : i32 = 0x8,
-            pad offset_for_delay_frames : [u8 ; 16] ; pub delay_frames : i32 = 0x1c,
+            pad offset_for_unk_0x10 : [u8 ; 4] ; pub unk_0x10 : i32 = 0x10,
+            pad offset_for_unk_0x18 : [u8 ; 4] ; pub unk_0x18 : i32 = 0x18,
+            pub delay_frames : i32 = 0x1c,
             pad offset_for_layout : [u8 ; 8] ; pub layout : * mut crate :: bindings :: UI :: ChapterSelect :: UIChapterSelectLayout = 0x28,
             pad offset_for_confirm_dialog : [u8 ; 48] ; pub confirm_dialog : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x60,
             pub sub_step : i32 = 0x68,
@@ -37993,7 +38908,8 @@ pub mod UI {
         pub entry_count : i32 = 0x8,
         pad offset_for_entries : [u8 ; 4] ; pub entries : [crate :: bindings :: UI :: ButtonHelpBarEntry ; 8] = 0x10,
         pub force_show_entries : i32 = 0x90,
-        pad offset_for_vec4_0xa0 : [u8 ; 12] ; pub vec4_0xa0 : crate :: bindings :: Math :: cVec4 = 0xa0,
+        pub unk_0x94 : i32 = 0x94,
+        pad offset_for_vec4_0xa0 : [u8 ; 8] ; pub vec4_0xa0 : crate :: bindings :: Math :: cVec4 = 0xa0,
         pub button_color_r : f32 = 0xb0,
         pub button_color_g : f32 = 0xb4,
         pub button_color_b : f32 = 0xb8,
@@ -38615,6 +39531,11 @@ pub mod UI {
             &mut self.damageValue
         }
     }
+    crate :: ghidra_struct ! (StaffTelopEntry , repr (C) , "Size 0x10" , 0x10usize , [
+        pub pairs : * mut () = 0x0,
+        pub count : i32 = 0x8,
+        pub layoutMode : i32 = 0xc,
+    ] , impls (IsStaffTelopEntryChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (Symbol , repr (C) , "Size 0x8" , 0x8usize , [
         pub font_id : u16 = 0x0,
         pub char_code : u16 = 0x2,
@@ -39358,7 +40279,17 @@ pub mod UI {
     }
     crate :: ghidra_struct ! (UIEnemyHpGaugeBoss , repr (C) , "Size 0xc0" , 0xc0usize , [
         pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
-    ] , padend endoffset : [u8 ; 48] , impls (IsUIEnemyHpGaugeBossChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
+        pub targetHandle : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x90,
+        pad offset_for_subTargetHandle : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow UIEnemyHpGaugeBoss offset_for_subTargetHandle 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub subTargetHandle : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x94,
+        pad offset_for_unk_0x98 : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow UIEnemyHpGaugeBoss offset_for_unk_0x98 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub unk_0x98 : f32 = 0x98,
+        pub unk_0x9c : i32 = 0x9c,
+        pad offset_for_unk_0xa4 : [u8 ; 4] ; pub unk_0xa4 : f32 = 0xa4,
+        pad offset_for_unk_0xac : [u8 ; 4] ; pub unk_0xac : i32 = 0xac,
+        pub initState : i32 = 0xb0,
+        pub unk_0xb4 : i32 = 0xb4,
+        pub eventParam : i32 = 0xb8,
+        pub unk_0xbc : i32 = 0xbc,
+    ] , impls (IsUIEnemyHpGaugeBossChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_UIEnemyHpGaugeBoss: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -39449,6 +40380,34 @@ pub mod UI {
         pub _type : i32 = 0x0,
         pad offset_for_ui : [u8 ; 4] ; pub ui : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x8,
     ] , impls (IssTypeUICtrlChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (UIEventAreaName , repr (C) , "Size 0xa0" , 0xa0usize , [
+        pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
+        pub areaNameId : i32 = 0x90,
+    ] , padend endoffset : [u8 ; 12] , impls (IsUIEventAreaNameChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_UIEventAreaName: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for UIEventAreaName {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_UIEventAreaName
+        }
+        const CLASS_NAME: &'static str = "UIEventAreaName";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((1113u32, 1113u32));
+    }
+    crate :: ghidra_struct ! (UIEventLogo , repr (C) , "Size 0xc0" , 0xc0usize , [
+        pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
+        pub logoVariant : i32 = 0x90,
+    ] , padend endoffset : [u8 ; 44] , impls (IsUIEventLogoChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_UIEventLogo: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for UIEventLogo {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_UIEventLogo
+        }
+        const CLASS_NAME: &'static str = "UIEventLogo";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((1114u32, 1114u32));
+    }
     crate :: ghidra_struct ! (UIFadeStateMachine , repr (C) , "Size 0x1c" , 0x1cusize , [
         pub state : i32 = 0x0,
         pub progress : f32 = 0x4,
@@ -39458,6 +40417,15 @@ pub mod UI {
         pub mode : i32 = 0x14,
         pub frameDelay : i32 = 0x18,
     ] , impls (IsUIFadeStateMachineChildClass));
+    crate :: ghidra_struct ! (UIFileManager , repr (C) , "Size 0xa8" , 0xa8usize , [
+        pub vt : * mut () = 0x0,
+        pub loadStatus : crate :: bindings :: UI :: UIReaderStatus = 0x8,
+        pad offset_for_allocator : [u8 ; 4] ; pub allocator : * mut crate :: bindings :: Hw :: cHeapInfo = 0x10,
+        pub forceReset : crate :: bindings :: BOOL = 0x18,
+        pub platform : i32 = 0x1c,
+        pub locale : i32 = 0x20,
+        pad offset_for_loadEnableMask : [u8 ; 124] ; pub loadEnableMask : crate :: bindings :: UI :: UILoadEnableMask = 0xa0,
+    ] , padend endoffset : [u8 ; 4] , impls (IsUIFileManagerChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (UIFilterSlots , repr (C) , "Size 0x40" , 0x40usize , [
         pub uiCathoderayTube : * mut crate :: bindings :: UI :: UICathoderayTube = 0x0,
         pub ui2BLaserFilter : * mut crate :: bindings :: UI :: cUIWork = 0x8,
@@ -39631,7 +40599,10 @@ pub mod UI {
     }
     crate :: ghidra_struct ! (UIHudWorkBase , repr (C) , "Size 0xa0" , 0xa0usize , [
         pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (IsUIHudWorkBaseChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
+        pub hudAnimState : i32 = 0x90,
+        pub targetEntity : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x94,
+        pad offset_for_shouldShow : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow UIHudWorkBase offset_for_shouldShow 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub shouldShow : crate :: bindings :: BOOL = 0x98,
+    ] , padend endoffset : [u8 ; 4] , impls (IsUIHudWorkBaseChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_UIHudWorkBase: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -39641,6 +40612,9 @@ pub mod UI {
         }
         const CLASS_NAME: &'static str = "UIHudWorkBase";
         const CLASS_ORDER: Option<(u32, u32)> = Some((1130u32, 1133u32));
+    }
+    impl crate::HasVTable for UIHudWorkBase {
+        type VTable = crate::bindings::UI::VTableUIHudWorkBase;
     }
     crate :: ghidra_struct ! (UIItemSlotTable , repr (C) , "Size 0x724" , 0x724usize , [
         pub slot_indices : [i32 ; 456] = 0x0,
@@ -40832,8 +41806,8 @@ pub mod UI {
         pub fadeTimeCurrent : f32 = 0x3c,
         pub fadeState : i32 = 0x40,
         pub displayMode : i32 = 0x44,
-        pub pendingHandle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x48,
-    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsUIPhaseEventStateChildClass) , owner _engine_owned);
+        pub pendingHandle : crate :: bindings :: Event :: DataId = 0x48,
+    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > ()] , impls (IsUIPhaseEventStateChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (UIPinchGlitch , repr (C) , "Size 0xa0" , 0xa0usize , [
         pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
         pub mode : i32 = 0x90,
@@ -40853,15 +41827,23 @@ pub mod UI {
         pad offset_for_uiPlayerHpGauge : [u8 ; (const { if 288usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sUICtrl , 8 > > () { panic ! ("underflow UIPlHudManager offset_for_uiPlayerHpGauge 288") ; } 288usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: UI :: sUICtrl , 8 > > () })] ; pub uiPlayerHpGauge : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x120,
         pub uiPlApGauge : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x128,
         pub uiPlInfo : * mut crate :: bindings :: UI :: UIPlInfo = 0x130,
-        pad offset_for_uiSpectrumAnalyzers : [u8 ; 16] ; pub uiSpectrumAnalyzers : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x148,
+        pub ptr_0x138 : * mut () = 0x138,
+        pub ptr_0x140 : * mut () = 0x140,
+        pub uiSpectrumAnalyzers : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x148,
         pub flag_0x150 : u32 = 0x150,
-        pad offset_for_pUiShortcutMenuPlayable : [u8 ; 4] ; pub pUiShortcutMenuPlayable : * mut crate :: bindings :: UI :: UIShortcutMenuPlayable = 0x158,
-        pad offset_for_uiCiws : [u8 ; 40] ; pub uiCiws : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x188,
+        pub damage_hud_flags : u16 = 0x154,
+        pad offset_for_pUiShortcutMenuPlayable : [u8 ; 2] ; pub pUiShortcutMenuPlayable : * mut crate :: bindings :: UI :: UIShortcutMenuPlayable = 0x158,
+        pad offset_for_lowLifeFxActive : [u8 ; 24] ; pub lowLifeFxActive : i32 = 0x178,
+        pub gameOverNoiseActive : i32 = 0x17c,
+        pub gameOverNoiseTimer : f32 = 0x180,
+        pad offset_for_uiCiws : [u8 ; 4] ; pub uiCiws : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x188,
         pad offset_for_hud_log_enabled : [u8 ; 8] ; pub hud_log_enabled : crate :: bindings :: BOOL = 0x198,
         pad offset_for_shown_log_messages : [u8 ; 4] ; pub shown_log_messages : crate :: generics :: AllocatedArray < crate :: bindings :: UI :: sLogCtrl > = 0x1a0,
         pad offset_for_uiwork_0x1d0 : [u8 ; (const { if 48usize < std :: mem :: size_of :: < crate :: generics :: AllocatedArray < crate :: bindings :: UI :: sLogCtrl > > () { panic ! ("underflow UIPlHudManager offset_for_uiwork_0x1d0 48") ; } 48usize - std :: mem :: size_of :: < crate :: generics :: AllocatedArray < crate :: bindings :: UI :: sLogCtrl > > () })] ; pub uiwork_0x1d0 : * mut crate :: bindings :: UI :: cUIWork = 0x1d0,
         pad offset_for_int_0x1e4 : [u8 ; 12] ; pub int_0x1e4 : i32 = 0x1e4,
-        pad offset_for_dropItemCount : [u8 ; 16] ; pub dropItemCount : i32 = 0x1f8,
+        pad offset_for_uiPlInfoVisible : [u8 ; 8] ; pub uiPlInfoVisible : crate :: bindings :: BOOL = 0x1f0,
+        pub minimapVisible : crate :: bindings :: BOOL = 0x1f4,
+        pub dropItemCount : i32 = 0x1f8,
         pub itemDropAddDelayFrames : f32 = 0x1fc,
         pub work_0x200 : * mut crate :: bindings :: UI :: cUIWork = 0x200,
         pad offset_for_minimap_manager : [u8 ; 24] ; pub minimap_manager : crate :: bindings :: UI :: UIMiniMapManager = 0x220,
@@ -41126,6 +42108,24 @@ pub mod UI {
         }
         const CLASS_NAME: &'static str = "UIShortcutMenuPlayable";
         const CLASS_ORDER: Option<(u32, u32)> = Some((1241u32, 1241u32));
+    }
+    crate :: ghidra_struct ! (UIStaffTelop , repr (C) , "Size 0xb0" , 0xb0usize , [
+        pub base : crate :: bindings :: UI :: UIAppWorkBase = 0x0,
+        pub layoutMode : i32 = 0x90,
+        pub telopId : i32 = 0x94,
+        pub unk_0x98 : i32 = 0x98,
+        pub tableIndex : i32 = 0x9c,
+        pub animStarted : i32 = 0xa0,
+    ] , padend endoffset : [u8 ; 12] , impls (IsUIStaffTelopChildClass , deref base : crate :: bindings :: UI :: UIAppWorkBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_UIStaffTelop: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for UIStaffTelop {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_UIStaffTelop
+        }
+        const CLASS_NAME: &'static str = "UIStaffTelop";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((1243u32, 1243u32));
     }
     crate :: ghidra_struct ! (UISubtitleDataEntry , repr (C) , "Size 0x888" , 0x888usize , [
         pad offset_for_subtitleId : [u8 ; 128] ; pub subtitleId : i32 = 0x80,
@@ -41395,6 +42395,12 @@ pub mod UI {
             &mut self.vSetAppearance
         }
     }
+    crate :: ghidra_struct ! (VTableUIHudWorkBase , repr (C) , "Size 0x70" , 0x70usize , [
+        pub base : crate :: bindings :: UI :: VTableUIAppWorkBase = 0x0,
+        pad offset_for_vSlot11_reserved : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: UI :: VTableUIAppWorkBase > () { panic ! ("underflow VTableUIHudWorkBase offset_for_vSlot11_reserved 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: UI :: VTableUIAppWorkBase > () })] ; pub vSlot11_reserved : * mut () = 0x58,
+        pub vShouldShow : * mut () = 0x60,
+        pub vOnStateChanged : * mut () = 0x68,
+    ] , impls (IsVTableUIHudWorkBaseChildClass , deref base : crate :: bindings :: UI :: VTableUIAppWorkBase) , owner _engine_owned);
     crate :: ghidra_struct ! (VTablecUICenterMessageWindow , repr (C) , "Size 0x268" , 0x268usize , [
         pub vCreateUI : crate :: bindings :: func_ptr :: vCreateUI = 0x0,
         pad offset_for_vDestroyUI : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: vCreateUI > () { panic ! ("underflow VTablecUICenterMessageWindow offset_for_vDestroyUI 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: vCreateUI > () })] ; pub vDestroyUI : crate :: bindings :: func_ptr :: vDestroyUI = 0x8,
@@ -42303,7 +43309,7 @@ pub mod UI {
         pub layer : * mut crate :: bindings :: UI :: Layer :: cUILayerBase = 0x490,
         pub layerTypeName : [crate :: c_char ; 4usize] = 0x498,
         pad offset_for_uiExtension : [u8 ; 4] ; pub uiExtension : * mut crate :: bindings :: UI :: Extend :: cUIExtendBase = 0x4a0,
-        pub parentPart : * mut () = 0x4a8,
+        pub parentPart : * mut crate :: bindings :: UI :: cUIParts = 0x4a8,
         pub firstChild : * mut crate :: bindings :: UI :: cUIParts = 0x4b0,
         pub nextSibling : * mut crate :: bindings :: UI :: cUIParts = 0x4b8,
         pub frameDelay : u32 = 0x4c0,
@@ -42734,8 +43740,8 @@ pub mod UI {
         const CLASS_ORDER: Option<(u32, u32)> = Some((1016u32, 1016u32));
     }
     crate :: ghidra_struct ! (cUIWork , repr (C) , "Size 0x40" , 0x40usize , [
-        pub vt : * mut crate :: bindings :: UI :: VTableUIAppWorkBase = 0x0,
-        pub unused_0x8 : u32 = 0x8,
+        pub vt : * mut crate :: bindings :: UI :: VTablecUIWork = 0x0,
+        pub isAllocated_or_active_0x8 : crate :: bindings :: BOOL = 0x8,
         pub isEnabled : crate :: bindings :: BOOL = 0xc,
         pub renderBucket : i32 = 0x10,
         pub renderSlots : i32 = 0x14,
@@ -42818,7 +43824,7 @@ pub mod UI {
         pub ui_loading : * mut crate :: bindings :: UI :: UILoading = 0x1c0,
         pub loading_spinner_ui : * mut crate :: bindings :: UI :: cUIWork = 0x1c8,
         pub saving_icon_ui : * mut crate :: bindings :: UI :: cUIWork = 0x1d0,
-        pub dark_overlay_ui : * mut crate :: bindings :: UI :: cUIWork = 0x1d8,
+        pub dark_overlay_ui : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x1d8,
         pub glitch_transition_step : i32 = 0x1e0,
         pad offset_for_trial_storyline_ui : [u8 ; 4] ; pub trial_storyline_ui : * mut crate :: bindings :: UI :: cUIWork = 0x1e8,
         pub show_trial_storyline_pending : crate :: bindings :: BOOL = 0x1f0,
@@ -42870,11 +43876,11 @@ pub mod UI {
             &mut self.saving_icon_ui
         }
         #[deprecated(note = "renamed to dark_overlay_ui")]
-        pub fn overlay_0x1d8(&self) -> &*mut crate::bindings::UI::cUIWork {
+        pub fn overlay_0x1d8(&self) -> &*mut crate::bindings::UI::UIAppWorkBase {
             &self.dark_overlay_ui
         }
         #[deprecated(note = "renamed to dark_overlay_ui")]
-        pub fn overlay_0x1d8_mut(&mut self) -> &mut *mut crate::bindings::UI::cUIWork {
+        pub fn overlay_0x1d8_mut(&mut self) -> &mut *mut crate::bindings::UI::UIAppWorkBase {
             &mut self.dark_overlay_ui
         }
         #[deprecated(note = "renamed to trial_storyline_ui")]
@@ -43011,15 +44017,10 @@ pub mod hap {
                 }
             }
         }
-        crate :: ghidra_struct ! (PhaseAssetHandle , repr (C) , "Size 0xc" , 0xcusize , [
-            pub assetType : crate :: bindings :: hap :: Actions :: PhaseAssetType = 0x0,
-            pub eventNo : i32 = 0x4,
-            pub phase : i32 = 0x8,
-        ] , impls (IsPhaseAssetHandleChildClass));
         crate :: ghidra_struct ! (PhaseAssetManagerSlot , repr (C) , "Size 0x60" , 0x60usize , [
             pub flags : u32 = 0x0,
-            pub key : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x4,
-            pad offset_for_prio : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow PhaseAssetManagerSlot offset_for_prio 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub prio : i32 = 0x10,
+            pub key : crate :: bindings :: Event :: DataId = 0x4,
+            pad offset_for_prio : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PhaseAssetManagerSlot offset_for_prio 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub prio : i32 = 0x10,
             pub flags_2 : u32 = 0x14,
             pub count : u64 = 0x18,
             pub resource_obj_maybe : * mut () = 0x20,
@@ -43056,7 +44057,7 @@ pub mod hap {
             pub key : crate :: bindings :: hap :: HashedString = 0x18,
             pad offset_for_value : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow DocumentNode offset_for_value 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub value : crate :: bindings :: hap :: HashedString = 0x20,
         ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > ()] , impls (IsDocumentNodeChildClass) , owner _engine_owned);
-        pub use bindings_enums::enums::hap::Actions::{ArchiveDispKind, FadeColor, PhaseAssetType};
+        pub use bindings_enums::enums::hap::Actions::{ArchiveDispKind, FadeColor};
     }
     pub mod Duplicate {
         crate :: ghidra_struct ! (ActionPuid , repr (C) , "Size 0x4" , 0x4usize , [
@@ -48892,12 +49893,6 @@ pub mod hap {
         }
     }
     pub mod EventHolder {
-        crate :: ghidra_struct ! (ModelControlDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
-            pub base : crate :: bindings :: hap :: EventHolder :: SeqDataHolderTypeAny = 0x0,
-        ] , impls (IsModelControlDataHolderChildClass , deref base : crate :: bindings :: hap :: EventHolder :: SeqDataHolderTypeAny) , owner _engine_owned);
-        crate :: ghidra_struct ! (SeqDataHolderTypeAny , repr (C) , "Size 0x60" , 0x60usize , [
-            pub base : crate :: bindings :: Hw :: DataHolderBase = 0x0,
-        ] , padend endoffset : [u8 ; 80] , impls (IsSeqDataHolderTypeAnyChildClass , deref base : crate :: bindings :: Hw :: DataHolderBase) , owner _engine_owned);
         crate :: ghidra_struct ! (VT_EventDataHolder , repr (C) , "Size 0x58" , 0x58usize , [
             pub vFree : crate :: bindings :: func_ptr :: EventDataHolder_vFree = 0x0,
             pad offset_for_vInit : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EventDataHolder_vFree > () { panic ! ("underflow VT_EventDataHolder offset_for_vInit 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EventDataHolder_vFree > () })] ; pub vInit : crate :: bindings :: func_ptr :: EventDataHolder_vInit = 0x8,
@@ -48979,18 +49974,36 @@ pub mod hap {
             pub active_script_crc : u32 = 0x8,
         ] , padend endoffset : [u8 ; 4] , impls (IsScriptEventModeStateChildClass));
         crate :: ghidra_struct ! (EventEntry , repr (C) , "Size 0x1a8" , 0x1a8usize , [
-            pad offset_for_entry_hash5 : [u8 ; 32] ; pub entry_hash5 : crate :: bindings :: hap :: HashedString = 0x20,
+            pub state_flags : i32 = 0x0,
+            pub done : bool = 0x4,
+            pad offset_for_has_cond_block : [u8 ; 1] ; pub has_cond_block : bool = 0x6,
+            pad offset_for_puid : [u8 ; 1] ; pub puid : crate :: bindings :: hap :: Puid = 0x8,
+            pub state_crc : crate :: bindings :: hap :: crc = 0x18,
+            pad offset_for_entry_hash5 : [u8 ; 4] ; pub entry_hash5 : crate :: bindings :: hap :: HashedString = 0x20,
             pad offset_for_entry_hash4 : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventEntry offset_for_entry_hash4 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub entry_hash4 : crate :: bindings :: hap :: HashedString = 0x38,
             pad offset_for_entry_hash3 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventEntry offset_for_entry_hash3 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub entry_hash3 : crate :: bindings :: hap :: HashedString = 0x40,
             pad offset_for_entry_hash2 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventEntry offset_for_entry_hash2 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub entry_hash2 : crate :: bindings :: hap :: HashedString = 0x48,
             pad offset_for_entry_hash1 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventEntry offset_for_entry_hash1 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub entry_hash1 : crate :: bindings :: hap :: HashedString = 0x50,
             pad offset_for_arr_hashed_str : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventEntry offset_for_arr_hashed_str 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub arr_hashed_str : crate :: generics :: Array < crate :: bindings :: hap :: HashedString > = 0x58,
-        ] , padend endoffset : [u8 ; (336usize) - std :: mem :: size_of :: < crate :: generics :: Array < crate :: bindings :: hap :: HashedString > > ()] , impls (IsEventEntryChildClass) , owner _engine_owned);
+            pad offset_for_cond_proc : [u8 ; (const { if 296usize < std :: mem :: size_of :: < crate :: generics :: Array < crate :: bindings :: hap :: HashedString > > () { panic ! ("underflow EventEntry offset_for_cond_proc 296") ; } 296usize - std :: mem :: size_of :: < crate :: generics :: Array < crate :: bindings :: hap :: HashedString > > () })] ; pub cond_proc : crate :: bindings :: mruby :: boxing_no_h :: mrb_value = 0x180,
+            pub fiber : crate :: bindings :: mruby :: boxing_no_h :: mrb_value = 0x190,
+            pub extra_actors : * mut crate :: bindings :: hap :: mruby :: ExtraActorList = 0x1a0,
+        ] , impls (IsEventEntryChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (EventFiber , repr (C) , "Size 0x20" , 0x20usize , [
             pub priority : i32 = 0x0,
             pad offset_for_hashed_str : [u8 ; 4] ; pub hashed_str : crate :: bindings :: hap :: HashedString = 0x8,
             pad offset_for_fiber : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow EventFiber offset_for_fiber 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub fiber : crate :: bindings :: mruby :: boxing_no_h :: mrb_value = 0x10,
         ] , impls (IsEventFiberChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (ExtraActorEntry , repr (C) , "Size 0x18" , 0x18usize , [
+            pub puid : crate :: bindings :: hap :: Puid = 0x0,
+            pub name : crate :: bindings :: hap :: HashedString = 0x10,
+        ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > ()] , impls (IsExtraActorEntryChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (ExtraActorList , repr (C) , "Size 0x20" , 0x20usize , [
+            pub vt : * mut () = 0x0,
+            pub pItems : * mut crate :: bindings :: hap :: mruby :: ExtraActorEntry = 0x8,
+            pub count : u64 = 0x10,
+            pub capacity : u64 = 0x18,
+        ] , impls (IsExtraActorListChildClass) , owner _engine_owned);
         crate :: ghidra_struct ! (MrubyFiberTable , repr (C) , "Size 0x21b0" , 0x21b0usize , [
             pub active_event : * mut crate :: bindings :: hap :: mruby :: EventEntry = 0x0,
             pub proxy_self : crate :: bindings :: mruby :: boxing_no_h :: mrb_value = 0x8,
@@ -50350,79 +51363,6 @@ pub mod hap {
         pub punk : * mut () = 0x20,
         pub m_pAction : * mut crate :: bindings :: hap :: ScriptAction = 0x28,
     ] , impls (IsMrubyScriptChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (MusicSceneWork , repr (C) , "Size 0xa60" , 0xa60usize , [
-        pad offset_for_filterNo : [u8 ; 176] ; pub filterNo : i32 = 0xb0,
-        pub blendTime : f32 = 0xb4,
-        pad offset_for_default_priority : [u8 ; 36] ; pub default_priority : i32 = 0xdc,
-        pad offset_for_registry : [u8 ; 24] ; pub registry : crate :: bindings :: cModel :: EventEntityRegistry = 0xf8,
-        pad offset_for_control_work_owner : [u8 ; 48] ; pub control_work_owner : * mut crate :: bindings :: hap :: MusicSceneWork = 0x158,
-        pad offset_for_control_timers_a : [u8 ; 88] ; pub control_timers_a : [f32 ; 8] = 0x1b8,
-        pub control_timers_b : [f32 ; 8] = 0x1d8,
-        pad offset_for_animNodes : [u8 ; 128] ; pub animNodes : [crate :: bindings :: Effect :: ParticleSocket ; 32] = 0x278,
-        pad offset_for_filterIntensity : [u8 ; (const { if 840usize < std :: mem :: size_of :: < [crate :: bindings :: Effect :: ParticleSocket ; 32] > () { panic ! ("underflow MusicSceneWork offset_for_filterIntensity 840") ; } 840usize - std :: mem :: size_of :: < [crate :: bindings :: Effect :: ParticleSocket ; 32] > () })] ; pub filterIntensity : f32 = 0x5c0,
-        pad offset_for_se_active_rtpc_fades : [u8 ; 60] ; pub se_active_rtpc_fades : crate :: generics :: Array < * mut () > = 0x600,
-        pad offset_for_se_wwise_event_ids : [u8 ; (const { if 288usize < std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () { panic ! ("underflow MusicSceneWork offset_for_se_wwise_event_ids 288") ; } 288usize - std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () })] ; pub se_wwise_event_ids : crate :: generics :: Array < * mut () > = 0x720,
-        pad offset_for_bgm_active_rtpc_fades : [u8 ; (const { if 192usize < std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () { panic ! ("underflow MusicSceneWork offset_for_bgm_active_rtpc_fades 192") ; } 192usize - std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () })] ; pub bgm_active_rtpc_fades : crate :: generics :: Array < * mut () > = 0x7e0,
-        pad offset_for_bgm_wwise_event_ids : [u8 ; (const { if 288usize < std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () { panic ! ("underflow MusicSceneWork offset_for_bgm_wwise_event_ids 288") ; } 288usize - std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () })] ; pub bgm_wwise_event_ids : crate :: generics :: Array < * mut () > = 0x900,
-        pad offset_for_assetHandle : [u8 ; (const { if 320usize < std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () { panic ! ("underflow MusicSceneWork offset_for_assetHandle 320") ; } 320usize - std :: mem :: size_of :: < crate :: generics :: Array < * mut () > > () })] ; pub assetHandle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0xa40,
-    ] , padend endoffset : [u8 ; (32usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsMusicSceneWorkChildClass) , owner _engine_owned);
-    #[allow(non_snake_case)]
-    impl MusicSceneWork {
-        #[deprecated(note = "renamed to default_priority")]
-        pub fn int_0xdc(&self) -> &i32 {
-            &self.default_priority
-        }
-        #[deprecated(note = "renamed to default_priority")]
-        pub fn int_0xdc_mut(&mut self) -> &mut i32 {
-            &mut self.default_priority
-        }
-        #[deprecated(note = "renamed to control_work_owner")]
-        pub fn sub_0x158(&self) -> &*mut crate::bindings::hap::MusicSceneWork {
-            &self.control_work_owner
-        }
-        #[deprecated(note = "renamed to control_work_owner")]
-        pub fn sub_0x158_mut(&mut self) -> &mut *mut crate::bindings::hap::MusicSceneWork {
-            &mut self.control_work_owner
-        }
-        #[deprecated(note = "renamed to se_active_rtpc_fades")]
-        pub fn arr_seModule_activeRtpc_fade_generic_0x600(
-            &self,
-        ) -> &crate::generics::Array<*mut ()> {
-            &self.se_active_rtpc_fades
-        }
-        #[deprecated(note = "renamed to se_active_rtpc_fades")]
-        pub fn arr_seModule_activeRtpc_fade_generic_0x600_mut(
-            &mut self,
-        ) -> &mut crate::generics::Array<*mut ()> {
-            &mut self.se_active_rtpc_fades
-        }
-        #[deprecated(note = "renamed to se_wwise_event_ids")]
-        pub fn arr_wwise_paramids_0x720(&self) -> &crate::generics::Array<*mut ()> {
-            &self.se_wwise_event_ids
-        }
-        #[deprecated(note = "renamed to se_wwise_event_ids")]
-        pub fn arr_wwise_paramids_0x720_mut(&mut self) -> &mut crate::generics::Array<*mut ()> {
-            &mut self.se_wwise_event_ids
-        }
-        #[deprecated(note = "renamed to bgm_active_rtpc_fades")]
-        pub fn arr_bgmModule_activeRtpc_fade_0x7e0(&self) -> &crate::generics::Array<*mut ()> {
-            &self.bgm_active_rtpc_fades
-        }
-        #[deprecated(note = "renamed to bgm_active_rtpc_fades")]
-        pub fn arr_bgmModule_activeRtpc_fade_0x7e0_mut(
-            &mut self,
-        ) -> &mut crate::generics::Array<*mut ()> {
-            &mut self.bgm_active_rtpc_fades
-        }
-        #[deprecated(note = "renamed to bgm_wwise_event_ids")]
-        pub fn arr_wwise_paramids_0x900(&self) -> &crate::generics::Array<*mut ()> {
-            &self.bgm_wwise_event_ids
-        }
-        #[deprecated(note = "renamed to bgm_wwise_event_ids")]
-        pub fn arr_wwise_paramids_0x900_mut(&mut self) -> &mut crate::generics::Array<*mut ()> {
-            &mut self.bgm_wwise_event_ids
-        }
-    }
     crate :: ghidra_struct ! (ObjHashBucketNode , repr (C) , "Size 0x40" , 0x40usize , [
         pub color : i32 = 0x0,
         pub _padding : i32 = 0x4,
@@ -53412,8 +54352,8 @@ pub mod hap {
         pub base : crate :: bindings :: hap :: StateObject = 0x0,
         pub timer : f32 = 0x40,
         pub frameTime : f32 = 0x44,
-        pub event_handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x48,
-        pad offset_for_disableFadeTransitionOut : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow FastTravel offset_for_disableFadeTransitionOut 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub disableFadeTransitionOut : u32 = 0x54,
+        pub event_handle : crate :: bindings :: Event :: DataId = 0x48,
+        pad offset_for_disableFadeTransitionOut : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow FastTravel offset_for_disableFadeTransitionOut 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub disableFadeTransitionOut : u32 = 0x54,
         pub state : i32 = 0x58,
         pub fadeID : i32 = 0x5c,
         pad offset_for_time_0x68 : [u8 ; 8] ; pub time_0x68 : f32 = 0x68,
@@ -54426,27 +55366,27 @@ pub mod hap {
         pub base : crate :: bindings :: hap :: Action = 0x0,
         pad offset_for__overrideLeaveAreaCheck : [u8 ; (const { if 72usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Action > () { panic ! ("underflow PhaseEventAction offset_for__overrideLeaveAreaCheck 72") ; } 72usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Action > () })] ; pub _overrideLeaveAreaCheck : bool = 0x48,
         pad offset_for_eventNo : [u8 ; 3] ; pub eventNo : i32 = 0x4c,
-        pub _assetHandle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x50,
-        pad offset_for_eventType : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow PhaseEventAction offset_for_eventType 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub eventType : i32 = 0x5c,
-        pub startType : i32 = 0x60,
+        pub _assetHandle : crate :: bindings :: Event :: DataId = 0x50,
+        pad offset_for_eventType : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PhaseEventAction offset_for_eventType 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub eventType : crate :: bindings :: hap :: PhaseEventType = 0x5c,
+        pub startType : crate :: bindings :: hap :: PhaseEventStartType = 0x60,
         pub releaseWhenLeaveLoadArea : bool = 0x64,
         pad offset_for_readEventType_00 : [u8 ; 3] ; pub readEventType_00 : i32 = 0x68,
         pub readEventType_01 : i32 = 0x6c,
         pub readEventType_02 : i32 = 0x70,
-        pub readEventNo_00 : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x74,
-        pad offset_for_readEventNo_01 : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow PhaseEventAction offset_for_readEventNo_01 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub readEventNo_01 : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x80,
-        pad offset_for_readEventNo_02 : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow PhaseEventAction offset_for_readEventNo_02 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub readEventNo_02 : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x8c,
-        pad offset_for_startSpecificSubPhase : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow PhaseEventAction offset_for_startSpecificSubPhase 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub startSpecificSubPhase : bool = 0x98,
+        pub readEventNo_00 : crate :: bindings :: Event :: DataId = 0x74,
+        pad offset_for_readEventNo_01 : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PhaseEventAction offset_for_readEventNo_01 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub readEventNo_01 : crate :: bindings :: Event :: DataId = 0x80,
+        pad offset_for_readEventNo_02 : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PhaseEventAction offset_for_readEventNo_02 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub readEventNo_02 : crate :: bindings :: Event :: DataId = 0x8c,
+        pad offset_for_startSpecificSubPhase : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PhaseEventAction offset_for_startSpecificSubPhase 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub startSpecificSubPhase : bool = 0x98,
         pad offset_for_subPhase : [u8 ; 7] ; pub subPhase : crate :: bindings :: hap :: HashedString = 0xa0,
         pad offset_for__isFinished : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow PhaseEventAction offset_for__isFinished 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub _isFinished : bool = 0xa8,
         pad offset_for_area : [u8 ; 7] ; pub area : crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin = 0xb0,
         pad offset_for_loadArea : [u8 ; (const { if 104usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin > () { panic ! ("underflow PhaseEventAction offset_for_loadArea 104") ; } 104usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin > () })] ; pub loadArea : crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin = 0x118,
         pad offset_for__collidingAreaPtr : [u8 ; (const { if 104usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin > () { panic ! ("underflow PhaseEventAction offset_for__collidingAreaPtr 104") ; } 104usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: Mixins :: ActionAreaMixin > () })] ; pub _collidingAreaPtr : * mut crate :: bindings :: hap :: ActionArea = 0x180,
-        pub connectType : i32 = 0x188,
+        pub connectType : crate :: bindings :: hap :: PhaseEventConnectType = 0x188,
         pub connectWalkDist : f32 = 0x18c,
         pub connectWalkCaptionWait : f32 = 0x190,
         pub _stopSequenceTriggered : bool = 0x194,
-        pub bStop : crate :: bindings :: undefined1 = 0x195,
+        pub bStop : bool = 0x195,
         pad offset_for_blackTime : [u8 ; 2] ; pub blackTime : f32 = 0x198,
         pub _blackFadeTotalTime : f32 = 0x19c,
         pub _blackFadeTimer : f32 = 0x1a0,
@@ -54454,7 +55394,7 @@ pub mod hap {
         pub _fadeID : i32 = 0x1a8,
         pub noizeTime : f32 = 0x1ac,
         pub _noiseEffectTotalTime : f32 = 0x1b0,
-        pub _noiseEffectTimer : crate :: bindings :: undefined4 = 0x1b4,
+        pub _noiseEffectTimer : f32 = 0x1b4,
         pub u4_0x1b8 : crate :: bindings :: undefined4 = 0x1b8,
         pub _dataReleased : bool = 0x1bc,
         pad offset_for_next : [u8 ; 3] ; pub next : * mut crate :: bindings :: hap :: PhaseEventAction = 0x1c0,
@@ -54465,7 +55405,7 @@ pub mod hap {
         pub startFade : bool = 0x1d8,
         pad offset_for_fadePhase : [u8 ; 3] ; pub fadePhase : i32 = 0x1dc,
         pub fadeSubPhase : crate :: bindings :: hap :: HashedString = 0x1e0,
-        pad offset_for__isPlaying : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow PhaseEventAction offset_for__isPlaying 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub _isPlaying : i32 = 0x1e8,
+        pad offset_for__isPlaying : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () { panic ! ("underflow PhaseEventAction offset_for__isPlaying 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: hap :: HashedString > () })] ; pub _isPlaying : crate :: bindings :: BOOL = 0x1e8,
     ] , padend endoffset : [u8 ; 4] , impls (IsPhaseEventActionChildClass , deref base : crate :: bindings :: hap :: Action) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_PhaseEventAction: ::std::sync::atomic::AtomicUsize =
@@ -55022,6 +55962,18 @@ pub mod hap {
         const CLASS_NAME: &'static str = "hap::SacredArea";
         const CLASS_ORDER: Option<(u32, u32)> = Some((2438u32, 2438u32));
     }
+    crate :: ghidra_struct ! (SaveDataProperty , repr (C) , "Size 0x20" , 0x20usize , [
+        pub crc : u32 = 0x0,
+        pad offset_for_ctx : [u8 ; 4] ; pub ctx : * mut () = 0x8,
+        pub setter : crate :: bindings :: func_ptr :: SaveDataProperty_setter = 0x10,
+        pad offset_for_getter : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SaveDataProperty_setter > () { panic ! ("underflow SaveDataProperty offset_for_getter 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SaveDataProperty_setter > () })] ; pub getter : crate :: bindings :: func_ptr :: SaveDataProperty_getter = 0x18,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: SaveDataProperty_getter > ()] , impls (IsSaveDataPropertyChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (SaveDataPropertyList , repr (C) , "Size 0x20" , 0x20usize , [
+        pub vt : * mut () = 0x0,
+        pub pItems : * mut crate :: bindings :: hap :: SaveDataProperty = 0x8,
+        pub count : u64 = 0x10,
+        pub capacity : u64 = 0x18,
+    ] , impls (IsSaveDataPropertyListChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (SaveState , repr (C) , "Size 0x90" , 0x90usize , [
         pub base : crate :: bindings :: hap :: StateObject = 0x0,
         pad offset_for_codeName : [u8 ; 8] ; pub codeName : crate :: bindings :: hap :: HashedString = 0x48,
@@ -55674,7 +56626,7 @@ pub mod hap {
         pad offset_for_current_talking_with_handle : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow TalkMan offset_for_current_talking_with_handle 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub current_talking_with_handle : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x674,
         pad offset_for_handle_0x678 : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow TalkMan offset_for_handle_0x678 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub handle_0x678 : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x678,
         pad offset_for_entity_handle_arr_8 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow TalkMan offset_for_entity_handle_arr_8 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub entity_handle_arr_8 : crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 8 > = 0x680,
-        pad offset_for_talk_with_position : [u8 ; (const { if 80usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 8 > > () { panic ! ("underflow TalkMan offset_for_talk_with_position 80") ; } 80usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 8 > > () })] ; pub talk_with_position : crate :: bindings :: Math :: cVec4 = 0x6d0,
+        pad offset_for_talk_with_position : [u8 ; (const { if 80usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 8 > > () { panic ! ("underflow TalkMan offset_for_talk_with_position 80") ; } 80usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: cModel :: Entity :: EntityHandle , 8 > > () })] ; pub talk_with_position : crate :: bindings :: Hw :: cVec3 = 0x6d0,
         pub player_talk_start_pos : crate :: bindings :: Math :: cVec4 = 0x6e0,
     ] , impls (IsTalkManChildClass , deref base : crate :: bindings :: hap :: StateObject) , owner _engine_owned);
     #[doc(hidden)]
@@ -56123,9 +57075,10 @@ pub mod hap {
         FlightMode, GravityZoneState, GridFileState, GridState, HackingState, HapActionAttributes,
         HapAttributes, HapDocumentSectionCrc, HapGroupFlags, HapReactionState, HapZLoaderStage,
         InterpretedLoaderStatus, LayoutState, MapGridLoadState, MapResolutionType, PhaseDataState,
-        PhaseLoadingState, PromptType, PuidConditionType, RB_Color, ReadStage, ScrollMapInterType,
-        ShootingType, Spaceship, SpawnParamFlag1c, StatePredicate, TokenFlag,
-        TravelPointMapVisibility, TreeState, crc, hap_action_state, hap_hacking_signal,
+        PhaseEventConnectType, PhaseEventStartType, PhaseEventType, PhaseLoadingState, PromptType,
+        PuidConditionType, RB_Color, ReadStage, ScrollMapInterType, ShootingType, Spaceship,
+        SpawnParamFlag1c, StatePredicate, TokenFlag, TravelPointMapVisibility, TreeState, crc,
+        hap_action_state, hap_hacking_signal,
     };
 }
 pub mod lib {
@@ -59004,7 +59957,7 @@ pub mod Animation {
         
         pub motion_info: crate::bindings::Animation::MotionInfo,
         
-        pub absolute_root_rotation_offset: *mut crate::bindings::Math::cVec4,
+        pub absolute_root_rotation_offset: *mut crate::bindings::Hw::cVec3,
         offset_for_nodes: [u8; 8],
         
         pub nodes: crate::bindings::Animation::AnimationManagerNodes,
@@ -59567,7 +60520,8 @@ pub mod sys {
         pub area_no : i16 = 0x16,
         pub common_flag : u32 = 0x18,
         pub custom_flag : u32 = 0x1c,
-        pad offset_for_witch_time_area_no : [u8 ; 4] ; pub witch_time_area_no : u16 = 0x24,
+        pub flags_0x20 : u32 = 0x20,
+        pub witch_time_area_no : u16 = 0x24,
     ] , padend endoffset : [u8 ; 2] , impls (IsEffectAreaAtInfoDataChildClass) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_EffectAreaAtInfoData: ::std::sync::atomic::AtomicUsize =
@@ -60085,868 +61039,6 @@ pub mod Managers {
         }
     }
     pub use bindings_enums::enums::Managers::PauseManagerState;
-}
-pub mod App {
-    pub mod Body {
-        crate :: ghidra_struct ! (BodyEntry , repr (C) , "Size 0x150" , 0x150usize , [
-            pub base : crate :: bindings :: App :: Body :: BodyEntryData = 0x0,
-            pub prev : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x140,
-            pub next : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x148,
-        ] , impls (IsBodyEntryChildClass , deref base : crate :: bindings :: App :: Body :: BodyEntryData) , owner _engine_owned);
-        crate :: ghidra_struct ! (BodyEntryData , repr (C) , "Size 0x140" , 0x140usize , [
-            pub entity : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x0,
-            pad offset_for_data : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow BodyEntryData offset_for_data 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub data : crate :: bindings :: Hw :: SaveData :: BodyData = 0x10,
-            pub entry_state : i32 = 0x130,
-            pub location_grid_nr : i32 = 0x134,
-            pub was_outside_spawn_radius : crate :: bindings :: BOOL = 0x138,
-        ] , padend endoffset : [u8 ; 4] , impls (IsBodyEntryDataChildClass));
-        #[allow(non_snake_case)]
-        impl BodyEntryData {
-            #[deprecated(note = "renamed to entry_state")]
-            pub fn int_0x130(&self) -> &i32 {
-                &self.entry_state
-            }
-            #[deprecated(note = "renamed to entry_state")]
-            pub fn int_0x130_mut(&mut self) -> &mut i32 {
-                &mut self.entry_state
-            }
-            #[deprecated(note = "renamed to location_grid_nr")]
-            pub fn int_0x134(&self) -> &i32 {
-                &self.location_grid_nr
-            }
-            #[deprecated(note = "renamed to location_grid_nr")]
-            pub fn int_0x134_mut(&mut self) -> &mut i32 {
-                &mut self.location_grid_nr
-            }
-            #[deprecated(note = "renamed to was_outside_spawn_radius")]
-            pub fn int_0x138(&self) -> &crate::bindings::BOOL {
-                &self.was_outside_spawn_radius
-            }
-            #[deprecated(note = "renamed to was_outside_spawn_radius")]
-            pub fn int_0x138_mut(&mut self) -> &mut crate::bindings::BOOL {
-                &mut self.was_outside_spawn_radius
-            }
-        }
-        crate :: ghidra_struct ! (BodyList , repr (C) , "Size 0x38" , 0x38usize , [
-            pub sentinel : u64 = 0x0,
-            pub nodes : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x8,
-            pub capacity : u64 = 0x10,
-            pub count : u64 = 0x18,
-            pub free_head : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x20,
-            pub head : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x28,
-            pub end : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x30,
-        ] , impls (IsBodyListChildClass) , owner _engine_owned);
-        #[allow(non_snake_case)]
-        impl BodyList {
-            #[deprecated(note = "renamed to sentinel")]
-            pub fn u8_0x0(&self) -> &u64 {
-                &self.sentinel
-            }
-            #[deprecated(note = "renamed to sentinel")]
-            pub fn u8_0x0_mut(&mut self) -> &mut u64 {
-                &mut self.sentinel
-            }
-        }
-        crate :: ghidra_struct ! (BodyNetRecord , repr (C) , "Size 0x40" , 0x40usize , [
-            pad offset_for_byte_0xb4 : [u8 ; 34] ; pub byte_0xb4 : u8 = 0x22,
-            pub level : u8 = 0x23,
-            pub grade : u8 = 0x24,
-            pub die_message_mode : u8 = 0x25,
-            pub die_message_ids : [u8 ; 3] = 0x26,
-            pub weapon_category : u8 = 0x29,
-            pub passive_skill_levels : [u8 ; 3] = 0x2a,
-            pub passive_skill_ids : [u8 ; 3] = 0x2d,
-            pub pos_x_mm : i32 = 0x30,
-            pub pos_y_mm : i32 = 0x34,
-            pub pos_z_mm : i32 = 0x38,
-            pub date_yyyymmddhh : u32 = 0x3c,
-        ] , impls (IsBodyNetRecordChildClass));
-        crate :: ghidra_struct ! (BodyPool , repr (C) , "Size 0x40" , 0x40usize , [
-            pub has_entries : crate :: bindings :: BOOL = 0x0,
-            pad offset_for_list : [u8 ; 4] ; pub list : crate :: bindings :: App :: Body :: BodyList = 0x8,
-        ] , padend endoffset : [u8 ; (56usize) - std :: mem :: size_of :: < crate :: bindings :: App :: Body :: BodyList > ()] , impls (IsBodyPoolChildClass) , owner _engine_owned);
-        #[allow(non_snake_case)]
-        impl BodyPool {
-            #[deprecated(note = "renamed to has_entries")]
-            pub fn int_0x0(&self) -> &crate::bindings::BOOL {
-                &self.has_entries
-            }
-            #[deprecated(note = "renamed to has_entries")]
-            pub fn int_0x0_mut(&mut self) -> &mut crate::bindings::BOOL {
-                &mut self.has_entries
-            }
-        }
-        crate :: ghidra_struct ! (OnlineEntryB , repr (C) , "Size 0x38" , 0x38usize , [
-            pub data : [u8 ; 40] = 0x0,
-            pub prev : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x28,
-            pub next : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x30,
-        ] , impls (IsOnlineEntryBChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (OnlineEntryC , repr (C) , "Size 0x20" , 0x20usize , [
-            pub data : [u8 ; 16] = 0x0,
-            pub prev : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x10,
-            pub next : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x18,
-        ] , impls (IsOnlineEntryCChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (OnlineQueueB , repr (C) , "Size 0x38" , 0x38usize , [
-            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x0,
-            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x8,
-            pub capacity : u64 = 0x10,
-            pub count : u64 = 0x18,
-            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x20,
-            pub head : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x28,
-            pub end : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x30,
-        ] , impls (IsOnlineQueueBChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (OnlineQueueC , repr (C) , "Size 0x38" , 0x38usize , [
-            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x0,
-            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x8,
-            pub capacity : u64 = 0x10,
-            pub count : u64 = 0x18,
-            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x20,
-            pub head : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x28,
-            pub end : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x30,
-        ] , impls (IsOnlineQueueCChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (OnlineUploadEntry , repr (C) , "Size 0x58" , 0x58usize , [
-            pub region : i32 = 0x0,
-            pub random : i32 = 0x4,
-            pub record : crate :: bindings :: App :: Body :: BodyNetRecord = 0x8,
-            pub prev : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x48,
-            pub next : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x50,
-        ] , impls (IsOnlineUploadEntryChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (OnlineUploadQueue , repr (C) , "Size 0x38" , 0x38usize , [
-            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x0,
-            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x8,
-            pub capacity : u64 = 0x10,
-            pub count : u64 = 0x18,
-            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x20,
-            pub head : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x28,
-            pub end : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x30,
-        ] , impls (IsOnlineUploadQueueChildClass) , owner _engine_owned);
-    }
-    pub mod Death {
-        crate :: ghidra_struct ! (CorpseRetrievalWork , repr (C) , "Size 0x70" , 0x70usize , [
-            pub state : i32 = 0x0,
-            pub result : i32 = 0x4,
-            pub substep : i32 = 0x8,
-            pad offset_for_corpse : [u8 ; 56] ; pub corpse : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x44,
-            pad offset_for_menu : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow CorpseRetrievalWork offset_for_menu 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub menu : * mut crate :: bindings :: UI :: UICorpseMenu = 0x48,
-            pub int_0x50 : i32 = 0x50,
-            pad offset_for_hack_socket : [u8 ; 4] ; pub hack_socket : crate :: bindings :: Effect :: ParticleSocket = 0x58,
-        ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > ()] , impls (IsCorpseRetrievalWorkChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CorpseRewardData , repr (C) , "Size 0x2c" , 0x2cusize , [
-            pub reward_type : i32 = 0x0,
-            pub has_chips : crate :: bindings :: BOOL = 0x4,
-            pub hp_amount : i32 = 0x8,
-            pub money_amount : i32 = 0xc,
-            pub exp_amount : i32 = 0x10,
-            pub chip_ids : [crate :: bindings :: Hw :: SaveData :: ChipId ; 3] = 0x14,
-            pub chip_levels : [i32 ; 3] = 0x20,
-        ] , impls (IsCorpseRewardDataChildClass));
-        crate :: ghidra_struct ! (DeathRecord , repr (C) , "Size 0x60" , 0x60usize , [
-            pub is_9s : i32 = 0x0,
-            pad offset_for_position : [u8 ; 12] ; pub position : crate :: bindings :: Math :: cVec4 = 0x10,
-            pub rotation : crate :: bindings :: Math :: cVec4 = 0x20,
-            pub level : i32 = 0x30,
-            pub exp_delta : i32 = 0x34,
-            pub grade : i32 = 0x38,
-            pub weapon_category : i32 = 0x3c,
-            pub passive_skill_ids : [i16 ; 3] = 0x40,
-            pub passive_skill_levels : [i16 ; 3] = 0x46,
-            pub die_message_mode : i32 = 0x4c,
-            pub die_message_ids : [i32 ; 3] = 0x50,
-        ] , padend endoffset : [u8 ; 4] , impls (IsDeathRecordChildClass));
-        crate :: ghidra_struct ! (DeathScreenWork , repr (C) , "Size 0x2c0" , 0x2c0usize , [
-            pub state : i32 = 0x0,
-            pub result : i32 = 0x4,
-            pub substep : i32 = 0x8,
-            pad offset_for_menu : [u8 ; 4] ; pub menu : * mut crate :: bindings :: UI :: UICorpseMenu = 0x10,
-            pad offset_for_message_ids : [u8 ; 656] ; pub message_ids : [i32 ; 3] = 0x2a8,
-            pub saved_message_ids : [i32 ; 3] = 0x2b4,
-        ] , impls (IsDeathScreenWorkChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (GameOverWork , repr (C) , "Size 0x120" , 0x120usize , [
-            pub finished : i32 = 0x0,
-            pub skip_menu : i32 = 0x4,
-            pub step : i32 = 0x8,
-            pub fade_step : i32 = 0xc,
-            pub menu : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x10,
-            pub save_menu : crate :: bindings :: UI :: UISaveMenuManager = 0x18,
-            pub background : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x108,
-            pub selection : i32 = 0x110,
-        ] , padend endoffset : [u8 ; 12] , impls (IsGameOverWorkChildClass) , owner _engine_owned);
-        pub use bindings_enums::enums::App::Death::PlayerDeathStep;
-    }
-}
-pub mod Fw {
-    crate :: ghidra_struct ! (BoneMap2Entry , repr (C) , "Size 0x40" , 0x40usize , [
-        pub m_matTransform : crate :: bindings :: Math :: Matrix4x4f = 0x0,
-    ] , impls (IsBoneMap2EntryChildClass));
-    crate :: ghidra_struct ! (BoneMapEntry , repr (C) , "Size 0x8" , 0x8usize , [
-        pub m_nBoneIndex : i32 = 0x0,
-        pub m_uBoneId : u32 = 0x4,
-    ] , impls (IsBoneMapEntryChildClass));
-    #[allow(non_snake_case)]
-    impl BoneMapEntry {
-        #[deprecated(note = "renamed to m_nBoneIndex")]
-        pub fn unkn(&self) -> &i32 {
-            &self.m_nBoneIndex
-        }
-        #[deprecated(note = "renamed to m_nBoneIndex")]
-        pub fn unkn_mut(&mut self) -> &mut i32 {
-            &mut self.m_nBoneIndex
-        }
-        #[deprecated(note = "renamed to m_uBoneId")]
-        pub fn u4_0x4(&self) -> &u32 {
-            &self.m_uBoneId
-        }
-        #[deprecated(note = "renamed to m_uBoneId")]
-        pub fn u4_0x4_mut(&mut self) -> &mut u32 {
-            &mut self.m_uBoneId
-        }
-    }
-    crate :: ghidra_struct ! (CapsuleOverlapQuery , repr (C) , "Size 0x80" , 0x80usize , [
-        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
-        pub capsule : crate :: bindings :: Fw :: CollisionCapsule = 0x20,
-    ] , impls (IsCapsuleOverlapQueryChildClass));
-    crate :: ghidra_struct ! (CollisionCapsule , repr (C) , "Size 0x60" , 0x60usize , [
-        pub point_a : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub point_b : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub axis : crate :: bindings :: Math :: cVec4 = 0x20,
-        pub axis_normalized : crate :: bindings :: Math :: cVec4 = 0x30,
-        pub flLength : f32 = 0x40,
-        pub pad_0x44 : u32 = 0x44,
-        pub pad_0x48 : u32 = 0x48,
-        pub pad_0x4c : u32 = 0x4c,
-        pub flRadius : f32 = 0x50,
-        pub pad_0x54 : u32 = 0x54,
-        pub pad_0x58 : u32 = 0x58,
-        pub pad_0x5c : u32 = 0x5c,
-    ] , impls (IsCollisionCapsuleChildClass));
-    #[allow(non_snake_case)]
-    impl CollisionCapsule {
-        #[deprecated(note = "renamed to pad_0x44")]
-        pub fn dwUnkn_0x44(&self) -> &u32 {
-            &self.pad_0x44
-        }
-        #[deprecated(note = "renamed to pad_0x44")]
-        pub fn dwUnkn_0x44_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x44
-        }
-        #[deprecated(note = "renamed to pad_0x48")]
-        pub fn dwUnkn_0x48(&self) -> &u32 {
-            &self.pad_0x48
-        }
-        #[deprecated(note = "renamed to pad_0x48")]
-        pub fn dwUnkn_0x48_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x48
-        }
-        #[deprecated(note = "renamed to pad_0x4c")]
-        pub fn dwUnkn_0x4c(&self) -> &u32 {
-            &self.pad_0x4c
-        }
-        #[deprecated(note = "renamed to pad_0x4c")]
-        pub fn dwUnkn_0x4c_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x4c
-        }
-        #[deprecated(note = "renamed to pad_0x54")]
-        pub fn dwUnkn_0x54(&self) -> &u32 {
-            &self.pad_0x54
-        }
-        #[deprecated(note = "renamed to pad_0x54")]
-        pub fn dwUnkn_0x54_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x54
-        }
-        #[deprecated(note = "renamed to pad_0x58")]
-        pub fn dwUnkn_0x58(&self) -> &u32 {
-            &self.pad_0x58
-        }
-        #[deprecated(note = "renamed to pad_0x58")]
-        pub fn dwUnkn_0x58_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x58
-        }
-        #[deprecated(note = "renamed to pad_0x5c")]
-        pub fn dwUnkn_0x5c(&self) -> &u32 {
-            &self.pad_0x5c
-        }
-        #[deprecated(note = "renamed to pad_0x5c")]
-        pub fn dwUnkn_0x5c_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x5c
-        }
-    }
-    crate :: ghidra_struct ! (CollisionCapsuleDesc , repr (C) , "Size 0x30" , 0x30usize , [
-        pub point_a : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub point_b : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub flRadius : f32 = 0x20,
-        pub nBoneIndex : i32 = 0x24,
-        pub pad_0x28 : u64 = 0x28,
-    ] , impls (IsCollisionCapsuleDescChildClass));
-    crate :: ghidra_struct ! (CollisionFlatBatch , repr (C) , "Size 0x20" , 0x20usize , [
-        pub m_pVertices : * mut crate :: bindings :: cModel :: Collision :: cCollisionVertex = 0x0,
-        pub m_pIndices : * mut u16 = 0x8,
-        pub m_iVertexCount : i32 = 0x10,
-        pub m_iIndiceCount : i32 = 0x14,
-        pub m_iPrimitiveCount : i32 = 0x18,
-        pub pad_0x1c : i32 = 0x1c,
-    ] , impls (IsCollisionFlatBatchChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (CollisionHitCallback , repr (C) , "Size 0x10" , 0x10usize , [
-        pub nAny_hit : i32 = 0x0,
-        pub pad_0x4 : u32 = 0x4,
-        pub pOn_hit : crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit = 0x8,
-    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit > ()] , impls (IsCollisionHitCallbackChildClass) , owner _engine_owned);
-    #[allow(non_snake_case)]
-    impl CollisionHitCallback {
-        #[deprecated(note = "renamed to pad_0x4")]
-        pub fn dwUnkn_0x4(&self) -> &u32 {
-            &self.pad_0x4
-        }
-        #[deprecated(note = "renamed to pad_0x4")]
-        pub fn dwUnkn_0x4_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x4
-        }
-    }
-    crate :: ghidra_struct ! (CollisionHitInfo , repr (C) , "Size 0x50" , 0x50usize , [
-        pub hit_point : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub hit_normal : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub flHit_distance : f32 = 0x20,
-        pub dwUnkn_0x24 : u32 = 0x24,
-        pub pUser_data : * mut () = 0x28,
-        pub nUser_data_size : u64 = 0x30,
-        pub nCollision_layer_mask : i32 = 0x38,
-        pub nSurface_id_lo : i32 = 0x3c,
-        pub nSurface_id_hi : i32 = 0x40,
-        pub dwUnkn_0x44 : u32 = 0x44,
-        pub dwUnkn_0x48 : u32 = 0x48,
-        pub dwUnkn_0x4c : u32 = 0x4c,
-    ] , impls (IsCollisionHitInfoChildClass) , owner _engine_owned);
-    #[allow(non_snake_case)]
-    impl CollisionHitInfo {
-        #[deprecated(note = "renamed to pUser_data")]
-        pub fn llUnkn_0x28(&self) -> &*mut () {
-            &self.pUser_data
-        }
-        #[deprecated(note = "renamed to pUser_data")]
-        pub fn llUnkn_0x28_mut(&mut self) -> &mut *mut () {
-            &mut self.pUser_data
-        }
-        #[deprecated(note = "renamed to nUser_data_size")]
-        pub fn llUnkn_0x30(&self) -> &u64 {
-            &self.nUser_data_size
-        }
-        #[deprecated(note = "renamed to nUser_data_size")]
-        pub fn llUnkn_0x30_mut(&mut self) -> &mut u64 {
-            &mut self.nUser_data_size
-        }
-    }
-    crate :: ghidra_struct ! (CollisionSphere , repr (C) , "Size 0x20" , 0x20usize , [
-        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub flRadius : f32 = 0x10,
-        pub pad_0x14 : u32 = 0x14,
-        pub pad_0x18 : u32 = 0x18,
-        pub pad_0x1c : u32 = 0x1c,
-    ] , impls (IsCollisionSphereChildClass));
-    #[allow(non_snake_case)]
-    impl CollisionSphere {
-        #[deprecated(note = "renamed to pad_0x14")]
-        pub fn dwUnkn_0x14(&self) -> &u32 {
-            &self.pad_0x14
-        }
-        #[deprecated(note = "renamed to pad_0x14")]
-        pub fn dwUnkn_0x14_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x14
-        }
-        #[deprecated(note = "renamed to pad_0x18")]
-        pub fn dwUnkn_0x18(&self) -> &u32 {
-            &self.pad_0x18
-        }
-        #[deprecated(note = "renamed to pad_0x18")]
-        pub fn dwUnkn_0x18_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x18
-        }
-        #[deprecated(note = "renamed to pad_0x1c")]
-        pub fn dwUnkn_0x1c(&self) -> &u32 {
-            &self.pad_0x1c
-        }
-        #[deprecated(note = "renamed to pad_0x1c")]
-        pub fn dwUnkn_0x1c_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x1c
-        }
-    }
-    crate :: ghidra_struct ! (CollisionSphereDesc , repr (C) , "Size 0x20" , 0x20usize , [
-        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub flRadius : f32 = 0x10,
-        pub nBoneIndex : i32 = 0x14,
-        pub pad_0x18 : u64 = 0x18,
-    ] , impls (IsCollisionSphereDescChildClass));
-    crate :: ghidra_struct ! (CollisionSphereQuery , repr (C) , "Size 0x20" , 0x20usize , [
-        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub flRadius : f32 = 0x10,
-        pub pad_0x14 : u32 = 0x14,
-        pub pad_0x18 : u32 = 0x18,
-        pub pad_0x1c : u32 = 0x1c,
-    ] , impls (IsCollisionSphereQueryChildClass));
-    #[allow(non_snake_case)]
-    impl CollisionSphereQuery {
-        #[deprecated(note = "renamed to pad_0x14")]
-        pub fn dwUnkn_0x14(&self) -> &u32 {
-            &self.pad_0x14
-        }
-        #[deprecated(note = "renamed to pad_0x14")]
-        pub fn dwUnkn_0x14_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x14
-        }
-        #[deprecated(note = "renamed to pad_0x18")]
-        pub fn dwUnkn_0x18(&self) -> &u32 {
-            &self.pad_0x18
-        }
-        #[deprecated(note = "renamed to pad_0x18")]
-        pub fn dwUnkn_0x18_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x18
-        }
-        #[deprecated(note = "renamed to pad_0x1c")]
-        pub fn dwUnkn_0x1c(&self) -> &u32 {
-            &self.pad_0x1c
-        }
-        #[deprecated(note = "renamed to pad_0x1c")]
-        pub fn dwUnkn_0x1c_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x1c
-        }
-    }
-    crate :: ghidra_struct ! (CollisionUserDataConfig , repr (C) , "Size 0x10" , 0x10usize , [
-        pub nUserDataSize : u64 = 0x0,
-        pub dwObjectLayerMask : u32 = 0x8,
-        pub pad_0x0c : u32 = 0xc,
-    ] , impls (IsCollisionUserDataConfigChildClass));
-    crate :: ghidra_struct ! (RayTraceQuery , repr (C) , "Size 0x70" , 0x70usize , [
-        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
-        pub ray : crate :: bindings :: Fw :: RayTraceRay = 0x20,
-    ] , impls (IsRayTraceQueryChildClass));
-    crate :: ghidra_struct ! (RayTraceRay , repr (C) , "Size 0x50" , 0x50usize , [
-        pub start : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub end : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub delta : crate :: bindings :: Math :: cVec4 = 0x20,
-        pub direction : crate :: bindings :: Math :: cVec4 = 0x30,
-        pub flRay_length : f32 = 0x40,
-        pub pad_0x44 : u32 = 0x44,
-        pub pad_0x48 : u32 = 0x48,
-        pub pad_0x4c : u32 = 0x4c,
-    ] , impls (IsRayTraceRayChildClass));
-    #[allow(non_snake_case)]
-    impl RayTraceRay {
-        #[deprecated(note = "renamed to delta")]
-        pub fn unkn_0x20(&self) -> &crate::bindings::Math::cVec4 {
-            &self.delta
-        }
-        #[deprecated(note = "renamed to delta")]
-        pub fn unkn_0x20_mut(&mut self) -> &mut crate::bindings::Math::cVec4 {
-            &mut self.delta
-        }
-        #[deprecated(note = "renamed to pad_0x44")]
-        pub fn dwUnkn_0x44(&self) -> &u32 {
-            &self.pad_0x44
-        }
-        #[deprecated(note = "renamed to pad_0x44")]
-        pub fn dwUnkn_0x44_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x44
-        }
-        #[deprecated(note = "renamed to pad_0x48")]
-        pub fn dwUnkn_0x48(&self) -> &u32 {
-            &self.pad_0x48
-        }
-        #[deprecated(note = "renamed to pad_0x48")]
-        pub fn dwUnkn_0x48_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x48
-        }
-        #[deprecated(note = "renamed to pad_0x4c")]
-        pub fn dwUnkn_0x4c(&self) -> &u32 {
-            &self.pad_0x4c
-        }
-        #[deprecated(note = "renamed to pad_0x4c")]
-        pub fn dwUnkn_0x4c_mut(&mut self) -> &mut u32 {
-            &mut self.pad_0x4c
-        }
-    }
-    crate :: ghidra_struct ! (SphereOverlapQuery , repr (C) , "Size 0x40" , 0x40usize , [
-        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
-        pub sphere : crate :: bindings :: Fw :: CollisionSphereQuery = 0x20,
-    ] , impls (IsSphereOverlapQueryChildClass));
-    crate :: ghidra_struct ! (cCollisionDataObjectImpl , repr (C) , "Size 0x120" , 0x120usize , [
-        pub base : crate :: bindings :: Fw :: cCollisionObjectBase = 0x0,
-        pub ctx : * mut crate :: bindings :: cModel :: Collision :: cCollisionContext = 0x80,
-        pub m_pNames : * mut crate :: bindings :: Fw :: cCollisionObjectName = 0x88,
-        pub m_nNames : i32 = 0x90,
-        pub pad_0x94 : u32 = 0x94,
-        pub pM_pSegments : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x98,
-        pub m_nSegments : i32 = 0xa0,
-        pub pad_0xa4 : u32 = 0xa4,
-        pub m_pBoneMaps : * mut crate :: bindings :: Fw :: BoneMapEntry = 0xa8,
-        pub m_nBoneMaps : i32 = 0xb0,
-        pub pad_0xb4 : u32 = 0xb4,
-        pub m_pBoneMap2_keys : * mut crate :: bindings :: Fw :: BoneMapEntry = 0xb8,
-        pub bonemap_2_values : * mut crate :: bindings :: Fw :: BoneMap2Entry = 0xc0,
-        pub m_BoneMap2Count : u32 = 0xc8,
-        pub pad_0xcc : u32 = 0xcc,
-        pub p_meshMaps : * mut crate :: bindings :: cModel :: Collision :: MeshMap = 0xd0,
-        pub uMeshCount : i32 = 0xd8,
-        pub pad_0xdc : u32 = 0xdc,
-        pub m_pShapeBuffer : * mut () = 0xe0,
-        pub m_pEnableBitmaskBuffer : * mut u32 = 0xe8,
-        pub m_pSkinnedVerticesBuffer : * mut crate :: bindings :: Math :: cVec4 = 0xf0,
-        pub p_model_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0xf8,
-        pub cModelDataExt : * mut crate :: bindings :: cModel :: cModelBoneInfo = 0x100,
-        pub col_node : crate :: bindings :: cModel :: Collision :: cCollisionTreeNode = 0x108,
-    ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: cModel :: Collision :: cCollisionTreeNode > ()] , impls (IscCollisionDataObjectImplChildClass , deref base : crate :: bindings :: Fw :: cCollisionObjectBase) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_cCollisionDataObjectImpl: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for cCollisionDataObjectImpl {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_cCollisionDataObjectImpl
-        }
-        const CLASS_NAME: &'static str = "Fw::cCollisionDataObjectImpl";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((255u32, 255u32));
-    }
-    crate :: ghidra_struct ! (cCollisionDataSegment , repr (C) , "Size 0x90" , 0x90usize , [
-        pub base : crate :: bindings :: Fw :: cCollisionSegmentBase = 0x0,
-    ] , impls (IscCollisionDataSegmentChildClass , deref base : crate :: bindings :: Fw :: cCollisionSegmentBase) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_cCollisionDataSegment: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for cCollisionDataSegment {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_cCollisionDataSegment
-        }
-        const CLASS_NAME: &'static str = "Fw::cCollisionDataSegment";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((257u32, 257u32));
-    }
-    crate :: ghidra_struct ! (cCollisionObjectBase , repr (C) , "Size 0x80" , 0x80usize , [
-        pub vt : * mut crate :: bindings :: cModel :: Collision :: VTcCollisionDataObject = 0x0,
-        pub next_maybe : * mut crate :: bindings :: Fw :: cCollisionObjectBase = 0x8,
-        pub m_boundingBox : crate :: bindings :: Fw :: cBoundingBox = 0x10,
-        pub dwSegment_layer_mask : u32 = 0x30,
-        pub m_uScenePropIndex : u32 = 0x34,
-        pub dwObject_layer_mask : u32 = 0x38,
-        pub pad_0x3c : u32 = 0x3c,
-        pub pUser_data : * mut () = 0x40,
-        pub nUser_data_size : u64 = 0x48,
-        pub bBoundsValid : crate :: bindings :: BOOL = 0x50,
-        pub ready_to_clear : crate :: bindings :: BOOL = 0x54,
-        pub enabled : crate :: bindings :: BOOL = 0x58,
-        pub bQueuedForRefresh : crate :: bindings :: BOOL = 0x5c,
-        pub m_pLastSegment : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x60,
-        pub m_pSegments : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x68,
-        pub m_pNextRefresh : * mut crate :: bindings :: Fw :: cCollisionDataObjectImpl = 0x70,
-        pub col_data_obj_manager : * mut crate :: bindings :: cModel :: Collision :: cCollisionDataObjectManager = 0x78,
-    ] , impls (IscCollisionObjectBaseChildClass) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_cCollisionObjectBase: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for cCollisionObjectBase {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_cCollisionObjectBase
-        }
-        const CLASS_NAME: &'static str = "Fw::cCollisionObjectBase";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((254u32, 255u32));
-    }
-    crate :: ghidra_struct ! (cCollisionSegmentBase , repr (C) , "Size 0x90" , 0x90usize , [
-        pub pVt : * mut crate :: bindings :: cModel :: Collision :: VTcCollisionSegment = 0x0,
-        pub pP_batches : * mut crate :: bindings :: cModel :: Collision :: cCollisionBatch = 0x8,
-        pub bounding_box : crate :: bindings :: Fw :: cBoundingBox = 0x10,
-        pub nCollision_layer_mask : i32 = 0x30,
-        pub nHas_valid_bounds : i32 = 0x34,
-        pub m_pNextUpdate : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x38,
-        pub pP_owner : * mut crate :: bindings :: Fw :: cCollisionDataObjectImpl = 0x40,
-        pub pP_skinned_vertices : * mut crate :: bindings :: Math :: cVec4 = 0x48,
-        pub pP_batch_descriptors : * mut () = 0x50,
-        pub pP_shapes : * mut () = 0x58,
-        pub pP_surface_indices : * mut i32 = 0x60,
-        pub pP_enable_bitmask : * mut u32 = 0x68,
-        pub nN_enable_bitmask_dwords : i32 = 0x70,
-        pub shape_type : crate :: bindings :: Fw :: CollisionShapeType = 0x74,
-        pub nName_index : i32 = 0x78,
-        pub nInt_0x7c : i32 = 0x7c,
-        pub nN_polygons_typ2 : i32 = 0x80,
-        pub nN_polycount_normal : i32 = 0x84,
-        pub pad_0x88 : u64 = 0x88,
-    ] , impls (IscCollisionSegmentBaseChildClass) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_cCollisionSegmentBase: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for cCollisionSegmentBase {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_cCollisionSegmentBase
-        }
-        const CLASS_NAME: &'static str = "Fw::cCollisionSegmentBase";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((256u32, 257u32));
-    }
-    crate :: ghidra_struct ! (Matrix4x4Ext , repr (C) , "Size 0x44" , 0x44usize , [
-        pub mat_0x0 : crate :: bindings :: Math :: Matrix4x4f = 0x0,
-        pub int_0x40 : i32 = 0x40,
-    ] , impls (IsMatrix4x4ExtChildClass));
-    crate :: ghidra_struct ! (RayTraceStruct2 , repr (C) , "Size 0x20" , 0x20usize , [
-        pub pP_hit_info : * mut crate :: bindings :: Fw :: CollisionHitInfo = 0x0,
-        pub pP_out_hit_point : * mut crate :: bindings :: Math :: cVec4 = 0x8,
-        pub pP_out_normal : * mut crate :: bindings :: Math :: cVec4 = 0x10,
-        pub flHit_distance : f32 = 0x18,
-        pub hit : crate :: bindings :: BOOL = 0x1c,
-    ] , impls (IsRayTraceStruct2ChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (RaycastHit , repr (C) , "Size 0x44" , 0x44usize , [
-        pub pos : crate :: bindings :: Math :: cVec4 = 0x0,
-        pub normal : crate :: bindings :: Math :: cVec4 = 0x10,
-        pub hit_distance : f32 = 0x20,
-        pub hit_param_1 : f32 = 0x24,
-        pub hit_param_2 : f32 = 0x28,
-        pub hit_param_3 : f32 = 0x2c,
-        pub hit_flags_0 : u32 = 0x30,
-        pub pad_0x34 : u32 = 0x34,
-        pub surface_flags : u8 = 0x38,
-        pad offset_for_surface_attribute : [u8 ; 2] ; pub surface_attribute : u8 = 0x3b,
-        pub surface_id_lo : i32 = 0x3c,
-        pub surface_id : i32 = 0x40,
-    ] , impls (IsRaycastHitChildClass));
-    #[allow(non_snake_case)]
-    impl RaycastHit {
-        #[deprecated(note = "renamed to hit_distance")]
-        pub fn distance_and_stuff_0x20(&self) -> &f32 {
-            &self.hit_distance
-        }
-        #[deprecated(note = "renamed to hit_distance")]
-        pub fn distance_and_stuff_0x20_mut(&mut self) -> &mut f32 {
-            &mut self.hit_distance
-        }
-        #[deprecated(note = "renamed to hit_param_1")]
-        pub fn distance_and_stuff_0x24(&self) -> &f32 {
-            &self.hit_param_1
-        }
-        #[deprecated(note = "renamed to hit_param_1")]
-        pub fn distance_and_stuff_0x24_mut(&mut self) -> &mut f32 {
-            &mut self.hit_param_1
-        }
-        #[deprecated(note = "renamed to hit_param_2")]
-        pub fn distance_and_stuff_0x28(&self) -> &f32 {
-            &self.hit_param_2
-        }
-        #[deprecated(note = "renamed to hit_param_2")]
-        pub fn distance_and_stuff_0x28_mut(&mut self) -> &mut f32 {
-            &mut self.hit_param_2
-        }
-        #[deprecated(note = "renamed to hit_param_3")]
-        pub fn distance_and_stuff_0x2c(&self) -> &f32 {
-            &self.hit_param_3
-        }
-        #[deprecated(note = "renamed to hit_param_3")]
-        pub fn distance_and_stuff_0x2c_mut(&mut self) -> &mut f32 {
-            &mut self.hit_param_3
-        }
-        #[deprecated(note = "renamed to hit_flags_0")]
-        pub fn flags_0x30(&self) -> &u32 {
-            &self.hit_flags_0
-        }
-        #[deprecated(note = "renamed to hit_flags_0")]
-        pub fn flags_0x30_mut(&mut self) -> &mut u32 {
-            &mut self.hit_flags_0
-        }
-        #[deprecated(note = "renamed to surface_flags")]
-        pub fn flags_0x38(&self) -> &u8 {
-            &self.surface_flags
-        }
-        #[deprecated(note = "renamed to surface_flags")]
-        pub fn flags_0x38_mut(&mut self) -> &mut u8 {
-            &mut self.surface_flags
-        }
-        #[deprecated(note = "renamed to surface_id")]
-        pub fn int_0x40(&self) -> &i32 {
-            &self.surface_id
-        }
-        #[deprecated(note = "renamed to surface_id")]
-        pub fn int_0x40_mut(&mut self) -> &mut i32 {
-            &mut self.surface_id
-        }
-    }
-    crate :: ghidra_struct ! (RaytraceParam , repr (C) , "Size 0x14" , 0x14usize , [
-        pub scene_prop_index : u32 = 0x0,
-        pub dwObject_layer_mask : u32 = 0x4,
-        pub dwSegment_layer_mask : u32 = 0x8,
-        pub dwSegment_layer_exclude_mask : u32 = 0xc,
-        pub dwOne_sided : u32 = 0x10,
-    ] , impls (IsRaytraceParamChildClass));
-    crate :: ghidra_struct ! (ReflectanceAndFilterPair , repr (C) , "Size 0x8" , 0x8usize , [
-        pub reflectance1 : f32 = 0x0,
-        pub filter : f32 = 0x4,
-    ] , impls (IsReflectanceAndFilterPairChildClass));
-    crate :: ghidra_struct ! (cBoundingBox , repr (C) , "Size 0x20" , 0x20usize , [
-        pub m_vMin : crate :: bindings :: Hw :: cVec3 = 0x0,
-        pub m_vMax : crate :: bindings :: Hw :: cVec3 = 0x10,
-    ] , impls (IscBoundingBoxChildClass));
-    crate :: ghidra_struct ! (cCollisionObjectName , repr (C) , "Size 0x10" , 0x10usize , [
-        pub m_szName : * mut crate :: c_str = 0x0,
-        pub m_bInitalized : crate :: bindings :: BOOL = 0x8,
-    ] , padend endoffset : [u8 ; 4] , impls (IscCollisionObjectNameChildClass) , owner _engine_owned);
-    pub use bindings_enums::enums::Fw::{
-        CollisionChannel, CollisionObjectLayer, CollisionShapeType, MainSceneState,
-    };
-}
-pub mod steam {
-    crate :: ghidra_struct ! (CCallback , repr (C) , "Size 0x20" , 0x20usize , [
-        pub base : crate :: bindings :: steam :: CCallbackImpl_1 = 0x0,
-        pub m_pObj : * mut () = 0x10,
-        pub m_Func : * mut () = 0x18,
-    ] , impls (IsCCallbackChildClass , deref base : crate :: bindings :: steam :: CCallbackImpl_1) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackBase , repr (C) , "Size 0x10" , 0x10usize , [
-        pub vt : * mut crate :: bindings :: steam :: CCallbackBase_vt = 0x0,
-        pub m_nCallbackFlags : u8 = 0x8,
-        pad offset_for_m_iCallback : [u8 ; 3] ; pub m_iCallback : i32 = 0xc,
-    ] , impls (IsCCallbackBaseChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackBase_vt , repr (C) , "Size 0x18" , 0x18usize , [
-        pub Run : crate :: bindings :: func_ptr :: CCallbackBase_vRun = 0x0,
-        pad offset_for_Run_CallResult : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRun > () { panic ! ("underflow CCallbackBase_vt offset_for_Run_CallResult 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRun > () })] ; pub Run_CallResult : crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult = 0x8,
-        pad offset_for_GetCallbackSizeBytes : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult > () { panic ! ("underflow CCallbackBase_vt offset_for_GetCallbackSizeBytes 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult > () })] ; pub GetCallbackSizeBytes : crate :: bindings :: func_ptr :: CCallbackBase_vGetCallbackSizeBytes = 0x10,
-    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vGetCallbackSizeBytes > ()] , impls (IsCCallbackBase_vtChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackImpl_1 , repr (C) , "Size 0x10" , 0x10usize , [
-        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
-    ] , impls (IsCCallbackImpl_1ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackImpl_16 , repr (C) , "Size 0x10" , 0x10usize , [
-        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
-    ] , impls (IsCCallbackImpl_16ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackImpl_24 , repr (C) , "Size 0x10" , 0x10usize , [
-        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
-    ] , impls (IsCCallbackImpl_24ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackImpl_32 , repr (C) , "Size 0x10" , 0x10usize , [
-        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
-    ] , impls (IsCCallbackImpl_32ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
-    crate :: ghidra_struct ! (CCallbackImpl_4 , repr (C) , "Size 0x10" , 0x10usize , [
-        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
-    ] , impls (IsCCallbackImpl_4ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
-    crate :: ghidra_struct ! (CSteamAPIContext , repr (C) , "Size 0xa8" , 0xa8usize , [
-        pad offset_for_m_pSteamUser : [u8 ; 8] ; pub m_pSteamUser : * mut crate :: bindings :: steam :: ISteamUser = 0x8,
-        pad offset_for_m_pSteamUtils : [u8 ; 8] ; pub m_pSteamUtils : * mut crate :: bindings :: steam :: ISteamUtils = 0x18,
-        pub m_pSteamMatchmaking : * mut crate :: bindings :: steam :: ISteamMatchmaking = 0x20,
-    ] , padend endoffset : [u8 ; 128] , impls (IsCSteamAPIContextChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (DlcInstalled_t , repr (C) , "Size 0x4" , 0x4usize , [
-        pub m_nAppID : u32 = 0x0,
-    ] , impls (IsDlcInstalled_tChildClass));
-    crate :: ghidra_struct ! (GameOverlayActivated_t , repr (C) , "Size 0x1" , 0x1usize , [
-        pub m_bActive : u8 = 0x0,
-    ] , impls (IsGameOverlayActivated_tChildClass));
-    crate :: ghidra_struct ! (ISteamMatchmaking , repr (C) , "Size 0x8" , 0x8usize , [
-        pub vt : * mut crate :: bindings :: steam :: ISteamMatchmaking_vt = 0x0,
-    ] , impls (IsISteamMatchmakingChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ISteamMatchmaking_vt , repr (C) , "Size 0xc8" , 0xc8usize , [
-        pad offset_for_GetNumLobbyMembers : [u8 ; 136] ; pub GetNumLobbyMembers : * mut () = 0x88,
-        pub GetLobbyMemberByIndex : * mut () = 0x90,
-        pad offset_for_GetLobbyMemberData : [u8 ; 40] ; pub GetLobbyMemberData : * mut () = 0xc0,
-    ] , impls (IsISteamMatchmaking_vtChildClass));
-    crate :: ghidra_struct ! (ISteamUser , repr (C) , "Size 0x8" , 0x8usize , [
-        pub vt : * mut crate :: bindings :: steam :: ISteamUser_vt = 0x0,
-    ] , impls (IsISteamUserChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ISteamUser_vt , repr (C) , "Size 0x18" , 0x18usize , [
-        pub GetHSteamUser : * mut () = 0x0,
-        pub BLoggedOn : * mut () = 0x8,
-        pub GetSteamID : * mut () = 0x10,
-    ] , impls (IsISteamUser_vtChildClass));
-    crate :: ghidra_struct ! (ISteamUtils , repr (C) , "Size 0x8" , 0x8usize , [
-        pub vt : * mut crate :: bindings :: steam :: ISteamUtils_vt = 0x0,
-    ] , impls (IsISteamUtilsChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ISteamUtils_vt , repr (C) , "Size 0x20" , 0x20usize , [
-        pub GetSecondsSinceAppActive : * mut () = 0x0,
-        pub GetSecondsSinceComputerActive : * mut () = 0x8,
-        pub GetConnectedUniverse : * mut () = 0x10,
-        pub GetServerRealTime : * mut () = 0x18,
-    ] , impls (IsISteamUtils_vtChildClass));
-    crate :: ghidra_struct ! (LeaderboardFindResult_t , repr (C) , "Size 0x10" , 0x10usize , [
-        pub m_hSteamLeaderboard : u64 = 0x0,
-        pub m_bLeaderboardFound : u8 = 0x8,
-    ] , padend endoffset : [u8 ; 7] , impls (IsLeaderboardFindResult_tChildClass));
-    crate :: ghidra_struct ! (LeaderboardScoreUploaded_t , repr (C) , "Size 0x20" , 0x20usize , [
-        pub m_bSuccess : u8 = 0x0,
-        pad offset_for_m_hSteamLeaderboard : [u8 ; 7] ; pub m_hSteamLeaderboard : u64 = 0x8,
-        pub m_nScore : i32 = 0x10,
-        pub m_bScoreChanged : u8 = 0x14,
-        pad offset_for_m_nGlobalRankNew : [u8 ; 3] ; pub m_nGlobalRankNew : i32 = 0x18,
-        pub m_nGlobalRankPrevious : i32 = 0x1c,
-    ] , impls (IsLeaderboardScoreUploaded_tChildClass));
-    crate :: ghidra_struct ! (LeaderboardScoresDownloaded_t , repr (C) , "Size 0x18" , 0x18usize , [
-        pub m_hSteamLeaderboard : u64 = 0x0,
-        pub m_hSteamLeaderboardEntries : u64 = 0x8,
-        pub m_cEntryCount : i32 = 0x10,
-    ] , padend endoffset : [u8 ; 4] , impls (IsLeaderboardScoresDownloaded_tChildClass));
-    crate :: ghidra_struct ! (LeaderboardUGCSet_t , repr (C) , "Size 0x10" , 0x10usize , [
-        pub m_eResult : i32 = 0x0,
-        pad offset_for_m_hSteamLeaderboard : [u8 ; 4] ; pub m_hSteamLeaderboard : u64 = 0x8,
-    ] , impls (IsLeaderboardUGCSet_tChildClass));
-    crate :: ghidra_struct ! (RemoteStorageFileShareResult_t , repr (C) , "Size 0x90" , 0x90usize , [
-        pub m_eResult : i32 = 0x0,
-        pad offset_for_m_hFile : [u8 ; 4] ; pub m_hFile : u64 = 0x8,
-        pub m_rgchFilename : [crate :: c_char ; 128usize] = 0x10,
-    ] , impls (IsRemoteStorageFileShareResult_tChildClass));
-    crate :: ghidra_struct ! (VT_cOsSystemDeviceWinBase , repr (C) , "Size 0x20" , 0x20usize , [
-        pub vFree : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree = 0x0,
-        pad offset_for_vRunCallbacks : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vRunCallbacks 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree > () })] ; pub vRunCallbacks : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks = 0x8,
-        pad offset_for_vDetectCoreLanguage : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vDetectCoreLanguage 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks > () })] ; pub vDetectCoreLanguage : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage = 0x10,
-        pad offset_for_vOverlayActive : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vOverlayActive 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage > () })] ; pub vOverlayActive : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vOverlayActive = 0x18,
-    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vOverlayActive > ()] , impls (IsVT_cOsSystemDeviceWinBaseChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (cOsSystemDeviceSteam , repr (C) , "Size 0x40" , 0x40usize , [
-        pub base : crate :: bindings :: steam :: cOsSystemDeviceWinBase = 0x0,
-        pad offset_for_m_OverlayCallback : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: steam :: cOsSystemDeviceWinBase > () { panic ! ("underflow cOsSystemDeviceSteam offset_for_m_OverlayCallback 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: steam :: cOsSystemDeviceWinBase > () })] ; pub m_OverlayCallback : crate :: bindings :: steam :: CCallback = 0x8,
-        pub m_bSteamInitialized : i32 = 0x28,
-        pad offset_for_m_pSteamClient : [u8 ; 4] ; pub m_pSteamClient : * mut () = 0x30,
-        pub m_bOverlayActive : i32 = 0x38,
-    ] , padend endoffset : [u8 ; 4] , impls (IscOsSystemDeviceSteamChildClass , deref base : crate :: bindings :: steam :: cOsSystemDeviceWinBase) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_cOsSystemDeviceSteam: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for cOsSystemDeviceSteam {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_cOsSystemDeviceSteam
-        }
-        const CLASS_NAME: &'static str = "cOsSystemDeviceSteam";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((332u32, 332u32));
-    }
-    crate :: ghidra_struct ! (cOsSystemDeviceWinBase , repr (C) , "Size 0x8" , 0x8usize , [
-        pub vt : * mut crate :: bindings :: steam :: VT_cOsSystemDeviceWinBase = 0x0,
-    ] , impls (IscOsSystemDeviceWinBaseChildClass) , owner _engine_owned);
-    impl crate::HasVTable for cOsSystemDeviceWinBase {
-        type VTable = crate::bindings::steam::VT_cOsSystemDeviceWinBase;
-    }
-}
-pub mod criware {
-    pub mod cri_base_internal {
-        crate :: ghidra_struct ! (CriUtfCellValTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriUtfCellValTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriUtfHeapObj , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriUtfHeapObjChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriUtfRtvFieldTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriUtfRtvFieldTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriUtfRtvObjTag , repr (C) , "Size 0xb8" , 0xb8usize , [] , padend endoffset : [u8 ; 184usize] , impls (IsCriUtfRtvObjTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (_CriMemoryAllocatorObj , repr (C) , "Size 0x28" , 0x28usize , [] , padend endoffset : [u8 ; 40usize] , impls (Is_CriMemoryAllocatorObjChildClass) , owner _engine_owned);
-        pub use bindings_enums::enums::criware::cri_base_internal::{CRIUTF_FTYPE, CriUtfHeapType};
-    }
-    pub mod crifs_internal {
-        crate :: ghidra_struct ! (CpkCoreBufferTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCpkCoreBufferTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CpkCoreFileInfoDetailTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCpkCoreFileInfoDetailTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CpkCoreFileInfoTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCpkCoreFileInfoTagChildClass));
-        crate :: ghidra_struct ! (CpkCoreTag , repr (C) , "Size 0x280" , 0x280usize , [] , padend endoffset : [u8 ; 640usize] , impls (IsCpkCoreTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkAnalyzerTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCriCpkAnalyzerTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkGtocInfoTag , repr (C) , "Size 0x50" , 0x50usize , [] , padend endoffset : [u8 ; 80usize] , impls (IsCriCpkGtocInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkGtocParamTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriCpkGtocParamTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkHeaderInfoTag , repr (C) , "Size 0xb8" , 0xb8usize , [] , padend endoffset : [u8 ; 184usize] , impls (IsCriCpkHeaderInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkItocInfoTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCriCpkItocInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriCpkTocInfoTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriCpkTocInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsBinderBIDListTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCriFsBinderBIDListTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsCpkFileInfoTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCriFsCpkFileInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsFindArgExTag , repr (C) , "Size 0x20" , 0x20usize , [] , padend endoffset : [u8 ; 32usize] , impls (IsCriFsFindArgExTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsFindArgTag , repr (C) , "Size 0x448" , 0x448usize , [] , padend endoffset : [u8 ; 1096usize] , impls (IsCriFsFindArgTagChildClass) , owner _engine_owned);
-        pub use bindings_enums::enums::criware::crifs_internal::{
-            CpkCoreMiErrorTag, CpkCoreStatusTag, CriCpkCodecTypeTag, CriFsBinderTypeTag,
-        };
-    }
-    pub mod cri_error_h {
-        pub use bindings_enums::enums::criware::cri_error_h::CriError;
-    }
-    pub mod cri_file_system_h {
-        crate :: ghidra_struct ! (CriFsBinderFileInfoTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriFsBinderFileInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsBinderHn , repr (C) , "Size 0x68" , 0x68usize , [] , padend endoffset : [u8 ; 104usize] , impls (IsCriFsBinderHnChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsConfig , repr (C) , "Size 0x2c" , 0x2cusize , [] , padend endoffset : [u8 ; 44usize] , impls (IsCriFsConfigChildClass));
-        crate :: ghidra_struct ! (CriFsDeviceInfoTag , repr (C) , "Size 0x20" , 0x20usize , [] , padend endoffset : [u8 ; 32usize] , impls (IsCriFsDeviceInfoTagChildClass));
-        crate :: ghidra_struct ! (CriFsGroupFileInfoTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriFsGroupFileInfoTagChildClass) , owner _engine_owned);
-        crate :: ghidra_struct ! (CriFsIoInterfaceTag , repr (C) , "Size 0x90" , 0x90usize , [] , padend endoffset : [u8 ; 144usize] , impls (IsCriFsIoInterfaceTagChildClass) , owner _engine_owned);
-        pub use bindings_enums::enums::criware::cri_file_system_h::{
-            CriFsBinderKind, CriFsBinderStatus, CriFsDeviceIdTag, CriFsFileIoModeTag, CriFsIoError,
-        };
-    }
 }
 pub mod Effect {
     pub mod Est {
@@ -62624,6 +62716,10 @@ pub mod Effect {
                 &mut self.depth
             }
         }
+        crate :: ghidra_struct ! (EstEmfwData , repr (C) , "Size 0x4" , 0x4usize , [
+            pub min_bone_id : i16 = 0x0,
+            pub max_bone_id : i16 = 0x2,
+        ] , impls (IsEstEmfwDataChildClass));
         crate :: ghidra_struct ! (EstFile , repr (C) , "Size 0x1c" , 0x1cusize , [
             pub magic : [crate :: c_char ; 4usize] = 0x0,
             pub record_count : u32 = 0x4,
@@ -63418,13 +63514,10 @@ pub mod Effect {
             pub w : f32 = 0xc,
         ] , impls (Isshader_float4ChildClass));
     }
-    crate :: ghidra_struct ! (ControllerNormalImplCtorInfo , repr (C) , "Size 0x70" , 0x70usize , [
-        pub entries : [crate :: bindings :: Effect :: ControllerNormalImplCtorInfoEntry ; 7] = 0x0,
-    ] , impls (IsControllerNormalImplCtorInfoChildClass) , owner _engine_owned);
-    crate :: ghidra_struct ! (ControllerNormalImplCtorInfoEntry , repr (C) , "Size 0x10" , 0x10usize , [
-        pub make : crate :: bindings :: func_ptr :: EffectControllerMakeFn = 0x0,
-        pad offset_for_size : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EffectControllerMakeFn > () { panic ! ("underflow ControllerNormalImplCtorInfoEntry offset_for_size 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EffectControllerMakeFn > () })] ; pub size : u64 = 0x8,
-    ] , impls (IsControllerNormalImplCtorInfoEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (BehaviorVfx , repr (C) , "Size 0x838" , 0x838usize , [
+        pub base : crate :: bindings :: cModel :: Behavior :: Behavior = 0x0,
+        pub owner_esp : * mut () = 0x830,
+    ] , impls (IsBehaviorVfxChildClass , deref base : crate :: bindings :: cModel :: Behavior :: Behavior) , owner _engine_owned);
     crate :: ghidra_struct ! (ControllerBase , repr (C) , "Size 0x70" , 0x70usize , [
         pub vt : * mut * mut () = 0x0,
         pub initialized : i32 = 0x8,
@@ -63433,7 +63526,9 @@ pub mod Effect {
         pub effects : * mut crate :: bindings :: Effect :: cEspBase = 0x40,
         pub effect_count : i32 = 0x48,
         pad offset_for_socket : [u8 ; 4] ; pub socket : * mut crate :: bindings :: Effect :: ParticleSocket = 0x50,
-    ] , padend endoffset : [u8 ; 24] , impls (IsControllerBaseChildClass) , owner _engine_owned);
+        pub unk_0x58 : u64 = 0x58,
+        pub unk_0x60 : u64 = 0x60,
+    ] , padend endoffset : [u8 ; 8] , impls (IsControllerBaseChildClass) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_ControllerBase: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -63444,9 +63539,50 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "Effect::ControllerBase";
         const CLASS_ORDER: Option<(u32, u32)> = Some((93u32, 98u32));
     }
+    crate :: ghidra_struct ! (ControllerHitStripImpl , repr (C) , "Size 0x100" , 0x100usize , [
+        pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
+        pub vec_0xd0 : crate :: bindings :: Math :: cVec4 = 0xd0,
+        pub vec_0xe0 : crate :: bindings :: Math :: cVec4 = 0xe0,
+        pub vec_0xf0 : crate :: bindings :: Math :: cVec4 = 0xf0,
+    ] , impls (IsControllerHitStripImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ControllerHitStripImpl: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ControllerHitStripImpl {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ControllerHitStripImpl
+        }
+        const CLASS_NAME: &'static str = "Effect::ControllerHitStripImpl";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((97u32, 97u32));
+    }
+    crate :: ghidra_struct ! (ControllerNormalImplCtorInfo , repr (C) , "Size 0x70" , 0x70usize , [
+        pub entries : [crate :: bindings :: Effect :: ControllerNormalImplCtorInfoEntry ; 7] = 0x0,
+    ] , impls (IsControllerNormalImplCtorInfoChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ControllerNormalImplCtorInfoEntry , repr (C) , "Size 0x10" , 0x10usize , [
+        pub make : crate :: bindings :: func_ptr :: EffectControllerMakeFn = 0x0,
+        pad offset_for_size : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EffectControllerMakeFn > () { panic ! ("underflow ControllerNormalImplCtorInfoEntry offset_for_size 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: EffectControllerMakeFn > () })] ; pub size : u64 = 0x8,
+    ] , impls (IsControllerNormalImplCtorInfoEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ControllerShellPolygonImpl , repr (C) , "Size 0xf0" , 0xf0usize , [
+        pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
+        pub qword_0xd0 : u64 = 0xd0,
+        pub qword_0xd8 : u64 = 0xd8,
+        pub qword_0xe0 : u64 = 0xe0,
+        pub qword_0xe8 : u64 = 0xe8,
+    ] , impls (IsControllerShellPolygonImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ControllerShellPolygonImpl: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ControllerShellPolygonImpl {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ControllerShellPolygonImpl
+        }
+        const CLASS_NAME: &'static str = "Effect::ControllerShellPolygonImpl";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((98u32, 98u32));
+    }
     crate :: ghidra_struct ! (ControllerDebugImpl , repr (C) , "Size 0x100" , 0x100usize , [
         pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
-        pad offset_for_debug_color : [u8 ; 16] ; pub debug_color : crate :: bindings :: Math :: cVec4 = 0xe0,
+        pub event : crate :: bindings :: Event :: DataId = 0xd0,
+        pad offset_for_debug_color : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow ControllerDebugImpl offset_for_debug_color 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub debug_color : crate :: bindings :: Math :: cVec4 = 0xe0,
     ] , padend endoffset : [u8 ; 16] , impls (IsControllerDebugImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_ControllerDebugImpl: ::std::sync::atomic::AtomicUsize =
@@ -63460,8 +63596,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (ControllerEventImpl , repr (C) , "Size 0xe0" , 0xe0usize , [
         pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
-        pub event : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0xd0,
-    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsControllerEventImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
+        pub event : crate :: bindings :: Event :: DataId = 0xd0,
+    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > ()] , impls (IsControllerEventImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_ControllerEventImpl: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -63472,24 +63608,12 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "Effect::ControllerEventImpl";
         const CLASS_ORDER: Option<(u32, u32)> = Some((95u32, 96u32));
     }
-    crate :: ghidra_struct ! (ControllerHitStripImpl , repr (C) , "Size 0x100" , 0x100usize , [
-        pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
-    ] , padend endoffset : [u8 ; 48] , impls (IsControllerHitStripImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_ControllerHitStripImpl: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for ControllerHitStripImpl {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_ControllerHitStripImpl
-        }
-        const CLASS_NAME: &'static str = "Effect::ControllerHitStripImpl";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((97u32, 97u32));
-    }
     crate :: ghidra_struct ! (ControllerNormalImpl , repr (C) , "Size 0xd0" , 0xd0usize , [
         pub base : crate :: bindings :: Effect :: ControllerBase = 0x0,
         pub m_vColor : crate :: bindings :: Math :: cVec4 = 0x70,
         pub m_vPosition : crate :: bindings :: Hw :: cVec3 = 0x80,
-        pad offset_for_m_vScale : [u8 ; 16] ; pub m_vScale : crate :: bindings :: Hw :: cVec3 = 0xa0,
+        pub m_vDirection : crate :: bindings :: Math :: cVec4 = 0x90,
+        pub m_vScale : crate :: bindings :: Hw :: cVec3 = 0xa0,
         pub p_override_tex_id : * mut u16 = 0xb0,
         pub pp_override_target_texture : * mut * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0xb8,
         pub use_texture_override : u16 = 0xc0,
@@ -63505,19 +63629,6 @@ pub mod Effect {
         }
         const CLASS_NAME: &'static str = "Effect::ControllerNormalImpl";
         const CLASS_ORDER: Option<(u32, u32)> = Some((94u32, 98u32));
-    }
-    crate :: ghidra_struct ! (ControllerShellPolygonImpl , repr (C) , "Size 0xf0" , 0xf0usize , [
-        pub base : crate :: bindings :: Effect :: ControllerNormalImpl = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (IsControllerShellPolygonImplChildClass , deref base : crate :: bindings :: Effect :: ControllerNormalImpl) , owner _engine_owned);
-    #[doc(hidden)]
-    pub static VTSLOT_ControllerShellPolygonImpl: ::std::sync::atomic::AtomicUsize =
-        ::std::sync::atomic::AtomicUsize::new(0);
-    impl crate::VTClass for ControllerShellPolygonImpl {
-        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
-            &VTSLOT_ControllerShellPolygonImpl
-        }
-        const CLASS_NAME: &'static str = "Effect::ControllerShellPolygonImpl";
-        const CLASS_ORDER: Option<(u32, u32)> = Some((98u32, 98u32));
     }
     crate :: ghidra_struct ! (ShaderBufferBase , repr (C) , "Size 0x48" , 0x48usize , [
         pub vt : * mut () = 0x0,
@@ -63560,8 +63671,17 @@ pub mod Effect {
         pub surface_type : i32 = 0x30,
         pub int_0x34 : i32 = 0x34,
         pub flags : u32 = 0x38,
-        pad offset_for_speed : [u8 ; 28] ; pub speed : f32 = 0x58,
-        pad offset_for_obj_id : [u8 ; 44] ; pub obj_id : crate :: bindings :: app :: Enums :: eObj = 0x88,
+        pub player_controlled : u32 = 0x3c,
+        pub bone_transform : * mut crate :: bindings :: Math :: Matrix4x4f = 0x40,
+        pub override_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x48,
+        pub target_entity : * mut crate :: bindings :: cModel :: Behavior :: Entity = 0x50,
+        pub speed : f32 = 0x58,
+        pad offset_for_p_pos : [u8 ; 4] ; pub p_pos : * mut crate :: bindings :: Hw :: cVec3 = 0x60,
+        pub p_socket : * mut crate :: bindings :: Effect :: ParticleSocket = 0x68,
+        pub p_ctrl : * mut crate :: bindings :: Effect :: ControllerNormalImpl = 0x70,
+        pub fallback_container : crate :: bindings :: Effect :: EffectContainerId = 0x78,
+        pad offset_for_owner_entity : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () { panic ! ("underflow EffectAttrCall offset_for_owner_entity 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () })] ; pub owner_entity : * mut crate :: bindings :: cModel :: Behavior :: Entity = 0x80,
+        pub obj_id : crate :: bindings :: app :: Enums :: eObj = 0x88,
     ] , padend endoffset : [u8 ; 4] , impls (IsEffectAttrCallChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectAttrCategory , repr (C) , "Size 0x18" , 0x18usize , [
         pub sub_tables : * mut crate :: bindings :: Effect :: EffectAttrSubTable = 0x0,
@@ -63570,10 +63690,14 @@ pub mod Effect {
         pub category_id : i32 = 0x14,
     ] , impls (IsEffectAttrCategoryChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectAttrCategoryEntry , repr (C) , "Size 0x20" , 0x20usize , [
-        pad offset_for_type_flags : [u8 ; 16] ; pub type_flags : i32 = 0x10,
+        pub container : crate :: bindings :: Effect :: EffectContainerId = 0x0,
+        pad offset_for_est_id : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () { panic ! ("underflow EffectAttrCategoryEntry offset_for_est_id 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () })] ; pub est_id : i32 = 0x8,
+        pub flags : u32 = 0xc,
+        pub type_flags : i32 = 0x10,
         pub obj_id : crate :: bindings :: app :: Enums :: eObj = 0x14,
         pub min_speed : f32 = 0x18,
-    ] , padend endoffset : [u8 ; 4] , impls (IsEffectAttrCategoryEntryChildClass));
+        pub wet_lv : i32 = 0x1c,
+    ] , impls (IsEffectAttrCategoryEntryChildClass));
     crate :: ghidra_struct ! (EffectAttrSubTable , repr (C) , "Size 0x30" , 0x30usize , [
         pub default_entry : * mut crate :: bindings :: Effect :: EffectAttrCategoryEntry = 0x0,
         pub ba_entry : * mut crate :: bindings :: Effect :: EffectAttrCategoryEntry = 0x8,
@@ -63587,12 +63711,24 @@ pub mod Effect {
         pub kind : crate :: bindings :: Effect :: EffectContainerKind = 0x0,
         pub id : i32 = 0x4,
     ] , impls (IsEffectContainerIdChildClass));
+    crate :: ghidra_struct ! (EffectControllerKind12 , repr (C) , "Size 0xe0" , 0xe0usize , [
+        pub base : crate :: bindings :: Effect :: ControllerBase = 0x0,
+        pad offset_for_mesh_index_list : [u8 ; 96] ; pub mesh_index_list : * mut u8 = 0xd0,
+        pub mesh_index_count : u64 = 0xd8,
+    ] , impls (IsEffectControllerKind12ChildClass , deref base : crate :: bindings :: Effect :: ControllerBase) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectFogLightSlot , repr (C) , "Size 0x30" , 0x30usize , [
         pub fog_start : f32 = 0x0,
         pub fog_end : f32 = 0x4,
         pad offset_for_fog_color : [u8 ; 8] ; pub fog_color : crate :: bindings :: Math :: cVec4 = 0x10,
         pub light_scale : crate :: bindings :: Math :: cVec4 = 0x20,
     ] , impls (IsEffectFogLightSlotChildClass));
+    crate :: ghidra_struct ! (EffectHeaderBxm , repr (C) , "Size 0x80" , 0x80usize , [
+        pub containers : crate :: bindings :: Hw :: cFmerge = 0x0,
+        pub xml : crate :: bindings :: cModel :: Behavior :: cXmlBinary = 0x10,
+        pub root_node : crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode = 0x50,
+        pad offset_for_model_list_node : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode > () { panic ! ("underflow EffectHeaderBxm offset_for_model_list_node 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode > () })] ; pub model_list_node : crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode = 0x60,
+        pad offset_for_vfd_list_node : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode > () { panic ! ("underflow EffectHeaderBxm offset_for_vfd_list_node 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode > () })] ; pub vfd_list_node : crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode = 0x70,
+    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: Managers :: Parsing :: Xml :: cXmlNode > ()] , impls (IsEffectHeaderBxmChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EffectObjectPool , repr (C) , "Size 0x48" , 0x48usize , [
         pub free_head : * mut crate :: bindings :: Effect :: EffectObjectPoolSlot = 0x0,
         pub free_tag : u64 = 0x8,
@@ -63755,6 +63891,126 @@ pub mod Effect {
     ] , padend endoffset : [u8 ; (296usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: Enlighten :: Enlighten_IUpdateManager > ()] , impls (IsBaseUpdateManagerChildClass , deref base : crate :: bindings :: Effect :: Enlighten :: Enlighten_IUpdateManager) , owner _engine_owned);
     crate :: ghidra_struct ! (Command , repr (C) , "Size 0x8" , 0x8usize , [] , padend endoffset : [u8 ; 8usize] , impls (IsCommandChildClass));
     crate :: ghidra_struct ! (PrecisionHint , repr (C) , "Size 0x3" , 0x3usize , [] , padend endoffset : [u8 ; 3usize] , impls (IsPrecisionHintChildClass));
+    crate :: ghidra_struct ! (EpbMeshHeader , repr (C) , "Size 0x18" , 0x18usize , [
+        pub vertex_count : u32 = 0x0,
+        pub index_count : u32 = 0x4,
+        pub vb0_offset : u32 = 0x8,
+        pub vb1_offset : u32 = 0xc,
+        pub vb2_offset : u32 = 0x10,
+        pub index_offset : u32 = 0x14,
+    ] , impls (IsEpbMeshHeaderChildClass));
+    crate :: ghidra_struct ! (Esp108BreakNode , repr (C) , "Size 0x70" , 0x70usize , [
+        pub pos : crate :: bindings :: Hw :: cVec3 = 0x0,
+        pub prev_pos : crate :: bindings :: Hw :: cVec3 = 0x10,
+        pub velocity : crate :: bindings :: Hw :: cVec3 = 0x20,
+        pub gravity_dir : crate :: bindings :: Hw :: cVec3 = 0x30,
+        pub rotation : crate :: bindings :: Hw :: cVec3 = 0x40,
+        pub angular_velocity : crate :: bindings :: Hw :: cVec3 = 0x50,
+        pub active : u8 = 0x60,
+        pub bounce_count : u8 = 0x61,
+        pub impact_emit_remaining : u8 = 0x62,
+        pub state_flag : u8 = 0x63,
+        pub bone_idx : i32 = 0x64,
+    ] , padend endoffset : [u8 ; 8] , impls (IsEsp108BreakNodeChildClass));
+    crate :: ghidra_struct ! (Esp117DrawHandlerDesc , repr (C) , "Size 0x8" , 0x8usize , [
+        pub prim_type : i32 = 0x0,
+        pub draw_kind : u8 = 0x4,
+    ] , padend endoffset : [u8 ; 3] , impls (IsEsp117DrawHandlerDescChildClass));
+    crate :: ghidra_struct ! (Esp123BoneTrailNode , repr (C) , "Size 0x80" , 0x80usize , [
+        pub pos : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub prev_pos : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub rotation : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub velocity : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub dir : crate :: bindings :: Math :: cVec4 = 0x40,
+        pub angular_velocity : [f32 ; 3] = 0x50,
+        pad offset_for_state : [u8 ; 4] ; pub state : u32 = 0x60,
+        pub mode_bits : u32 = 0x64,
+        pub mesh_idx : i32 = 0x68,
+        pub active_state : u32 = 0x6c,
+        pub esp_mgr : * mut crate :: bindings :: Effect :: EspManager = 0x70,
+    ] , padend endoffset : [u8 ; 8] , impls (IsEsp123BoneTrailNodeChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp123ExtraConstants , repr (C) , "Size 0x40" , 0x40usize , [
+        pub reserved_0x00 : f32 = 0x0,
+        pub emfv_vec3 : [f32 ; 3] = 0x4,
+        pub emfv_vec1_x_scaled : f32 = 0x10,
+        pub emfv_vec1_y : f32 = 0x14,
+        pub emfv_vec1_z : f32 = 0x18,
+        pub start_phase : f32 = 0x1c,
+        pub emfv_vec0 : [f32 ; 3] = 0x20,
+        pub one_scale : f32 = 0x2c,
+        pub emfv_vec2_z : f32 = 0x30,
+        pub cur_phase : f32 = 0x34,
+        pub exp_val : f32 = 0x38,
+        pub reserved_0x3c : u32 = 0x3c,
+    ] , impls (IsEsp123ExtraConstantsChildClass));
+    crate :: ghidra_struct ! (Esp123TrailNodeDesc , repr (C) , "Size 0x30" , 0x30usize , [
+        pub dir : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub bone_ptr : * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x10,
+        pub behavior : * mut crate :: bindings :: cModel :: Behavior :: Behavior = 0x18,
+        pub blend_len : f32 = 0x20,
+        pub mode_bits : u32 = 0x24,
+        pub esp_mgr : * mut crate :: bindings :: Effect :: EspManager = 0x28,
+    ] , impls (IsEsp123TrailNodeDescChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp18FlareDesc , repr (C) , "Size 0x20" , 0x20usize , [
+        pub tint : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub world_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x10,
+        pub element : * mut crate :: bindings :: Effect :: Esp18FlareElement = 0x18,
+    ] , impls (IsEsp18FlareDescChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp18FlareElement , repr (C) , "Size 0x80" , 0x80usize , [
+        pub color_0 : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub color_1 : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub p_data : * mut u8 = 0x20,
+        pub types : * mut crate :: bindings :: Effect :: Est :: EstTypeHeader = 0x28,
+        pub sec_count : i32 = 0x30,
+        pad offset_for_color_tex_link : [u8 ; 4] ; pub color_tex_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x38,
+        pub mask_tex_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x40,
+        pub color_tex : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x48,
+        pub mask_tex : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x50,
+        pub shader_buffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x58,
+        pub shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x60,
+        pub draw_kind : u32 = 0x68,
+        pad offset_for_owner : [u8 ; 4] ; pub owner : * mut crate :: bindings :: Effect :: esp18 = 0x70,
+    ] , padend endoffset : [u8 ; 8] , impls (IsEsp18FlareElementChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp19SavedRenderState , repr (C) , "Size 0x60" , 0x60usize , [
+        pub esp : * mut crate :: bindings :: Effect :: cEsp = 0x0,
+        pad offset_for_saved_pos_computed : [u8 ; 8] ; pub saved_pos_computed : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub saved_rotation : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub saved_color : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub saved_blend_type : u8 = 0x40,
+        pad offset_for_saved_size_computed : [u8 ; 3] ; pub saved_size_computed : crate :: bindings :: Hw :: cVec3Unaligned = 0x44,
+        pad offset_for_saved_state_flag_0x40 : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow Esp19SavedRenderState offset_for_saved_state_flag_0x40 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub saved_state_flag_0x40 : i32 = 0x50,
+        pub saved_state_flag_0x80 : i32 = 0x54,
+        pub saved_parts_no : i16 = 0x58,
+    ] , padend endoffset : [u8 ; 6] , impls (IsEsp19SavedRenderStateChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp44DrawBatch , repr (C) , "Size 0xc0" , 0xc0usize , [
+        pad offset_for_m_pDrawCallback : [u8 ; 16] ; pub m_pDrawCallback : * mut () = 0x10,
+        pad offset_for_m_uSubType : [u8 ; 10] ; pub m_uSubType : u8 = 0x22,
+        pad offset_for_m_pShaderBuffer : [u8 ; 5] ; pub m_pShaderBuffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x28,
+        pub m_pShaderProgram : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x30,
+        pub m_pBuffer38 : * mut () = 0x38,
+        pub m_pBuffer40 : * mut () = 0x40,
+        pad offset_for_m_uFlags : [u8 ; 4] ; pub m_uFlags : u32 = 0x4c,
+        pub m_pTexture0 : * mut () = 0x50,
+        pub m_pTexture2 : * mut () = 0x58,
+        pub m_pTexture4 : * mut () = 0x60,
+        pub m_pTexture1 : * mut () = 0x68,
+        pub m_pTexture3 : * mut () = 0x70,
+        pub m_pTexture5 : * mut () = 0x78,
+        pub m_pBuffer80 : * mut () = 0x80,
+        pub m_pDepthStencilOverride : * mut () = 0x88,
+        pub m_uSampler01Idx : u8 = 0x90,
+        pub m_uSampler23Idx : u8 = 0x91,
+        pub m_uSampler45Idx : u8 = 0x92,
+        pub m_uBlendStateIdx : u8 = 0x93,
+        pub m_uRasterStateIdx : u8 = 0x94,
+        pub m_uDepthStateIdx : u8 = 0x95,
+        pub m_uBatchType : u8 = 0x96,
+        pad offset_for_m_uDrawHandlerType : [u8 ; 1] ; pub m_uDrawHandlerType : u8 = 0x98,
+        pub m_uFlipFlags : u8 = 0x99,
+        pad offset_for_m_pWorkData : [u8 ; 6] ; pub m_pWorkData : * mut () = 0xa0,
+        pad offset_for_secondary_shader : [u8 ; 8] ; pub secondary_shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0xb0,
+        pub secondary_texture : * mut () = 0xb8,
+    ] , impls (IsEsp44DrawBatchChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (Esp47Piece , repr (C) , "Size 0x60" , 0x60usize , [
         pub pos : crate :: bindings :: Math :: cVec4 = 0x0,
         pub rot : crate :: bindings :: Math :: cVec4 = 0x10,
@@ -63765,6 +64021,27 @@ pub mod Effect {
         pub scale : f32 = 0x50,
         pub scatter_mode : i32 = 0x54,
     ] , padend endoffset : [u8 ; 8] , impls (IsEsp47PieceChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (Esp47PieceExtraMotion , repr (C) , "Size 0x40" , 0x40usize , [
+        pub prev_local_pos : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub raycast_cooldown : f32 = 0x10,
+        pub raycast_interval : f32 = 0x14,
+        pad offset_for_bounce_xz : [u8 ; 4] ; pub bounce_xz : f32 = 0x1c,
+        pub bounce_y : f32 = 0x20,
+        pub bounce_remaining : i32 = 0x24,
+        pad offset_for_mode_param : [u8 ; 4] ; pub mode_param : f32 = 0x2c,
+        pub raycast_timer : f32 = 0x30,
+        pub flags : u32 = 0x34,
+        pub ground_hit_y : f32 = 0x38,
+    ] , padend endoffset : [u8 ; 4] , impls (IsEsp47PieceExtraMotionChildClass));
+    crate :: ghidra_struct ! (EspBoneShardWork , repr (C) , "Size 0x70" , 0x70usize , [
+        pub pos : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub target_pos : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub velocity : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub up_dir : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub rotation : crate :: bindings :: Math :: cVec4 = 0x40,
+        pub rot_velocity : crate :: bindings :: Math :: cVec4 = 0x50,
+        pub active : u8 = 0x60,
+    ] , padend endoffset : [u8 ; 15] , impls (IsEspBoneShardWorkChildClass));
     crate :: ghidra_struct ! (EspCamParams , repr (C) , "Size 0x14" , 0x14usize , [
         pub near_z : f32 = 0x0,
         pub far_z : f32 = 0x4,
@@ -63772,6 +64049,27 @@ pub mod Effect {
         pub width : i32 = 0xc,
         pub height : i32 = 0x10,
     ] , impls (IsEspCamParamsChildClass));
+    crate :: ghidra_struct ! (EspCameraInverseTableEntry , repr (C) , "Size 0x50" , 0x50usize , [
+        pub inv_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+        pub src_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x40,
+        pub camera_flag : u8 = 0x48,
+    ] , padend endoffset : [u8 ; 7] , impls (IsEspCameraInverseTableEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCameraTableEntry , repr (C) , "Size 0x50" , 0x50usize , [
+        pub m_ViewInverse : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+        pub m_pCameraInstance : * mut crate :: bindings :: cModel :: cModelWork :: Camera :: cCameraInstance = 0x40,
+        pub m_cSlot : [crate :: c_char ; 1usize] = 0x48,
+    ] , padend endoffset : [u8 ; 7] , impls (IsEspCameraTableEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCaptureEntry , repr (C) , "Size 0x10" , 0x10usize , [
+        pub unk_0x00 : * mut () = 0x0,
+        pub texture : * mut () = 0x8,
+    ] , impls (IsEspCaptureEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCbSlot , repr (C) , "Size 0x20" , 0x20usize , [
+        pub next : * mut crate :: bindings :: Effect :: EspCbSlot = 0x0,
+        pub cb : * mut () = 0x8,
+        pub owned : i32 = 0x10,
+        pad offset_for_index : [u8 ; 4] ; pub index : u32 = 0x18,
+        pub dirty_mask : u32 = 0x1c,
+    ] , impls (IsEspCbSlotChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspClassRegistryEntry , repr (C) , "Size 0x18" , 0x18usize , [
         pub class_id : i32 = 0x0,
         pub u_4 : i32 = 0x4,
@@ -63784,13 +64082,124 @@ pub mod Effect {
         pub class_id : i32 = 0x8,
         pub live_count : i32 = 0xc,
     ] , impls (IsEspClassSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCreateParam , repr (C) , "Size 0xf0" , 0xf0usize , [
+        pub container : crate :: bindings :: Effect :: EffectContainerId = 0x0,
+        pad offset_for_resource : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () { panic ! ("underflow EspCreateParam offset_for_resource 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EffectContainerId > () })] ; pub resource : * mut crate :: bindings :: Hw :: EffectResource = 0x8,
+        pub effect_no : i32 = 0x10,
+        pub field_0x14 : i32 = 0x14,
+        pub field_0x18 : * mut () = 0x18,
+        pub field_0x20 : u32 = 0x20,
+        pub field_0x24 : u32 = 0x24,
+        pub field_0x28 : * mut () = 0x28,
+        pub field_0x30 : u32 = 0x30,
+        pad offset_for_dep_link : [u8 ; 4] ; pub dep_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x38,
+        pub field_0x40 : u64 = 0x40,
+        pub field_0x48 : u64 = 0x48,
+        pub target : crate :: bindings :: Effect :: EspTarget = 0x50,
+        pad offset_for_field_0x84 : [u8 ; 20] ; pub field_0x84 : u32 = 0x84,
+        pad offset_for_vec_0x90 : [u8 ; 8] ; pub vec_0x90 : crate :: bindings :: Math :: cVec4 = 0x90,
+        pub vec_0xa0 : crate :: bindings :: Math :: cVec4 = 0xa0,
+        pub vec_0xb0 : crate :: bindings :: Math :: cVec4 = 0xb0,
+        pub vec_0xc0 : crate :: bindings :: Math :: cVec4 = 0xc0,
+        pub u16_0xd0 : u16 = 0xd0,
+        pad offset_for_vec_0xe0 : [u8 ; 14] ; pub vec_0xe0 : crate :: bindings :: Math :: cVec4 = 0xe0,
+    ] , impls (IsEspCreateParamChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCurveDrawBatch , repr (C) , "Size 0x128" , 0x128usize , [
+        pad offset_for_m_pDrawCallback : [u8 ; 16] ; pub m_pDrawCallback : * mut () = 0x10,
+        pad offset_for_m_uSubType : [u8 ; 10] ; pub m_uSubType : u8 = 0x22,
+        pad offset_for_m_pShaderBuffer : [u8 ; 5] ; pub m_pShaderBuffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x28,
+        pub m_pShaderProgram : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x30,
+        pub m_pBuffer38 : * mut () = 0x38,
+        pub m_pBuffer40 : * mut () = 0x40,
+        pad offset_for_m_uFlags : [u8 ; 4] ; pub m_uFlags : u32 = 0x4c,
+        pub m_pTexture0 : * mut () = 0x50,
+        pub m_pTexture2 : * mut () = 0x58,
+        pub m_pTexture4 : * mut () = 0x60,
+        pub m_pTexture1 : * mut () = 0x68,
+        pub m_pTexture3 : * mut () = 0x70,
+        pub m_pTexture5 : * mut () = 0x78,
+        pub m_pBuffer80 : * mut () = 0x80,
+        pub m_pDepthStencilOverride : * mut () = 0x88,
+        pub m_uSampler01Idx : u8 = 0x90,
+        pub m_uSampler23Idx : u8 = 0x91,
+        pub m_uSampler45Idx : u8 = 0x92,
+        pub m_uBlendStateIdx : u8 = 0x93,
+        pub m_uRasterStateIdx : u8 = 0x94,
+        pub m_uDepthStateIdx : u8 = 0x95,
+        pub m_uBatchType : u8 = 0x96,
+        pad offset_for_m_uDrawHandlerType : [u8 ; 1] ; pub m_uDrawHandlerType : u8 = 0x98,
+        pub m_uFlipFlags : u8 = 0x99,
+        pad offset_for_m_pWorkData : [u8 ; 6] ; pub m_pWorkData : * mut () = 0xa0,
+        pad offset_for_cb_slots : [u8 ; 8] ; pub cb_slots : [crate :: bindings :: Hw :: Graphics :: cConstantBufferSlot ; 6] = 0xb0,
+        pub shader_slot : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x110,
+        pub flags_0x118 : u32 = 0x118,
+        pad offset_for_payload2 : [u8 ; 4] ; pub payload2 : * mut () = 0x120,
+    ] , impls (IsEspCurveDrawBatchChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspCurveMesh , repr (C) , "Size 0xe0" , 0xe0usize , [
-        pad offset_for_curve_flags : [u8 ; 24] ; pub curve_flags : u32 = 0x18,
+        pub strips : * mut crate :: bindings :: Effect :: EspCurveMeshStrip = 0x0,
+        pub alloc_size : u64 = 0x8,
+        pub strip_stride : u64 = 0x10,
+        pub curve_flags : u16 = 0x18,
+        pub setup_flags : u16 = 0x1a,
         pub cross_count : i32 = 0x1c,
         pub segment_count : i32 = 0x20,
         pub active_segment_count : i32 = 0x24,
-        pad offset_for_init_param_0x30 : [u8 ; 8] ; pub init_param_0x30 : f32 = 0x30,
-    ] , padend endoffset : [u8 ; 172] , impls (IsEspCurveMeshChildClass));
+        pub min_dist_or_param : f32 = 0x28,
+        pub phase : f32 = 0x2c,
+        pub init_param_0x30 : f32 = 0x30,
+        pub inv_divisor : f32 = 0x34,
+        pub step_param : f32 = 0x38,
+        pub curve_params : [f32 ; 16] = 0x3c,
+        pad offset_for_cb_slot : [u8 ; 4] ; pub cb_slot : crate :: bindings :: Hw :: Graphics :: cConstantBufferSlot = 0x80,
+        pub sb_positions : crate :: bindings :: Effect :: cStructuredBufferHandle = 0x90,
+        pad offset_for_sb_attributes : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: cStructuredBufferHandle > () { panic ! ("underflow EspCurveMesh offset_for_sb_attributes 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: cStructuredBufferHandle > () })] ; pub sb_attributes : crate :: bindings :: Effect :: cStructuredBufferHandle = 0xa8,
+        pad offset_for_ib_handle : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: cStructuredBufferHandle > () { panic ! ("underflow EspCurveMesh offset_for_ib_handle 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: cStructuredBufferHandle > () })] ; pub ib_handle : crate :: bindings :: Hw :: Graphics :: cIndexBufferHandle = 0xc0,
+        pub vb_handle : crate :: bindings :: Hw :: Graphics :: cVertexBufferHandle = 0xd0,
+    ] , impls (IsEspCurveMeshChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCurveMeshInitDesc , repr (C) , "Size 0x28" , 0x28usize , [
+        pub cols : i32 = 0x0,
+        pub rows : i32 = 0x4,
+        pub has_extra_buf : i32 = 0x8,
+        pub has_dual_pos : i32 = 0xc,
+        pub has_attrs : i32 = 0x10,
+        pub pad_0x14 : i32 = 0x14,
+        pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x18,
+        pub shader_cfg : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x20,
+    ] , impls (IsEspCurveMeshInitDescChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCurveMeshParams , repr (C) , "Size 0x84" , 0x84usize , [
+        pub sample_pos_cb : * mut () = 0x0,
+        pub sample_pos_ctx : * mut () = 0x8,
+        pub sample_attr_cb : * mut () = 0x10,
+        pub sample_attr_ctx : * mut () = 0x18,
+        pub initial_count : i32 = 0x20,
+        pub pad_0x24 : i32 = 0x24,
+        pub basis_mtx : * mut crate :: bindings :: Math :: Matrix4x4f = 0x28,
+        pub skip_inv : i32 = 0x30,
+        pub divisor : f32 = 0x34,
+        pub step_param : f32 = 0x38,
+        pub min_dist_or_param : f32 = 0x3c,
+        pub curve_params : [f32 ; 16] = 0x40,
+        pub use_mode_4 : i32 = 0x80,
+    ] , impls (IsEspCurveMeshParamsChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspCurveMeshStrip , repr (C) , "Size 0x30" , 0x30usize , [
+        pub base_data : * mut () = 0x0,
+        pub positions : * mut () = 0x8,
+        pub attributes : * mut () = 0x10,
+        pub reserved_0x18 : u64 = 0x18,
+        pub count : u16 = 0x20,
+        pub is_inline : u8 = 0x22,
+        pub pad_0x23 : [u8 ; 13] = 0x23,
+    ] , impls (IsEspCurveMeshStripChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspDoubleBufferEntry , repr (C) , "Size 0x40" , 0x40usize , [
+        pub header_0x00 : [u8 ; 32] = 0x0,
+        pub unk_0x20 : u32 = 0x20,
+        pub state_0x24 : u32 = 0x24,
+        pub data : * mut () = 0x28,
+        pub size : u32 = 0x30,
+        pub unk_0x34 : u32 = 0x34,
+        pub unk_0x38 : u32 = 0x38,
+        pub used_flag : i32 = 0x3c,
+    ] , impls (IsEspDoubleBufferEntryChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspDrawBlendState , repr (C) , "Size 0x14" , 0x14usize , [
         pub blend_mode : u32 = 0x0,
         pub alpha_blend_normal : u32 = 0x4,
@@ -63884,6 +64293,15 @@ pub mod Effect {
         pub random_seed : u32 = 0xbc,
         pub color_scale : * mut crate :: bindings :: Math :: cVec4 = 0xc0,
     ] , impls (IsEspEmitContextChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspEmitDesc , repr (C) , "Size 0x60" , 0x60usize , [
+        pub inv_mat : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+        pub part_hdr : * mut crate :: bindings :: Effect :: Est :: EffectParticleGenerationData = 0x40,
+        pub move_data : * mut crate :: bindings :: Effect :: Est :: EffectMoveData = 0x48,
+        pub use_inv_mat : u32 = 0x50,
+        pub cull_flags : u32 = 0x54,
+        pub should_emit_part : u32 = 0x58,
+        pub slot_count : u8 = 0x5c,
+    ] , padend endoffset : [u8 ; 3] , impls (IsEspEmitDescChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspEmtBase , repr (C) , "Size 0x540" , 0x540usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
         pub first_child : * mut crate :: bindings :: Effect :: cEspBase = 0x4f0,
@@ -64021,7 +64439,28 @@ pub mod Effect {
         pub random_size_w : f32 = 0x30,
         pub random_size_h : f32 = 0x34,
         pub random_size_z : f32 = 0x38,
-    ] , padend endoffset : [u8 ; 20] , impls (IsEspGpuSpawnParamsChildClass));
+        pub reserved_3c : [u8 ; 20] = 0x3c,
+    ] , impls (IsEspGpuSpawnParamsChildClass));
+    crate :: ghidra_struct ! (EspGpuStageBufferArray , repr (C) , "Size 0x30" , 0x30usize , [
+        pub emit_base : * mut crate :: bindings :: Shader :: Common :: ComputeParticleEmissionBaseData = 0x0,
+        pub emit_dyn : * mut crate :: bindings :: Shader :: Common :: ComputeParticleEmissionDynamicData = 0x8,
+        pub update_dyn : * mut crate :: bindings :: Shader :: Common :: ComputeParticleUpdateDynamicData = 0x10,
+        pub local_vf : * mut crate :: bindings :: Shader :: Common :: ComputeParticleLocalVectorFieldParam = 0x18,
+        pub depth_col : * mut crate :: bindings :: Shader :: Common :: ComputeParticleDepthCollisionParam = 0x20,
+        pub create_inst : * mut crate :: bindings :: Shader :: Common :: ComputeParticleCreateInstanceData = 0x28,
+    ] , impls (IsEspGpuStageBufferArrayChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspInputLayoutStreamFlags , repr (C) , "Size 0x18" , 0x18usize , [
+        pad offset_for_m_bHasStream1 : [u8 ; 12] ; pub m_bHasStream1 : i32 = 0xc,
+        pub m_bHasStream2 : i32 = 0x10,
+        pub m_bHasStream3 : i32 = 0x14,
+    ] , impls (IsEspInputLayoutStreamFlagsChildClass));
+    crate :: ghidra_struct ! (EspInstancePoolConfig , repr (C) , "Size 0x20" , 0x20usize , [
+        pub cpu_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x0,
+        pub gpu_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x8,
+        pub global_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x10,
+        pub instance_pool_count : u32 = 0x18,
+        pub pad_0x1c : u32 = 0x1c,
+    ] , impls (IsEspInstancePoolConfigChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspLightData , repr (C) , "Size 0x40" , 0x40usize , [
         pub ambient_color : crate :: bindings :: Math :: cVec4 = 0x0,
         pub dir_light_dir : crate :: bindings :: Math :: cVec4 = 0x10,
@@ -64029,12 +64468,33 @@ pub mod Effect {
         pub point_light_count : i32 = 0x30,
         pub spot_light_count : i32 = 0x34,
     ] , padend endoffset : [u8 ; 8] , impls (IsEspLightDataChildClass));
+    crate :: ghidra_struct ! (EspLightPointOrDirEntry , repr (C) , "Size 0x20" , 0x20usize , [
+        pub position_or_dir : [f32 ; 3] = 0x0,
+        pub outer_or_signed_range : f32 = 0xc,
+        pub color_rgb : [f32 ; 3] = 0x10,
+        pub inv_falloff : f32 = 0x1c,
+    ] , impls (IsEspLightPointOrDirEntryChildClass));
+    crate :: ghidra_struct ! (EspLightSpotEntry , repr (C) , "Size 0x40" , 0x40usize , [
+        pub position : [f32 ; 3] = 0x0,
+        pub cos_outer_signed : f32 = 0xc,
+        pub color_rgb : [f32 ; 3] = 0x10,
+        pub inv_falloff : f32 = 0x1c,
+        pub direction : [f32 ; 3] = 0x20,
+        pub one_pad : f32 = 0x2c,
+        pub range_param_0 : f32 = 0x30,
+        pub range_param_1 : f32 = 0x34,
+        pub pad_0x38 : f32 = 0x38,
+        pub pad_0x3c : f32 = 0x3c,
+    ] , impls (IsEspLightSpotEntryChildClass));
     crate :: ghidra_struct ! (EspListThread , repr (C) , "Size 0x200" , 0x200usize , [
         pub head_ptr : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0x0,
         pub layers : [* mut crate :: bindings :: Effect :: EspRenderLinkNode ; 18] = 0x8,
-        pad offset_for_move_cursor : [u8 ; 8] ; pub move_cursor : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0xa0,
+        pub field_0x98 : u64 = 0x98,
+        pub move_cursor : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0xa0,
         pub pending : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0xa8,
-        pad offset_for_keep_compute_list : [u8 ; 8] ; pub keep_compute_list : i32 = 0xb8,
+        pub field_0xb0 : u32 = 0xb0,
+        pub field_0xb4 : i32 = 0xb4,
+        pub keep_compute_list : i32 = 0xb8,
         pad offset_for_render_link_cursor : [u8 ; 4] ; pub render_link_cursor : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0xc0,
         pub frame_counter : i32 = 0xc8,
         pad offset_for_spawned : [u8 ; 4] ; pub spawned : * mut * mut crate :: bindings :: Effect :: cEspBase = 0xd0,
@@ -64105,6 +64565,19 @@ pub mod Effect {
             &mut self.active_emt_est_count
         }
     }
+    crate :: ghidra_struct ! (EspLocalFieldItem , repr (C) , "Size 0xf0" , 0xf0usize , [
+        pub unk_0x00 : [u8 ; 208] = 0x0,
+        pub mask_bit : u32 = 0xd0,
+        pub pad_0xd4 : u32 = 0xd4,
+        pub cb_params : * mut () = 0xd8,
+        pub unk_0xe0 : u64 = 0xe0,
+        pub vf_dep : * mut crate :: bindings :: Hw :: EffectVectorFieldDep = 0xe8,
+    ] , impls (IsEspLocalFieldItemChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspLocalFieldOwner , repr (C) , "Size 0x68" , 0x68usize , [
+        pub unk_0x00 : [u8 ; 88] = 0x0,
+        pub field_list_head : * mut crate :: bindings :: Effect :: cEspListNode = 0x58,
+        pub field_list_sentinel : * mut crate :: bindings :: Effect :: cEspListNode = 0x60,
+    ] , impls (IsEspLocalFieldOwnerChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspLocalSpace , repr (C) , "Size 0x50" , 0x50usize , [
         pub matrix : crate :: bindings :: Math :: Matrix4x4f = 0x0,
         pub parts_no : i16 = 0x40,
@@ -64140,8 +64613,8 @@ pub mod Effect {
         pub active_esp_count : i32 = 0x1f30,
         pad offset_for_esp_entries_array : [u8 ; 4] ; pub esp_entries_array : * mut crate :: bindings :: Effect :: EspEntry = 0x1f38,
         pub max_esp_entries : i32 = 0x1f40,
-        pad offset_for_crit2 : [u8 ; 4] ; pub crit2 : crate :: bindings :: LPCRITICAL_SECTION = 0x1f48,
-        pad offset_for_crit2_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () { panic ! ("underflow EspManager offset_for_crit2_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () })] ; pub crit2_initialized : crate :: bindings :: BOOL = 0x1f70,
+        pad offset_for_crit2 : [u8 ; 4] ; pub crit2 : crate :: bindings :: CRITICAL_SECTION = 0x1f48,
+        pad offset_for_crit2_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow EspManager offset_for_crit2_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub crit2_initialized : crate :: bindings :: BOOL = 0x1f70,
         pad offset_for_sub_mgr_owner : [u8 ; 4] ; pub sub_mgr_owner : * mut () = 0x1f78,
         pub sub_mgr_node_pool : * mut () = 0x1f80,
         pub sub_mgr_node_capacity : u64 = 0x1f88,
@@ -64163,9 +64636,10 @@ pub mod Effect {
         pub active_render_node_count : i32 = 0x2038,
         pub unk_0x203c : i32 = 0x203c,
         pub unk_ptr_0x2040 : * mut () = 0x2040,
-        pad offset_for_float_0x204c : [u8 ; 4] ; pub float_0x204c : f32 = 0x204c,
-        pub crit : crate :: bindings :: LPCRITICAL_SECTION = 0x2050,
-        pad offset_for_locked : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () { panic ! ("underflow EspManager offset_for_locked 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: LPCRITICAL_SECTION > () })] ; pub locked : i32 = 0x2078,
+        pub is_clearing_sub_mgrs : i32 = 0x2048,
+        pub float_0x204c : f32 = 0x204c,
+        pub crit : crate :: bindings :: CRITICAL_SECTION = 0x2050,
+        pad offset_for_locked : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow EspManager offset_for_locked 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub locked : i32 = 0x2078,
         pad offset_for_frame_tick_state : [u8 ; 4] ; pub frame_tick_state : i32 = 0x2080,
         pub dynamic_vfx_spawn_counter : i32 = 0x2084,
         pub render_cmd_count : i32 = 0x2088,
@@ -64372,6 +64846,10 @@ pub mod Effect {
         pub hook_storage : * mut () = 0x18,
         pub state : i32 = 0x20,
     ] , padend endoffset : [u8 ; 4] , impls (IsEspMeshDrawHookSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspMeshDrawListNode , repr (C) , "Size 0x10" , 0x10usize , [
+        pub m_pEmitterOrWork : * mut () = 0x0,
+        pub m_pNext : * mut crate :: bindings :: Effect :: EspMeshDrawListNode = 0x8,
+    ] , impls (IsEspMeshDrawListNodeChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspModelDrawParam , repr (C) , "Size 0x38" , 0x38usize , [
         pub use_cast_shadow : u32 = 0x0,
         pub enable_cull : u32 = 0x4,
@@ -64412,6 +64890,12 @@ pub mod Effect {
         pub m_iTangentZ : i8 = 0xe,
         pub m_uTangentW : u8 = 0xf,
     ] , impls (IsEspNormalTangentVertexChildClass));
+    crate :: ghidra_struct ! (EspPool30 , repr (C) , "Size 0x18" , 0x18usize , [
+        pub storage : * mut () = 0x0,
+        pub free_stack : * mut * mut () = 0x8,
+        pub count : i32 = 0x10,
+        pub top : i32 = 0x14,
+    ] , impls (IsEspPool30ChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspPostFxWork , repr (C) , "Size 0x20" , 0x20usize , [
         pub shader_program : * mut () = 0x0,
         pub constant_buffer : * mut () = 0x8,
@@ -64429,6 +64913,21 @@ pub mod Effect {
         pub m_uPad : u32 = 0x4,
         pub m_pfnCreate : crate :: bindings :: func_ptr :: FD_EspPrimitiveFactory_Create = 0x8,
     ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_EspPrimitiveFactory_Create > ()] , impls (IsEspPrimitiveFactoryEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspPrimitiveInitConfig , repr (C) , "Size 0x48" , 0x48usize , [
+        pub effect_global_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x0,
+        pub eff_ui_buffer_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x8,
+        pub graphic_gpu_rw_buffer_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x10,
+        pub geom_vertex_pool_bytes : u64 = 0x18,
+        pub geom_index_pool_bytes : u64 = 0x20,
+        pub geom_vertex_buffer_count : u32 = 0x28,
+        pub geom_index_buffer_count : u32 = 0x2c,
+        pub sequential_index_count : u16 = 0x30,
+        pub quad_index_count : u16 = 0x32,
+        pub particle_random_vb_count : u16 = 0x34,
+        pub pad_0x36 : u16 = 0x36,
+        pub factory_table : * mut crate :: bindings :: Effect :: EspPrimitiveFactoryEntry = 0x38,
+        pub factory_count : u64 = 0x40,
+    ] , impls (IsEspPrimitiveInitConfigChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspPrimitiveVertex , repr (C) , "Size 0x10" , 0x10usize , [
         pub m_aHalfPosition : [u16 ; 4] = 0x0,
         pub m_aHalfTexCoord0 : [u16 ; 2] = 0x8,
@@ -64683,7 +65182,8 @@ pub mod Effect {
         pub m_VertexBuffers : [crate :: bindings :: Hw :: Graphics :: cVertexBufferHandle ; 4] = 0x30,
         pub m_pScratchVertices : [* mut () ; 4] = 0x70,
         pub m_IndexBuffer : crate :: bindings :: Hw :: Graphics :: cIndexBufferHandle = 0x90,
-    ] , padend endoffset : [u8 ; 16] , impls (IsEspPrimitiveWorkEpbChildClass , deref base : crate :: bindings :: Effect :: EspPrimitiveWorkBase) , owner _engine_owned);
+        pad offset_for_m_nTriangleCount : [u8 ; 8] ; pub m_nTriangleCount : u32 = 0xa8,
+    ] , padend endoffset : [u8 ; 4] , impls (IsEspPrimitiveWorkEpbChildClass , deref base : crate :: bindings :: Effect :: EspPrimitiveWorkBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_EspPrimitiveWorkEpb: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -64839,6 +65339,70 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "EspPrimitiveWorkTruncatedCone";
         const CLASS_ORDER: Option<(u32, u32)> = Some((192u32, 192u32));
     }
+    crate :: ghidra_struct ! (EspProjectionConstants , repr (C) , "Size 0x60" , 0x60usize , [
+        pad offset_for_world_pivot_pos : [u8 ; 32] ; pub world_pivot_pos : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub axis_z_and_inv_rate : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub uv_offset : crate :: bindings :: Math :: cVec4 = 0x40,
+        pub uv_scale : crate :: bindings :: Math :: cVec4 = 0x50,
+    ] , impls (IsEspProjectionConstantsChildClass));
+    crate :: ghidra_struct ! (EspPsConstants , repr (C) , "Size 0x70" , 0x70usize , [
+        pad offset_for_fog_rgb : [u8 ; 48] ; pub fog_rgb : [f32 ; 3] = 0x30,
+        pub cube_rate : f32 = 0x3c,
+        pub tex_flag_bit_4 : f32 = 0x40,
+        pub shadow_rate : f32 = 0x44,
+        pub tangent_fresnel_rate : f32 = 0x48,
+        pub keep_13_flag : f32 = 0x4c,
+        pub tex_flag_bit_10 : f32 = 0x50,
+        pub smooth_alpha_curve_min : f32 = 0x54,
+        pub smooth_alpha_curve_max : f32 = 0x58,
+        pub part_flag1_bit_28 : f32 = 0x5c,
+        pub shader_var_bit_17 : f32 = 0x60,
+        pub reserved_0x64 : f32 = 0x64,
+        pub runtime_flag_bit_9 : f32 = 0x68,
+        pub reserved_0x6c : f32 = 0x6c,
+    ] , impls (IsEspPsConstantsChildClass));
+    crate :: ghidra_struct ! (EspQueuedCommandList , repr (C) , "Size 0x78" , 0x78usize , [
+        pub lock : crate :: bindings :: CRITICAL_SECTION = 0x0,
+        pad offset_for_lock_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow EspQueuedCommandList offset_for_lock_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub lock_initialized : i32 = 0x28,
+        pub pad_0x2c : u32 = 0x2c,
+        pub owner : * mut () = 0x30,
+        pub node_pool : * mut crate :: bindings :: Effect :: cEspListNode = 0x38,
+        pub node_capacity : u64 = 0x40,
+        pub active_count : u64 = 0x48,
+        pub free_head : * mut crate :: bindings :: Effect :: cEspListNode = 0x50,
+        pub active_head : * mut crate :: bindings :: Effect :: cEspListNode = 0x58,
+        pub sentinel_node : * mut crate :: bindings :: Effect :: cEspListNode = 0x60,
+        pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x68,
+        pub sys_work_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x70,
+    ] , impls (IsEspQueuedCommandListChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspRenderBlock , repr (C) , "Size 0xf0" , 0xf0usize , [
+        pub view_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+        pub inv_view_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x40,
+        pub proj_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x80,
+        pub param_0xc0 : f32 = 0xc0,
+        pub param_0xc4 : f32 = 0xc4,
+        pub param_0xc8 : f32 = 0xc8,
+        pub flags : u32 = 0xcc,
+        pub vector_field_flag : i32 = 0xd0,
+        pub retire_age : u32 = 0xd4,
+        pub constant_buffer : * mut () = 0xd8,
+        pub cb_owned : u32 = 0xe0,
+        pub pad_0xe4 : u32 = 0xe4,
+        pub resource_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0xe8,
+    ] , impls (IsEspRenderBlockChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspRenderBlockList , repr (C) , "Size 0x78" , 0x78usize , [
+        pub crit : crate :: bindings :: CRITICAL_SECTION = 0x0,
+        pad offset_for_crit_initialized : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () { panic ! ("underflow EspRenderBlockList offset_for_crit_initialized 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: CRITICAL_SECTION > () })] ; pub crit_initialized : i32 = 0x28,
+        pad offset_for_owner : [u8 ; 4] ; pub owner : * mut () = 0x30,
+        pub node_pool : * mut () = 0x38,
+        pub node_capacity : u64 = 0x40,
+        pub active_count : u64 = 0x48,
+        pub free_head : * mut () = 0x50,
+        pub active_head : * mut () = 0x58,
+        pub sentinel_node : * mut () = 0x60,
+        pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x68,
+        pub unk_ptr : * mut () = 0x70,
+    ] , impls (IsEspRenderBlockListChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspRenderLinkNode , repr (C) , "Size 0x28" , 0x28usize , [
         pub esp : * mut crate :: bindings :: Effect :: cEspBase = 0x0,
         pub next : * mut crate :: bindings :: Effect :: EspRenderLinkNode = 0x8,
@@ -64860,6 +65424,9 @@ pub mod Effect {
         pub vs_const_vec_count : i32 = 0x20,
         pub ps_const_vec_count : i32 = 0x24,
     ] , impls (IsEspShaderBufferInitParamsChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderBufferMapInfo , repr (C) , "Size 0x110" , 0x110usize , [
+        pad offset_for_ps_cb_ptr : [u8 ; 184] ; pub ps_cb_ptr : * mut () = 0xb8,
+    ] , padend endoffset : [u8 ; 80] , impls (IsEspShaderBufferMapInfoChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspShaderBufferProgramDesc , repr (C) , "Size 0x28" , 0x28usize , [
         pub mode : u32 = 0x0,
         pad offset_for_record : [u8 ; 4] ; pub record : * mut crate :: bindings :: Effect :: Est :: EstRecord = 0x8,
@@ -64875,9 +65442,104 @@ pub mod Effect {
         pub count : u32 = 0x8,
         pub value : u32 = 0xc,
     ] , impls (IsEspShaderConstWriteChildClass));
+    crate :: ghidra_struct ! (EspShaderPsBucket , repr (C) , "Size 0x18" , 0x18usize , [
+        pub reserved_0x00 : u64 = 0x0,
+        pub entries : * mut crate :: bindings :: Effect :: EspShaderPsEntry = 0x8,
+        pub count : i32 = 0x10,
+        pub pad_0x14 : i32 = 0x14,
+    ] , impls (IsEspShaderPsBucketChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderPsEntry , repr (C) , "Size 0x28" , 0x28usize , [
+        pub flags_key : u32 = 0x0,
+        pub pad_0x04 : u32 = 0x4,
+        pub ps_handle : [u8 ; 16] = 0x8,
+        pub vs_key : u32 = 0x18,
+        pub pad_0x1c : u32 = 0x1c,
+        pub unk_0x20 : u64 = 0x20,
+    ] , impls (IsEspShaderPsEntryChildClass));
+    crate :: ghidra_struct ! (EspShaderTable0 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub vs_categories : * mut crate :: bindings :: Effect :: EspShaderVsCatBucket = 0x0,
+        pub ps_buckets : * mut crate :: bindings :: Effect :: EspShaderPsBucket = 0x8,
+    ] , impls (IsEspShaderTable0ChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderTable1 , repr (C) , "Size 0x30" , 0x30usize , [
+        pub m_pVertexShaders : * mut crate :: bindings :: Hw :: Graphics :: cShaderHandle = 0x0,
+        pub m_pPixelShaders : * mut crate :: bindings :: Hw :: Graphics :: cOwningResourceSlot = 0x8,
+        pub m_pVertexShaderBlobs : * mut * mut () = 0x10,
+        pub m_pPixelShaderBlobs : * mut * mut () = 0x18,
+        pub m_pShaderNameTable : * mut () = 0x20,
+        pub m_uCount : u32 = 0x28,
+        pub _pad_0x2c : crate :: bindings :: undefined4 = 0x2c,
+    ] , impls (IsEspShaderTable1ChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl EspShaderTable1 {
+        #[deprecated(note = "renamed to m_pVertexShaders")]
+        pub fn vs_handles(&self) -> &*mut crate::bindings::Hw::Graphics::cShaderHandle {
+            &self.m_pVertexShaders
+        }
+        #[deprecated(note = "renamed to m_pVertexShaders")]
+        pub fn vs_handles_mut(&mut self) -> &mut *mut crate::bindings::Hw::Graphics::cShaderHandle {
+            &mut self.m_pVertexShaders
+        }
+        #[deprecated(note = "renamed to m_pPixelShaders")]
+        pub fn ps_handles(&self) -> &*mut crate::bindings::Hw::Graphics::cOwningResourceSlot {
+            &self.m_pPixelShaders
+        }
+        #[deprecated(note = "renamed to m_pPixelShaders")]
+        pub fn ps_handles_mut(
+            &mut self,
+        ) -> &mut *mut crate::bindings::Hw::Graphics::cOwningResourceSlot {
+            &mut self.m_pPixelShaders
+        }
+        #[deprecated(note = "renamed to m_pVertexShaderBlobs")]
+        pub fn input_layouts(&self) -> &*mut *mut () {
+            &self.m_pVertexShaderBlobs
+        }
+        #[deprecated(note = "renamed to m_pVertexShaderBlobs")]
+        pub fn input_layouts_mut(&mut self) -> &mut *mut *mut () {
+            &mut self.m_pVertexShaderBlobs
+        }
+        #[deprecated(note = "renamed to m_pPixelShaderBlobs")]
+        pub fn alt_input_layouts(&self) -> &*mut *mut () {
+            &self.m_pPixelShaderBlobs
+        }
+        #[deprecated(note = "renamed to m_pPixelShaderBlobs")]
+        pub fn alt_input_layouts_mut(&mut self) -> &mut *mut *mut () {
+            &mut self.m_pPixelShaderBlobs
+        }
+        #[deprecated(note = "renamed to m_pShaderNameTable")]
+        pub fn draw_kind_records(&self) -> &*mut () {
+            &self.m_pShaderNameTable
+        }
+        #[deprecated(note = "renamed to m_pShaderNameTable")]
+        pub fn draw_kind_records_mut(&mut self) -> &mut *mut () {
+            &mut self.m_pShaderNameTable
+        }
+        #[deprecated(note = "renamed to m_uCount")]
+        pub fn draw_kind_count(&self) -> &u32 {
+            &self.m_uCount
+        }
+        #[deprecated(note = "renamed to m_uCount")]
+        pub fn draw_kind_count_mut(&mut self) -> &mut u32 {
+            &mut self.m_uCount
+        }
+        #[deprecated(note = "renamed to _pad_0x2c")]
+        pub fn pad_0x2c(&self) -> &crate::bindings::undefined4 {
+            &self._pad_0x2c
+        }
+        #[deprecated(note = "renamed to _pad_0x2c")]
+        pub fn pad_0x2c_mut(&mut self) -> &mut crate::bindings::undefined4 {
+            &mut self._pad_0x2c
+        }
+    }
+    crate :: ghidra_struct ! (EspShaderTable1DrawKindRec , repr (C) , "Size 0x30" , 0x30usize , [
+        pub unk_0x00 : u64 = 0x0,
+        pub vs_const_vec_count : u16 = 0x8,
+        pub ps_const_vec_count : u16 = 0xa,
+        pub unk_0x0c : [u8 ; 36] = 0xc,
+    ] , impls (IsEspShaderTable1DrawKindRecChildClass));
     crate :: ghidra_struct ! (EspShaderTable2 , repr (C) , "Size 0x148" , 0x148usize , [
         pub m_pNodeFreeHead : * mut crate :: bindings :: Effect :: EffectObjectPoolSlot = 0x0,
-        pad offset_for_m_nNodeFreeCount : [u8 ; 8] ; pub m_nNodeFreeCount : i32 = 0x10,
+        pub m_uNodeFreeTag : u64 = 0x8,
+        pub m_nNodeFreeCount : i32 = 0x10,
         pad offset_for_m_pNodes : [u8 ; 12] ; pub m_pNodes : * mut crate :: bindings :: Effect :: EffectObjectPoolSlot = 0x20,
         pub m_pPayloads : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x28,
         pub m_nPayloadStride : i64 = 0x30,
@@ -64885,20 +65547,50 @@ pub mod Effect {
         pub m_nCapacity : u32 = 0x40,
         pad offset_for_m_pCbSlotVector : [u8 ; 12] ; pub m_pCbSlotVector : * mut () = 0x50,
         pad offset_for_m_pCbSlotFreeHead : [u8 ; 8] ; pub m_pCbSlotFreeHead : * mut () = 0x60,
-        pad offset_for_m_nCbSlotFreeCount : [u8 ; 8] ; pub m_nCbSlotFreeCount : i32 = 0x70,
+        pub m_uCbSlotFreeTag : u64 = 0x68,
+        pub m_nCbSlotFreeCount : i32 = 0x70,
         pad offset_for_m_buffers : [u8 ; 12] ; pub m_buffers : [crate :: bindings :: Effect :: cStructuredBufferHandle ; 6] = 0x80,
         pad offset_for_m_pCurrentBuffers : [u8 ; (const { if 144usize < std :: mem :: size_of :: < [crate :: bindings :: Effect :: cStructuredBufferHandle ; 6] > () { panic ! ("underflow EspShaderTable2 offset_for_m_pCurrentBuffers 144") ; } 144usize - std :: mem :: size_of :: < [crate :: bindings :: Effect :: cStructuredBufferHandle ; 6] > () })] ; pub m_pCurrentBuffers : [* mut () ; 6] = 0x110,
         pub m_bBuffersAcquired : i32 = 0x140,
     ] , padend endoffset : [u8 ; 4] , impls (IsEspShaderTable2ChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderVsCatBucket , repr (C) , "Size 0x18" , 0x18usize , [
+        pub reserved_0x00 : u64 = 0x0,
+        pub variations : * mut crate :: bindings :: Effect :: EspShaderVsVarBucket = 0x8,
+        pub count : i32 = 0x10,
+        pub pad_0x14 : i32 = 0x14,
+    ] , impls (IsEspShaderVsCatBucketChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderVsEntry , repr (C) , "Size 0x38" , 0x38usize , [
+        pub vs_key : u32 = 0x0,
+        pub pad_0x04 : u32 = 0x4,
+        pub vs_handle : [u8 ; 16] = 0x8,
+        pub input_layout : * mut () = 0x18,
+        pub alt_input_layout : * mut () = 0x20,
+        pub extra_flags : u32 = 0x28,
+        pub pad_0x2c : u32 = 0x2c,
+        pub unk_0x30 : u64 = 0x30,
+    ] , impls (IsEspShaderVsEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspShaderVsVarBucket , repr (C) , "Size 0x18" , 0x18usize , [
+        pub variation_key : u32 = 0x0,
+        pub pad_0x04 : u32 = 0x4,
+        pub entries : * mut crate :: bindings :: Effect :: EspShaderVsEntry = 0x8,
+        pub count : i32 = 0x10,
+        pub pad_0x14 : i32 = 0x14,
+    ] , impls (IsEspShaderVsVarBucketChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspSinAnimation , repr (C) , "Size 0x58" , 0x58usize , [
-        pad offset_for_x : [u8 ; 4] ; pub x : crate :: bindings :: Effect :: EspSinAxis = 0x4,
+        pub flag : u32 = 0x0,
+        pub x : crate :: bindings :: Effect :: EspSinAxis = 0x4,
         pad offset_for_y : [u8 ; (const { if 28usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAxis > () { panic ! ("underflow EspSinAnimation offset_for_y 28") ; } 28usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAxis > () })] ; pub y : crate :: bindings :: Effect :: EspSinAxis = 0x20,
         pad offset_for_z : [u8 ; (const { if 28usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAxis > () { panic ! ("underflow EspSinAnimation offset_for_z 28") ; } 28usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAxis > () })] ; pub z : crate :: bindings :: Effect :: EspSinAxis = 0x3c,
     ] , padend endoffset : [u8 ; (28usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAxis > ()] , impls (IsEspSinAnimationChildClass));
     crate :: ghidra_struct ! (EspSinAxis , repr (C) , "Size 0x1c" , 0x1cusize , [
         pub phase : f32 = 0x0,
-        pad offset_for_amplitude : [u8 ; 12] ; pub amplitude : f32 = 0x10,
-    ] , padend endoffset : [u8 ; 8] , impls (IsEspSinAxisChildClass));
+        pub prev_phase : f32 = 0x4,
+        pub phase_vel : f32 = 0x8,
+        pub phase_acc : f32 = 0xc,
+        pub amplitude : f32 = 0x10,
+        pub amp_vel : f32 = 0x14,
+        pub amp_damp : f32 = 0x18,
+    ] , impls (IsEspSinAxisChildClass));
     crate :: ghidra_struct ! (EspSizeAnimKey , repr (C) , "Size 0x10" , 0x10usize , [
         pub key_time : f32 = 0x0,
         pub start_x : f32 = 0x4,
@@ -64910,10 +65602,91 @@ pub mod Effect {
         pub count : i32 = 0x10,
         pub top : i32 = 0x14,
     ] , impls (IsEspSlotPoolChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspStripDrawBatch , repr (C) , "Size 0xf8" , 0xf8usize , [
+        pad offset_for_m_pDrawCallback : [u8 ; 16] ; pub m_pDrawCallback : * mut () = 0x10,
+        pad offset_for_m_uSubType : [u8 ; 10] ; pub m_uSubType : u8 = 0x22,
+        pad offset_for_m_pShaderBuffer : [u8 ; 5] ; pub m_pShaderBuffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x28,
+        pub m_pShaderProgram : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x30,
+        pub m_pBuffer38 : * mut () = 0x38,
+        pub m_pBuffer40 : * mut () = 0x40,
+        pad offset_for_m_uFlags : [u8 ; 4] ; pub m_uFlags : u32 = 0x4c,
+        pub m_pTexture0 : * mut () = 0x50,
+        pub m_pTexture2 : * mut () = 0x58,
+        pub m_pTexture4 : * mut () = 0x60,
+        pub m_pTexture1 : * mut () = 0x68,
+        pub m_pTexture3 : * mut () = 0x70,
+        pub m_pTexture5 : * mut () = 0x78,
+        pub m_pBuffer80 : * mut () = 0x80,
+        pub m_pDepthStencilOverride : * mut () = 0x88,
+        pub m_uSampler01Idx : u8 = 0x90,
+        pub m_uSampler23Idx : u8 = 0x91,
+        pub m_uSampler45Idx : u8 = 0x92,
+        pub m_uBlendStateIdx : u8 = 0x93,
+        pub m_uRasterStateIdx : u8 = 0x94,
+        pub m_uDepthStateIdx : u8 = 0x95,
+        pub m_uBatchType : u8 = 0x96,
+        pad offset_for_m_uDrawHandlerType : [u8 ; 1] ; pub m_uDrawHandlerType : u8 = 0x98,
+        pub m_uFlipFlags : u8 = 0x99,
+        pad offset_for_m_pWorkData : [u8 ; 6] ; pub m_pWorkData : * mut () = 0xa0,
+        pad offset_for_stream0 : [u8 ; 8] ; pub stream0 : crate :: bindings :: Effect :: EspVertexStreamSlot = 0xb0,
+        pub stream1 : crate :: bindings :: Effect :: EspVertexStreamSlot = 0xc0,
+        pub stream2 : crate :: bindings :: Effect :: EspVertexStreamSlot = 0xd0,
+        pub stream3 : crate :: bindings :: Effect :: EspVertexStreamSlot = 0xe0,
+        pub field_0xf0 : i32 = 0xf0,
+    ] , padend endoffset : [u8 ; 4] , impls (IsEspStripDrawBatchChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspStructuredBufferDesc , repr (C) , "Size 0x28" , 0x28usize , [
+        pub m_eViewKind : u32 = 0x0,
+        pub m_nExtraViewFlags : u32 = 0x4,
+        pub m_eStagingMode : i32 = 0x8,
+        pub m_nElementStride : u32 = 0xc,
+        pub m_nElementCount : u32 = 0x10,
+        pub m_uKind : u32 = 0x14,
+        pub m_nCpuCopyAlignment : u64 = 0x18,
+        pub m_pOwnerHeap : * mut () = 0x20,
+    ] , impls (IsEspStructuredBufferDescChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspTarget , repr (C) , "Size 0x20" , 0x20usize , [
         pub entity : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x0,
-        pad offset_for_transform : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow EspTarget offset_for_transform 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub transform : * mut crate :: bindings :: cModel :: ModelTransform = 0x10,
-    ] , padend endoffset : [u8 ; 8] , impls (IsEspTargetChildClass) , owner _engine_owned);
+        pad offset_for_attach_slot_transform : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow EspTarget offset_for_attach_slot_transform 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub attach_slot_transform : * mut crate :: bindings :: cModel :: ModelTransform = 0x8,
+        pub transform : * mut crate :: bindings :: cModel :: ModelTransform = 0x10,
+        pub parent_esp : * mut crate :: bindings :: Effect :: cEspBase = 0x18,
+    ] , impls (IsEspTargetChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspTextureSlot , repr (C) , "Size 0x78" , 0x78usize , [
+        pub header_0x00 : [u8 ; 32] = 0x0,
+        pub record : crate :: bindings :: Effect :: Est :: EstRecord = 0x20,
+        pad offset_for_color_tex_link : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: Est :: EstRecord > () { panic ! ("underflow EspTextureSlot offset_for_color_tex_link 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: Est :: EstRecord > () })] ; pub color_tex_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x38,
+        pub mask_tex_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x40,
+        pub color_tex : * mut () = 0x48,
+        pub mask_tex : * mut () = 0x50,
+        pub shader_buffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x58,
+        pub shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x60,
+        pub shader_id : u32 = 0x68,
+        pub pad_0x6c : u32 = 0x6c,
+        pub owner : * mut crate :: bindings :: Effect :: cEsp = 0x70,
+    ] , impls (IsEspTextureSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspTrailState , repr (C) , "Size 0x5c" , 0x5cusize , [
+        pub trail_count : u32 = 0x0,
+        pub trail_step : u32 = 0x4,
+        pub trail_buf : * mut () = 0x8,
+        pub trail_max_count : u32 = 0x10,
+        pub trail_time : f32 = 0x14,
+        pub trail_time_prev : f32 = 0x18,
+        pub trail_rate : f32 = 0x1c,
+        pub trail_frame_index : f32 = 0x20,
+        pub trail_phase : f32 = 0x24,
+        pub trail_uv_scale_u : f32 = 0x28,
+        pub trail_uv_scale_v : f32 = 0x2c,
+        pub trail_max_segment_len : f32 = 0x30,
+        pub trail_flag_bit0 : u32 = 0x34,
+        pub trail_flag_bit1 : u32 = 0x38,
+        pub trail_uv_u : f32 = 0x3c,
+        pub trail_uv_v : f32 = 0x40,
+        pub trail_mode_a : i32 = 0x44,
+        pub trail_uv_speed_u : f32 = 0x48,
+        pub trail_uv_speed_v : f32 = 0x4c,
+        pub trail_mode_b : i32 = 0x50,
+        pub trail_uv_speed_decay : f32 = 0x54,
+        pub trail_uv_decay_start_frame : f32 = 0x58,
+    ] , impls (IsEspTrailStateChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspTransformOut , repr (C) , "Size 0x18" , 0x18usize , [
         pub out_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x0,
         pub cull_point : * mut crate :: bindings :: Hw :: cVec3 = 0x8,
@@ -64943,24 +65716,52 @@ pub mod Effect {
         pub displacement : * mut crate :: bindings :: Hw :: cVec3 = 0x20,
         pub global_wind : * mut crate :: bindings :: Math :: cVec4 = 0x28,
         pub wind_zone_count : u32 = 0x30,
-        pad offset_for_controller : [u8 ; 4] ; pub controller : * mut crate :: bindings :: Effect :: ControllerBase = 0x38,
+        pad offset_for_controller : [u8 ; 4] ; pub controller : * mut crate :: bindings :: Effect :: ControllerNormalImpl = 0x38,
         pub time_scale : f32 = 0x40,
         pub time_rate : f32 = 0x44,
         pub game_speed : f32 = 0x48,
         pad offset_for_wind_hit_color : [u8 ; 4] ; pub wind_hit_color : crate :: bindings :: Math :: cVec4 = 0x50,
         pub wind_hit_scale : crate :: bindings :: Hw :: cVec3Unaligned = 0x60,
         pad offset_for_wind_hit_time : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow EspUpdateContext offset_for_wind_hit_time 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub wind_hit_time : f32 = 0x6c,
-        pad offset_for_release_time : [u8 ; 4] ; pub release_time : i16 = 0x74,
+        pub unk_0x70 : u32 = 0x70,
+        pub release_time : i16 = 0x74,
         pub ushort_0x76 : u16 = 0x76,
         pub event_time : f32 = 0x78,
         pub event_time_prev : f32 = 0x7c,
         pub record_index : u16 = 0x80,
         pub vanish_start_time : u8 = 0x82,
         pub vanish_delete_time : u8 = 0x83,
-        pad offset_for_shader_buffer : [u8 ; 4] ; pub shader_buffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x88,
+        pad offset_for_cull_slot : [u8 ; 1] ; pub cull_slot : u8 = 0x85,
+        pad offset_for_shader_buffer : [u8 ; 2] ; pub shader_buffer : * mut crate :: bindings :: Effect :: ShaderBufferBase = 0x88,
         pub shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x90,
         pub aspect_corrected : i32 = 0x98,
     ] , padend endoffset : [u8 ; 20] , impls (IsEspUpdateContextChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspUpdateWrap , repr (C) , "Size 0x18" , 0x18usize , [
+        pub shell_mesh_work_buf : * mut () = 0x0,
+        pub update_ctx : * mut crate :: bindings :: Effect :: EspUpdateContext = 0x8,
+        pub esp_mgr : * mut crate :: bindings :: Effect :: EspManager = 0x10,
+    ] , impls (IsEspUpdateWrapChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspVectorFieldOwner , repr (C) , "Size 0xd8" , 0xd8usize , [
+        pub unk_0x00 : [u8 ; 208] = 0x0,
+        pub vf_dep : * mut crate :: bindings :: Hw :: EffectVectorFieldDep = 0xd0,
+    ] , impls (IsEspVectorFieldOwnerChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspVertexLayoutInner , repr (C) , "Size 0x28" , 0x28usize , [
+        pad offset_for_stream_strides : [u8 ; 8] ; pub stream_strides : [u32 ; 8] = 0x8,
+    ] , impls (IsEspVertexLayoutInnerChildClass));
+    crate :: ghidra_struct ! (EspVertexStreamSlot , repr (C) , "Size 0x10" , 0x10usize , [
+        pub buffer_obj : * mut () = 0x0,
+        pub is_owned : i32 = 0x8,
+    ] , padend endoffset : [u8 ; 4] , impls (IsEspVertexStreamSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EspVsConstants , repr (C) , "Size 0xa0" , 0xa0usize , [
+        pub world_3x4_transposed : [f32 ; 12] = 0x0,
+        pub rgba : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub uv_offset : crate :: bindings :: Math :: cVec4 = 0x40,
+        pub uv_scale : crate :: bindings :: Math :: cVec4 = 0x50,
+        pub normal_uv : crate :: bindings :: Math :: cVec4 = 0x60,
+        pub frame_blend : crate :: bindings :: Math :: cVec4 = 0x70,
+        pub pattern_phase : crate :: bindings :: Math :: cVec4 = 0x80,
+        pub pos_and_shadow_rate : crate :: bindings :: Math :: cVec4 = 0x90,
+    ] , impls (IsEspVsConstantsChildClass));
     crate :: ghidra_struct ! (EspWindZone , repr (C) , "Size 0x70" , 0x70usize , [
         pub flags : u32 = 0x0,
         pad offset_for_params : [u8 ; 12] ; pub params : crate :: bindings :: Effect :: EspWindZoneParams = 0x10,
@@ -64968,7 +65769,9 @@ pub mod Effect {
     crate :: ghidra_struct ! (EspWindZoneList , repr (C) , "Size 0x1c30" , 0x1c30usize , [
         pub half_a : [crate :: bindings :: Effect :: EspWindZone ; 32] = 0x0,
         pub half_b : [crate :: bindings :: Effect :: EspWindZone ; 32] = 0xe00,
-        pad offset_for_write_half : [u8 ; 16] ; pub write_half : * mut crate :: bindings :: Effect :: EspWindZone = 0x1c10,
+        pub reserved_0x1c00 : u64 = 0x1c00,
+        pub reserved_0x1c08 : u64 = 0x1c08,
+        pub write_half : * mut crate :: bindings :: Effect :: EspWindZone = 0x1c10,
         pub read_half : * mut crate :: bindings :: Effect :: EspWindZone = 0x1c18,
         pub write_index : u32 = 0x1c20,
         pub pending_count : u32 = 0x1c24,
@@ -65023,6 +65826,11 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "EspWorkEffectShaderModel";
         const CLASS_ORDER: Option<(u32, u32)> = Some((553u32, 554u32));
     }
+    crate :: ghidra_struct ! (EspWorkPoolSlot , repr (C) , "Size 0xc0" , 0xc0usize , [
+        pub m_pFreeNext : * mut crate :: bindings :: Effect :: EspWorkPoolSlot = 0x0,
+        pub m_pListNode : * mut crate :: bindings :: Effect :: cEspListNode = 0x8,
+        pad offset_for_m_ObjectStorage : [u8 ; 16] ; pub m_ObjectStorage : [u8 ; 160] = 0x20,
+    ] , impls (IsEspWorkPoolSlotChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EspWorkShellParticle , repr (C) , "Size 0xd8" , 0xd8usize , [
         pub attach_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x0,
         pub emitter_basis : crate :: bindings :: Math :: Matrix4x4f = 0x40,
@@ -65046,6 +65854,13 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "EspWorkShellParticle";
         const CLASS_ORDER: Option<(u32, u32)> = Some((555u32, 555u32));
     }
+    crate :: ghidra_struct ! (EspWorkShellParticleWork , repr (C) , "Size 0xa20" , 0xa20usize , [
+        pub base : crate :: bindings :: Effect :: EspWorkShellPolygon = 0x0,
+        pub attach_world_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x8d0,
+        pad offset_for_particle_state : [u8 ; 16] ; pub particle_state : crate :: bindings :: Effect :: EspWorkShellParticle = 0x920,
+        pad offset_for_particle_buffer : [u8 ; (const { if 232usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspWorkShellParticle > () { panic ! ("underflow EspWorkShellParticleWork offset_for_particle_buffer 232") ; } 232usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspWorkShellParticle > () })] ; pub particle_buffer : crate :: bindings :: Hw :: Graphics :: cComputeBufferHandle = 0xa08,
+        pub active_particle_batch : * mut crate :: bindings :: Effect :: cEspDrawBatch = 0xa18,
+    ] , impls (IsEspWorkShellParticleWorkChildClass , deref base : crate :: bindings :: Effect :: EspWorkShellPolygon) , owner _engine_owned);
     crate :: ghidra_struct ! (EspWorkShellPolygon , repr (C) , "Size 0x8d0" , 0x8d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
         pub world_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x7c0,
@@ -65053,8 +65868,10 @@ pub mod Effect {
         pub draw_hook : crate :: bindings :: Effect :: EspMeshDrawHookSlot = 0x840,
         pad offset_for_cb_slot : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspMeshDrawHookSlot > () { panic ! ("underflow EspWorkShellPolygon offset_for_cb_slot 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspMeshDrawHookSlot > () })] ; pub cb_slot : crate :: bindings :: Hw :: Graphics :: cConstantBufferSlot = 0x868,
         pub shader_pass_0 : i32 = 0x878,
-        pad offset_for_shell_flags : [u8 ; 12] ; pub shell_flags : u32 = 0x888,
-        pad offset_for_shell_mesh_work_buf : [u8 ; 12] ; pub shell_mesh_work_buf : * mut () = 0x898,
+        pad offset_for_mesh_visibility_mask : [u8 ; 4] ; pub mesh_visibility_mask : * mut u32 = 0x880,
+        pub shell_flags : u32 = 0x888,
+        pad offset_for_active_draw_batch : [u8 ; 4] ; pub active_draw_batch : * mut crate :: bindings :: Effect :: cEspDrawBatch = 0x890,
+        pub shell_mesh_work_buf : * mut () = 0x898,
         pad offset_for_shell_mesh_work_size : [u8 ; 2] ; pub shell_mesh_work_size : u16 = 0x8a2,
         pub uv_phase_rand_offset : f32 = 0x8a4,
         pub start_gad_time : f32 = 0x8a8,
@@ -65074,9 +65891,13 @@ pub mod Effect {
         const CLASS_NAME: &'static str = "EspWorkShellPolygon";
         const CLASS_ORDER: Option<(u32, u32)> = Some((552u32, 555u32));
     }
+    crate :: ghidra_struct ! (EstInfoTypeEntry , repr (C) , "Size 0x18" , 0x18usize , [
+        pub name : * mut crate :: c_str = 0x0,
+        pub unk_0x08 : [u8 ; 16] = 0x8,
+    ] , impls (IsEstInfoTypeEntryChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (EventEffectSocket , repr (C) , "Size 0x28" , 0x28usize , [
-        pub owner_event : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x0,
-        pad offset_for_socket : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () { panic ! ("underflow EventEffectSocket offset_for_socket 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > () })] ; pub socket : crate :: bindings :: Effect :: ParticleSocket = 0x10,
+        pub owner_event : crate :: bindings :: Event :: DataId = 0x0,
+        pad offset_for_socket : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow EventEffectSocket offset_for_socket 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub socket : crate :: bindings :: Effect :: ParticleSocket = 0x10,
     ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > ()] , impls (IsEventEffectSocketChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (IGeoReleasable , repr (C) , "Size 0x8" , 0x8usize , [
         pub vt : * mut () = 0x0,
@@ -65156,13 +65977,17 @@ pub mod Effect {
         pub hacking : crate :: bindings :: Effect :: GpuBulletRenderer = 0x3a0,
     ] , impls (IsGpuBulletRendererSetChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (OtWorkItem , repr (C) , "Size 0xa8" , 0xa8usize , [
-        pad offset_for_default_fn_0x8 : [u8 ; 8] ; pub default_fn_0x8 : i64 = 0x8,
+        pub next : * mut crate :: bindings :: Effect :: OtWorkItem = 0x0,
+        pub default_fn_0x8 : i64 = 0x8,
         pub renderFn : * mut () = 0x10,
         pad offset_for_priority : [u8 ; 8] ; pub priority : u16 = 0x20,
         pub category : u8 = 0x22,
         pub flags : u8 = 0x23,
-        pad offset_for_p_texture : [u8 ; 44] ; pub p_texture : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x50,
-    ] , padend endoffset : [u8 ; 80] , impls (IsOtWorkItemChildClass) , owner _engine_owned);
+        pad offset_for_p_buffer_38 : [u8 ; 20] ; pub p_buffer_38 : * mut () = 0x38,
+        pub p_buffer_40 : * mut () = 0x40,
+        pad offset_for_p_texture : [u8 ; 8] ; pub p_texture : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x50,
+        pad offset_for_p_work_data : [u8 ; 72] ; pub p_work_data : * mut () = 0xa0,
+    ] , impls (IsOtWorkItemChildClass) , owner _engine_owned);
     #[repr(C)]
     
     
@@ -65172,7 +65997,9 @@ pub mod Effect {
         pub controller: *mut crate::bindings::Effect::ControllerNormalImpl,
         
         pub controller_kind: crate::bindings::Effect::EffectControllerKind,
-        endoffset: [u8; 12],
+        offset_for_unk_0x10: [u8; 4],
+        
+        pub unk_0x10: u64,
         _engine_owned: crate::EngineOwned,
     }
     const _: () = assert!(
@@ -65181,13 +66008,40 @@ pub mod Effect {
     );
     const _: () = assert!(core::mem::offset_of!(ParticleSocket, controller) == 0);
     const _: () = assert!(core::mem::offset_of!(ParticleSocket, controller_kind) == 8);
-    crate :: struct_impls ! (ParticleSocket , IsParticleSocketChildClass , debug [controller , controller_kind]);
+    const _: () = assert!(core::mem::offset_of!(ParticleSocket, unk_0x10) == 16);
+    crate :: struct_impls ! (ParticleSocket , IsParticleSocketChildClass , debug [controller , controller_kind , unk_0x10]);
     crate :: ghidra_struct ! (ReadEffArgs , repr (C) , "Size 0x20" , 0x20usize , [
         pub eff_shader_file_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x0,
         pub em_bg_file_heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x8,
         pub autoshadereff_name : * mut crate :: c_str = 0x10,
         pub shadereff_name : * mut crate :: c_str = 0x18,
     ] , impls (IsReadEffArgsChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ShaderBufferBuf5 , repr (C) , "Size 0x50" , 0x50usize , [
+        pub base : crate :: bindings :: Effect :: ShaderBufferBase = 0x0,
+        pad offset_for_buf5_constants : [u8 ; (const { if 72usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () { panic ! ("underflow ShaderBufferBuf5 offset_for_buf5_constants 72") ; } 72usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () })] ; pub buf5_constants : * mut () = 0x48,
+    ] , impls (IsShaderBufferBuf5ChildClass , deref base : crate :: bindings :: Effect :: ShaderBufferBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (ShaderBufferBuf5Conditional , repr (C) , "Size 0x58" , 0x58usize , [
+        pub base : crate :: bindings :: Effect :: ShaderBufferBase = 0x0,
+        pad offset_for_buf5_constants : [u8 ; (const { if 72usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () { panic ! ("underflow ShaderBufferBuf5Conditional offset_for_buf5_constants 72") ; } 72usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () })] ; pub buf5_constants : * mut () = 0x48,
+        pub use_buf5_constants : i32 = 0x50,
+    ] , padend endoffset : [u8 ; 4] , impls (IsShaderBufferBuf5ConditionalChildClass , deref base : crate :: bindings :: Effect :: ShaderBufferBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (ShaderBufferCustom , repr (C) , "Size 0x68" , 0x68usize , [
+        pub base : crate :: bindings :: Effect :: ShaderBufferBase = 0x0,
+        pad offset_for_custom_vs_constants : [u8 ; (const { if 72usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () { panic ! ("underflow ShaderBufferCustom offset_for_custom_vs_constants 72") ; } 72usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ShaderBufferBase > () })] ; pub custom_vs_constants : * mut () = 0x48,
+        pub custom_ps_constants : * mut () = 0x50,
+        pub custom_vs_const_bytes : i64 = 0x58,
+        pub custom_ps_const_bytes : i64 = 0x60,
+    ] , impls (IsShaderBufferCustomChildClass , deref base : crate :: bindings :: Effect :: ShaderBufferBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ShaderBufferCustom: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ShaderBufferCustom {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ShaderBufferCustom
+        }
+        const CLASS_NAME: &'static str = "Effect::ShaderBufferCustom";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((100u32, 100u32));
+    }
     crate :: ghidra_struct ! (TimeScaleCategory , repr (C) , "Size 0x10" , 0x10usize , [
         pub scale : f32 = 0x0,
         pub local_scale : f32 = 0x4,
@@ -65280,7 +66134,9 @@ pub mod Effect {
         pub next_sibling : * mut crate :: bindings :: Effect :: cEspBase = 0x20,
         pub prev_effect : * mut crate :: bindings :: Effect :: cEspBase = 0x28,
         pub next_effect : * mut crate :: bindings :: Effect :: cEspBase = 0x30,
-        pad offset_for_move_data : [u8 ; 32] ; pub move_data : * mut crate :: bindings :: Effect :: Est :: EffectMoveData = 0x58,
+        pub int_0x38 : i32 = 0x38,
+        pad offset_for_int_0x48 : [u8 ; 12] ; pub int_0x48 : i32 = 0x48,
+        pad offset_for_move_data : [u8 ; 12] ; pub move_data : * mut crate :: bindings :: Effect :: Est :: EffectMoveData = 0x58,
         pub esp_mgr : * mut crate :: bindings :: Effect :: EspManager = 0x60,
         pub work_items : * mut crate :: bindings :: Effect :: OtWorkItem = 0x68,
         pub state_flags : crate :: bindings :: Effect :: EspStateFlags = 0x70,
@@ -65347,7 +66203,9 @@ pub mod Effect {
         pad offset_for_pos_sin_anim : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () { panic ! ("underflow cEspBase offset_for_pos_sin_anim 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () })] ; pub pos_sin_anim : crate :: bindings :: Effect :: EspSinAnimation = 0x370,
         pad offset_for_rot_sin_anim : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () { panic ! ("underflow cEspBase offset_for_rot_sin_anim 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () })] ; pub rot_sin_anim : crate :: bindings :: Effect :: EspSinAnimation = 0x3c8,
         pad offset_for_wind_type : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () { panic ! ("underflow cEspBase offset_for_wind_type 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspSinAnimation > () })] ; pub wind_type : u32 = 0x420,
-        pad offset_for_serial : [u8 ; 20] ; pub serial : i32 = 0x438,
+        pub trigger_state : i32 = 0x424,
+        pub trigger_param : [f32 ; 4] = 0x428,
+        pub serial : i32 = 0x438,
         pub sort_depth : f32 = 0x43c,
         pub update_ctx : crate :: bindings :: Effect :: EspUpdateContext = 0x440,
     ] , impls (IscEspBaseChildClass) , owner _engine_owned);
@@ -65375,7 +66233,8 @@ pub mod Effect {
         pub m_pShaderProgram : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x30,
         pub m_pBuffer38 : * mut () = 0x38,
         pub m_pBuffer40 : * mut () = 0x40,
-        pad offset_for_m_uFlags : [u8 ; 4] ; pub m_uFlags : u32 = 0x4c,
+        pub m_uInstanceCount : u32 = 0x48,
+        pub m_uFlags : u32 = 0x4c,
         pub m_pTexture0 : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x50,
         pub m_pTexture2 : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x58,
         pub m_pTexture4 : * mut crate :: bindings :: Hw :: Graphics :: cTargetTexture = 0x60,
@@ -65393,9 +66252,12 @@ pub mod Effect {
         pub m_uBatchType : u8 = 0x96,
         pad offset_for_m_uDrawHandlerType : [u8 ; 1] ; pub m_uDrawHandlerType : u8 = 0x98,
         pub m_uFlipFlags : u8 = 0x99,
-        pad offset_for_m_pWorkData : [u8 ; 6] ; pub m_pWorkData : * mut () = 0xa0,
+        pub m_uPrimOrItemCount : u16 = 0x9a,
+        pub m_uLayoutSelector : u8 = 0x9c,
+        pad offset_for_m_pWorkData : [u8 ; 3] ; pub m_pWorkData : * mut () = 0xa0,
         pad offset_for_m_pPayload0 : [u8 ; 8] ; pub m_pPayload0 : * mut () = 0xb0,
-        pad offset_for_m_iShaderPass0 : [u8 ; 8] ; pub m_iShaderPass0 : i32 = 0xc0,
+        pub m_pMeshListTail : * mut () = 0xb8,
+        pub m_iShaderPass0 : i32 = 0xc0,
         pad offset_for_m_iShaderPass1 : [u8 ; 4] ; pub m_iShaderPass1 : i32 = 0xc8,
         pub m_bBindExtraSrv : i32 = 0xcc,
         pub m_pPayload2 : * mut () = 0xd0,
@@ -65426,7 +66288,7 @@ pub mod Effect {
         pub m_nParticleCount : u32 = 0xc4,
         pub m_uFlags : u32 = 0xc8,
         pub m_nRetireCounter : u32 = 0xcc,
-        pub u4_0xD0 : u32 = 0xd0,
+        pub m_uRngSeed : u32 = 0xd0,
         pub m_uLocalFieldMask : u32 = 0xd4,
         pub m_uSocketIndex : u32 = 0xd8,
         pub m_flScale : f32 = 0xdc,
@@ -65434,8 +66296,20 @@ pub mod Effect {
         pub m_ppConstantBuffer : * mut * mut crate :: bindings :: cModel :: cModelWork :: cConstantBufferImpl = 0xe8,
         pub m_pLocalFieldOwner : * mut () = 0xf0,
         pub m_pVectorFieldOwner : * mut () = 0xf8,
-        pad offset_for_m_uFlags2 : [u8 ; 8] ; pub m_uFlags2 : u32 = 0x108,
+        pub m_pShellParticle : * mut crate :: bindings :: Effect :: EspVectorFieldOwner = 0x100,
+        pub m_uFlags2 : u32 = 0x108,
     ] , padend endoffset : [u8 ; 4] , impls (IscEspInstanceEntryChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl cEspInstanceEntry {
+        #[deprecated(note = "renamed to m_uRngSeed")]
+        pub fn u4_0xD0(&self) -> &u32 {
+            &self.m_uRngSeed
+        }
+        #[deprecated(note = "renamed to m_uRngSeed")]
+        pub fn u4_0xD0_mut(&mut self) -> &mut u32 {
+            &mut self.m_uRngSeed
+        }
+    }
     crate :: ghidra_struct ! (cEspIntrusiveList , repr (C) , "Size 0x30" , 0x30usize , [
         pub m_pNodes : * mut crate :: bindings :: Effect :: cEspListNode = 0x0,
         pub m_nNodeCount : crate :: bindings :: undefined8 = 0x8,
@@ -65460,7 +66334,8 @@ pub mod Effect {
         pub world_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x7c0,
         pub model_dep : * mut crate :: bindings :: Hw :: EffectModelDep = 0x800,
         pub model_work : * mut crate :: bindings :: Effect :: EspModelPoolNode = 0x808,
-        pad offset_for_mot_file_idx : [u8 ; 4] ; pub mot_file_idx : i32 = 0x814,
+        pub unk_0x810 : u32 = 0x810,
+        pub mot_file_idx : i32 = 0x814,
         pub animation_speed : f32 = 0x818,
         pub mesh_index : [crate :: c_char ; 1usize] = 0x81c,
         pub unk_0x81d : u8 = 0x81d,
@@ -65471,7 +66346,8 @@ pub mod Effect {
         pub mesh_anim_speed : f32 = 0x82c,
         pub max_mesh_idx : u16 = 0x830,
         pub mesh_anim_loop_mode : i16 = 0x832,
-    ] , padend endoffset : [u8 ; 12] , impls (IscEspModelChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pad offset_for_model_pool_node : [u8 ; 4] ; pub model_pool_node : * mut crate :: bindings :: Effect :: EspModelPoolNode = 0x838,
+    ] , impls (IscEspModelChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_cEspModel: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65509,9 +66385,19 @@ pub mod Effect {
         pub strip_count : i32 = 0x954,
         pub degenerate_count : i32 = 0x958,
         pub u_19c : f32 = 0x95c,
-        pad offset_for_scale_v : [u8 ; 16] ; pub scale_v : f32 = 0x970,
+        pub init_960 : f32 = 0x960,
+        pub inv_div : f32 = 0x964,
+        pub step_cooldown : i32 = 0x968,
+        pub scale_u : f32 = 0x96c,
+        pub scale_v : f32 = 0x970,
         pub trail_count : i32 = 0x974,
-        pad offset_for_trail_buf : [u8 ; 40] ; pub trail_buf : * mut () = 0x9a0,
+        pub trail_row_0 : * mut () = 0x978,
+        pub trail_row_1 : * mut () = 0x980,
+        pub trail_row_2 : * mut () = 0x988,
+        pub trail_row_3 : * mut () = 0x990,
+        pub trail_flags_0x998 : u32 = 0x998,
+        pub trail_capacity : u32 = 0x99c,
+        pub trail_buf : * mut () = 0x9a0,
         pub u_1e8 : f32 = 0x9a8,
         pad offset_for_brightness : [u8 ; 4] ; pub brightness : f32 = 0x9b0,
         pub started : i32 = 0x9b4,
@@ -65573,13 +66459,32 @@ pub mod Effect {
         pub m_nSize : crate :: bindings :: undefined8 = 0x8,
     ] , impls (IscShaderArchiveChunkChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (cShaderArchiveHeader , repr (C) , "Size 0x18" , 0x18usize , [
-        pub u4_0x00 : crate :: bindings :: undefined4 = 0x0,
+        pub u4_0x00 : u32 = 0x0,
         pub m_nEntryCount : u32 = 0x4,
-        pub u4_0x08 : crate :: bindings :: undefined4 = 0x8,
-        pub u4_0x0c : crate :: bindings :: undefined4 = 0xc,
+        pub m_nDataOffsetsTableOffset : u32 = 0x8,
+        pub u4_0x0c : u32 = 0xc,
         pub m_nRecordTableOffset : u32 = 0x10,
-        pub u4_0x14 : crate :: bindings :: undefined4 = 0x14,
+        pub m_nDataSizesTableOffset : u32 = 0x14,
     ] , impls (IscShaderArchiveHeaderChildClass));
+    #[allow(non_snake_case)]
+    impl cShaderArchiveHeader {
+        #[deprecated(note = "renamed to m_nDataOffsetsTableOffset")]
+        pub fn u4_0x08(&self) -> &u32 {
+            &self.m_nDataOffsetsTableOffset
+        }
+        #[deprecated(note = "renamed to m_nDataOffsetsTableOffset")]
+        pub fn u4_0x08_mut(&mut self) -> &mut u32 {
+            &mut self.m_nDataOffsetsTableOffset
+        }
+        #[deprecated(note = "renamed to m_nDataSizesTableOffset")]
+        pub fn u4_0x14(&self) -> &u32 {
+            &self.m_nDataSizesTableOffset
+        }
+        #[deprecated(note = "renamed to m_nDataSizesTableOffset")]
+        pub fn u4_0x14_mut(&mut self) -> &mut u32 {
+            &mut self.m_nDataSizesTableOffset
+        }
+    }
     crate :: ghidra_struct ! (cStructuredBufferHandle , repr (C) , "Size 0x18" , 0x18usize , [
         pub m_pSlots : * mut crate :: bindings :: undefined = 0x0,
         pub m_uKind : u32 = 0x8,
@@ -65658,7 +66563,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp03 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 128] , impls (Isesp03ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail : crate :: bindings :: Effect :: EspTrailState = 0x7c0,
+    ] , padend endoffset : [u8 ; (128usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: EspTrailState > ()] , impls (Isesp03ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp03: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65671,7 +66577,29 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp04 , repr (C) , "Size 0x920" , 0x920usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 352] , impls (Isesp04ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub curve_mesh : crate :: bindings :: Effect :: EspCurveMesh = 0x7c0,
+        pub prev_pos : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub point_a : crate :: bindings :: Math :: cVec4 = 0x8b0,
+        pub point_b : crate :: bindings :: Math :: cVec4 = 0x8c0,
+        pub axis_dir : crate :: bindings :: Math :: cVec4 = 0x8d0,
+        pub side_vec : crate :: bindings :: Math :: cVec4 = 0x8e0,
+        pub attach_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x8f0,
+        pub sample_cb : * mut () = 0x8f8,
+        pub cross_subdiv : i32 = 0x900,
+        pub shape_mode : i32 = 0x904,
+        pub drag : f32 = 0x908,
+        pub inv_seg_span : f32 = 0x90c,
+        pub inv_ring_span : f32 = 0x910,
+        pub mode_flag_914 : u8 = 0x914,
+        pub cap_flag : u8 = 0x915,
+        pub flip_flags_0 : u8 = 0x916,
+        pub flip_flags_1 : u8 = 0x917,
+        pub flip_flags_2 : u8 = 0x918,
+        pub flip_flags_3 : u8 = 0x919,
+        pub sampler_01 : u8 = 0x91a,
+        pub sampler_23 : u8 = 0x91b,
+        pub sampler_45 : u8 = 0x91c,
+    ] , padend endoffset : [u8 ; 3] , impls (Isesp04ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp04: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65684,7 +66612,29 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp05 , repr (C) , "Size 0x930" , 0x930usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 368] , impls (Isesp05ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub curve_mesh : crate :: bindings :: Effect :: EspCurveMesh = 0x7c0,
+        pub cur_pos : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub offset_a : crate :: bindings :: Math :: cVec4 = 0x8b0,
+        pub offset_b : crate :: bindings :: Math :: cVec4 = 0x8c0,
+        pub pos_a : crate :: bindings :: Math :: cVec4 = 0x8d0,
+        pub pos_b : crate :: bindings :: Math :: cVec4 = 0x8e0,
+        pub bone_a : * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x8f0,
+        pub bone_b : * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x8f8,
+        pub attach_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x900,
+        pub sample_cb : * mut () = 0x908,
+        pub param_910 : i32 = 0x910,
+        pub cross_subdiv : i32 = 0x914,
+        pub mode_flag_918 : u8 = 0x918,
+        pub flip_flags_0 : u8 = 0x919,
+        pub flip_flags_1 : u8 = 0x91a,
+        pub flip_flags_2 : u8 = 0x91b,
+        pub flip_flags_3 : u8 = 0x91c,
+        pub cap_flag : u8 = 0x91d,
+        pub sampler_01 : u8 = 0x91e,
+        pub sampler_23 : u8 = 0x91f,
+        pub sampler_45 : u8 = 0x920,
+        pad offset_for_use_esp_pos_base : [u8 ; 3] ; pub use_esp_pos_base : i32 = 0x924,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp05ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp05: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65697,7 +66647,25 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp06 , repr (C) , "Size 0x940" , 0x940usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 384] , impls (Isesp06ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub curve_mesh : crate :: bindings :: Effect :: EspCurveMesh = 0x7c0,
+        pub cur_pos : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub offset_a : crate :: bindings :: Math :: cVec4 = 0x8b0,
+        pub offset_b : crate :: bindings :: Math :: cVec4 = 0x8c0,
+        pub inline_bones : [* mut crate :: bindings :: cModel :: cModelWork :: cBoneExt ; 8] = 0x8d0,
+        pub bone_array : * mut * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x910,
+        pub bone_count : i32 = 0x918,
+        pad offset_for_attach_matrix : [u8 ; 4] ; pub attach_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x920,
+        pub sample_cb : * mut () = 0x928,
+        pub param_930 : i32 = 0x930,
+        pub cross_subdiv : i32 = 0x934,
+        pub mode_flag_938 : u8 = 0x938,
+        pub flip_flags_0 : u8 = 0x939,
+        pub flip_flags_1 : u8 = 0x93a,
+        pub cap_flag : u8 = 0x93b,
+        pub sampler_01 : u8 = 0x93c,
+        pub sampler_23 : u8 = 0x93d,
+        pub sampler_45 : u8 = 0x93e,
+    ] , padend endoffset : [u8 ; 1] , impls (Isesp06ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp06: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65710,7 +66678,15 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp07 , repr (C) , "Size 0x810" , 0x810usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 80] , impls (Isesp07ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base_pos : crate :: bindings :: Hw :: cVec3 = 0x7c0,
+        pub params_s7 : [f32 ; 6] = 0x7d0,
+        pad offset_for_param_s8_0 : [u8 ; 8] ; pub param_s8_0 : f32 = 0x7f0,
+        pub range_xz : f32 = 0x7f4,
+        pub range_y : f32 = 0x7f8,
+        pub fade_rate : f32 = 0x7fc,
+        pub initial_alpha : f32 = 0x800,
+        pub param_s8_8 : f32 = 0x804,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp07ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp07: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65723,7 +66699,19 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp08 , repr (C) , "Size 0x800" , 0x800usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 64] , impls (Isesp08ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub param_s8_0 : i32 = 0x7c0,
+        pub param_s8_2 : i32 = 0x7c4,
+        pub param_s8_4 : i32 = 0x7c8,
+        pub flag_7cc : u8 = 0x7cc,
+        pub flag_7cd : u8 = 0x7cd,
+        pub flag_7ce : u8 = 0x7ce,
+        pub flag_7cf : u8 = 0x7cf,
+        pub mode_flag : u8 = 0x7d0,
+        pad offset_for_param_0 : [u8 ; 3] ; pub param_0 : f32 = 0x7d4,
+        pub param_1 : f32 = 0x7d8,
+        pad offset_for_param_2 : [u8 ; 8] ; pub param_2 : f32 = 0x7e4,
+        pub scale_params : [f32 ; 6] = 0x7e8,
+    ] , impls (Isesp08ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp08: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65736,7 +66724,28 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp09 , repr (C) , "Size 0x820" , 0x820usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 96] , impls (Isesp09ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub pool_node : * mut () = 0x7c0,
+        pub screen_x : f32 = 0x7c8,
+        pub screen_y : f32 = 0x7cc,
+        pub fade_far : f32 = 0x7d0,
+        pub fade_near : f32 = 0x7d4,
+        pub saved_alpha : f32 = 0x7d8,
+        pub no_skip_fade : i32 = 0x7dc,
+        pub kill_if_inactive : i32 = 0x7e0,
+        pad offset_for_use_capture_tex : [u8 ; 8] ; pub use_capture_tex : i32 = 0x7ec,
+        pub capture_mode : i32 = 0x7f0,
+        pub cos_angle : f32 = 0x7f4,
+        pub sin_angle : f32 = 0x7f8,
+        pub saved_pos_x : f32 = 0x7fc,
+        pub saved_pos_y : f32 = 0x800,
+        pub saved_pos_z : f32 = 0x804,
+        pub saved_size_x : f32 = 0x808,
+        pub saved_size_y : f32 = 0x80c,
+        pub tint_r : f32 = 0x810,
+        pub tint_g : f32 = 0x814,
+        pub tint_b : f32 = 0x818,
+        pub bias : f32 = 0x81c,
+    ] , impls (Isesp09ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp09: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65749,7 +66758,16 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp10 , repr (C) , "Size 0x7f0" , 0x7f0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 48] , impls (Isesp10ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub prev_pos : crate :: bindings :: Hw :: cVec3 = 0x7c0,
+        pub raycast_timer : f32 = 0x7d0,
+        pub bounce_mode : u32 = 0x7d4,
+        pub restitution_xz : f32 = 0x7d8,
+        pub restitution_y : f32 = 0x7dc,
+        pub bounces_remaining : i32 = 0x7e0,
+        pub emit_mode : u32 = 0x7e4,
+        pub child_call_id : u32 = 0x7e8,
+        pub child_rng_seed : u32 = 0x7ec,
+    ] , impls (Isesp10ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp10: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65762,7 +66780,12 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp100 , repr (C) , "Size 0x7e0" , 0x7e0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (Isesp100ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub saved_size_x : f32 = 0x7c0,
+        pub offset_scale : [f32 ; 3] = 0x7c4,
+        pub screen_project_enabled : i32 = 0x7d0,
+        pub screen_project_visible : i32 = 0x7d4,
+        pub fvwk : * mut crate :: bindings :: Effect :: Est :: EffectFreeVecWork = 0x7d8,
+    ] , impls (Isesp100ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp100: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65785,7 +66808,8 @@ pub mod Effect {
         pub clamp_axis_mode : i32 = 0x7f4,
         pub size_clamp_scale_x : f32 = 0x7f8,
         pub size_clamp_scale_y : f32 = 0x7fc,
-        pad offset_for_velocity_length : [u8 ; 4] ; pub velocity_length : f32 = 0x804,
+        pub remaining_size : f32 = 0x800,
+        pub velocity_length : f32 = 0x804,
         pub state_0x808 : i32 = 0x808,
         pub state_0x80c : i32 = 0x80c,
     ] , impls (Isesp101ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
@@ -65834,7 +66858,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp103 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp103ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub keep_alpha_one : i32 = 0x7c0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp103ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp103: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65847,7 +66872,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp105 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp105ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub flag_bit_index : u32 = 0x7c0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp105ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp105: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65860,7 +66886,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp106 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp106ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub work_node : * mut () = 0x7c0,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp106ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp106: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65885,8 +66912,35 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((560u32, 560u32));
     }
     crate :: ghidra_struct ! (esp108 , repr (C) , "Size 0x8c0" , 0x8c0usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 256] , impls (Isesp108ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: cEspModel = 0x0,
+        pub explosion_origin : crate :: bindings :: Hw :: cVec3 = 0x840,
+        pub break_nodes : * mut crate :: bindings :: Effect :: Esp108BreakNode = 0x850,
+        pub spawn_call_id : i32 = 0x858,
+        pub impact_emit_mode : i32 = 0x85c,
+        pub impact_call_id : i32 = 0x860,
+        pub launch_speed_rand : f32 = 0x864,
+        pub max_bounces : i32 = 0x868,
+        pub controller_impulse_scale : f32 = 0x86c,
+        pub blast_radius_step : f32 = 0x870,
+        pub launch_speed : f32 = 0x874,
+        pub gravity_accel : f32 = 0x878,
+        pub angular_vel_rand : f32 = 0x87c,
+        pub vel_drag : f32 = 0x880,
+        pub bounce_scale : f32 = 0x884,
+        pub angular_drag : f32 = 0x888,
+        pub bounce_param : f32 = 0x88c,
+        pub break_flags : u32 = 0x890,
+        pub base_bounding_radius : f32 = 0x894,
+        pub max_node_dist : f32 = 0x898,
+        pub blast_radius : f32 = 0x89c,
+        pub rng_seed : u32 = 0x8a0,
+        pub trigger_age : f32 = 0x8a4,
+        pub raycast_timer : f32 = 0x8a8,
+        pub active_timer : f32 = 0x8ac,
+        pub start_delay : f32 = 0x8b0,
+        pub model_id : i32 = 0x8b4,
+        pub node_count : i32 = 0x8b8,
+    ] , padend endoffset : [u8 ; 4] , impls (Isesp108ChildClass , deref base : crate :: bindings :: Effect :: cEspModel) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp108: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -65899,7 +66953,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp109 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp109ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub screen_mode : i32 = 0x7c0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp109ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp109: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66061,7 +67116,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp116 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp116ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub entity_handle : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x7c0,
+    ] , padend endoffset : [u8 ; (16usize) - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > ()] , impls (Isesp116ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp116: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66148,7 +67204,9 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp119 , repr (C) , "Size 0x7e0" , 0x7e0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (Isesp119ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub param_vec1 : crate :: bindings :: Hw :: cVec3 = 0x7c0,
+        pub param_vec0 : crate :: bindings :: Hw :: cVec3 = 0x7d0,
+    ] , impls (Isesp119ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp119: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66234,7 +67292,8 @@ pub mod Effect {
         pub trail_flags : u32 = 0x940,
         pub model_info_val : f32 = 0x944,
         pub model_info_rate : f32 = 0x948,
-        pad offset_for_rng_seed : [u8 ; 4] ; pub rng_seed : u32 = 0x950,
+        pub trigger_radius : f32 = 0x94c,
+        pub rng_seed : u32 = 0x950,
         pub expire_age_threshold : f32 = 0x954,
         pub rand_delay_a : f32 = 0x958,
         pub rand_delay_b : f32 = 0x95c,
@@ -66252,7 +67311,21 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp125 , repr (C) , "Size 0x8b0" , 0x8b0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 240] , impls (Isesp125ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub tex_info : crate :: bindings :: Effect :: Est :: EffectTextureInfoData = 0x7c0,
+        pub sim_rate_target : f32 = 0x870,
+        pub sim_rate_decay : f32 = 0x874,
+        pub sim_rate_fade_in_frames : f32 = 0x878,
+        pub sim_rate_inv_fade_in : f32 = 0x87c,
+        pub sim_rate_decay_start_frame : f32 = 0x880,
+        pub sim_rate_fade_in_done : i32 = 0x884,
+        pub mosaic_rate_target : f32 = 0x888,
+        pub mosaic_rate_mask_target : f32 = 0x88c,
+        pub mosaic_rate_decay : f32 = 0x890,
+        pub mosaic_rate_fade_in_frames : f32 = 0x894,
+        pub mosaic_rate_inv_fade_in : f32 = 0x898,
+        pub mosaic_rate_decay_start_frame : f32 = 0x89c,
+        pub mosaic_rate_fade_in_done : i32 = 0x8a0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp125ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp125: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66303,7 +67376,16 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp13 , repr (C) , "Size 0x800" , 0x800usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 64] , impls (Isesp13ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub mode : i32 = 0x7c0,
+        pub saved_alpha : f32 = 0x7c4,
+        pub tick_reset_0x7c8 : i32 = 0x7c8,
+        pub angle_rad : f32 = 0x7cc,
+        pub saved_rot_z : f32 = 0x7d0,
+        pad offset_for_base_rotation : [u8 ; 12] ; pub base_rotation : crate :: bindings :: Hw :: cVec3 = 0x7e0,
+        pub scale_uv_x : i32 = 0x7f0,
+        pub scale_uv_y : i32 = 0x7f4,
+        pad offset_for_has_mask_or_s3_flag : [u8 ; 4] ; pub has_mask_or_s3_flag : i32 = 0x7fc,
+    ] , impls (Isesp13ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp13: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66343,7 +67425,18 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp14 , repr (C) , "Size 0xac0" , 0xac0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 768] , impls (Isesp14ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub point_capacity : i32 = 0x7c0,
+        pub point_count : i32 = 0x7c4,
+        pub tail_color : [f32 ; 4] = 0x7c8,
+        pad offset_for_points : [u8 ; 8] ; pub points : [crate :: bindings :: Math :: cVec4 ; 22] = 0x7e0,
+        pub colors : [crate :: bindings :: Math :: cVec4 ; 22] = 0x940,
+        pub sample_time : f32 = 0xaa0,
+        pub prev_sample_time : f32 = 0xaa4,
+        pub force_push : i32 = 0xaa8,
+        pub alpha_scale : f32 = 0xaac,
+        pub fade_mode : i32 = 0xab0,
+        pub max_segment_len : f32 = 0xab4,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp14ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp14: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66355,8 +67448,33 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((600u32, 600u32));
     }
     crate :: ghidra_struct ! (esp15 , repr (C) , "Size 0x8c0" , 0x8c0usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 256] , impls (Isesp15ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: cEspModel = 0x0,
+        pub blast_origin : crate :: bindings :: Math :: cVec4 = 0x840,
+        pub bone_works : * mut () = 0x850,
+        pub call_id : i32 = 0x858,
+        pub mode : i32 = 0x85c,
+        pub sub_mode : i32 = 0x860,
+        pub speed_spread : f32 = 0x864,
+        pub bounce_or_life_param : u32 = 0x868,
+        pub impulse_scale : f32 = 0x86c,
+        pub radius_speed : f32 = 0x870,
+        pub launch_speed : f32 = 0x874,
+        pub gravity : f32 = 0x878,
+        pub rot_speed_amp : f32 = 0x87c,
+        pub param_880 : f32 = 0x880,
+        pub param_884 : f32 = 0x884,
+        pub drag : f32 = 0x888,
+        pub rot_damp : f32 = 0x88c,
+        pub shard_flags : u32 = 0x890,
+        pub base_bounds_scale : f32 = 0x894,
+        pub bounds_scale_mult : f32 = 0x898,
+        pub blast_radius : f32 = 0x89c,
+        pub rng_seed : i32 = 0x8a0,
+        pub start_delay : f32 = 0x8a4,
+        pub step_timer : f32 = 0x8a8,
+        pub sim_time_remaining : f32 = 0x8ac,
+        pub end_age : f32 = 0x8b0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp15ChildClass , deref base : crate :: bindings :: Effect :: cEspModel) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp15: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66395,8 +67513,22 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((602u32, 602u32));
     }
     crate :: ghidra_struct ! (esp16 , repr (C) , "Size 0x8a0" , 0x8a0usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 224] , impls (Isesp16ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: cEspModel = 0x0,
+        pub bone_count : i32 = 0x840,
+        pad offset_for_bone_works : [u8 ; 4] ; pub bone_works : * mut () = 0x848,
+        pub radius_speed : f32 = 0x850,
+        pub launch_speed : f32 = 0x854,
+        pub gravity : f32 = 0x858,
+        pub rot_speed_amp : f32 = 0x85c,
+        pub return_age : f32 = 0x860,
+        pub return_rate : f32 = 0x864,
+        pub drag : f32 = 0x868,
+        pub rot_damp : f32 = 0x86c,
+        pub call_id : i32 = 0x870,
+        pub return_mode : i32 = 0x874,
+        pad offset_for_blast_origin : [u8 ; 8] ; pub blast_origin : crate :: bindings :: Math :: cVec4 = 0x880,
+        pub blast_radius : f32 = 0x890,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp16ChildClass , deref base : crate :: bindings :: Effect :: cEspModel) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp16: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66435,7 +67567,15 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp17 , repr (C) , "Size 0x7f0" , 0x7f0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 48] , impls (Isesp17ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub slot_lo : i32 = 0x7c0,
+        pub slot_hi : i32 = 0x7c4,
+        pub apply_add_color : i32 = 0x7c8,
+        pub add_color_duration : i32 = 0x7cc,
+        pub add_color_rate : f32 = 0x7d0,
+        pub fade_near : f32 = 0x7d4,
+        pub fade_far : f32 = 0x7d8,
+        pad offset_for_pool_node : [u8 ; 4] ; pub pool_node : * mut () = 0x7e0,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp17ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp17: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66448,8 +67588,13 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp170 , repr (C) , "Size 0x800" , 0x800usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-        pad offset_for_bool_0x7e8 : [u8 ; 40] ; pub bool_0x7e8 : i32 = 0x7e8,
-    ] , padend endoffset : [u8 ; 20] , impls (Isesp170ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub param_vec0 : [f32 ; 3] = 0x7c0,
+        pub param_vec1 : [f32 ; 3] = 0x7cc,
+        pub param_vec2 : [f32 ; 3] = 0x7d8,
+        pub param_scale : f32 = 0x7e4,
+        pub bool_0x7e8 : i32 = 0x7e8,
+        pad offset_for_bullet_light_shader : [u8 ; 4] ; pub bullet_light_shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x7f0,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp170ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp170: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66463,7 +67608,13 @@ pub mod Effect {
     crate :: ghidra_struct ! (esp18 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
         pad offset_for_flags_0x53c : [u8 ; 76] ; pub flags_0x53c : u32 = 0x53c,
-        pad offset_for_fade_angle_max_deg : [u8 ; 668] ; pub fade_angle_max_deg : i32 = 0x7dc,
+        pad offset_for_target_container_kind : [u8 ; 640] ; pub target_container_kind : i32 = 0x7c0,
+        pub target_container_id : i32 = 0x7c4,
+        pub target_resource : * mut crate :: bindings :: Hw :: EffectResource = 0x7c8,
+        pub target_effect_no : i32 = 0x7d0,
+        pub spawn_source_mode : i32 = 0x7d4,
+        pub target_call_id : i32 = 0x7d8,
+        pub fade_angle_max_deg : i32 = 0x7dc,
         pub fade_angle_start_deg : i32 = 0x7e0,
         pub screen_fade_x_max : f32 = 0x7e4,
         pub screen_fade_y_max : f32 = 0x7e8,
@@ -66478,7 +67629,8 @@ pub mod Effect {
         pub use_kido_scale : u32 = 0x814,
         pub element_data : * mut () = 0x818,
         pub element_count : i32 = 0x820,
-        pad offset_for_occluder_sphere_x : [u8 ; 12] ; pub occluder_sphere_x : f32 = 0x830,
+        pad offset_for_tex_dep_link : [u8 ; 4] ; pub tex_dep_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x828,
+        pub occluder_sphere_x : f32 = 0x830,
         pub occluder_sphere_y : f32 = 0x834,
         pub occluder_sphere_z : f32 = 0x838,
         pub occluder_sphere_radius : f32 = 0x83c,
@@ -66495,7 +67647,18 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp19 , repr (C) , "Size 0x820" , 0x820usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 96] , impls (Isesp19ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub occlusion_query : * mut crate :: bindings :: Font :: RenderWorkItem = 0x7c0,
+        pub occlusion_size : f32 = 0x7c8,
+        pad offset_for_tex_dep_link : [u8 ; 4] ; pub tex_dep_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x7d0,
+        pad offset_for_anchor_pos : [u8 ; 8] ; pub anchor_pos : crate :: bindings :: Math :: cVec4 = 0x7e0,
+        pub local_offset : crate :: bindings :: Math :: cVec4 = 0x7f0,
+        pub anchor_mode : i32 = 0x800,
+        pad offset_for_target_bone : [u8 ; 4] ; pub target_bone : * mut crate :: bindings :: cModel :: cModelWork :: cBoneExt = 0x808,
+        pub snap_age : i32 = 0x810,
+        pub saved_occlusion_alpha : f32 = 0x814,
+        pub detach_at_snap_age : u8 = 0x818,
+        pub anchor_projected : u8 = 0x819,
+    ] , padend endoffset : [u8 ; 6] , impls (Isesp19ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp19: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66511,7 +67674,12 @@ pub mod Effect {
         pub falloff_far_radius : f32 = 0x7c0,
         pub falloff_near_radius : f32 = 0x7c4,
         pub falloff_inv_range : f32 = 0x7c8,
-        pad offset_for_priority : [u8 ; 20] ; pub priority : i8 = 0x7e0,
+        pub total_duration : f32 = 0x7cc,
+        pub delay_frames : i32 = 0x7d0,
+        pub inv_life : f32 = 0x7d4,
+        pub ignore_skip_tick : i32 = 0x7d8,
+        pub require_full_delta : i32 = 0x7dc,
+        pub priority : i8 = 0x7e0,
         pub shake_mode : u8 = 0x7e1,
     ] , padend endoffset : [u8 ; 14] , impls (Isesp20ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
@@ -66555,7 +67723,39 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp24 , repr (C) , "Size 0x870" , 0x870usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 176] , impls (Isesp24ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_last_spawn_pos : [u8 ; 20] ; pub last_spawn_pos : crate :: bindings :: Math :: cVec4 = 0x830,
+        pub target_bone_id : i32 = 0x840,
+        pub trail_param_a : f32 = 0x844,
+        pub trail_param_b : f32 = 0x848,
+        pub trail_param_c : f32 = 0x84c,
+        pub trail_param_d : f32 = 0x850,
+        pub trail_mode_flag : i32 = 0x854,
+        pub trail_active_flag : i32 = 0x858,
+        pub ground_y : f32 = 0x85c,
+        pub ground_y_valid : i32 = 0x860,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp24ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp24: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66568,7 +67768,12 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp25 , repr (C) , "Size 0x7e0" , 0x7e0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (Isesp25ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub sound_hash : u32 = 0x7c0,
+        pub play_mode : i32 = 0x7c4,
+        pub sound_handle : u32 = 0x7c8,
+        pub started : i32 = 0x7cc,
+        pub follow_target : i32 = 0x7d0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp25ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp25: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66581,7 +67786,9 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp26 , repr (C) , "Size 0x830" , 0x830usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 112] , impls (Isesp26ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub local_direction : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub wind_zone : crate :: bindings :: Effect :: EspWindZoneParams = 0x7d0,
+    ] , impls (Isesp26ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp26: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66594,7 +67801,38 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp27 , repr (C) , "Size 0x870" , 0x870usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 176] , impls (Isesp27ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_base_points : [u8 ; 20] ; pub base_points : * mut crate :: bindings :: Math :: cVec4 = 0x830,
+        pub jitter_offsets : * mut crate :: bindings :: Math :: cVec4 = 0x838,
+        pub jitter_aux_buf : * mut crate :: bindings :: Math :: cVec4 = 0x840,
+        pad offset_for_jitter_amp_x : [u8 ; 8] ; pub jitter_amp_x : f32 = 0x850,
+        pub jitter_amp_y : f32 = 0x854,
+        pub jitter_amp_z : f32 = 0x858,
+        pub jitter_scale : f32 = 0x85c,
+        pub jitter_mode : i32 = 0x860,
+        pub jitter_include_ends : i32 = 0x864,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp27ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp27: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66607,7 +67845,47 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp28 , repr (C) , "Size 0x8f0" , 0x8f0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 304] , impls (Isesp28ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_beam_uv_speed_u : [u8 ; 20] ; pub beam_uv_speed_u : f32 = 0x830,
+        pub beam_uv_speed_v : f32 = 0x834,
+        pub beam_uv_offset_u : f32 = 0x838,
+        pub beam_uv_offset_v : f32 = 0x83c,
+        pub hit_local_pos : crate :: bindings :: Math :: cVec4 = 0x840,
+        pub raycast_miss_state : i32 = 0x850,
+        pub current_width : f32 = 0x854,
+        pub current_length : f32 = 0x858,
+        pub base_width : f32 = 0x85c,
+        pub uv_tile_length : f32 = 0x860,
+        pub hit_length_ratio : f32 = 0x864,
+        pub use_controller_raycast : u8 = 0x868,
+        pad offset_for_local_start_pos : [u8 ; 7] ; pub local_start_pos : crate :: bindings :: Math :: cVec4 = 0x870,
+        pub world_start_pos : crate :: bindings :: Math :: cVec4 = 0x880,
+        pad offset_for_local_points : [u8 ; 64] ; pub local_points : * mut crate :: bindings :: Math :: cVec4 = 0x8d0,
+        pub max_beam_length : f32 = 0x8d8,
+        pub beam_span_mode : i32 = 0x8dc,
+        pub hit_extension : f32 = 0x8e0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp28ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp28: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66620,7 +67898,31 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp29 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 128] , impls (Isesp29ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_last_bone_seg : [u8 ; 20] ; pub last_bone_seg : i32 = 0x830,
+        pub end_bone_id : i32 = 0x834,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp29ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp29: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66646,7 +67948,39 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp31 , repr (C) , "Size 0x870" , 0x870usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 176] , impls (Isesp31ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_gravity_force : [u8 ; 20] ; pub gravity_force : crate :: bindings :: Math :: cVec4 = 0x830,
+        pub velocities : * mut crate :: bindings :: Math :: cVec4 = 0x840,
+        pub seg_count : i32 = 0x848,
+        pub spring_stiffness : f32 = 0x84c,
+        pub max_seg_len : f32 = 0x850,
+        pub velocity_damping : f32 = 0x854,
+        pub seg_len_shrink_rate : f32 = 0x858,
+        pub hold_timer : f32 = 0x85c,
+        pub force_space_mode : i32 = 0x860,
+        pub attach_timer : f32 = 0x864,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp31ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp31: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66663,7 +67997,8 @@ pub mod Effect {
         pub spawn_pos_y : f32 = 0x844,
         pub spawn_pos_z : f32 = 0x848,
         pub spawn_pos_w : f32 = 0x84c,
-        pad offset_for_mode : [u8 ; 4] ; pub mode : i32 = 0x854,
+        pub raycast_timer : f32 = 0x850,
+        pub mode : i32 = 0x854,
         pub extent_y : f32 = 0x858,
         pub extent_x : f32 = 0x85c,
         pub shape : i32 = 0x860,
@@ -66674,7 +68009,8 @@ pub mod Effect {
         pub spawn_count : i32 = 0x874,
         pub u_38 : i32 = 0x878,
         pub u_3c : i32 = 0x87c,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp32ChildClass , deref base : crate :: bindings :: Effect :: cEspModel) , owner _engine_owned);
+        pub bounce_step_count : i32 = 0x880,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp32ChildClass , deref base : crate :: bindings :: Effect :: cEspModel) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp32: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66687,7 +68023,30 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp33 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 128] , impls (Isesp33ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub trail_point_count : i32 = 0x7c0,
+        pub trail_subdiv_count : i32 = 0x7c4,
+        pub trail_points : * mut crate :: bindings :: Math :: cVec4 = 0x7c8,
+        pub trail_step_limit : u32 = 0x7d0,
+        pub trail_step_cur : f32 = 0x7d4,
+        pub trail_step_prev : f32 = 0x7d8,
+        pub trail_step_rate : f32 = 0x7dc,
+        pub trail_age_frames : f32 = 0x7e0,
+        pub trail_flag_0x7e4 : i32 = 0x7e4,
+        pub uv_scale_v : f32 = 0x7e8,
+        pub uv_scale_u : f32 = 0x7ec,
+        pub trail_max_seg_len : f32 = 0x7f0,
+        pub uv_stretch_mode : i32 = 0x7f4,
+        pub uv_mode_flag : i32 = 0x7f8,
+        pub uv_scroll_u : f32 = 0x7fc,
+        pub uv_scroll_v : f32 = 0x800,
+        pub trail_wrap_mode_u : i32 = 0x804,
+        pub uv_scroll_speed_u : f32 = 0x808,
+        pub uv_scroll_speed_v : f32 = 0x80c,
+        pub trail_wrap_mode_v : i32 = 0x810,
+        pub uv_scroll_damping : f32 = 0x814,
+        pub uv_scroll_damp_start : f32 = 0x818,
+        pad offset_for_local_points : [u8 ; 20] ; pub local_points : * mut crate :: bindings :: Math :: cVec4 = 0x830,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp33ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp33: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66699,8 +68058,10 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((645u32, 645u32));
     }
     crate :: ghidra_struct ! (esp34 , repr (C) , "Size 0xa00" , 0xa00usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 576] , impls (Isesp34ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: cEspStrip2p = 0x0,
+        pub saved_tail_pos : crate :: bindings :: Math :: cVec4 = 0x9e0,
+        pub freeze_on_move_mode : i32 = 0x9f0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp34ChildClass , deref base : crate :: bindings :: Effect :: cEspStrip2p) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp34: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66713,7 +68074,14 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp35 , repr (C) , "Size 0x7f0" , 0x7f0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 48] , impls (Isesp35ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub bone_span : i32 = 0x7c0,
+        pub end_bone_id : i16 = 0x7c4,
+        pub end_mode : u8 = 0x7c6,
+        pad offset_for_cur_bone_t : [u8 ; 1] ; pub cur_bone_t : f32 = 0x7c8,
+        pub bone_vel : f32 = 0x7cc,
+        pub base_local_offset : crate :: bindings :: Math :: cVec4 = 0x7d0,
+        pub bone_accel : f32 = 0x7e0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp35ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp35: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66725,8 +68093,11 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((613u32, 613u32));
     }
     crate :: ghidra_struct ! (esp36 , repr (C) , "Size 0x890" , 0x890usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 208] , impls (Isesp36ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: esp27 = 0x0,
+        pub end_offset : crate :: bindings :: Math :: cVec4 = 0x870,
+        pub target_bone_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x880,
+        pub lightning_mode : i32 = 0x888,
+    ] , padend endoffset : [u8 ; 4] , impls (Isesp36ChildClass , deref base : crate :: bindings :: Effect :: esp27) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp36: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66738,8 +68109,15 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((642u32, 642u32));
     }
     crate :: ghidra_struct ! (esp37 , repr (C) , "Size 0x8c0" , 0x8c0usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 256] , impls (Isesp37ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: esp02 = 0x0,
+        pub bone_span : i32 = 0x890,
+        pub end_bone_id : i16 = 0x894,
+        pub end_mode : u8 = 0x896,
+        pad offset_for_cur_bone_t : [u8 ; 1] ; pub cur_bone_t : f32 = 0x898,
+        pub bone_vel : f32 = 0x89c,
+        pub base_local_offset : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub bone_accel : f32 = 0x8b0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp37ChildClass , deref base : crate :: bindings :: Effect :: esp02) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp37: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66765,7 +68143,12 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp39 , repr (C) , "Size 0x7e0" , 0x7e0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (Isesp39ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub ring_angle_0 : f32 = 0x7c0,
+        pub ring_angle_1 : f32 = 0x7c4,
+        pub ring_angle_2 : f32 = 0x7c8,
+        pub saved_alpha_factor : f32 = 0x7cc,
+        pub ring_mode : i16 = 0x7d0,
+    ] , padend endoffset : [u8 ; 14] , impls (Isesp39ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp39: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66778,7 +68161,35 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp40 , repr (C) , "Size 0x860" , 0x860usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 160] , impls (Isesp40ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub random_offset : crate :: bindings :: Math :: cVec4 = 0x7d0,
+        pub view_offset_and_inv_far : crate :: bindings :: Math :: cVec4 = 0x7e0,
+        pub shader_variant : u32 = 0x7f0,
+        pad offset_for_cam_dist : [u8 ; 12] ; pub cam_dist : f32 = 0x800,
+        pub far_radius : f32 = 0x804,
+        pub inv_far_radius : f32 = 0x808,
+        pub density_param : f32 = 0x80c,
+        pub scaled_size_x : f32 = 0x810,
+        pub scaled_size_y : f32 = 0x814,
+        pub particle_count : i32 = 0x818,
+        pub rot_base : f32 = 0x81c,
+        pub rot_speed_a : f32 = 0x820,
+        pub rot_speed_b : f32 = 0x824,
+        pub fade_near : f32 = 0x828,
+        pub fade_far : f32 = 0x82c,
+        pub ang_param_0 : f32 = 0x830,
+        pub ang_param_1 : f32 = 0x834,
+        pub ang_param_2 : f32 = 0x838,
+        pub scale_param_0 : f32 = 0x83c,
+        pub scale_param_1 : f32 = 0x840,
+        pub scale_param_2 : f32 = 0x844,
+        pub soft_start : f32 = 0x848,
+        pub inv_soft_range : f32 = 0x84c,
+        pub soft_end : f32 = 0x850,
+        pub inv_soft_end_range : f32 = 0x854,
+        pub sec13_fade_start : f32 = 0x858,
+        pub sec13_inv_fade_range : f32 = 0x85c,
+    ] , impls (Isesp40ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp40: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66791,7 +68202,35 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp41 , repr (C) , "Size 0x860" , 0x860usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 160] , impls (Isesp41ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub random_base_offset : crate :: bindings :: Math :: cVec4 = 0x7d0,
+        pad offset_for_radius : [u8 ; 8] ; pub radius : f32 = 0x7e8,
+        pub height_scale : f32 = 0x7ec,
+        pub shader_variant : u32 = 0x7f0,
+        pub dir_or_spread : crate :: bindings :: Hw :: cVec3Unaligned = 0x7f4,
+        pad offset_for_active_ratio : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp41 offset_for_active_ratio 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub active_ratio : f32 = 0x800,
+        pub size_param_x : f32 = 0x804,
+        pub size_param_y_int : i32 = 0x808,
+        pub pattern_index : u8 = 0x80c,
+        pad offset_for_particle_count : [u8 ; 1] ; pub particle_count : i16 = 0x80e,
+        pub sub_mode : u8 = 0x810,
+        pad offset_for_visibility_scale : [u8 ; 3] ; pub visibility_scale : f32 = 0x814,
+        pub fade_near : f32 = 0x818,
+        pub fade_far : f32 = 0x81c,
+        pub log2_decrease_spd : f32 = 0x820,
+        pub life_param : f32 = 0x824,
+        pub spread_factor : f32 = 0x828,
+        pub soft_start : f32 = 0x82c,
+        pub inv_soft_range : f32 = 0x830,
+        pub rot_base : f32 = 0x834,
+        pub rot_speed_a : f32 = 0x838,
+        pub rot_speed_b : f32 = 0x83c,
+        pub inv_one_minus_dec : f32 = 0x840,
+        pub soft_end : f32 = 0x844,
+        pub inv_soft_end_range : f32 = 0x848,
+        pub sec13_fade_start : f32 = 0x84c,
+        pub sec13_inv_fade_range : f32 = 0x850,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp41ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp41: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66804,7 +68243,32 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp42 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 128] , impls (Isesp42ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub params_0x7d0 : crate :: bindings :: Math :: cVec4 = 0x7d0,
+        pub spawn_extents : crate :: bindings :: Hw :: cVec3Unaligned = 0x7e0,
+        pad offset_for_shader_variant : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp42 offset_for_shader_variant 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub shader_variant : u32 = 0x7ec,
+        pub param_0x7f0 : f32 = 0x7f0,
+        pub param_0x7f4 : f32 = 0x7f4,
+        pub sec7_param_18 : f32 = 0x7f8,
+        pub scale_factor : f32 = 0x7fc,
+        pub radius : f32 = 0x800,
+        pub speed_x : f32 = 0x804,
+        pub speed_y : f32 = 0x808,
+        pub speed_z : f32 = 0x80c,
+        pub speed_w : f32 = 0x810,
+        pub fade_near : f32 = 0x814,
+        pub fade_far : f32 = 0x818,
+        pub particle_count : i16 = 0x81c,
+        pub atlas_cols : [crate :: c_char ; 1usize] = 0x81e,
+        pub atlas_rows : [crate :: c_char ; 1usize] = 0x81f,
+        pub rot_base : f32 = 0x820,
+        pub rot_speed_a : f32 = 0x824,
+        pub rot_speed_b : f32 = 0x828,
+        pad offset_for_soft_start : [u8 ; 4] ; pub soft_start : f32 = 0x830,
+        pub soft_end : f32 = 0x834,
+        pub inv_soft_range : f32 = 0x838,
+        pub inv_soft_end_range : f32 = 0x83c,
+    ] , impls (Isesp42ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp42: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66817,7 +68281,28 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp43 , repr (C) , "Size 0x850" , 0x850usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 144] , impls (Isesp43ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pad offset_for_radius : [u8 ; 8] ; pub radius : f32 = 0x7d8,
+        pub height_scale : f32 = 0x7dc,
+        pub shader_variant : u32 = 0x7e0,
+        pub sec7_vec_0c : crate :: bindings :: Hw :: cVec3Unaligned = 0x7e4,
+        pad offset_for_alpha_mul : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp43 offset_for_alpha_mul 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub alpha_mul : f32 = 0x7f0,
+        pad offset_for_base_scale : [u8 ; 8] ; pub base_scale : f32 = 0x7fc,
+        pub cur_scale : f32 = 0x800,
+        pub base_range : f32 = 0x804,
+        pub cur_range : f32 = 0x808,
+        pub particle_count : i32 = 0x80c,
+        pub phase_offset : f32 = 0x810,
+        pub speed_scale : f32 = 0x814,
+        pub life_param : f32 = 0x818,
+        pub pattern_index : u8 = 0x81c,
+        pub sub_mode : u8 = 0x81d,
+        pad offset_for_sec7_vec_18 : [u8 ; 2] ; pub sec7_vec_18 : crate :: bindings :: Math :: cVec4 = 0x820,
+        pub spawn_extents : crate :: bindings :: Hw :: cVec3Unaligned = 0x830,
+        pad offset_for_visibility_scale : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp43 offset_for_visibility_scale 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub visibility_scale : f32 = 0x83c,
+        pub log2_decrease_spd : f32 = 0x840,
+        pub inv_one_minus_dec : f32 = 0x844,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp43ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp43: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66830,7 +68315,23 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp44 , repr (C) , "Size 0x810" , 0x810usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 80] , impls (Isesp44ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub screen_u : f32 = 0x7c0,
+        pub screen_v : f32 = 0x7c4,
+        pub falloff_far : f32 = 0x7c8,
+        pub falloff_near : f32 = 0x7cc,
+        pub falloff_inv_range : f32 = 0x7d0,
+        pub saved_color_alpha : f32 = 0x7d4,
+        pub ignore_skip_tick : i32 = 0x7d8,
+        pad offset_for_intensity : [u8 ; 8] ; pub intensity : f32 = 0x7e4,
+        pub rot_cos : f32 = 0x7e8,
+        pub rot_sin : f32 = 0x7ec,
+        pub tint_r : f32 = 0x7f0,
+        pub tint_g : f32 = 0x7f4,
+        pub tint_b : f32 = 0x7f8,
+        pub blur_phase : f32 = 0x7fc,
+        pub secondary_shader : * mut crate :: bindings :: Effect :: cEspShaderProgram = 0x800,
+        pub tex_dep_link : * mut crate :: bindings :: Hw :: EffectDependencyLink = 0x808,
+    ] , impls (Isesp44ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp44: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66843,7 +68344,32 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp45 , repr (C) , "Size 0x850" , 0x850usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 144] , impls (Isesp45ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pad offset_for_radius : [u8 ; 8] ; pub radius : f32 = 0x7d8,
+        pub height_scale : f32 = 0x7dc,
+        pub shader_variant : u32 = 0x7e0,
+        pub spread_param : f32 = 0x7e4,
+        pub sec7_vec_0c : crate :: bindings :: Hw :: cVec3Unaligned = 0x7e8,
+        pad offset_for_active_ratio : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp45 offset_for_active_ratio 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub active_ratio : f32 = 0x7f4,
+        pub scaled_size_i : i32 = 0x7f8,
+        pub scale_factor : f32 = 0x7fc,
+        pub base_scale : f32 = 0x800,
+        pub cur_scale : f32 = 0x804,
+        pub base_range : f32 = 0x808,
+        pub cur_range : f32 = 0x80c,
+        pub phase_offset : f32 = 0x810,
+        pub speed_scale : f32 = 0x814,
+        pub particle_count : i16 = 0x818,
+        pub pattern_index : u8 = 0x81a,
+        pub sub_mode : u8 = 0x81b,
+        pub visibility_scale : f32 = 0x81c,
+        pub life_param : f32 = 0x820,
+        pub fade_near : f32 = 0x824,
+        pub fade_far : f32 = 0x828,
+        pub spawn_extents : crate :: bindings :: Hw :: cVec3Unaligned = 0x82c,
+        pad offset_for_log2_decrease_spd : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp45 offset_for_log2_decrease_spd 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub log2_decrease_spd : f32 = 0x83c,
+        pub inv_one_minus_dec : f32 = 0x840,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp45ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp45: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66876,7 +68402,32 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp48 , repr (C) , "Size 0x840" , 0x840usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 128] , impls (Isesp48ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub origin_pos : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub cull_sum_extent : f32 = 0x7d0,
+        pub extent_y_copy : f32 = 0x7d4,
+        pub extent_z_copy : f32 = 0x7d8,
+        pub size_w_random_ratio : f32 = 0x7dc,
+        pub spawn_extents : crate :: bindings :: Hw :: cVec3Unaligned = 0x7e0,
+        pad offset_for_shader_variant : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () { panic ! ("underflow esp48 offset_for_shader_variant 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: cVec3Unaligned > () })] ; pub shader_variant : u32 = 0x7ec,
+        pub saved_size_x : f32 = 0x7f0,
+        pub saved_size_y : f32 = 0x7f4,
+        pub particle_count : i32 = 0x7f8,
+        pub life_param : f32 = 0x7fc,
+        pub fade_near : f32 = 0x800,
+        pub fade_far : f32 = 0x804,
+        pub speed_x : f32 = 0x808,
+        pub speed_y : f32 = 0x80c,
+        pub rot_base : f32 = 0x810,
+        pub rot_speed_a : f32 = 0x814,
+        pub rot_speed_b : f32 = 0x818,
+        pub sub_mode : i32 = 0x81c,
+        pub log2_decrease_spd : f32 = 0x820,
+        pub inv_one_minus_dec : f32 = 0x824,
+        pub soft_start : f32 = 0x828,
+        pub soft_end : f32 = 0x82c,
+        pub inv_soft_range : f32 = 0x830,
+        pub inv_soft_end_range : f32 = 0x834,
+    ] , padend endoffset : [u8 ; 8] , impls (Isesp48ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp48: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66888,8 +68439,8 @@ pub mod Effect {
         const CLASS_ORDER: Option<(u32, u32)> = Some((624u32, 624u32));
     }
     crate :: ghidra_struct ! (esp49 , repr (C) , "Size 0x890" , 0x890usize , [
-        pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 208] , impls (Isesp49ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub base : crate :: bindings :: Effect :: esp02 = 0x0,
+    ] , impls (Isesp49ChildClass , deref base : crate :: bindings :: Effect :: esp02) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp49: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66902,7 +68453,28 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp50 , repr (C) , "Size 0x9c0" , 0x9c0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 512] , impls (Isesp50ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub curve_mesh : crate :: bindings :: Effect :: EspCurveMesh = 0x7c0,
+        pub pos_origin : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub up_vec : crate :: bindings :: Math :: cVec4 = 0x8b0,
+        pub side_vec : crate :: bindings :: Math :: cVec4 = 0x8c0,
+        pub inline_pos_buf : [crate :: bindings :: Math :: cVec4 ; 8] = 0x8d0,
+        pub pos_buf : * mut crate :: bindings :: Math :: cVec4 = 0x950,
+        pub inline_src_ptrs : [* mut crate :: bindings :: Math :: Matrix4x4f ; 8] = 0x958,
+        pub src_ptrs : * mut * mut crate :: bindings :: Math :: Matrix4x4f = 0x998,
+        pub sample_pos_cb : * mut () = 0x9a0,
+        pub axis_mode : i32 = 0x9a8,
+        pub subdiv_count : i32 = 0x9ac,
+        pub ribbon_width : f32 = 0x9b0,
+        pub inv_cross_span : f32 = 0x9b4,
+        pub curve_mode_flag : u8 = 0x9b8,
+        pub uv_mode_flag_a : u8 = 0x9b9,
+        pub uv_mode_flag_b : u8 = 0x9ba,
+        pub use_attach_rot : u8 = 0x9bb,
+        pub curve_wrap_flag : u8 = 0x9bc,
+        pub sampler_01_idx : u8 = 0x9bd,
+        pub sampler_23_idx : u8 = 0x9be,
+        pub sampler_45_idx : u8 = 0x9bf,
+    ] , impls (Isesp50ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp50: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66915,7 +68487,13 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp51 , repr (C) , "Size 0x820" , 0x820usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 96] , impls (Isesp51ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub world_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x7c0,
+        pub ray_distance : f32 = 0x800,
+        pub attr_call_id : i32 = 0x804,
+        pub ray_mode : i32 = 0x808,
+        pub align_mode : i32 = 0x80c,
+        pub inherit_owner : u32 = 0x810,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp51ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp51: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66928,7 +68506,10 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp52 , repr (C) , "Size 0x830" , 0x830usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 112] , impls (Isesp52ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pad offset_for_call_selector_est_id : [u8 ; 64] ; pub call_selector_est_id : i32 = 0x800,
+        pad offset_for_call_target : [u8 ; 4] ; pub call_target : crate :: bindings :: Effect :: EspTarget = 0x808,
+        pub rng_seed : u32 = 0x828,
+    ] , padend endoffset : [u8 ; 4] , impls (Isesp52ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp52: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66941,7 +68522,44 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp53 , repr (C) , "Size 0x880" , 0x880usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 192] , impls (Isesp53ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub pos_cur : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub radius : f32 = 0x7d0,
+        pub inv_radius : f32 = 0x7d4,
+        pub timer : f32 = 0x7d8,
+        pub timer_rate : f32 = 0x7dc,
+        pub draw_mode_flag : u32 = 0x7e0,
+        pub fade_dist_near : f32 = 0x7e4,
+        pub fade_dist_range : f32 = 0x7e8,
+        pub min_dist_alpha : f32 = 0x7ec,
+        pub dist_alpha : f32 = 0x7f0,
+        pub alpha_mult : f32 = 0x7f4,
+        pub scale_mult : f32 = 0x7f8,
+        pub current_scale : f32 = 0x7fc,
+        pub base_scale : f32 = 0x800,
+        pub scaled_alpha : f32 = 0x804,
+        pub base_alpha : f32 = 0x808,
+        pub count : i32 = 0x80c,
+        pub decay_delay : f32 = 0x810,
+        pub decay_rate : f32 = 0x814,
+        pub param_818 : f32 = 0x818,
+        pub seed_index : u8 = 0x81c,
+        pub mode_flag_81d : u8 = 0x81d,
+        pad offset_for_visibility_scale : [u8 ; 2] ; pub visibility_scale : f32 = 0x820,
+        pad offset_for_log2_decrease_spd : [u8 ; 12] ; pub log2_decrease_spd : f32 = 0x830,
+        pub inv_one_minus_decrease_spd : f32 = 0x834,
+        pub cam_offset_dist : f32 = 0x838,
+        pub inv_param_17 : f32 = 0x83c,
+        pub param_6 : f32 = 0x840,
+        pub param_7 : f32 = 0x844,
+        pub param_8 : f32 = 0x848,
+        pub param_9 : f32 = 0x84c,
+        pub param_11 : f32 = 0x850,
+        pub inv_param_12 : f32 = 0x854,
+        pub param_13 : f32 = 0x858,
+        pub inv_param_14 : f32 = 0x85c,
+        pub rand_offset : [f32 ; 3] = 0x860,
+        pad offset_for_saved_pos : [u8 ; 4] ; pub saved_pos : crate :: bindings :: Math :: cVec4 = 0x870,
+    ] , impls (Isesp53ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp53: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66954,7 +68572,47 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp55 , repr (C) , "Size 0x890" , 0x890usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 208] , impls (Isesp55ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub pos_cur : crate :: bindings :: Math :: cVec4 = 0x7c0,
+        pub timer : f32 = 0x7d0,
+        pub timer_rate : f32 = 0x7d4,
+        pub radius : f32 = 0x7d8,
+        pub inv_radius : f32 = 0x7dc,
+        pub draw_variant : u32 = 0x7e0,
+        pub lod_density_factor : f32 = 0x7e4,
+        pub fade_dist_near : f32 = 0x7e8,
+        pub fade_dist_range : f32 = 0x7ec,
+        pub min_dist_alpha : f32 = 0x7f0,
+        pub dist_alpha : f32 = 0x7f4,
+        pub effective_size : f32 = 0x7f8,
+        pub scale_mult : f32 = 0x7fc,
+        pub current_scale : f32 = 0x800,
+        pub base_scale : f32 = 0x804,
+        pub scaled_alpha : f32 = 0x808,
+        pub base_alpha : f32 = 0x80c,
+        pub decay_delay : f32 = 0x810,
+        pub decay_rate : f32 = 0x814,
+        pub particle_count : i16 = 0x818,
+        pub seed_index : u8 = 0x81a,
+        pub mode_flag_81b : u8 = 0x81b,
+        pub visibility_scale : f32 = 0x81c,
+        pub param_820 : f32 = 0x820,
+        pub param_824 : f32 = 0x824,
+        pub param_828 : f32 = 0x828,
+        pub log2_decrease_spd : f32 = 0x82c,
+        pub inv_one_minus_decrease_spd : f32 = 0x830,
+        pub cam_offset_dist : f32 = 0x834,
+        pub inv_param_17 : f32 = 0x838,
+        pad offset_for_param_11 : [u8 ; 4] ; pub param_11 : f32 = 0x840,
+        pub inv_param_12 : f32 = 0x844,
+        pub param_13 : f32 = 0x848,
+        pub inv_param_14 : f32 = 0x84c,
+        pub rand_offset : [f32 ; 3] = 0x850,
+        pad offset_for_saved_pos : [u8 ; 4] ; pub saved_pos : crate :: bindings :: Math :: cVec4 = 0x860,
+        pub ext_scale_870 : [f32 ; 3] = 0x870,
+        pub ext_param_87c : f32 = 0x87c,
+        pub ext_vec_880 : [f32 ; 3] = 0x880,
+        pub ext_param_88c : f32 = 0x88c,
+    ] , impls (Isesp55ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp55: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66976,7 +68634,8 @@ pub mod Effect {
     ] , padend endoffset : [u8 ; 608] , impls (Isesp63ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     crate :: ghidra_struct ! (esp70 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp70ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub scale_axis_mask : u32 = 0x7c0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp70ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp70: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -66989,7 +68648,22 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp71 , repr (C) , "Size 0x910" , 0x910usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 336] , impls (Isesp71ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub curve_mesh : crate :: bindings :: Effect :: EspCurveMesh = 0x7c0,
+        pub prev_pos : crate :: bindings :: Math :: cVec4 = 0x8a0,
+        pub local_pos : crate :: bindings :: Math :: cVec4 = 0x8b0,
+        pub up_vec : crate :: bindings :: Math :: cVec4 = 0x8c0,
+        pub side_vec : crate :: bindings :: Math :: cVec4 = 0x8d0,
+        pub local_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0x8e0,
+        pub sample_pos_cb : * mut () = 0x8e8,
+        pub subdiv_count : i32 = 0x8f0,
+        pub ribbon_width : f32 = 0x8f4,
+        pub inv_cross_span : f32 = 0x8f8,
+        pub curve_mode_flag : u8 = 0x8fc,
+        pub invert_side_flag : u8 = 0x8fd,
+        pub sampler_01_idx : u8 = 0x8fe,
+        pub sampler_23_idx : u8 = 0x8ff,
+        pub sampler_45_idx : u8 = 0x900,
+    ] , padend endoffset : [u8 ; 15] , impls (Isesp71ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp71: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67002,7 +68676,11 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp80 , repr (C) , "Size 0x7e0" , 0x7e0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 32] , impls (Isesp80ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub render_block : * mut crate :: bindings :: Effect :: EspRenderBlock = 0x7c0,
+        pub vector_scaler : f32 = 0x7c8,
+        pub vector_field_tightness : f32 = 0x7cc,
+        pub proj_mode_flag : i32 = 0x7d0,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp80ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp80: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67015,7 +68693,9 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (esp90 , repr (C) , "Size 0x7d0" , 0x7d0usize , [
         pub base : crate :: bindings :: Effect :: cEsp = 0x0,
-    ] , padend endoffset : [u8 ; 16] , impls (Isesp90ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
+        pub mode : i16 = 0x7c0,
+        pub extra_tick_pass_count : u16 = 0x7c2,
+    ] , padend endoffset : [u8 ; 12] , impls (Isesp90ChildClass , deref base : crate :: bindings :: Effect :: cEsp) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_esp90: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67028,7 +68708,8 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (espEmt00 , repr (C) , "Size 0x640" , 0x640usize , [
         pub base : crate :: bindings :: Effect :: espEmtShared = 0x0,
-    ] , padend endoffset : [u8 ; (1600usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: espEmtShared > ()] , impls (IsespEmt00ChildClass , deref base : crate :: bindings :: Effect :: espEmtShared) , owner _engine_owned);
+        pub track_prev_mat : i32 = 0x630,
+    ] , padend endoffset : [u8 ; 12] , impls (IsespEmt00ChildClass , deref base : crate :: bindings :: Effect :: espEmtShared) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_espEmt00: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67041,7 +68722,10 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (espEmt01 , repr (C) , "Size 0x650" , 0x650usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
-    ] , padend endoffset : [u8 ; 352] , impls (IsespEmt01ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
+        pad offset_for_emit_mode : [u8 ; 336] ; pub emit_mode : i32 = 0x640,
+        pub arc_or_step : f32 = 0x644,
+        pub start_angle : f32 = 0x648,
+    ] , padend endoffset : [u8 ; 4] , impls (IsespEmt01ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_espEmt01: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67054,7 +68738,10 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (espEmt02 , repr (C) , "Size 0x650" , 0x650usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
-    ] , padend endoffset : [u8 ; 352] , impls (IsespEmt02ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
+        pad offset_for_emit_mode : [u8 ; 336] ; pub emit_mode : i32 = 0x640,
+        pub arc_or_step : f32 = 0x644,
+        pub start_angle : f32 = 0x648,
+    ] , padend endoffset : [u8 ; 4] , impls (IsespEmt02ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_espEmt02: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67067,7 +68754,10 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (espEmt03 , repr (C) , "Size 0x650" , 0x650usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
-    ] , padend endoffset : [u8 ; 352] , impls (IsespEmt03ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
+        pad offset_for_emit_mode : [u8 ; 336] ; pub emit_mode : i32 = 0x640,
+        pub arc_or_step : f32 = 0x644,
+        pub start_angle : f32 = 0x648,
+    ] , padend endoffset : [u8 ; 4] , impls (IsespEmt03ChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_espEmt03: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67080,11 +68770,15 @@ pub mod Effect {
     }
     crate :: ghidra_struct ! (espEmtEst , repr (C) , "Size 0x5c0" , 0x5c0usize , [
         pub base : crate :: bindings :: Effect :: cEspBase = 0x0,
-        pad offset_for_call_id : [u8 ; 8] ; pub call_id : u32 = 0x4f8,
+        pub unk_0x4f0 : u64 = 0x4f0,
+        pub call_id : u32 = 0x4f8,
         pub parent_no : u8 = 0x4fc,
         pad offset_for_est_entry : [u8 ; 11] ; pub est_entry : * mut () = 0x508,
         pub emit_matrix : crate :: bindings :: Math :: Matrix4x4f = 0x510,
-        pad offset_for_base_emit_pos : [u8 ; 48] ; pub base_emit_pos : crate :: bindings :: Math :: cVec4 = 0x580,
+        pub base_transform_x : crate :: bindings :: Math :: cVec4 = 0x550,
+        pub base_transform_y : crate :: bindings :: Math :: cVec4 = 0x560,
+        pub base_transform_z : crate :: bindings :: Math :: cVec4 = 0x570,
+        pub base_emit_pos : crate :: bindings :: Math :: cVec4 = 0x580,
         pub emit_timer : f32 = 0x590,
         pub prev_emit_timer : f32 = 0x594,
         pub anim_age : f32 = 0x598,
@@ -67092,8 +68786,8 @@ pub mod Effect {
         pub rng_seed : u32 = 0x5a0,
         pub prev_anim_running_time : f32 = 0x5a4,
         pub start_frame_offset : f32 = 0x5a8,
-        pub event_asset_handle : crate :: bindings :: hap :: Actions :: PhaseAssetHandle = 0x5ac,
-    ] , padend endoffset : [u8 ; (20usize) - std :: mem :: size_of :: < crate :: bindings :: hap :: Actions :: PhaseAssetHandle > ()] , impls (IsespEmtEstChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
+        pub event_asset_handle : crate :: bindings :: Event :: DataId = 0x5ac,
+    ] , padend endoffset : [u8 ; (20usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > ()] , impls (IsespEmtEstChildClass , deref base : crate :: bindings :: Effect :: cEspBase) , owner _engine_owned);
     #[doc(hidden)]
     pub static VTSLOT_espEmtEst: ::std::sync::atomic::AtomicUsize =
         ::std::sync::atomic::AtomicUsize::new(0);
@@ -67115,41 +68809,980 @@ pub mod Effect {
         pub cur_emit_matrix: crate::bindings::Math::Matrix4x4f,
         
         pub prev_emit_matrix: crate::bindings::Math::Matrix4x4f,
-        offset_for_base_emit_pos: [u8; 48],
+        
+        pub base_transform_x: crate::bindings::Math::cVec4,
+        
+        pub base_transform_y: crate::bindings::Math::cVec4,
+        
+        pub base_transform_z: crate::bindings::Math::cVec4,
         
         pub base_emit_pos: crate::bindings::Math::cVec4,
         
         pub emit_state_flags: u32,
-        offset_for_child_rng_seed: [u8; 8],
+        
+        pub emit_countdown: f32,
+        
+        pub prev_emit_countdown: f32,
         
         pub child_rng_seed: u32,
         
         pub track_spawned_children: crate::bindings::BOOL,
-        offset_for_ushort_0x61c: [u8; 8],
+        
+        pub age_cursor: f32,
+        
+        pub burst_total: u32,
         
         pub ushort_0x61c: u16,
-        endoffset: [u8; 6],
+        offset_for_prev_anim_time: [u8; 2],
+        
+        pub prev_anim_time: f32,
+        offset_for_emit_data: [u8; 4],
+        
+        pub emit_data: *mut crate::bindings::Effect::Est::EffectEmitterData,
         _engine_owned: crate::EngineOwned,
     }
     const _: () = assert!(
         core::mem::size_of::<espEmtShared>()
-            == (1572usize).next_multiple_of(core::mem::align_of::<espEmtShared>())
+            == (1584usize).next_multiple_of(core::mem::align_of::<espEmtShared>())
     );
     const _: () = assert!(core::mem::offset_of!(espEmtShared, base) == 0);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, cur_emit_matrix) == 1344);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, prev_emit_matrix) == 1408);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, base_transform_x) == 1472);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, base_transform_y) == 1488);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, base_transform_z) == 1504);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, base_emit_pos) == 1520);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, emit_state_flags) == 1536);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, emit_countdown) == 1540);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, prev_emit_countdown) == 1544);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, child_rng_seed) == 1548);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, track_spawned_children) == 1552);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, age_cursor) == 1556);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, burst_total) == 1560);
     const _: () = assert!(core::mem::offset_of!(espEmtShared, ushort_0x61c) == 1564);
-    crate :: struct_impls ! (espEmtShared , IsespEmtSharedChildClass , deref base : crate :: bindings :: Effect :: EspEmtBase , debug [base , cur_emit_matrix , prev_emit_matrix , base_emit_pos , emit_state_flags , child_rng_seed , track_spawned_children , ushort_0x61c]);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, prev_anim_time) == 1568);
+    const _: () = assert!(core::mem::offset_of!(espEmtShared, emit_data) == 1576);
+    crate :: struct_impls ! (espEmtShared , IsespEmtSharedChildClass , deref base : crate :: bindings :: Effect :: EspEmtBase , debug [base , cur_emit_matrix , prev_emit_matrix , base_transform_x , base_transform_y , base_transform_z , base_emit_pos , emit_state_flags , emit_countdown , prev_emit_countdown , child_rng_seed , track_spawned_children , age_cursor , burst_total , ushort_0x61c , prev_anim_time , emit_data]);
     crate :: ghidra_union ! (EspSizeAnim , "Size 0x10" , 0x10usize , [pub speed : core :: mem :: ManuallyDrop < crate :: bindings :: Math :: cVec4 > , pub key : core :: mem :: ManuallyDrop < crate :: bindings :: Effect :: EspSizeAnimKey >]);
     pub use bindings_enums::enums::Effect::{
         EffectContainerKind, EffectControllerFlags, EffectControllerKind, EspConditionFlags,
         EspEmitFlags, EspManagerType, EspPartFlags0, EspPartFlags1, EspRuntimeFlags, EspStateFlags,
         TimeScaleCategoryId,
     };
+}
+pub mod App {
+    pub mod Body {
+        crate :: ghidra_struct ! (BodyEntry , repr (C) , "Size 0x150" , 0x150usize , [
+            pub base : crate :: bindings :: App :: Body :: BodyEntryData = 0x0,
+            pub prev : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x140,
+            pub next : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x148,
+        ] , impls (IsBodyEntryChildClass , deref base : crate :: bindings :: App :: Body :: BodyEntryData) , owner _engine_owned);
+        crate :: ghidra_struct ! (BodyEntryData , repr (C) , "Size 0x140" , 0x140usize , [
+            pub entity : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x0,
+            pad offset_for_data : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow BodyEntryData offset_for_data 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub data : crate :: bindings :: Hw :: SaveData :: BodyData = 0x10,
+            pub entry_state : i32 = 0x130,
+            pub location_grid_nr : i32 = 0x134,
+            pub was_outside_spawn_radius : crate :: bindings :: BOOL = 0x138,
+        ] , padend endoffset : [u8 ; 4] , impls (IsBodyEntryDataChildClass));
+        #[allow(non_snake_case)]
+        impl BodyEntryData {
+            #[deprecated(note = "renamed to entry_state")]
+            pub fn int_0x130(&self) -> &i32 {
+                &self.entry_state
+            }
+            #[deprecated(note = "renamed to entry_state")]
+            pub fn int_0x130_mut(&mut self) -> &mut i32 {
+                &mut self.entry_state
+            }
+            #[deprecated(note = "renamed to location_grid_nr")]
+            pub fn int_0x134(&self) -> &i32 {
+                &self.location_grid_nr
+            }
+            #[deprecated(note = "renamed to location_grid_nr")]
+            pub fn int_0x134_mut(&mut self) -> &mut i32 {
+                &mut self.location_grid_nr
+            }
+            #[deprecated(note = "renamed to was_outside_spawn_radius")]
+            pub fn int_0x138(&self) -> &crate::bindings::BOOL {
+                &self.was_outside_spawn_radius
+            }
+            #[deprecated(note = "renamed to was_outside_spawn_radius")]
+            pub fn int_0x138_mut(&mut self) -> &mut crate::bindings::BOOL {
+                &mut self.was_outside_spawn_radius
+            }
+        }
+        crate :: ghidra_struct ! (BodyList , repr (C) , "Size 0x38" , 0x38usize , [
+            pub sentinel : u64 = 0x0,
+            pub nodes : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x8,
+            pub capacity : u64 = 0x10,
+            pub count : u64 = 0x18,
+            pub free_head : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x20,
+            pub head : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x28,
+            pub end : * mut crate :: bindings :: App :: Body :: BodyEntry = 0x30,
+        ] , impls (IsBodyListChildClass) , owner _engine_owned);
+        #[allow(non_snake_case)]
+        impl BodyList {
+            #[deprecated(note = "renamed to sentinel")]
+            pub fn u8_0x0(&self) -> &u64 {
+                &self.sentinel
+            }
+            #[deprecated(note = "renamed to sentinel")]
+            pub fn u8_0x0_mut(&mut self) -> &mut u64 {
+                &mut self.sentinel
+            }
+        }
+        crate :: ghidra_struct ! (BodyNetRecord , repr (C) , "Size 0x40" , 0x40usize , [
+            pad offset_for_byte_0xb4 : [u8 ; 34] ; pub byte_0xb4 : u8 = 0x22,
+            pub level : u8 = 0x23,
+            pub grade : u8 = 0x24,
+            pub die_message_mode : u8 = 0x25,
+            pub die_message_ids : [u8 ; 3] = 0x26,
+            pub weapon_category : u8 = 0x29,
+            pub passive_skill_levels : [u8 ; 3] = 0x2a,
+            pub passive_skill_ids : [u8 ; 3] = 0x2d,
+            pub pos_x_mm : i32 = 0x30,
+            pub pos_y_mm : i32 = 0x34,
+            pub pos_z_mm : i32 = 0x38,
+            pub date_yyyymmddhh : u32 = 0x3c,
+        ] , impls (IsBodyNetRecordChildClass));
+        crate :: ghidra_struct ! (BodyPool , repr (C) , "Size 0x40" , 0x40usize , [
+            pub has_entries : crate :: bindings :: BOOL = 0x0,
+            pad offset_for_list : [u8 ; 4] ; pub list : crate :: bindings :: App :: Body :: BodyList = 0x8,
+        ] , padend endoffset : [u8 ; (56usize) - std :: mem :: size_of :: < crate :: bindings :: App :: Body :: BodyList > ()] , impls (IsBodyPoolChildClass) , owner _engine_owned);
+        #[allow(non_snake_case)]
+        impl BodyPool {
+            #[deprecated(note = "renamed to has_entries")]
+            pub fn int_0x0(&self) -> &crate::bindings::BOOL {
+                &self.has_entries
+            }
+            #[deprecated(note = "renamed to has_entries")]
+            pub fn int_0x0_mut(&mut self) -> &mut crate::bindings::BOOL {
+                &mut self.has_entries
+            }
+        }
+        crate :: ghidra_struct ! (OnlineEntryB , repr (C) , "Size 0x38" , 0x38usize , [
+            pub data : [u8 ; 40] = 0x0,
+            pub prev : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x28,
+            pub next : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x30,
+        ] , impls (IsOnlineEntryBChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (OnlineEntryC , repr (C) , "Size 0x20" , 0x20usize , [
+            pub data : [u8 ; 16] = 0x0,
+            pub prev : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x10,
+            pub next : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x18,
+        ] , impls (IsOnlineEntryCChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (OnlineQueueB , repr (C) , "Size 0x38" , 0x38usize , [
+            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x0,
+            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x8,
+            pub capacity : u64 = 0x10,
+            pub count : u64 = 0x18,
+            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x20,
+            pub head : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x28,
+            pub end : * mut crate :: bindings :: App :: Body :: OnlineEntryB = 0x30,
+        ] , impls (IsOnlineQueueBChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (OnlineQueueC , repr (C) , "Size 0x38" , 0x38usize , [
+            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x0,
+            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x8,
+            pub capacity : u64 = 0x10,
+            pub count : u64 = 0x18,
+            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x20,
+            pub head : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x28,
+            pub end : * mut crate :: bindings :: App :: Body :: OnlineEntryC = 0x30,
+        ] , impls (IsOnlineQueueCChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (OnlineUploadEntry , repr (C) , "Size 0x58" , 0x58usize , [
+            pub region : i32 = 0x0,
+            pub random : i32 = 0x4,
+            pub record : crate :: bindings :: App :: Body :: BodyNetRecord = 0x8,
+            pub prev : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x48,
+            pub next : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x50,
+        ] , impls (IsOnlineUploadEntryChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (OnlineUploadQueue , repr (C) , "Size 0x38" , 0x38usize , [
+            pub sentinel : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x0,
+            pub nodes : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x8,
+            pub capacity : u64 = 0x10,
+            pub count : u64 = 0x18,
+            pub free_head : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x20,
+            pub head : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x28,
+            pub end : * mut crate :: bindings :: App :: Body :: OnlineUploadEntry = 0x30,
+        ] , impls (IsOnlineUploadQueueChildClass) , owner _engine_owned);
+    }
+    pub mod Death {
+        crate :: ghidra_struct ! (CorpseRetrievalWork , repr (C) , "Size 0x70" , 0x70usize , [
+            pub state : i32 = 0x0,
+            pub result : i32 = 0x4,
+            pub substep : i32 = 0x8,
+            pad offset_for_corpse : [u8 ; 56] ; pub corpse : crate :: bindings :: cModel :: Entity :: EntityHandle = 0x44,
+            pad offset_for_menu : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () { panic ! ("underflow CorpseRetrievalWork offset_for_menu 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: cModel :: Entity :: EntityHandle > () })] ; pub menu : * mut crate :: bindings :: UI :: UICorpseMenu = 0x48,
+            pub int_0x50 : i32 = 0x50,
+            pad offset_for_hack_socket : [u8 ; 4] ; pub hack_socket : crate :: bindings :: Effect :: ParticleSocket = 0x58,
+        ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > ()] , impls (IsCorpseRetrievalWorkChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CorpseRewardData , repr (C) , "Size 0x2c" , 0x2cusize , [
+            pub reward_type : i32 = 0x0,
+            pub has_chips : crate :: bindings :: BOOL = 0x4,
+            pub hp_amount : i32 = 0x8,
+            pub money_amount : i32 = 0xc,
+            pub exp_amount : i32 = 0x10,
+            pub chip_ids : [crate :: bindings :: Hw :: SaveData :: ChipId ; 3] = 0x14,
+            pub chip_levels : [i32 ; 3] = 0x20,
+        ] , impls (IsCorpseRewardDataChildClass));
+        crate :: ghidra_struct ! (DeathRecord , repr (C) , "Size 0x60" , 0x60usize , [
+            pub is_9s : i32 = 0x0,
+            pad offset_for_position : [u8 ; 12] ; pub position : crate :: bindings :: Math :: cVec4 = 0x10,
+            pub rotation : crate :: bindings :: Math :: cVec4 = 0x20,
+            pub level : i32 = 0x30,
+            pub exp_delta : i32 = 0x34,
+            pub grade : i32 = 0x38,
+            pub weapon_category : i32 = 0x3c,
+            pub passive_skill_ids : [i16 ; 3] = 0x40,
+            pub passive_skill_levels : [i16 ; 3] = 0x46,
+            pub die_message_mode : i32 = 0x4c,
+            pub die_message_ids : [i32 ; 3] = 0x50,
+        ] , padend endoffset : [u8 ; 4] , impls (IsDeathRecordChildClass));
+        crate :: ghidra_struct ! (DeathScreenWork , repr (C) , "Size 0x2c0" , 0x2c0usize , [
+            pub state : i32 = 0x0,
+            pub result : i32 = 0x4,
+            pub substep : i32 = 0x8,
+            pad offset_for_menu : [u8 ; 4] ; pub menu : * mut crate :: bindings :: UI :: UICorpseMenu = 0x10,
+            pad offset_for_message_ids : [u8 ; 656] ; pub message_ids : [i32 ; 3] = 0x2a8,
+            pub saved_message_ids : [i32 ; 3] = 0x2b4,
+        ] , impls (IsDeathScreenWorkChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (GameOverWork , repr (C) , "Size 0x120" , 0x120usize , [
+            pub finished : i32 = 0x0,
+            pub skip_menu : i32 = 0x4,
+            pub step : i32 = 0x8,
+            pub fade_step : i32 = 0xc,
+            pub menu : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x10,
+            pub save_menu : crate :: bindings :: UI :: UISaveMenuManager = 0x18,
+            pub background : * mut crate :: bindings :: UI :: UIAppWorkBase = 0x108,
+            pub selection : i32 = 0x110,
+        ] , padend endoffset : [u8 ; 12] , impls (IsGameOverWorkChildClass) , owner _engine_owned);
+        pub use bindings_enums::enums::App::Death::PlayerDeathStep;
+    }
+}
+pub mod Fw {
+    crate :: ghidra_struct ! (BoneMap2Entry , repr (C) , "Size 0x40" , 0x40usize , [
+        pub m_matTransform : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+    ] , impls (IsBoneMap2EntryChildClass));
+    crate :: ghidra_struct ! (BoneMapEntry , repr (C) , "Size 0x8" , 0x8usize , [
+        pub m_nBoneIndex : i32 = 0x0,
+        pub m_uBoneId : u32 = 0x4,
+    ] , impls (IsBoneMapEntryChildClass));
+    #[allow(non_snake_case)]
+    impl BoneMapEntry {
+        #[deprecated(note = "renamed to m_nBoneIndex")]
+        pub fn unkn(&self) -> &i32 {
+            &self.m_nBoneIndex
+        }
+        #[deprecated(note = "renamed to m_nBoneIndex")]
+        pub fn unkn_mut(&mut self) -> &mut i32 {
+            &mut self.m_nBoneIndex
+        }
+        #[deprecated(note = "renamed to m_uBoneId")]
+        pub fn u4_0x4(&self) -> &u32 {
+            &self.m_uBoneId
+        }
+        #[deprecated(note = "renamed to m_uBoneId")]
+        pub fn u4_0x4_mut(&mut self) -> &mut u32 {
+            &mut self.m_uBoneId
+        }
+    }
+    crate :: ghidra_struct ! (CapsuleOverlapQuery , repr (C) , "Size 0x80" , 0x80usize , [
+        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
+        pub capsule : crate :: bindings :: Fw :: CollisionCapsule = 0x20,
+    ] , impls (IsCapsuleOverlapQueryChildClass));
+    crate :: ghidra_struct ! (CollisionCapsule , repr (C) , "Size 0x60" , 0x60usize , [
+        pub point_a : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub point_b : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub axis : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub axis_normalized : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub flLength : f32 = 0x40,
+        pub pad_0x44 : u32 = 0x44,
+        pub pad_0x48 : u32 = 0x48,
+        pub pad_0x4c : u32 = 0x4c,
+        pub flRadius : f32 = 0x50,
+        pub pad_0x54 : u32 = 0x54,
+        pub pad_0x58 : u32 = 0x58,
+        pub pad_0x5c : u32 = 0x5c,
+    ] , impls (IsCollisionCapsuleChildClass));
+    #[allow(non_snake_case)]
+    impl CollisionCapsule {
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44(&self) -> &u32 {
+            &self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48(&self) -> &u32 {
+            &self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c(&self) -> &u32 {
+            &self.pad_0x4c
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x4c
+        }
+        #[deprecated(note = "renamed to pad_0x54")]
+        pub fn dwUnkn_0x54(&self) -> &u32 {
+            &self.pad_0x54
+        }
+        #[deprecated(note = "renamed to pad_0x54")]
+        pub fn dwUnkn_0x54_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x54
+        }
+        #[deprecated(note = "renamed to pad_0x58")]
+        pub fn dwUnkn_0x58(&self) -> &u32 {
+            &self.pad_0x58
+        }
+        #[deprecated(note = "renamed to pad_0x58")]
+        pub fn dwUnkn_0x58_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x58
+        }
+        #[deprecated(note = "renamed to pad_0x5c")]
+        pub fn dwUnkn_0x5c(&self) -> &u32 {
+            &self.pad_0x5c
+        }
+        #[deprecated(note = "renamed to pad_0x5c")]
+        pub fn dwUnkn_0x5c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x5c
+        }
+    }
+    crate :: ghidra_struct ! (CollisionCapsuleDesc , repr (C) , "Size 0x30" , 0x30usize , [
+        pub point_a : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub point_b : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub flRadius : f32 = 0x20,
+        pub nBoneIndex : i32 = 0x24,
+        pub pad_0x28 : u64 = 0x28,
+    ] , impls (IsCollisionCapsuleDescChildClass));
+    crate :: ghidra_struct ! (CollisionFlatBatch , repr (C) , "Size 0x20" , 0x20usize , [
+        pub m_pVertices : * mut crate :: bindings :: cModel :: Collision :: cCollisionVertex = 0x0,
+        pub m_pIndices : * mut u16 = 0x8,
+        pub m_iVertexCount : i32 = 0x10,
+        pub m_iIndiceCount : i32 = 0x14,
+        pub m_iPrimitiveCount : i32 = 0x18,
+        pub pad_0x1c : i32 = 0x1c,
+    ] , impls (IsCollisionFlatBatchChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (CollisionHitCallback , repr (C) , "Size 0x10" , 0x10usize , [
+        pub nAny_hit : i32 = 0x0,
+        pub pad_0x4 : u32 = 0x4,
+        pub pOn_hit : crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit = 0x8,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CollisionHitCallback_OnHit > ()] , impls (IsCollisionHitCallbackChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl CollisionHitCallback {
+        #[deprecated(note = "renamed to pad_0x4")]
+        pub fn dwUnkn_0x4(&self) -> &u32 {
+            &self.pad_0x4
+        }
+        #[deprecated(note = "renamed to pad_0x4")]
+        pub fn dwUnkn_0x4_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x4
+        }
+    }
+    crate :: ghidra_struct ! (CollisionHitInfo , repr (C) , "Size 0x50" , 0x50usize , [
+        pub hit_point : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub hit_normal : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub flHit_distance : f32 = 0x20,
+        pub pad_0x24 : u32 = 0x24,
+        pub pUser_data : * mut () = 0x28,
+        pub nUser_data_size : u64 = 0x30,
+        pub nCollision_layer_mask : i32 = 0x38,
+        pub nSurface_id_lo : i32 = 0x3c,
+        pub nSurface_id_hi : i32 = 0x40,
+        pub pad_0x44 : u32 = 0x44,
+        pub pad_0x48 : u32 = 0x48,
+        pub pad_0x4c : u32 = 0x4c,
+    ] , impls (IsCollisionHitInfoChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl CollisionHitInfo {
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn dwUnkn_0x24(&self) -> &u32 {
+            &self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn dwUnkn_0x24_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn llUnkn_0x28(&self) -> &*mut () {
+            &self.pUser_data
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn llUnkn_0x28_mut(&mut self) -> &mut *mut () {
+            &mut self.pUser_data
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn llUnkn_0x30(&self) -> &u64 {
+            &self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn llUnkn_0x30_mut(&mut self) -> &mut u64 {
+            &mut self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44(&self) -> &u32 {
+            &self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48(&self) -> &u32 {
+            &self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c(&self) -> &u32 {
+            &self.pad_0x4c
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x4c
+        }
+    }
+    crate :: ghidra_struct ! (CollisionSphere , repr (C) , "Size 0x20" , 0x20usize , [
+        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub flRadius : f32 = 0x10,
+        pub pad_0x14 : u32 = 0x14,
+        pub pad_0x18 : u32 = 0x18,
+        pub pad_0x1c : u32 = 0x1c,
+    ] , impls (IsCollisionSphereChildClass));
+    #[allow(non_snake_case)]
+    impl CollisionSphere {
+        #[deprecated(note = "renamed to pad_0x14")]
+        pub fn dwUnkn_0x14(&self) -> &u32 {
+            &self.pad_0x14
+        }
+        #[deprecated(note = "renamed to pad_0x14")]
+        pub fn dwUnkn_0x14_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x14
+        }
+        #[deprecated(note = "renamed to pad_0x18")]
+        pub fn dwUnkn_0x18(&self) -> &u32 {
+            &self.pad_0x18
+        }
+        #[deprecated(note = "renamed to pad_0x18")]
+        pub fn dwUnkn_0x18_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x18
+        }
+        #[deprecated(note = "renamed to pad_0x1c")]
+        pub fn dwUnkn_0x1c(&self) -> &u32 {
+            &self.pad_0x1c
+        }
+        #[deprecated(note = "renamed to pad_0x1c")]
+        pub fn dwUnkn_0x1c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x1c
+        }
+    }
+    crate :: ghidra_struct ! (CollisionSphereDesc , repr (C) , "Size 0x20" , 0x20usize , [
+        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub flRadius : f32 = 0x10,
+        pub nBoneIndex : i32 = 0x14,
+        pub pad_0x18 : u64 = 0x18,
+    ] , impls (IsCollisionSphereDescChildClass));
+    crate :: ghidra_struct ! (CollisionSphereQuery , repr (C) , "Size 0x20" , 0x20usize , [
+        pub center : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub flRadius : f32 = 0x10,
+        pub pad_0x14 : u32 = 0x14,
+        pub pad_0x18 : u32 = 0x18,
+        pub pad_0x1c : u32 = 0x1c,
+    ] , impls (IsCollisionSphereQueryChildClass));
+    #[allow(non_snake_case)]
+    impl CollisionSphereQuery {
+        #[deprecated(note = "renamed to pad_0x14")]
+        pub fn dwUnkn_0x14(&self) -> &u32 {
+            &self.pad_0x14
+        }
+        #[deprecated(note = "renamed to pad_0x14")]
+        pub fn dwUnkn_0x14_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x14
+        }
+        #[deprecated(note = "renamed to pad_0x18")]
+        pub fn dwUnkn_0x18(&self) -> &u32 {
+            &self.pad_0x18
+        }
+        #[deprecated(note = "renamed to pad_0x18")]
+        pub fn dwUnkn_0x18_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x18
+        }
+        #[deprecated(note = "renamed to pad_0x1c")]
+        pub fn dwUnkn_0x1c(&self) -> &u32 {
+            &self.pad_0x1c
+        }
+        #[deprecated(note = "renamed to pad_0x1c")]
+        pub fn dwUnkn_0x1c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x1c
+        }
+    }
+    crate :: ghidra_struct ! (CollisionUserDataConfig , repr (C) , "Size 0x10" , 0x10usize , [
+        pub nUserDataSize : u64 = 0x0,
+        pub dwObjectLayerMask : u32 = 0x8,
+        pub pad_0x0c : u32 = 0xc,
+    ] , impls (IsCollisionUserDataConfigChildClass));
+    crate :: ghidra_struct ! (RayTraceQuery , repr (C) , "Size 0x70" , 0x70usize , [
+        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
+        pub ray : crate :: bindings :: Fw :: RayTraceRay = 0x20,
+    ] , impls (IsRayTraceQueryChildClass));
+    crate :: ghidra_struct ! (RayTraceRay , repr (C) , "Size 0x50" , 0x50usize , [
+        pub start : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub end : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub delta : crate :: bindings :: Math :: cVec4 = 0x20,
+        pub direction : crate :: bindings :: Math :: cVec4 = 0x30,
+        pub flRay_length : f32 = 0x40,
+        pub pad_0x44 : u32 = 0x44,
+        pub pad_0x48 : u32 = 0x48,
+        pub pad_0x4c : u32 = 0x4c,
+    ] , impls (IsRayTraceRayChildClass));
+    #[allow(non_snake_case)]
+    impl RayTraceRay {
+        #[deprecated(note = "renamed to delta")]
+        pub fn unkn_0x20(&self) -> &crate::bindings::Math::cVec4 {
+            &self.delta
+        }
+        #[deprecated(note = "renamed to delta")]
+        pub fn unkn_0x20_mut(&mut self) -> &mut crate::bindings::Math::cVec4 {
+            &mut self.delta
+        }
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44(&self) -> &u32 {
+            &self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x44")]
+        pub fn dwUnkn_0x44_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x44
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48(&self) -> &u32 {
+            &self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x48")]
+        pub fn dwUnkn_0x48_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x48
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c(&self) -> &u32 {
+            &self.pad_0x4c
+        }
+        #[deprecated(note = "renamed to pad_0x4c")]
+        pub fn dwUnkn_0x4c_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x4c
+        }
+    }
+    crate :: ghidra_struct ! (SphereOverlapQuery , repr (C) , "Size 0x40" , 0x40usize , [
+        pub aabb : crate :: bindings :: Fw :: cBoundingBox = 0x0,
+        pub sphere : crate :: bindings :: Fw :: CollisionSphereQuery = 0x20,
+    ] , impls (IsSphereOverlapQueryChildClass));
+    crate :: ghidra_struct ! (cCollisionDataObjectImpl , repr (C) , "Size 0x120" , 0x120usize , [
+        pub base : crate :: bindings :: Fw :: cCollisionObjectBase = 0x0,
+        pub ctx : * mut crate :: bindings :: cModel :: Collision :: cCollisionContext = 0x80,
+        pub m_pNames : * mut crate :: bindings :: Fw :: cCollisionObjectName = 0x88,
+        pub m_nNames : i32 = 0x90,
+        pub pad_0x94 : u32 = 0x94,
+        pub pM_pSegments : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x98,
+        pub m_nSegments : i32 = 0xa0,
+        pub pad_0xa4 : u32 = 0xa4,
+        pub m_pBoneMaps : * mut crate :: bindings :: Fw :: BoneMapEntry = 0xa8,
+        pub m_nBoneMaps : i32 = 0xb0,
+        pub pad_0xb4 : u32 = 0xb4,
+        pub m_pBoneMap2_keys : * mut crate :: bindings :: Fw :: BoneMapEntry = 0xb8,
+        pub bonemap_2_values : * mut crate :: bindings :: Fw :: BoneMap2Entry = 0xc0,
+        pub m_BoneMap2Count : u32 = 0xc8,
+        pub pad_0xcc : u32 = 0xcc,
+        pub p_meshMaps : * mut crate :: bindings :: cModel :: Collision :: MeshMap = 0xd0,
+        pub uMeshCount : i32 = 0xd8,
+        pub pad_0xdc : u32 = 0xdc,
+        pub m_pShapeBuffer : * mut () = 0xe0,
+        pub m_pEnableBitmaskBuffer : * mut u32 = 0xe8,
+        pub m_pSkinnedVerticesBuffer : * mut crate :: bindings :: Math :: cVec4 = 0xf0,
+        pub p_model_matrix : * mut crate :: bindings :: Math :: Matrix4x4f = 0xf8,
+        pub cModelDataExt : * mut crate :: bindings :: cModel :: cModelBoneInfo = 0x100,
+        pub col_node : crate :: bindings :: cModel :: Collision :: cCollisionTreeNode = 0x108,
+    ] , padend endoffset : [u8 ; (24usize) - std :: mem :: size_of :: < crate :: bindings :: cModel :: Collision :: cCollisionTreeNode > ()] , impls (IscCollisionDataObjectImplChildClass , deref base : crate :: bindings :: Fw :: cCollisionObjectBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_cCollisionDataObjectImpl: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for cCollisionDataObjectImpl {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_cCollisionDataObjectImpl
+        }
+        const CLASS_NAME: &'static str = "Fw::cCollisionDataObjectImpl";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((255u32, 255u32));
+    }
+    crate :: ghidra_struct ! (cCollisionDataSegment , repr (C) , "Size 0x90" , 0x90usize , [
+        pub base : crate :: bindings :: Fw :: cCollisionSegmentBase = 0x0,
+    ] , impls (IscCollisionDataSegmentChildClass , deref base : crate :: bindings :: Fw :: cCollisionSegmentBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_cCollisionDataSegment: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for cCollisionDataSegment {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_cCollisionDataSegment
+        }
+        const CLASS_NAME: &'static str = "Fw::cCollisionDataSegment";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((257u32, 257u32));
+    }
+    crate :: ghidra_struct ! (cCollisionObjectBase , repr (C) , "Size 0x80" , 0x80usize , [
+        pub vt : * mut crate :: bindings :: cModel :: Collision :: VTcCollisionDataObject = 0x0,
+        pub next_maybe : * mut crate :: bindings :: Fw :: cCollisionObjectBase = 0x8,
+        pub m_boundingBox : crate :: bindings :: Fw :: cBoundingBox = 0x10,
+        pub dwSegment_layer_mask : u32 = 0x30,
+        pub m_uScenePropIndex : u32 = 0x34,
+        pub dwObject_layer_mask : u32 = 0x38,
+        pub pad_0x3c : u32 = 0x3c,
+        pub pUser_data : * mut () = 0x40,
+        pub nUser_data_size : u64 = 0x48,
+        pub bBoundsValid : crate :: bindings :: BOOL = 0x50,
+        pub ready_to_clear : crate :: bindings :: BOOL = 0x54,
+        pub enabled : crate :: bindings :: BOOL = 0x58,
+        pub bQueuedForRefresh : crate :: bindings :: BOOL = 0x5c,
+        pub m_pLastSegment : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x60,
+        pub m_pSegments : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x68,
+        pub m_pNextRefresh : * mut crate :: bindings :: Fw :: cCollisionDataObjectImpl = 0x70,
+        pub col_data_obj_manager : * mut crate :: bindings :: cModel :: Collision :: cCollisionDataObjectManager = 0x78,
+    ] , impls (IscCollisionObjectBaseChildClass) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_cCollisionObjectBase: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for cCollisionObjectBase {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_cCollisionObjectBase
+        }
+        const CLASS_NAME: &'static str = "Fw::cCollisionObjectBase";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((254u32, 255u32));
+    }
+    crate :: ghidra_struct ! (cCollisionSegmentBase , repr (C) , "Size 0x90" , 0x90usize , [
+        pub pVt : * mut crate :: bindings :: cModel :: Collision :: VTcCollisionSegment = 0x0,
+        pub pP_batches : * mut crate :: bindings :: cModel :: Collision :: cCollisionBatch = 0x8,
+        pub bounding_box : crate :: bindings :: Fw :: cBoundingBox = 0x10,
+        pub nCollision_layer_mask : i32 = 0x30,
+        pub nHas_valid_bounds : i32 = 0x34,
+        pub m_pNextUpdate : * mut crate :: bindings :: Fw :: cCollisionDataSegment = 0x38,
+        pub pP_owner : * mut crate :: bindings :: Fw :: cCollisionDataObjectImpl = 0x40,
+        pub pP_skinned_vertices : * mut crate :: bindings :: Math :: cVec4 = 0x48,
+        pub pP_batch_descriptors : * mut () = 0x50,
+        pub pP_shapes : * mut () = 0x58,
+        pub pP_surface_indices : * mut i32 = 0x60,
+        pub pP_enable_bitmask : * mut u32 = 0x68,
+        pub nN_enable_bitmask_dwords : i32 = 0x70,
+        pub shape_type : crate :: bindings :: Fw :: CollisionShapeType = 0x74,
+        pub nName_index : i32 = 0x78,
+        pub nInt_0x7c : i32 = 0x7c,
+        pub nN_polygons_typ2 : i32 = 0x80,
+        pub nN_polycount_normal : i32 = 0x84,
+        pub pad_0x88 : u64 = 0x88,
+    ] , impls (IscCollisionSegmentBaseChildClass) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_cCollisionSegmentBase: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for cCollisionSegmentBase {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_cCollisionSegmentBase
+        }
+        const CLASS_NAME: &'static str = "Fw::cCollisionSegmentBase";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((256u32, 257u32));
+    }
+    crate :: ghidra_struct ! (Matrix4x4Ext , repr (C) , "Size 0x44" , 0x44usize , [
+        pub mat_0x0 : crate :: bindings :: Math :: Matrix4x4f = 0x0,
+        pub int_0x40 : i32 = 0x40,
+    ] , impls (IsMatrix4x4ExtChildClass));
+    crate :: ghidra_struct ! (RayTraceStruct2 , repr (C) , "Size 0x20" , 0x20usize , [
+        pub pP_hit_info : * mut crate :: bindings :: Fw :: CollisionHitInfo = 0x0,
+        pub pP_out_hit_point : * mut crate :: bindings :: Math :: cVec4 = 0x8,
+        pub pP_out_normal : * mut crate :: bindings :: Math :: cVec4 = 0x10,
+        pub flHit_distance : f32 = 0x18,
+        pub hit : crate :: bindings :: BOOL = 0x1c,
+    ] , impls (IsRayTraceStruct2ChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (RaycastHit , repr (C) , "Size 0x44" , 0x44usize , [
+        pub pos : crate :: bindings :: Math :: cVec4 = 0x0,
+        pub normal : crate :: bindings :: Math :: cVec4 = 0x10,
+        pub hit_distance : f32 = 0x20,
+        pub pad_0x24 : u32 = 0x24,
+        pub pUser_data : * mut () = 0x28,
+        pub nUser_data_size : u64 = 0x30,
+        pub surface_flags : u8 = 0x38,
+        pub surface_mask_byte1 : u8 = 0x39,
+        pub surface_mask_byte2 : u8 = 0x3a,
+        pub surface_attribute : u8 = 0x3b,
+        pub surface_id_lo : i32 = 0x3c,
+        pub surface_id : i32 = 0x40,
+    ] , impls (IsRaycastHitChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl RaycastHit {
+        #[deprecated(note = "renamed to hit_distance")]
+        pub fn distance_and_stuff_0x20(&self) -> &f32 {
+            &self.hit_distance
+        }
+        #[deprecated(note = "renamed to hit_distance")]
+        pub fn distance_and_stuff_0x20_mut(&mut self) -> &mut f32 {
+            &mut self.hit_distance
+        }
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn distance_and_stuff_0x24(&self) -> &u32 {
+            &self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn distance_and_stuff_0x24_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn hit_param_1(&self) -> &u32 {
+            &self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pad_0x24")]
+        pub fn hit_param_1_mut(&mut self) -> &mut u32 {
+            &mut self.pad_0x24
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn distance_and_stuff_0x28(&self) -> &*mut () {
+            &self.pUser_data
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn distance_and_stuff_0x28_mut(&mut self) -> &mut *mut () {
+            &mut self.pUser_data
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn hit_param_2(&self) -> &*mut () {
+            &self.pUser_data
+        }
+        #[deprecated(note = "renamed to pUser_data")]
+        pub fn hit_param_2_mut(&mut self) -> &mut *mut () {
+            &mut self.pUser_data
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn flags_0x30(&self) -> &u64 {
+            &self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn flags_0x30_mut(&mut self) -> &mut u64 {
+            &mut self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn hit_flags_0(&self) -> &u64 {
+            &self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to nUser_data_size")]
+        pub fn hit_flags_0_mut(&mut self) -> &mut u64 {
+            &mut self.nUser_data_size
+        }
+        #[deprecated(note = "renamed to surface_flags")]
+        pub fn flags_0x38(&self) -> &u8 {
+            &self.surface_flags
+        }
+        #[deprecated(note = "renamed to surface_flags")]
+        pub fn flags_0x38_mut(&mut self) -> &mut u8 {
+            &mut self.surface_flags
+        }
+        #[deprecated(note = "renamed to surface_id")]
+        pub fn int_0x40(&self) -> &i32 {
+            &self.surface_id
+        }
+        #[deprecated(note = "renamed to surface_id")]
+        pub fn int_0x40_mut(&mut self) -> &mut i32 {
+            &mut self.surface_id
+        }
+    }
+    crate :: ghidra_struct ! (RaytraceParam , repr (C) , "Size 0x14" , 0x14usize , [
+        pub scene_prop_index : u32 = 0x0,
+        pub dwObject_layer_mask : u32 = 0x4,
+        pub dwSegment_layer_mask : u32 = 0x8,
+        pub dwSegment_layer_exclude_mask : u32 = 0xc,
+        pub dwOne_sided : u32 = 0x10,
+    ] , impls (IsRaytraceParamChildClass));
+    crate :: ghidra_struct ! (ReflectanceAndFilterPair , repr (C) , "Size 0x8" , 0x8usize , [
+        pub reflectance1 : f32 = 0x0,
+        pub filter : f32 = 0x4,
+    ] , impls (IsReflectanceAndFilterPairChildClass));
+    crate :: ghidra_struct ! (cBoundingBox , repr (C) , "Size 0x20" , 0x20usize , [
+        pub m_vMin : crate :: bindings :: Hw :: cVec3 = 0x0,
+        pub m_vMax : crate :: bindings :: Hw :: cVec3 = 0x10,
+    ] , impls (IscBoundingBoxChildClass));
+    crate :: ghidra_struct ! (cCollisionObjectName , repr (C) , "Size 0x10" , 0x10usize , [
+        pub m_szName : * mut crate :: c_str = 0x0,
+        pub m_bInitalized : crate :: bindings :: BOOL = 0x8,
+    ] , padend endoffset : [u8 ; 4] , impls (IscCollisionObjectNameChildClass) , owner _engine_owned);
+    pub use bindings_enums::enums::Fw::{
+        CollisionChannel, CollisionObjectLayer, CollisionShapeType, MainSceneState,
+    };
+}
+pub mod steam {
+    crate :: ghidra_struct ! (CCallback , repr (C) , "Size 0x20" , 0x20usize , [
+        pub base : crate :: bindings :: steam :: CCallbackImpl_1 = 0x0,
+        pub m_pObj : * mut () = 0x10,
+        pub m_Func : * mut () = 0x18,
+    ] , impls (IsCCallbackChildClass , deref base : crate :: bindings :: steam :: CCallbackImpl_1) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackBase , repr (C) , "Size 0x10" , 0x10usize , [
+        pub vt : * mut crate :: bindings :: steam :: CCallbackBase_vt = 0x0,
+        pub m_nCallbackFlags : u8 = 0x8,
+        pad offset_for_m_iCallback : [u8 ; 3] ; pub m_iCallback : i32 = 0xc,
+    ] , impls (IsCCallbackBaseChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackBase_vt , repr (C) , "Size 0x18" , 0x18usize , [
+        pub Run : crate :: bindings :: func_ptr :: CCallbackBase_vRun = 0x0,
+        pad offset_for_Run_CallResult : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRun > () { panic ! ("underflow CCallbackBase_vt offset_for_Run_CallResult 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRun > () })] ; pub Run_CallResult : crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult = 0x8,
+        pad offset_for_GetCallbackSizeBytes : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult > () { panic ! ("underflow CCallbackBase_vt offset_for_GetCallbackSizeBytes 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vRunCallResult > () })] ; pub GetCallbackSizeBytes : crate :: bindings :: func_ptr :: CCallbackBase_vGetCallbackSizeBytes = 0x10,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: CCallbackBase_vGetCallbackSizeBytes > ()] , impls (IsCCallbackBase_vtChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackImpl_1 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
+    ] , impls (IsCCallbackImpl_1ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackImpl_16 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
+    ] , impls (IsCCallbackImpl_16ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackImpl_24 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
+    ] , impls (IsCCallbackImpl_24ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackImpl_32 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
+    ] , impls (IsCCallbackImpl_32ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (CCallbackImpl_4 , repr (C) , "Size 0x10" , 0x10usize , [
+        pub base : crate :: bindings :: steam :: CCallbackBase = 0x0,
+    ] , impls (IsCCallbackImpl_4ChildClass , deref base : crate :: bindings :: steam :: CCallbackBase) , owner _engine_owned);
+    crate :: ghidra_struct ! (CSteamAPIContext , repr (C) , "Size 0xa8" , 0xa8usize , [
+        pad offset_for_m_pSteamUser : [u8 ; 8] ; pub m_pSteamUser : * mut crate :: bindings :: steam :: ISteamUser = 0x8,
+        pad offset_for_m_pSteamUtils : [u8 ; 8] ; pub m_pSteamUtils : * mut crate :: bindings :: steam :: ISteamUtils = 0x18,
+        pub m_pSteamMatchmaking : * mut crate :: bindings :: steam :: ISteamMatchmaking = 0x20,
+    ] , padend endoffset : [u8 ; 128] , impls (IsCSteamAPIContextChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (CSteamID , repr (C) , "Size 0x8" , 0x8usize , [
+        pub account_id : u32 = 0x0,
+        pub account_meta : u32 = 0x4,
+    ] , impls (IsCSteamIDChildClass));
+    crate :: ghidra_struct ! (DlcInstalled_t , repr (C) , "Size 0x4" , 0x4usize , [
+        pub m_nAppID : u32 = 0x0,
+    ] , impls (IsDlcInstalled_tChildClass));
+    crate :: ghidra_struct ! (GameOverlayActivated_t , repr (C) , "Size 0x1" , 0x1usize , [
+        pub m_bActive : u8 = 0x0,
+    ] , impls (IsGameOverlayActivated_tChildClass));
+    crate :: ghidra_struct ! (ISteamMatchmaking , repr (C) , "Size 0x8" , 0x8usize , [
+        pub vt : * mut crate :: bindings :: steam :: ISteamMatchmaking_vt = 0x0,
+    ] , impls (IsISteamMatchmakingChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ISteamMatchmaking_vt , repr (C) , "Size 0xc8" , 0xc8usize , [
+        pad offset_for_GetNumLobbyMembers : [u8 ; 136] ; pub GetNumLobbyMembers : * mut () = 0x88,
+        pub GetLobbyMemberByIndex : * mut () = 0x90,
+        pad offset_for_GetLobbyMemberData : [u8 ; 40] ; pub GetLobbyMemberData : * mut () = 0xc0,
+    ] , impls (IsISteamMatchmaking_vtChildClass));
+    crate :: ghidra_struct ! (ISteamUser , repr (C) , "Size 0x8" , 0x8usize , [
+        pub vt : * mut crate :: bindings :: steam :: ISteamUser_vt = 0x0,
+    ] , impls (IsISteamUserChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ISteamUser_vt , repr (C) , "Size 0x18" , 0x18usize , [
+        pub GetHSteamUser : * mut () = 0x0,
+        pub BLoggedOn : crate :: bindings :: func_ptr :: FD_ISteamUser_BLoggedOn = 0x8,
+        pad offset_for_GetSteamID : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ISteamUser_BLoggedOn > () { panic ! ("underflow ISteamUser_vt offset_for_GetSteamID 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ISteamUser_BLoggedOn > () })] ; pub GetSteamID : * mut () = 0x10,
+    ] , impls (IsISteamUser_vtChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ISteamUtils , repr (C) , "Size 0x8" , 0x8usize , [
+        pub vt : * mut crate :: bindings :: steam :: ISteamUtils_vt = 0x0,
+    ] , impls (IsISteamUtilsChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ISteamUtils_vt , repr (C) , "Size 0x20" , 0x20usize , [
+        pub GetSecondsSinceAppActive : * mut () = 0x0,
+        pub GetSecondsSinceComputerActive : * mut () = 0x8,
+        pub GetConnectedUniverse : * mut () = 0x10,
+        pub GetServerRealTime : crate :: bindings :: func_ptr :: FD_ISteamUtils_GetServerRealTime = 0x18,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ISteamUtils_GetServerRealTime > ()] , impls (IsISteamUtils_vtChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (LeaderboardFindResult_t , repr (C) , "Size 0x10" , 0x10usize , [
+        pub m_hSteamLeaderboard : u64 = 0x0,
+        pub m_bLeaderboardFound : u8 = 0x8,
+    ] , padend endoffset : [u8 ; 7] , impls (IsLeaderboardFindResult_tChildClass));
+    crate :: ghidra_struct ! (LeaderboardScoreUploaded_t , repr (C) , "Size 0x20" , 0x20usize , [
+        pub m_bSuccess : u8 = 0x0,
+        pad offset_for_m_hSteamLeaderboard : [u8 ; 7] ; pub m_hSteamLeaderboard : u64 = 0x8,
+        pub m_nScore : i32 = 0x10,
+        pub m_bScoreChanged : u8 = 0x14,
+        pad offset_for_m_nGlobalRankNew : [u8 ; 3] ; pub m_nGlobalRankNew : i32 = 0x18,
+        pub m_nGlobalRankPrevious : i32 = 0x1c,
+    ] , impls (IsLeaderboardScoreUploaded_tChildClass));
+    crate :: ghidra_struct ! (LeaderboardScoresDownloaded_t , repr (C) , "Size 0x18" , 0x18usize , [
+        pub m_hSteamLeaderboard : u64 = 0x0,
+        pub m_hSteamLeaderboardEntries : u64 = 0x8,
+        pub m_cEntryCount : i32 = 0x10,
+    ] , padend endoffset : [u8 ; 4] , impls (IsLeaderboardScoresDownloaded_tChildClass));
+    crate :: ghidra_struct ! (LeaderboardUGCSet_t , repr (C) , "Size 0x10" , 0x10usize , [
+        pub m_eResult : i32 = 0x0,
+        pad offset_for_m_hSteamLeaderboard : [u8 ; 4] ; pub m_hSteamLeaderboard : u64 = 0x8,
+    ] , impls (IsLeaderboardUGCSet_tChildClass));
+    crate :: ghidra_struct ! (RemoteStorageFileShareResult_t , repr (C) , "Size 0x90" , 0x90usize , [
+        pub m_eResult : i32 = 0x0,
+        pad offset_for_m_hFile : [u8 ; 4] ; pub m_hFile : u64 = 0x8,
+        pub m_rgchFilename : [crate :: c_char ; 128usize] = 0x10,
+    ] , impls (IsRemoteStorageFileShareResult_tChildClass));
+    crate :: ghidra_struct ! (VT_cOsSystemDeviceWinBase , repr (C) , "Size 0x20" , 0x20usize , [
+        pub vFree : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree = 0x0,
+        pad offset_for_vRunCallbacks : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vRunCallbacks 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vFree > () })] ; pub vRunCallbacks : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks = 0x8,
+        pad offset_for_vDetectCoreLanguage : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vDetectCoreLanguage 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vRunCallbacks > () })] ; pub vDetectCoreLanguage : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage = 0x10,
+        pad offset_for_vOverlayActive : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage > () { panic ! ("underflow VT_cOsSystemDeviceWinBase offset_for_vOverlayActive 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vDetectCoreLanguage > () })] ; pub vOverlayActive : crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vOverlayActive = 0x18,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: cOsSystemDeviceWinBase_vOverlayActive > ()] , impls (IsVT_cOsSystemDeviceWinBaseChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (cOsSystemDeviceSteam , repr (C) , "Size 0x40" , 0x40usize , [
+        pub base : crate :: bindings :: steam :: cOsSystemDeviceWinBase = 0x0,
+        pad offset_for_m_OverlayCallback : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: steam :: cOsSystemDeviceWinBase > () { panic ! ("underflow cOsSystemDeviceSteam offset_for_m_OverlayCallback 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: steam :: cOsSystemDeviceWinBase > () })] ; pub m_OverlayCallback : crate :: bindings :: steam :: CCallback = 0x8,
+        pub m_bSteamInitialized : i32 = 0x28,
+        pad offset_for_m_pSteamClient : [u8 ; 4] ; pub m_pSteamClient : * mut () = 0x30,
+        pub m_bOverlayActive : i32 = 0x38,
+    ] , padend endoffset : [u8 ; 4] , impls (IscOsSystemDeviceSteamChildClass , deref base : crate :: bindings :: steam :: cOsSystemDeviceWinBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_cOsSystemDeviceSteam: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for cOsSystemDeviceSteam {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_cOsSystemDeviceSteam
+        }
+        const CLASS_NAME: &'static str = "cOsSystemDeviceSteam";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((332u32, 332u32));
+    }
+    crate :: ghidra_struct ! (cOsSystemDeviceWinBase , repr (C) , "Size 0x8" , 0x8usize , [
+        pub vt : * mut crate :: bindings :: steam :: VT_cOsSystemDeviceWinBase = 0x0,
+    ] , impls (IscOsSystemDeviceWinBaseChildClass) , owner _engine_owned);
+    impl crate::HasVTable for cOsSystemDeviceWinBase {
+        type VTable = crate::bindings::steam::VT_cOsSystemDeviceWinBase;
+    }
+}
+pub mod criware {
+    pub mod cri_base_internal {
+        crate :: ghidra_struct ! (CriUtfCellValTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriUtfCellValTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriUtfHeapObj , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriUtfHeapObjChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriUtfRtvFieldTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriUtfRtvFieldTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriUtfRtvObjTag , repr (C) , "Size 0xb8" , 0xb8usize , [] , padend endoffset : [u8 ; 184usize] , impls (IsCriUtfRtvObjTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (_CriMemoryAllocatorObj , repr (C) , "Size 0x28" , 0x28usize , [] , padend endoffset : [u8 ; 40usize] , impls (Is_CriMemoryAllocatorObjChildClass) , owner _engine_owned);
+        pub use bindings_enums::enums::criware::cri_base_internal::{CRIUTF_FTYPE, CriUtfHeapType};
+    }
+    pub mod crifs_internal {
+        crate :: ghidra_struct ! (CpkCoreBufferTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCpkCoreBufferTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CpkCoreFileInfoDetailTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCpkCoreFileInfoDetailTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CpkCoreFileInfoTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCpkCoreFileInfoTagChildClass));
+        crate :: ghidra_struct ! (CpkCoreTag , repr (C) , "Size 0x280" , 0x280usize , [] , padend endoffset : [u8 ; 640usize] , impls (IsCpkCoreTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkAnalyzerTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCriCpkAnalyzerTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkGtocInfoTag , repr (C) , "Size 0x50" , 0x50usize , [] , padend endoffset : [u8 ; 80usize] , impls (IsCriCpkGtocInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkGtocParamTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriCpkGtocParamTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkHeaderInfoTag , repr (C) , "Size 0xb8" , 0xb8usize , [] , padend endoffset : [u8 ; 184usize] , impls (IsCriCpkHeaderInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkItocInfoTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCriCpkItocInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriCpkTocInfoTag , repr (C) , "Size 0x18" , 0x18usize , [] , padend endoffset : [u8 ; 24usize] , impls (IsCriCpkTocInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsBinderBIDListTag , repr (C) , "Size 0x10" , 0x10usize , [] , padend endoffset : [u8 ; 16usize] , impls (IsCriFsBinderBIDListTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsCpkFileInfoTag , repr (C) , "Size 0x38" , 0x38usize , [] , padend endoffset : [u8 ; 56usize] , impls (IsCriFsCpkFileInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsFindArgExTag , repr (C) , "Size 0x20" , 0x20usize , [] , padend endoffset : [u8 ; 32usize] , impls (IsCriFsFindArgExTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsFindArgTag , repr (C) , "Size 0x448" , 0x448usize , [] , padend endoffset : [u8 ; 1096usize] , impls (IsCriFsFindArgTagChildClass) , owner _engine_owned);
+        pub use bindings_enums::enums::criware::crifs_internal::{
+            CpkCoreMiErrorTag, CpkCoreStatusTag, CriCpkCodecTypeTag, CriFsBinderTypeTag,
+        };
+    }
+    pub mod cri_error_h {
+        pub use bindings_enums::enums::criware::cri_error_h::CriError;
+    }
+    pub mod cri_file_system_h {
+        crate :: ghidra_struct ! (CriFsBinderFileInfoTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriFsBinderFileInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsBinderHn , repr (C) , "Size 0x68" , 0x68usize , [] , padend endoffset : [u8 ; 104usize] , impls (IsCriFsBinderHnChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsConfig , repr (C) , "Size 0x2c" , 0x2cusize , [] , padend endoffset : [u8 ; 44usize] , impls (IsCriFsConfigChildClass));
+        crate :: ghidra_struct ! (CriFsDeviceInfoTag , repr (C) , "Size 0x20" , 0x20usize , [] , padend endoffset : [u8 ; 32usize] , impls (IsCriFsDeviceInfoTagChildClass));
+        crate :: ghidra_struct ! (CriFsGroupFileInfoTag , repr (C) , "Size 0x30" , 0x30usize , [] , padend endoffset : [u8 ; 48usize] , impls (IsCriFsGroupFileInfoTagChildClass) , owner _engine_owned);
+        crate :: ghidra_struct ! (CriFsIoInterfaceTag , repr (C) , "Size 0x90" , 0x90usize , [] , padend endoffset : [u8 ; 144usize] , impls (IsCriFsIoInterfaceTagChildClass) , owner _engine_owned);
+        pub use bindings_enums::enums::criware::cri_file_system_h::{
+            CriFsBinderKind, CriFsBinderStatus, CriFsDeviceIdTag, CriFsFileIoModeTag, CriFsIoError,
+        };
+    }
 }
 pub mod Shader {
     pub mod Common {
@@ -70863,6 +73496,1335 @@ pub mod Shader {
         crate :: struct_impls ! (cConstantBufferSlot_ShadowView_Buffer , IscConstantBufferSlot_ShadowView_BufferChildClass , debug [m_pBuffer , m_bOwned , object_id]);
     }
 }
+pub mod Event {
+    crate :: ghidra_struct ! (ActiveRtpcFade , repr (C) , "Size 0x10" , 0x10usize , [
+        pub paramId : u32 = 0x0,
+        pub currentValue : f32 = 0x4,
+        pub targetValue : f32 = 0x8,
+        pub remainingFrames : f32 = 0xc,
+    ] , impls (IsActiveRtpcFadeChildClass));
+    #[allow(non_snake_case)]
+    impl ActiveRtpcFade {
+        #[deprecated(note = "renamed to targetValue")]
+        pub fn stepDelta(&self) -> &f32 {
+            &self.targetValue
+        }
+        #[deprecated(note = "renamed to targetValue")]
+        pub fn stepDelta_mut(&mut self) -> &mut f32 {
+            &mut self.targetValue
+        }
+    }
+    crate :: ghidra_struct ! (ActorDataHolder , repr (C) , "Size 0x100" , 0x100usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_ActorSeq = 0x0,
+        pub fmerge : crate :: bindings :: Hw :: cFmerge = 0x60,
+        pub objList : crate :: bindings :: Event :: DynArray_ActorObjEntry = 0x70,
+        pub attachList : crate :: bindings :: Event :: DynArray_AttachData = 0x90,
+        pub attachObjs : crate :: bindings :: Event :: DynArray_AttachObj = 0xb0,
+        pub attachParts : crate :: bindings :: Event :: DynArray_AttachPart = 0xd0,
+        pub selectedActorIdx : i32 = 0xf0,
+        pad offset_for_subInfoBuf : [u8 ; 4] ; pub subInfoBuf : * mut () = 0xf8,
+    ] , impls (IsActorDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_ActorSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ActorDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ActorDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ActorDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::ActorDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((218u32, 218u32));
+    }
+    crate :: ghidra_struct ! (ActorModule , repr (C) , "Size 0x30" , 0x30usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub actorData : * mut crate :: bindings :: Event :: ActorDataHolder = 0x8,
+        pub slots : crate :: bindings :: Event :: DynArray_ActorSlot = 0x10,
+    ] , impls (IsActorModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ActorObjEntry , repr (C) , "Size 0x68" , 0x68usize , [
+        pub objId : crate :: bindings :: app :: Enums :: eObj = 0x0,
+        pub readObjId : crate :: bindings :: app :: Enums :: eObj = 0x4,
+        pub subNo : i32 = 0x8,
+        pub attachType : i32 = 0xc,
+        pub hasParent : crate :: bindings :: BOOL = 0x10,
+        pub parentId : crate :: bindings :: app :: Enums :: eObj = 0x14,
+        pub parentSubNo : i32 = 0x18,
+        pub attachSubNo : i32 = 0x1c,
+        pub spawnParam : crate :: bindings :: Event :: ActorSpawnParam = 0x20,
+    ] , padend endoffset : [u8 ; (72usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ActorSpawnParam > ()] , impls (IsActorObjEntryChildClass));
+    crate :: ghidra_struct ! (ActorReplaceDesc , repr (C) , "Size 0x28" , 0x28usize , [
+        pub unk_0x0 : u32 = 0x0,
+        pub oldObjId : crate :: bindings :: app :: Enums :: eObj = 0x4,
+        pub oldSubNo : i32 = 0x8,
+        pub unk_0xc : u32 = 0xc,
+        pub newObjId : crate :: bindings :: app :: Enums :: eObj = 0x10,
+        pub newSubNo : i32 = 0x14,
+        pub id : crate :: bindings :: Event :: DataId = 0x18,
+        pad offset_for_debugCount : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow ActorReplaceDesc offset_for_debugCount 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub debugCount : i32 = 0x24,
+    ] , impls (IsActorReplaceDescChildClass));
+    crate :: ghidra_struct ! (ActorSeq , repr (C) , "Size 0x1c" , 0x1cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_updateAct : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow ActorSeq offset_for_updateAct 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub updateAct : u8 = 0x18,
+    ] , padend endoffset : [u8 ; 3] , impls (IsActorSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (ActorSlot , repr (C) , "Size 0x78" , 0x78usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub actorData : * mut crate :: bindings :: Event :: ActorDataHolder = 0x8,
+        pub actorIdx : i32 = 0x10,
+        pad offset_for_parentSlot : [u8 ; 4] ; pub parentSlot : * mut crate :: bindings :: Event :: ActorSlot = 0x18,
+        pub attachParts : * mut crate :: bindings :: Event :: AttachPart = 0x20,
+        pub attachPartCount : i32 = 0x28,
+        pub objId : crate :: bindings :: app :: Enums :: eObj = 0x2c,
+        pub readObjId : crate :: bindings :: app :: Enums :: eObj = 0x30,
+        pad offset_for_spawnParam : [u8 ; 4] ; pub spawnParam : * mut crate :: bindings :: Event :: ActorSpawnParam = 0x38,
+        pub entity : * mut crate :: bindings :: cModel :: Behavior :: Entity = 0x40,
+        pub animationManager : * mut crate :: bindings :: Animation :: AnimationManager = 0x48,
+        pub lastMotCut : i32 = 0x50,
+        pub flags : crate :: bindings :: Event :: ActorSlotFlags = 0x54,
+        pub initialPos : [f32 ; 3] = 0x58,
+        pub initialRot : [f32 ; 3] = 0x64,
+        pad offset_for_savedFrustumCulling : [u8 ; 4] ; pub savedFrustumCulling : crate :: bindings :: BOOL = 0x74,
+    ] , impls (IsActorSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ActorSpawnParam , repr (C) , "Size 0x48" , 0x48usize , [
+        pub spawnMode : crate :: bindings :: Event :: ActorSpawnMode = 0x0,
+        pub createArgs : [i32 ; 4] = 0x4,
+        pub releaseType : i32 = 0x14,
+        pub releaseArgs : [i32 ; 4] = 0x18,
+        pub identifier : [crate :: c_char ; 32usize] = 0x28,
+    ] , impls (IsActorSpawnParamChildClass));
+    crate :: ghidra_struct ! (AttachActorModule , repr (C) , "Size 0x30" , 0x30usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub actorData : * mut crate :: bindings :: Event :: ActorDataHolder = 0x8,
+        pub slots : crate :: bindings :: Event :: DynArray_ActorSlot = 0x10,
+    ] , impls (IsAttachActorModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (AttachData , repr (C) , "Size 0x10" , 0x10usize , [
+        pub parentId : crate :: bindings :: app :: Enums :: eObj = 0x0,
+        pub attachType : i32 = 0x4,
+        pub objStartIdx : i32 = 0x8,
+        pub objCount : i32 = 0xc,
+    ] , impls (IsAttachDataChildClass));
+    crate :: ghidra_struct ! (AttachObj , repr (C) , "Size 0x14" , 0x14usize , [
+        pub objId : crate :: bindings :: app :: Enums :: eObj = 0x0,
+        pub readObjId : crate :: bindings :: app :: Enums :: eObj = 0x4,
+        pub attachSubNo : i32 = 0x8,
+        pub partsStartIdx : i32 = 0xc,
+        pub partsCount : i32 = 0x10,
+    ] , impls (IsAttachObjChildClass));
+    crate :: ghidra_struct ! (AttachPart , repr (C) , "Size 0x8" , 0x8usize , [
+        pub parentPartsNo : i32 = 0x0,
+        pub partsNo : i32 = 0x4,
+    ] , impls (IsAttachPartChildClass));
+    crate :: ghidra_struct ! (BgmDataHolder , repr (C) , "Size 0x78" , 0x78usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_BgmSeq = 0x0,
+        pub bankData : * mut () = 0x60,
+        pub bankSize : u64 = 0x68,
+        pub bankOwned : crate :: bindings :: BOOL = 0x70,
+    ] , padend endoffset : [u8 ; 4] , impls (IsBgmDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_BgmSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_BgmDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for BgmDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_BgmDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::BgmDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((220u32, 220u32));
+    }
+    crate :: ghidra_struct ! (BgmModule , repr (C) , "Size 0x1e0" , 0x1e0usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: BgmDataHolder = 0x8,
+        pub activeRtpcFades : crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > = 0x10,
+        pad offset_for_wwiseEventIds : [u8 ; (const { if 288usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > > () { panic ! ("underflow BgmModule offset_for_wwiseEventIds 288") ; } 288usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > > () })] ; pub wwiseEventIds : crate :: generics :: StaticArray < u32 , 32 > = 0x130,
+        pad offset_for_syncCut : [u8 ; (const { if 160usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < u32 , 32 > > () { panic ! ("underflow BgmModule offset_for_syncCut 160") ; } 160usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < u32 , 32 > > () })] ; pub syncCut : i32 = 0x1d0,
+        pub syncFrame : f32 = 0x1d4,
+        pub syncHandleId : u32 = 0x1d8,
+    ] , padend endoffset : [u8 ; 4] , impls (IsBgmModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (BgmPlayRequest , repr (C) , "Size 0x10" , 0x10usize , [
+        pub track_name : * mut crate :: c_str = 0x0,
+        pub param_0x8 : u32 = 0x8,
+        pub flags : i32 = 0xc,
+    ] , impls (IsBgmPlayRequestChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (BgmSeq , repr (C) , "Size 0x80" , 0x80usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_flag : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow BgmSeq offset_for_flag 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub flag : u32 = 0x18,
+        pub bgmEventId : u32 = 0x1c,
+        pub bgmEventName : [crate :: c_char ; 64usize] = 0x20,
+        pub soundParams : [crate :: bindings :: Event :: SoundParam ; 2] = 0x60,
+    ] , impls (IsBgmSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (BranchCondition , repr (C) , "Size 0x34" , 0x34usize , [
+        pub _type : u8 = 0x0,
+        pad offset_for_length : [u8 ; 1] ; pub length : u16 = 0x2,
+        pub name : [crate :: c_char ; 32usize] = 0x4,
+        pub args : [i32 ; 4] = 0x24,
+    ] , impls (IsBranchConditionChildClass));
+    crate :: ghidra_struct ! (CameraDataHolder , repr (C) , "Size 0x78" , 0x78usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_CameraSeq = 0x0,
+        pub fmerge : crate :: bindings :: Hw :: cFmerge = 0x60,
+        pub cameraCount : i32 = 0x70,
+        pub field_0x74 : i32 = 0x74,
+    ] , impls (IsCameraDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_CameraSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_CameraDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for CameraDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_CameraDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::CameraDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((222u32, 222u32));
+    }
+    crate :: ghidra_struct ! (CameraFrame , repr (C) , "Size 0x40" , 0x40usize , [
+        pub eye : crate :: bindings :: Hw :: cVec3 = 0x0,
+        pub target : crate :: bindings :: Hw :: cVec3 = 0x10,
+        pub up : crate :: bindings :: Hw :: cVec3 = 0x20,
+        pub roll : f32 = 0x30,
+        pub fov : f32 = 0x34,
+    ] , padend endoffset : [u8 ; 8] , impls (IsCameraFrameChildClass));
+    crate :: ghidra_struct ! (CameraModule , repr (C) , "Size 0x20" , 0x20usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: CameraDataHolder = 0x8,
+        pub slotCount : i32 = 0x10,
+        pad offset_for_slots : [u8 ; 4] ; pub slots : * mut crate :: bindings :: Event :: CameraSlot = 0x18,
+    ] , impls (IsCameraModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (CameraPose , repr (C) , "Size 0x50" , 0x50usize , [
+        pub frame : crate :: bindings :: Event :: CameraFrame = 0x0,
+        pub jiggleSpeed : f32 = 0x40,
+        pub handJiggleRate : f32 = 0x44,
+        pub rollJiggleRate : f32 = 0x48,
+    ] , padend endoffset : [u8 ; 4] , impls (IsCameraPoseChildClass));
+    crate :: ghidra_struct ! (CameraSeq , repr (C) , "Size 0x80" , 0x80usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_commonFlag : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow CameraSeq offset_for_commonFlag 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub commonFlag : u32 = 0x18,
+        pub camType : crate :: bindings :: Event :: CameraType = 0x1c,
+        pub interType : crate :: bindings :: Event :: CameraInterType = 0x1d,
+        pub accType : crate :: bindings :: Event :: EaseType = 0x1e,
+        pub interTarget : crate :: bindings :: Event :: CameraInterTarget = 0x1f,
+        pub keepFrame : u16 = 0x20,
+        pub interFrame : u16 = 0x22,
+        pub accRate : f32 = 0x24,
+        pub displaceRate : f32 = 0x28,
+        pub tension : f32 = 0x2c,
+        pub jiggleSpeed : f32 = 0x30,
+        pub handJiggleRate : f32 = 0x34,
+        pub rollJiggleRate : f32 = 0x38,
+        pub payload : crate :: bindings :: Event :: CameraSeqPayload = 0x3c,
+        pad offset_for_postAdjustType : [u8 ; (const { if 64usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CameraSeqPayload > () { panic ! ("underflow CameraSeq offset_for_postAdjustType 64") ; } 64usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CameraSeqPayload > () })] ; pub postAdjustType : u8 = 0x7c,
+    ] , padend endoffset : [u8 ; 3] , impls (IsCameraSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (CameraSeqData , repr (C) , "Size 0x4" , 0x4usize , [
+        pub dataNo : i32 = 0x0,
+    ] , impls (IsCameraSeqDataChildClass));
+    crate :: ghidra_struct ! (CameraSeqFixed , repr (C) , "Size 0x40" , 0x40usize , [
+        pub flag : u32 = 0x0,
+        pub pos : [f32 ; 3] = 0x4,
+        pub target : [f32 ; 3] = 0x10,
+        pub roll : f32 = 0x1c,
+        pub fovy : f32 = 0x20,
+        pub posParentType : u8 = 0x24,
+        pub targetParentType : u8 = 0x25,
+        pad offset_for_posParentId : [u8 ; 2] ; pub posParentId : crate :: bindings :: app :: Enums :: eObj = 0x28,
+        pub posParentSubNo : i32 = 0x2c,
+        pub posParentPartsNo : i32 = 0x30,
+        pub targetParentId : crate :: bindings :: app :: Enums :: eObj = 0x34,
+        pub targetParentSubNo : i32 = 0x38,
+        pub targetParentPartsNo : i32 = 0x3c,
+    ] , impls (IsCameraSeqFixedChildClass));
+    crate :: ghidra_struct ! (CameraSeqMotion , repr (C) , "Size 0x20" , 0x20usize , [
+        pub flag : u32 = 0x0,
+        pub motResourceKind : u8 = 0x4,
+        pad offset_for_motResourceNo : [u8 ; 3] ; pub motResourceNo : i32 = 0x8,
+        pub motObjId : crate :: bindings :: app :: Enums :: eObj = 0xc,
+        pub motionNo : u32 = 0x10,
+        pub startFrame : f32 = 0x14,
+        pub parentId : crate :: bindings :: app :: Enums :: eObj = 0x18,
+        pub parentSubNo : i32 = 0x1c,
+    ] , impls (IsCameraSeqMotionChildClass));
+    crate :: ghidra_struct ! (CameraSlot , repr (C) , "Size 0x1d0" , 0x1d0usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: CameraDataHolder = 0x8,
+        pub cameraIdx : i32 = 0x10,
+        pub flags : u32 = 0x14,
+        pub motReader : crate :: bindings :: Animation :: Motion :: MotReader = 0x18,
+        pad offset_for_defaultKey : [u8 ; (const { if 72usize < std :: mem :: size_of :: < crate :: bindings :: Animation :: Motion :: MotReader > () { panic ! ("underflow CameraSlot offset_for_defaultKey 72") ; } 72usize - std :: mem :: size_of :: < crate :: bindings :: Animation :: Motion :: MotReader > () })] ; pub defaultKey : crate :: bindings :: Event :: CameraSeq = 0x60,
+        pub initialPose : crate :: bindings :: Event :: CameraFrame = 0xe0,
+        pub savedGamePose : crate :: bindings :: Event :: CameraFrame = 0x120,
+        pub currentPose : crate :: bindings :: Event :: CameraFrame = 0x160,
+        pub attachBehavior : * mut crate :: bindings :: cModel :: Behavior :: Behavior = 0x1a0,
+        pub activeKey : * mut crate :: bindings :: Event :: CameraSeq = 0x1a8,
+        pub prevKey : * mut crate :: bindings :: Event :: CameraSeq = 0x1b0,
+        pub active : crate :: bindings :: BOOL = 0x1b8,
+        pub shakeFrameTick : i32 = 0x1bc,
+        pub shakeFrameFrac : f32 = 0x1c0,
+        pub shakeSpeed : f32 = 0x1c4,
+    ] , padend endoffset : [u8 ; 8] , impls (IsCameraSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ControlCustomParam , repr (C) , "Size 0xa4" , 0xa4usize , [
+        pub cmdType : crate :: bindings :: Event :: ControlCustomParamType = 0x0,
+        pad offset_for_intArgs : [u8 ; 3] ; pub intArgs : [i32 ; 8] = 0x4,
+        pub strArgs : [[crate :: c_char ; 32usize] ; 4] = 0x24,
+    ] , impls (IsControlCustomParamChildClass));
+    crate :: ghidra_struct ! (ControlDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_ControlSeq = 0x0,
+    ] , impls (IsControlDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_ControlSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ControlDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ControlDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ControlDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::ControlDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((224u32, 224u32));
+    }
+    crate :: ghidra_struct ! (ControlModule , repr (C) , "Size 0xa0" , 0xa0usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: ControlDataHolder = 0x8,
+        pub skipTargetCut : i32 = 0x10,
+        pub skipTargetFrame : f32 = 0x14,
+        pub skipEndsEvent : crate :: bindings :: BOOL = 0x18,
+        pub skipSettingMode : i32 = 0x1c,
+        pub playableActive : crate :: bindings :: BOOL = 0x20,
+        pub waitingBranch : crate :: bindings :: BOOL = 0x24,
+        pub branchEvaluated : crate :: bindings :: BOOL = 0x28,
+        pub activeBranch : crate :: bindings :: Event :: BranchCondition = 0x2c,
+        pad offset_for_prevCategoryScales : [u8 ; (const { if 52usize < std :: mem :: size_of :: < crate :: bindings :: Event :: BranchCondition > () { panic ! ("underflow ControlModule offset_for_prevCategoryScales 52") ; } 52usize - std :: mem :: size_of :: < crate :: bindings :: Event :: BranchCondition > () })] ; pub prevCategoryScales : [f32 ; 8] = 0x60,
+        pub currCategoryScales : [f32 ; 8] = 0x80,
+    ] , impls (IsControlModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ControlSeq , repr (C) , "Size 0xc0" , 0xc0usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_unionType : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow ControlSeq offset_for_unionType 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub unionType : crate :: bindings :: Event :: ControlUnionType = 0x18,
+        pub payload : crate :: bindings :: Event :: ControlSeqPayload = 0x1c,
+    ] , padend endoffset : [u8 ; (164usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ControlSeqPayload > ()] , impls (IsControlSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (ControlSeqBasic , repr (C) , "Size 0x8" , 0x8usize , [
+        pub progressAct : i8 = 0x0,
+        pub skipSettingAct : i8 = 0x1,
+        pub playableAct : i8 = 0x2,
+        pub customFlagAct : i8 = 0x3,
+        pub customFlag : u32 = 0x4,
+    ] , impls (IsControlSeqBasicChildClass));
+    crate :: ghidra_struct ! (ControlSeqExecEvent , repr (C) , "Size 0x4" , 0x4usize , [
+        pub execAct : i8 = 0x0,
+        pub eventType : i8 = 0x1,
+        pub eventNo : u16 = 0x2,
+    ] , impls (IsControlSeqExecEventChildClass));
+    crate :: ghidra_struct ! (ControlSeqJumpCut , repr (C) , "Size 0x4" , 0x4usize , [
+        pub cutNo : i32 = 0x0,
+    ] , impls (IsControlSeqJumpCutChildClass));
+    crate :: ghidra_struct ! (ControlSeqSlow , repr (C) , "Size 0x10" , 0x10usize , [
+        pub eventSlowAct : i8 = 0x0,
+        pub eventSlowType : i8 = 0x1,
+        pub setSlowAct : i8 = 0x2,
+        pub setSlowType : i8 = 0x3,
+        pub setSlowFadeLength : u16 = 0x4,
+        pad offset_for_setSlowRateBegin : [u8 ; 2] ; pub setSlowRateBegin : f32 = 0x8,
+        pub setSlowRateEnd : f32 = 0xc,
+    ] , impls (IsControlSeqSlowChildClass));
+    crate :: ghidra_struct ! (CutDataHolder , repr (C) , "Size 0x58" , 0x58usize , [
+        pub base : crate :: bindings :: Event :: DataHolderBase = 0x0,
+        pub motionRate : i8 = 0x10,
+        pub playRate : i8 = 0x11,
+        pub dataRate : i8 = 0x12,
+        pad offset_for_cutFrames : [u8 ; 5] ; pub cutFrames : crate :: bindings :: Event :: DynArray_int = 0x18,
+        pub cumulativeFrames : crate :: bindings :: Event :: DynArray_int = 0x38,
+    ] , impls (IsCutDataHolderChildClass , deref base : crate :: bindings :: Event :: DataHolderBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_CutDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for CutDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_CutDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::CutDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((208u32, 208u32));
+    }
+    crate :: ghidra_struct ! (CutFrame , repr (C) , "Size 0x8" , 0x8usize , [
+        pub cut : i32 = 0x0,
+        pub frame : f32 = 0x4,
+    ] , impls (IsCutFrameChildClass));
+    crate :: ghidra_struct ! (DataHolderBase , repr (C) , "Size 0x10" , 0x10usize , [
+        pub vt : * mut crate :: bindings :: Event :: VT_DataHolderBase = 0x0,
+        pub owner : * mut crate :: bindings :: Event :: SceneData = 0x8,
+    ] , impls (IsDataHolderBaseChildClass) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_DataHolderBase: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for DataHolderBase {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_DataHolderBase
+        }
+        const CLASS_NAME: &'static str = "Event::DataHolderBase";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((207u32, 209u32));
+    }
+    impl crate::HasVTable for DataHolderBase {
+        type VTable = crate::bindings::Event::VT_DataHolderBase;
+    }
+    crate :: ghidra_struct ! (DataId , repr (C) , "Size 0xc" , 0xcusize , [
+        pub assetType : crate :: bindings :: Event :: DataIdType = 0x0,
+        pub eventNo : i32 = 0x4,
+        pub phase : i32 = 0x8,
+    ] , impls (IsDataIdChildClass));
+    crate :: ghidra_struct ! (DebugControl , repr (C) , "Size 0x10" , 0x10usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub flags : u32 = 0x8,
+        pub prevFlags : u32 = 0xc,
+    ] , impls (IsDebugControlChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ActorObjEntry , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ActorObjEntry = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ActorObjEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ActorSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ActorSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ActorSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ActorSlot , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ActorSlot = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ActorSlotChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_AttachData , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: AttachData = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_AttachDataChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_AttachObj , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: AttachObj = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_AttachObjChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_AttachPart , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: AttachPart = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_AttachPartChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_BgmSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: BgmSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_BgmSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_CameraSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: CameraSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_CameraSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ControlSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ControlSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ControlSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_EffectSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: EffectSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_EffectSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_GadEntry , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: GadEntry = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_GadEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_GraphicSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: GraphicSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_GraphicSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ModelControlSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ModelControlSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ModelControlSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_MoveSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: MoveSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_MoveSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ObjReadEntry , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ObjReadEntry = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : i32 = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ObjReadEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_OffsetData , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: OffsetData = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_OffsetDataChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_ScrSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: ScrSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_ScrSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_SeSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: SeSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_SeSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_UiSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: UiSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_UiSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_VibSeq , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut crate :: bindings :: Event :: VibSeq = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_VibSeqChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (DynArray_int , repr (C) , "Size 0x20" , 0x20usize , [
+        pub sentinel : * mut () = 0x0,
+        pub items : * mut i32 = 0x8,
+        pub capacity : i32 = 0x10,
+        pub count : i32 = 0x14,
+        pub owned : crate :: bindings :: BOOL = 0x18,
+    ] , padend endoffset : [u8 ; 4] , impls (IsDynArray_intChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EffectDataHolder , repr (C) , "Size 0x68" , 0x68usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_EffectSeq = 0x0,
+        pub loaded : crate :: bindings :: BOOL = 0x60,
+    ] , padend endoffset : [u8 ; 4] , impls (IsEffectDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_EffectSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_EffectDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for EffectDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_EffectDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::EffectDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((226u32, 226u32));
+    }
+    crate :: ghidra_struct ! (EffectModule , repr (C) , "Size 0x368" , 0x368usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: EffectDataHolder = 0x8,
+        pub flags : u32 = 0x10,
+        pub isolateDisabled : crate :: bindings :: BOOL = 0x14,
+        pub cutSocket : crate :: bindings :: Effect :: ParticleSocket = 0x18,
+        pad offset_for_sockets : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () { panic ! ("underflow EffectModule offset_for_sockets 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () })] ; pub sockets : [crate :: bindings :: Effect :: ParticleSocket ; 32] = 0x30,
+        pad offset_for_oneShotSocket : [u8 ; (const { if 768usize < std :: mem :: size_of :: < [crate :: bindings :: Effect :: ParticleSocket ; 32] > () { panic ! ("underflow EffectModule offset_for_oneShotSocket 768") ; } 768usize - std :: mem :: size_of :: < [crate :: bindings :: Effect :: ParticleSocket ; 32] > () })] ; pub oneShotSocket : crate :: bindings :: Effect :: ParticleSocket = 0x330,
+        pad offset_for_persistentFallbackSocket : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () { panic ! ("underflow EffectModule offset_for_persistentFallbackSocket 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () })] ; pub persistentFallbackSocket : crate :: bindings :: Effect :: ParticleSocket = 0x348,
+        pad offset_for_persistentSocketPtr : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () { panic ! ("underflow EffectModule offset_for_persistentSocketPtr 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Effect :: ParticleSocket > () })] ; pub persistentSocketPtr : * mut crate :: bindings :: Effect :: ParticleSocket = 0x360,
+    ] , impls (IsEffectModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (EffectSeq , repr (C) , "Size 0x3c" , 0x3cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_effAct : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow EffectSeq offset_for_effAct 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub effAct : u8 = 0x18,
+        pub partsAct : u8 = 0x19,
+        pub rateAct : u8 = 0x1a,
+        pub sstAct : u8 = 0x1b,
+        pub combineAct : u8 = 0x1c,
+        pub effResourceKind : u8 = 0x1d,
+        pub effCode : u8 = 0x1e,
+        pub motSeqAct : u8 = 0x1f,
+        pub effModeAct : u8 = 0x20,
+        pad offset_for_vanishTime : [u8 ; 1] ; pub vanishTime : i16 = 0x22,
+        pub sstAreaNo : u16 = 0x24,
+        pad offset_for_flag : [u8 ; 2] ; pub flag : u32 = 0x28,
+        pub effPartsNo : i32 = 0x2c,
+        pub effResourceNo : i32 = 0x30,
+        pub effEstId : u32 = 0x34,
+        pub sstRoomNo : u32 = 0x38,
+    ] , impls (IsEffectSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (GadEntry , repr (C) , "Size 0x10" , 0x10usize , [
+        pub data : * mut () = 0x0,
+        pub size : u64 = 0x8,
+    ] , impls (IsGadEntryChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (GraphicDataHolder , repr (C) , "Size 0x98" , 0x98usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_GraphicSeq = 0x0,
+        pub ctxData : * mut () = 0x60,
+        pub ctxSize : u64 = 0x68,
+        pub gadEntries : crate :: bindings :: Event :: DynArray_GadEntry = 0x70,
+        pub ownedFiles : crate :: bindings :: BOOL = 0x90,
+    ] , padend endoffset : [u8 ; 4] , impls (IsGraphicDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_GraphicSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_GraphicDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for GraphicDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_GraphicDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::GraphicDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((228u32, 228u32));
+    }
+    crate :: ghidra_struct ! (GraphicModule , repr (C) , "Size 0x20" , 0x20usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: GraphicDataHolder = 0x8,
+        pub filterIntensity : f32 = 0x10,
+        pub focusActive : crate :: bindings :: BOOL = 0x14,
+        pub fadeActive : crate :: bindings :: BOOL = 0x18,
+        pub keepFadeOnEnd : crate :: bindings :: BOOL = 0x1c,
+    ] , impls (IsGraphicModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (GraphicSeq , repr (C) , "Size 0x38" , 0x38usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_unionType : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow GraphicSeq offset_for_unionType 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub unionType : crate :: bindings :: Event :: GraphicUnionType = 0x18,
+        pub payload : crate :: bindings :: Event :: GraphicSeqPayload = 0x1c,
+    ] , padend endoffset : [u8 ; (28usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: GraphicSeqPayload > ()] , impls (IsGraphicSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (GraphicSeqFade , repr (C) , "Size 0xc" , 0xcusize , [
+        pub setAct : i8 = 0x0,
+        pub fadeFlag : u8 = 0x1,
+        pub fadeTime : u16 = 0x2,
+        pub beginColor : [u8 ; 4] = 0x4,
+        pub endColor : [u8 ; 4] = 0x8,
+    ] , impls (IsGraphicSeqFadeChildClass));
+    crate :: ghidra_struct ! (GraphicSeqFilter , repr (C) , "Size 0x4" , 0x4usize , [
+        pub rateEaseAct : i8 = 0x0,
+        pad offset_for_rateEaseFrame : [u8 ; 1] ; pub rateEaseFrame : i16 = 0x2,
+    ] , impls (IsGraphicSeqFilterChildClass));
+    crate :: ghidra_struct ! (GraphicSeqFocus , repr (C) , "Size 0x1c" , 0x1cusize , [
+        pub setAct : i8 = 0x0,
+        pub interTarget : i8 = 0x1,
+        pad offset_for_focusPosition : [u8 ; 2] ; pub focusPosition : [f32 ; 3] = 0x4,
+        pub focusObjId : crate :: bindings :: app :: Enums :: eObj = 0x10,
+        pub focusSubNo : i32 = 0x14,
+        pub focusPartsNo : i32 = 0x18,
+    ] , impls (IsGraphicSeqFocusChildClass));
+    crate :: ghidra_struct ! (ModelControlDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_ModelControlSeq = 0x0,
+    ] , impls (IsModelControlDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_ModelControlSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ModelControlDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ModelControlDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ModelControlDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::ModelControlDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((230u32, 230u32));
+    }
+    crate :: ghidra_struct ! (ModelControlModule , repr (C) , "Size 0x10" , 0x10usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: ModelControlDataHolder = 0x8,
+    ] , impls (IsModelControlModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ModelControlSeq , repr (C) , "Size 0x3c" , 0x3cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for__type : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow ModelControlSeq offset_for__type 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub _type : crate :: bindings :: Event :: ModelControlType = 0x18,
+        pub payload : crate :: bindings :: Event :: ModelControlSeqPayload = 0x1c,
+    ] , padend endoffset : [u8 ; (32usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ModelControlSeqPayload > ()] , impls (IsModelControlSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (ModelControlSeqCulling , repr (C) , "Size 0x1" , 0x1usize , [
+        pub culling : i8 = 0x0,
+    ] , impls (IsModelControlSeqCullingChildClass));
+    crate :: ghidra_struct ! (ModelControlSeqMeshVis , repr (C) , "Size 0x20" , 0x20usize , [
+        pub onFlag : [u32 ; 4] = 0x0,
+        pub offFlag : [u32 ; 4] = 0x10,
+    ] , impls (IsModelControlSeqMeshVisChildClass));
+    crate :: ghidra_struct ! (ModelControlSeqPattern , repr (C) , "Size 0x2" , 0x2usize , [
+        pub patternAct : i8 = 0x0,
+        pub patternNo : i8 = 0x1,
+    ] , impls (IsModelControlSeqPatternChildClass));
+    crate :: ghidra_struct ! (ModelControlSeqUniqueParam , repr (C) , "Size 0x1c" , 0x1cusize , [
+        pub paramType : u8 = 0x0,
+        pad offset_for_intArgs : [u8 ; 3] ; pub intArgs : [i32 ; 4] = 0x4,
+        pub actorObjId : crate :: bindings :: app :: Enums :: eObj = 0x14,
+        pub actorSubNo : i32 = 0x18,
+    ] , impls (IsModelControlSeqUniqueParamChildClass));
+    crate :: ghidra_struct ! (MoveDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_MoveSeq = 0x0,
+    ] , impls (IsMoveDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_MoveSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_MoveDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for MoveDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_MoveDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::MoveDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((232u32, 232u32));
+    }
+    crate :: ghidra_struct ! (MoveInterpState , repr (C) , "Size 0x30" , 0x30usize , [
+        pub prev2 : * mut crate :: bindings :: Event :: MoveSeq = 0x0,
+        pub prev1 : * mut crate :: bindings :: Event :: MoveSeq = 0x8,
+        pub next1 : * mut crate :: bindings :: Event :: MoveSeq = 0x10,
+        pub next2 : * mut crate :: bindings :: Event :: MoveSeq = 0x18,
+        pub reserved_0x20 : [* mut crate :: bindings :: Event :: MoveSeq ; 2] = 0x20,
+    ] , impls (IsMoveInterpStateChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (MoveModule , repr (C) , "Size 0x30" , 0x30usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: MoveDataHolder = 0x8,
+        pub interpStates : * mut crate :: bindings :: Event :: MoveInterpState = 0x10,
+        pub interpCount : i32 = 0x18,
+        pub interpolatedActorMask : [u32 ; 4] = 0x1c,
+        pub hasMotionCamera : crate :: bindings :: BOOL = 0x2c,
+    ] , impls (IsMoveModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (MoveSeq , repr (C) , "Size 0x94" , 0x94usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_flag : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow MoveSeq offset_for_flag 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub flag : u32 = 0x18,
+        pub posAct : u8 = 0x1c,
+        pub posInterAct : u8 = 0x1d,
+        pub posInterAccType : crate :: bindings :: Event :: EaseType = 0x1e,
+        pub scaleAct : u8 = 0x1f,
+        pub motionAct : u8 = 0x20,
+        pub nullAct : u8 = 0x21,
+        pub hideAct : u8 = 0x22,
+        pub sequenceAct : u8 = 0x23,
+        pub collisionAct : u8 = 0x24,
+        pub collisionType : u8 = 0x25,
+        pub motResourceKind : u8 = 0x26,
+        pad offset_for_motResourceNo : [u8 ; 1] ; pub motResourceNo : i32 = 0x28,
+        pub motObjId : crate :: bindings :: app :: Enums :: eObj = 0x2c,
+        pub motionNo : [u16 ; 4] = 0x30,
+        pub blendPos : [i8 ; 12] = 0x38,
+        pub blendRate : [i8 ; 3] = 0x44,
+        pad offset_for_sequenceNo : [u8 ; 1] ; pub sequenceNo : u32 = 0x48,
+        pub interFrame : f32 = 0x4c,
+        pub startFrame : f32 = 0x50,
+        pub motionSpeed : f32 = 0x54,
+        pub posInterAccRate : f32 = 0x58,
+        pub posInterDisplaceRate : f32 = 0x5c,
+        pub collisionNo : i32 = 0x60,
+        pub eventRno : i32 = 0x64,
+        pub posObjId : crate :: bindings :: app :: Enums :: eObj = 0x68,
+        pub posSubNo : i32 = 0x6c,
+        pub pos : [f32 ; 3] = 0x70,
+        pub rot : [f32 ; 3] = 0x7c,
+        pub scale : [f32 ; 3] = 0x88,
+    ] , impls (IsMoveSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (MoviePauseRequest , repr (C) , "Size 0x10" , 0x10usize , [
+        pub handleId : i32 = 0x0,
+        pub pause : crate :: bindings :: BOOL = 0x4,
+        pub delayMs : u32 = 0x8,
+        pub startTimeMs : u32 = 0xc,
+    ] , impls (IsMoviePauseRequestChildClass));
+    crate :: ghidra_struct ! (ObjReadEntry , repr (C) , "Size 0x8" , 0x8usize , [
+        pub obj_id : crate :: bindings :: app :: Enums :: eObj = 0x0,
+        pub set_type : i32 = 0x4,
+    ] , impls (IsObjReadEntryChildClass));
+    crate :: ghidra_struct ! (ObjReadList , repr (C) , "Size 0x28" , 0x28usize , [
+        pub active : crate :: bindings :: BOOL = 0x0,
+        pad offset_for_entries : [u8 ; 4] ; pub entries : crate :: bindings :: Event :: DynArray_ObjReadEntry = 0x8,
+    ] , impls (IsObjReadListChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl ObjReadList {
+        #[deprecated(note = "renamed to entries")]
+        pub fn unk_0x8(&self) -> &crate::bindings::Event::DynArray_ObjReadEntry {
+            &self.entries
+        }
+        #[deprecated(note = "renamed to entries")]
+        pub fn unk_0x8_mut(&mut self) -> &mut crate::bindings::Event::DynArray_ObjReadEntry {
+            &mut self.entries
+        }
+    }
+    crate :: ghidra_struct ! (OffsetData , repr (C) , "Size 0x30" , 0x30usize , [
+        pub cutNo : i32 = 0x0,
+        pad offset_for_worldOfs : [u8 ; 12] ; pub worldOfs : crate :: bindings :: Hw :: cVec3 = 0x10,
+        pub worldRot : crate :: bindings :: Hw :: cVec3 = 0x20,
+    ] , impls (IsOffsetDataChildClass));
+    crate :: ghidra_struct ! (PlayWork , repr (C) , "Size 0xa60" , 0xa60usize , [
+        pub state : crate :: bindings :: Event :: StateModule = 0x0,
+        pub progress : crate :: bindings :: Event :: ProgressModule = 0x90,
+        pad offset_for_actor : [u8 ; (const { if 104usize < std :: mem :: size_of :: < crate :: bindings :: Event :: ProgressModule > () { panic ! ("underflow PlayWork offset_for_actor 104") ; } 104usize - std :: mem :: size_of :: < crate :: bindings :: Event :: ProgressModule > () })] ; pub actor : crate :: bindings :: Event :: ActorModule = 0xf8,
+        pub attachActor : crate :: bindings :: Event :: AttachActorModule = 0x128,
+        pub control : crate :: bindings :: Event :: ControlModule = 0x158,
+        pub moveModule : crate :: bindings :: Event :: MoveModule = 0x1f8,
+        pub camera : crate :: bindings :: Event :: CameraModule = 0x228,
+        pub effect : crate :: bindings :: Event :: EffectModule = 0x248,
+        pad offset_for_graphic : [u8 ; (const { if 872usize < std :: mem :: size_of :: < crate :: bindings :: Event :: EffectModule > () { panic ! ("underflow PlayWork offset_for_graphic 872") ; } 872usize - std :: mem :: size_of :: < crate :: bindings :: Event :: EffectModule > () })] ; pub graphic : crate :: bindings :: Event :: GraphicModule = 0x5b0,
+        pub modelControl : crate :: bindings :: Event :: ModelControlModule = 0x5d0,
+        pub scr : crate :: bindings :: Event :: ScrModule = 0x5e0,
+        pub se : crate :: bindings :: Event :: SeModule = 0x5f0,
+        pub bgm : crate :: bindings :: Event :: BgmModule = 0x7d0,
+        pub ui : crate :: bindings :: Event :: UiModule = 0x9b0,
+        pad offset_for_vib : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: Event :: UiModule > () { panic ! ("underflow PlayWork offset_for_vib 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: Event :: UiModule > () })] ; pub vib : crate :: bindings :: Event :: VibModule = 0x9d8,
+        pad offset_for_debugControl : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Event :: VibModule > () { panic ! ("underflow PlayWork offset_for_debugControl 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Event :: VibModule > () })] ; pub debugControl : crate :: bindings :: Event :: DebugControl = 0xa30,
+        pub id : crate :: bindings :: Event :: DataId = 0xa40,
+        pad offset_for_debugCount : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PlayWork offset_for_debugCount 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub debugCount : i32 = 0xa4c,
+        pub sceneData : * mut crate :: bindings :: Event :: SceneData = 0xa50,
+        pub playMode : crate :: bindings :: Event :: PlayMode = 0xa58,
+        pub cleanupFlags : u32 = 0xa5c,
+    ] , impls (IsPlayWorkChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (PlayWorkSetupParam , repr (C) , "Size 0x50" , 0x50usize , [
+        pub id : crate :: bindings :: Event :: DataId = 0x0,
+        pad offset_for_sceneData : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow PlayWorkSetupParam offset_for_sceneData 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub sceneData : * mut crate :: bindings :: Event :: SceneData = 0x10,
+        pub debugCount : i32 = 0x18,
+        pub playMode : crate :: bindings :: Event :: PlayMode = 0x1c,
+        pub hasWorldOffset : u32 = 0x20,
+        pad offset_for_worldOfs : [u8 ; 12] ; pub worldOfs : crate :: bindings :: Hw :: cVec3 = 0x30,
+        pub worldRot : crate :: bindings :: Hw :: cVec3 = 0x40,
+    ] , impls (IsPlayWorkSetupParamChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ProgressModule , repr (C) , "Size 0x68" , 0x68usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub sceneData : * mut crate :: bindings :: Event :: SceneData = 0x8,
+        pub cutData : * mut crate :: bindings :: Event :: CutDataHolder = 0x10,
+        pub movieHandleId : i32 = 0x18,
+        pub flags : crate :: bindings :: Event :: ProgressFlags = 0x1c,
+        pub current : crate :: bindings :: Event :: CutFrame = 0x20,
+        pad offset_for_prev : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () { panic ! ("underflow ProgressModule offset_for_prev 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () })] ; pub prev : crate :: bindings :: Event :: CutFrame = 0x28,
+        pad offset_for_next : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () { panic ! ("underflow ProgressModule offset_for_next 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () })] ; pub next : crate :: bindings :: Event :: CutFrame = 0x30,
+        pad offset_for_jump : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () { panic ! ("underflow ProgressModule offset_for_jump 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () })] ; pub jump : crate :: bindings :: Event :: CutFrame = 0x38,
+        pad offset_for_assetType : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () { panic ! ("underflow ProgressModule offset_for_assetType 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CutFrame > () })] ; pub assetType : crate :: bindings :: Event :: DataIdType = 0x40,
+        pub playSpeed : f32 = 0x44,
+        pub timeScaleCategory : i32 = 0x48,
+        pub nextEventId : crate :: bindings :: Event :: DataId = 0x4c,
+        pad offset_for_lockedCut : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow ProgressModule offset_for_lockedCut 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub lockedCut : i32 = 0x58,
+        pub movieCurrentFrame : i32 = 0x5c,
+        pub movieTotalFrames : i32 = 0x60,
+    ] , padend endoffset : [u8 ; 4] , impls (IsProgressModuleChildClass) , owner _engine_owned);
+    #[allow(non_snake_case)]
+    impl ProgressModule {
+        #[deprecated(note = "renamed to current")]
+        pub fn currentCut(&self) -> &crate::bindings::Event::CutFrame {
+            &self.current
+        }
+        #[deprecated(note = "renamed to current")]
+        pub fn currentCut_mut(&mut self) -> &mut crate::bindings::Event::CutFrame {
+            &mut self.current
+        }
+        #[deprecated(note = "renamed to prev")]
+        pub fn prevCut(&self) -> &crate::bindings::Event::CutFrame {
+            &self.prev
+        }
+        #[deprecated(note = "renamed to prev")]
+        pub fn prevCut_mut(&mut self) -> &mut crate::bindings::Event::CutFrame {
+            &mut self.prev
+        }
+        #[deprecated(note = "renamed to next")]
+        pub fn nextCut(&self) -> &crate::bindings::Event::CutFrame {
+            &self.next
+        }
+        #[deprecated(note = "renamed to next")]
+        pub fn nextCut_mut(&mut self) -> &mut crate::bindings::Event::CutFrame {
+            &mut self.next
+        }
+        #[deprecated(note = "renamed to jump")]
+        pub fn jumpCut(&self) -> &crate::bindings::Event::CutFrame {
+            &self.jump
+        }
+        #[deprecated(note = "renamed to jump")]
+        pub fn jumpCut_mut(&mut self) -> &mut crate::bindings::Event::CutFrame {
+            &mut self.jump
+        }
+    }
+    crate :: ghidra_struct ! (ReadUnit , repr (C) , "Size 0x8" , 0x8usize , [
+        pub vt : * mut crate :: bindings :: Event :: VT_ReadUnit = 0x0,
+    ] , impls (IsReadUnitChildClass) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnit: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnit {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnit
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnit";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((210u32, 215u32));
+    }
+    impl crate::HasVTable for ReadUnit {
+        type VTable = crate::bindings::Event::VT_ReadUnit;
+    }
+    crate :: ghidra_struct ! (ReadUnitDebug , repr (C) , "Size 0x718" , 0x718usize , [
+        pub base : crate :: bindings :: Event :: ReadUnit = 0x0,
+        pad offset_for_flags : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () { panic ! ("underflow ReadUnitDebug offset_for_flags 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () })] ; pub flags : crate :: bindings :: Event :: ReadUnitFlags = 0x8,
+        pub state : crate :: bindings :: Event :: ReadUnitDebugState = 0xc,
+        pub step : i32 = 0x10,
+        pub debugPriority : i32 = 0x14,
+        pub sectionIndex : i32 = 0x18,
+        pub sectionStep : i32 = 0x1c,
+        pub sectionSubStep : i32 = 0x20,
+        pub sectionScratch0 : u32 = 0x24,
+        pub sectionScratch1 : u32 = 0x28,
+        pub movieNodeId : i32 = 0x2c,
+        pub statusMessage : [crate :: c_char ; 72usize] = 0x30,
+        pub sceneData : crate :: bindings :: Event :: SceneData = 0x78,
+        pad offset_for_objReadList : [u8 ; (const { if 1656usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () { panic ! ("underflow ReadUnitDebug offset_for_objReadList 1656") ; } 1656usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () })] ; pub objReadList : crate :: bindings :: Event :: ObjReadList = 0x6f0,
+    ] , padend endoffset : [u8 ; (40usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ObjReadList > ()] , impls (IsReadUnitDebugChildClass , deref base : crate :: bindings :: Event :: ReadUnit) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnitDebug: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnitDebug {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnitDebug
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnitDebug";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((211u32, 211u32));
+    }
+    crate :: ghidra_struct ! (ReadUnitExternal , repr (C) , "Size 0x6b8" , 0x6b8usize , [
+        pub base : crate :: bindings :: Event :: ReadUnit = 0x0,
+        pad offset_for_flags : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () { panic ! ("underflow ReadUnitExternal offset_for_flags 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () })] ; pub flags : crate :: bindings :: Event :: ReadUnitFlags = 0x8,
+        pub state : crate :: bindings :: Event :: ReadUnitExternalState = 0xc,
+        pub step : i32 = 0x10,
+        pad offset_for_sceneData : [u8 ; 4] ; pub sceneData : crate :: bindings :: Event :: SceneData = 0x18,
+        pad offset_for_objReadList : [u8 ; (const { if 1656usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () { panic ! ("underflow ReadUnitExternal offset_for_objReadList 1656") ; } 1656usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () })] ; pub objReadList : crate :: bindings :: Event :: ObjReadList = 0x690,
+    ] , padend endoffset : [u8 ; (40usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ObjReadList > ()] , impls (IsReadUnitExternalChildClass , deref base : crate :: bindings :: Event :: ReadUnit) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnitExternal: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnitExternal {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnitExternal
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnitExternal";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((212u32, 214u32));
+    }
+    impl crate::HasVTable for ReadUnitExternal {
+        type VTable = crate::bindings::Event::VT_ReadUnitExternal;
+    }
+    crate :: ghidra_struct ! (ReadUnitNorm , repr (C) , "Size 0x778" , 0x778usize , [
+        pub base : crate :: bindings :: Event :: ReadUnit = 0x0,
+        pad offset_for_flags : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () { panic ! ("underflow ReadUnitNorm offset_for_flags 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnit > () })] ; pub flags : crate :: bindings :: Event :: ReadUnitFlags = 0x8,
+        pub state : crate :: bindings :: Event :: ReadUnitNormState = 0xc,
+        pub step : i32 = 0x10,
+        pub movieNodeId : i32 = 0x14,
+        pub moviePath : [crate :: c_char ; 64usize] = 0x18,
+        pub movieParams : crate :: bindings :: Hw :: MoviePlayParams = 0x58,
+        pad offset_for_evnFile : [u8 ; (const { if 120usize < std :: mem :: size_of :: < crate :: bindings :: Hw :: MoviePlayParams > () { panic ! ("underflow ReadUnitNorm offset_for_evnFile 120") ; } 120usize - std :: mem :: size_of :: < crate :: bindings :: Hw :: MoviePlayParams > () })] ; pub evnFile : crate :: bindings :: FileRead :: FileHandle = 0xd0,
+        pad offset_for_evtFile : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () { panic ! ("underflow ReadUnitNorm offset_for_evtFile 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () })] ; pub evtFile : crate :: bindings :: FileRead :: FileHandle = 0xd4,
+        pad offset_for_sceneData : [u8 ; (const { if 4usize < std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () { panic ! ("underflow ReadUnitNorm offset_for_sceneData 4") ; } 4usize - std :: mem :: size_of :: < crate :: bindings :: FileRead :: FileHandle > () })] ; pub sceneData : crate :: bindings :: Event :: SceneData = 0xd8,
+        pad offset_for_objReadList : [u8 ; (const { if 1656usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () { panic ! ("underflow ReadUnitNorm offset_for_objReadList 1656") ; } 1656usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SceneData > () })] ; pub objReadList : crate :: bindings :: Event :: ObjReadList = 0x750,
+    ] , padend endoffset : [u8 ; (40usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ObjReadList > ()] , impls (IsReadUnitNormChildClass , deref base : crate :: bindings :: Event :: ReadUnit) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnitNorm: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnitNorm {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnitNorm
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnitNorm";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((215u32, 215u32));
+    }
+    crate :: ghidra_struct ! (ReadUnitPhase , repr (C) , "Size 0x6b8" , 0x6b8usize , [
+        pub base : crate :: bindings :: Event :: ReadUnitExternal = 0x0,
+    ] , padend endoffset : [u8 ; (1720usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnitExternal > ()] , impls (IsReadUnitPhaseChildClass , deref base : crate :: bindings :: Event :: ReadUnitExternal) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnitPhase: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnitPhase {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnitPhase
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnitPhase";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((213u32, 213u32));
+    }
+    crate :: ghidra_struct ! (ReadUnitRoom , repr (C) , "Size 0x6b8" , 0x6b8usize , [
+        pub base : crate :: bindings :: Event :: ReadUnitExternal = 0x0,
+    ] , padend endoffset : [u8 ; (1720usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ReadUnitExternal > ()] , impls (IsReadUnitRoomChildClass , deref base : crate :: bindings :: Event :: ReadUnitExternal) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ReadUnitRoom: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ReadUnitRoom {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ReadUnitRoom
+        }
+        const CLASS_NAME: &'static str = "Event::ReadUnitRoom";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((214u32, 214u32));
+    }
+    crate :: ghidra_struct ! (SceneData , repr (C) , "Size 0x678" , 0x678usize , [
+        pub id : crate :: bindings :: Event :: DataId = 0x0,
+        pad offset_for_fmerge : [u8 ; (const { if 16usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow SceneData offset_for_fmerge 16") ; } 16usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub fmerge : crate :: bindings :: Hw :: cFmerge = 0x10,
+        pub stateData : crate :: bindings :: Event :: StateDataHolder = 0x20,
+        pub cutData : crate :: bindings :: Event :: CutDataHolder = 0x70,
+        pad offset_for_cameraData : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CutDataHolder > () { panic ! ("underflow SceneData offset_for_cameraData 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CutDataHolder > () })] ; pub cameraData : crate :: bindings :: Event :: CameraDataHolder = 0xc8,
+        pad offset_for_actorData : [u8 ; (const { if 120usize < std :: mem :: size_of :: < crate :: bindings :: Event :: CameraDataHolder > () { panic ! ("underflow SceneData offset_for_actorData 120") ; } 120usize - std :: mem :: size_of :: < crate :: bindings :: Event :: CameraDataHolder > () })] ; pub actorData : crate :: bindings :: Event :: ActorDataHolder = 0x140,
+        pub controlData : crate :: bindings :: Event :: ControlDataHolder = 0x240,
+        pub moveData : crate :: bindings :: Event :: MoveDataHolder = 0x2a0,
+        pub effectData : crate :: bindings :: Event :: EffectDataHolder = 0x300,
+        pad offset_for_graphicData : [u8 ; (const { if 104usize < std :: mem :: size_of :: < crate :: bindings :: Event :: EffectDataHolder > () { panic ! ("underflow SceneData offset_for_graphicData 104") ; } 104usize - std :: mem :: size_of :: < crate :: bindings :: Event :: EffectDataHolder > () })] ; pub graphicData : crate :: bindings :: Event :: GraphicDataHolder = 0x368,
+        pad offset_for_modelControlData : [u8 ; (const { if 152usize < std :: mem :: size_of :: < crate :: bindings :: Event :: GraphicDataHolder > () { panic ! ("underflow SceneData offset_for_modelControlData 152") ; } 152usize - std :: mem :: size_of :: < crate :: bindings :: Event :: GraphicDataHolder > () })] ; pub modelControlData : crate :: bindings :: Event :: ModelControlDataHolder = 0x400,
+        pub scrData : crate :: bindings :: Event :: ScrDataHolder = 0x460,
+        pub seData : crate :: bindings :: Event :: SeDataHolder = 0x4c0,
+        pad offset_for_bgmData : [u8 ; (const { if 120usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeDataHolder > () { panic ! ("underflow SceneData offset_for_bgmData 120") ; } 120usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeDataHolder > () })] ; pub bgmData : crate :: bindings :: Event :: BgmDataHolder = 0x538,
+        pad offset_for_uiData : [u8 ; (const { if 120usize < std :: mem :: size_of :: < crate :: bindings :: Event :: BgmDataHolder > () { panic ! ("underflow SceneData offset_for_uiData 120") ; } 120usize - std :: mem :: size_of :: < crate :: bindings :: Event :: BgmDataHolder > () })] ; pub uiData : crate :: bindings :: Event :: UiDataHolder = 0x5b0,
+        pub vibData : crate :: bindings :: Event :: VibDataHolder = 0x610,
+        pub movieHandleId : i32 = 0x670,
+    ] , padend endoffset : [u8 ; 4] , impls (IsSceneDataChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ScrDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_ScrSeq = 0x0,
+    ] , impls (IsScrDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_ScrSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_ScrDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for ScrDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_ScrDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::ScrDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((234u32, 234u32));
+    }
+    crate :: ghidra_struct ! (ScrModule , repr (C) , "Size 0x10" , 0x10usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: ScrDataHolder = 0x8,
+    ] , impls (IsScrModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (ScrSeq , repr (C) , "Size 0x4c" , 0x4cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for__type : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow ScrSeq offset_for__type 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub _type : crate :: bindings :: Event :: ScrType = 0x18,
+        pub payload : crate :: bindings :: Event :: ScrSeqPayload = 0x1c,
+    ] , padend endoffset : [u8 ; (48usize) - std :: mem :: size_of :: < crate :: bindings :: Event :: ScrSeqPayload > ()] , impls (IsScrSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (ScrSeqLayerAct , repr (C) , "Size 0x10" , 0x10usize , [
+        pub act : [i8 ; 4] = 0x0,
+        pub roomNo : [i16 ; 4] = 0x4,
+        pub layerNo : [i8 ; 4] = 0xc,
+    ] , impls (IsScrSeqLayerActChildClass));
+    crate :: ghidra_struct ! (ScrSeqMeshVis , repr (C) , "Size 0x30" , 0x30usize , [
+        pub mapId : u32 = 0x0,
+        pub meshName : [crate :: c_char ; 42usize] = 0x4,
+        pub visible : u8 = 0x2e,
+    ] , padend endoffset : [u8 ; 1] , impls (IsScrSeqMeshVisChildClass));
+    crate :: ghidra_struct ! (SeDataHolder , repr (C) , "Size 0x78" , 0x78usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_SeSeq = 0x0,
+        pub bankData : * mut () = 0x60,
+        pub bankSize : u64 = 0x68,
+        pub bankOwned : crate :: bindings :: BOOL = 0x70,
+    ] , padend endoffset : [u8 ; 4] , impls (IsSeDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_SeSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_SeDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for SeDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_SeDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::SeDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((236u32, 236u32));
+    }
+    crate :: ghidra_struct ! (SeModule , repr (C) , "Size 0x1e0" , 0x1e0usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: SeDataHolder = 0x8,
+        pub activeRtpcFades : crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > = 0x10,
+        pad offset_for_wwiseEventIds : [u8 ; (const { if 288usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > > () { panic ! ("underflow SeModule offset_for_wwiseEventIds 288") ; } 288usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < crate :: bindings :: Event :: ActiveRtpcFade , 16 > > () })] ; pub wwiseEventIds : crate :: generics :: StaticArray < u32 , 32 > = 0x130,
+        pad offset_for_syncCut : [u8 ; (const { if 160usize < std :: mem :: size_of :: < crate :: generics :: StaticArray < u32 , 32 > > () { panic ! ("underflow SeModule offset_for_syncCut 160") ; } 160usize - std :: mem :: size_of :: < crate :: generics :: StaticArray < u32 , 32 > > () })] ; pub syncCut : i32 = 0x1d0,
+        pub syncFrame : f32 = 0x1d4,
+        pub syncHandleId : u32 = 0x1d8,
+    ] , padend endoffset : [u8 ; 4] , impls (IsSeModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (SePlayRequest , repr (C) , "Size 0x18" , 0x18usize , [
+        pub se_name : * mut crate :: c_str = 0x0,
+        pub se_hash : u32 = 0x8,
+        pub bone_or_param : u32 = 0xc,
+        pub flags : crate :: bindings :: cModel :: Behavior :: SoundEventFlags = 0x10,
+    ] , padend endoffset : [u8 ; 4] , impls (IsSePlayRequestChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeSeq , repr (C) , "Size 0x88" , 0x88usize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_seEventId : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow SeSeq offset_for_seEventId 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub seEventId : u32 = 0x18,
+        pub seEventName : [crate :: c_char ; 64usize] = 0x1c,
+        pub partsNo : i32 = 0x5c,
+        pub flag : u32 = 0x60,
+        pub motSeqAct : u8 = 0x64,
+        pub listenerPresetNo : i8 = 0x65,
+        pub listenerPresetFadeFrame : i16 = 0x66,
+        pub soundParams : [crate :: bindings :: Event :: SoundParam ; 2] = 0x68,
+    ] , impls (IsSeSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (SeqBase , repr (C) , "Size 0x18" , 0x18usize , [
+        pub launchId : crate :: bindings :: app :: Enums :: eObj = 0x0,
+        pub launchSubNo : i32 = 0x4,
+        pub actorSlotIdx : i16 = 0x8,
+        pub launchCutNo : i16 = 0xa,
+        pub launchFrame : i16 = 0xc,
+        pub launchFrameDecimal : u16 = 0xe,
+        pub launchFlag : u32 = 0x10,
+        pub launchSkipAct : i8 = 0x14,
+        pub launchPassAct : i8 = 0x15,
+        pub launchLength : i16 = 0x16,
+    ] , impls (IsSeqBaseChildClass));
+    crate :: ghidra_struct ! (SeqDataHolder , repr (C) , "Size 0x18" , 0x18usize , [
+        pub base : crate :: bindings :: Event :: DataHolderBase = 0x0,
+        pub headerFlag : u32 = 0x10,
+        pub headerFps : i8 = 0x14,
+    ] , padend endoffset : [u8 ; 3] , impls (IsSeqDataHolderChildClass , deref base : crate :: bindings :: Event :: DataHolderBase) , owner _engine_owned);
+    impl crate::HasVTable for SeqDataHolder {
+        type VTable = crate::bindings::Event::VT_SeqDataHolder;
+    }
+    crate :: ghidra_struct ! (SeqDataHolderType_ActorSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_ActorSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_ActorSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_ActorSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_BgmSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_BgmSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_BgmSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_BgmSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_CameraSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_CameraSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_CameraSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_CameraSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_ControlSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_ControlSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_ControlSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_ControlSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_EffectSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_EffectSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_EffectSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_EffectSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_GraphicSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_GraphicSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_GraphicSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_GraphicSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_ModelControlSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_ModelControlSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_ModelControlSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_ModelControlSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_MoveSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_MoveSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_MoveSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_MoveSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_ScrSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_ScrSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_ScrSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_ScrSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_SeSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_SeSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_SeSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_SeSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_UiSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_UiSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_UiSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_UiSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SeqDataHolderType_VibSeq , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolder = 0x0,
+        pad offset_for_entries : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () { panic ! ("underflow SeqDataHolderType_VibSeq offset_for_entries 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqDataHolder > () })] ; pub entries : crate :: bindings :: Event :: DynArray_VibSeq = 0x18,
+        pub rawBuffer : * mut () = 0x38,
+        pub reserved_0x40 : [u8 ; 32] = 0x40,
+    ] , impls (IsSeqDataHolderType_VibSeqChildClass , deref base : crate :: bindings :: Event :: SeqDataHolder) , owner _engine_owned);
+    crate :: ghidra_struct ! (SoundParam , repr (C) , "Size 0x10" , 0x10usize , [
+        pub paramId : u32 = 0x0,
+        pub setAct : u8 = 0x4,
+        pad offset_for_fadeLength : [u8 ; 1] ; pub fadeLength : u16 = 0x6,
+        pub valueBegin : f32 = 0x8,
+        pub valueEnd : f32 = 0xc,
+    ] , impls (IsSoundParamChildClass));
+    crate :: ghidra_struct ! (StateDataHolder , repr (C) , "Size 0x50" , 0x50usize , [
+        pub base : crate :: bindings :: Event :: DataHolderBase = 0x0,
+        pub settings : crate :: bindings :: Event :: StateSettings = 0x10,
+        pad offset_for_offsets : [u8 ; (const { if 32usize < std :: mem :: size_of :: < crate :: bindings :: Event :: StateSettings > () { panic ! ("underflow StateDataHolder offset_for_offsets 32") ; } 32usize - std :: mem :: size_of :: < crate :: bindings :: Event :: StateSettings > () })] ; pub offsets : crate :: bindings :: Event :: DynArray_OffsetData = 0x30,
+    ] , impls (IsStateDataHolderChildClass , deref base : crate :: bindings :: Event :: DataHolderBase) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_StateDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for StateDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_StateDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::StateDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((209u32, 209u32));
+    }
+    crate :: ghidra_struct ! (StateModule , repr (C) , "Size 0x90" , 0x90usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub sceneData : * mut crate :: bindings :: Event :: SceneData = 0x8,
+        pub settings : * mut crate :: bindings :: Event :: StateSettings = 0x10,
+        pub flags : u32 = 0x18,
+        pub progressFps : i8 = 0x1c,
+        pad offset_for_frameStep : [u8 ; 3] ; pub frameStep : f32 = 0x20,
+        pub categoryIndex : i32 = 0x24,
+        pad offset_for_worldOfs : [u8 ; 8] ; pub worldOfs : crate :: bindings :: Hw :: cVec3 = 0x30,
+        pub worldRot : crate :: bindings :: Hw :: cVec3 = 0x40,
+        pub worldMatrix : crate :: bindings :: Math :: Matrix4x4f = 0x50,
+    ] , impls (IsStateModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (StateSettings , repr (C) , "Size 0x1c" , 0x1cusize , [
+        pub progressFrameRateType : i8 = 0x0,
+        pub motionFrameRateType : i8 = 0x1,
+        pub graphicMode : i8 = 0x2,
+        pub drawFrameRateType : i8 = 0x3,
+        pub variableFrameType : i8 = 0x4,
+        pad offset_for_endCameraInterFrame : [u8 ; 1] ; pub endCameraInterFrame : u16 = 0x6,
+        pub endCameraResetPattern : i8 = 0x8,
+        pad offset_for_settingParamIntArgs : [u8 ; 3] ; pub settingParamIntArgs : [i32 ; 4] = 0xc,
+    ] , impls (IsStateSettingsChildClass));
+    crate :: ghidra_struct ! (UiActParam , repr (C) , "Size 0x10" , 0x10usize , [
+        pub actType : crate :: bindings :: Event :: UiActType = 0x0,
+        pub arg0 : i32 = 0x4,
+        pub languageMask : u32 = 0x8,
+        pub arg2 : i32 = 0xc,
+    ] , impls (IsUiActParamChildClass));
+    crate :: ghidra_struct ! (UiDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_UiSeq = 0x0,
+    ] , impls (IsUiDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_UiSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_UiDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for UiDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_UiDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::UiDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((238u32, 238u32));
+    }
+    crate :: ghidra_struct ! (UiModule , repr (C) , "Size 0x28" , 0x28usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: UiDataHolder = 0x8,
+        pub waitingOverlay : crate :: bindings :: BOOL = 0x10,
+        pub waitParam : crate :: bindings :: Event :: UiActParam = 0x14,
+    ] , padend endoffset : [u8 ; 4] , impls (IsUiModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (UiSeq , repr (C) , "Size 0x2c" , 0x2cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for_mode : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow UiSeq offset_for_mode 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub mode : crate :: bindings :: Event :: UiActMode = 0x18,
+        pub param : crate :: bindings :: Event :: UiActParam = 0x1c,
+    ] , impls (IsUiSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (VibDataHolder , repr (C) , "Size 0x60" , 0x60usize , [
+        pub base : crate :: bindings :: Event :: SeqDataHolderType_VibSeq = 0x0,
+    ] , impls (IsVibDataHolderChildClass , deref base : crate :: bindings :: Event :: SeqDataHolderType_VibSeq) , owner _engine_owned);
+    #[doc(hidden)]
+    pub static VTSLOT_VibDataHolder: ::std::sync::atomic::AtomicUsize =
+        ::std::sync::atomic::AtomicUsize::new(0);
+    impl crate::VTClass for VibDataHolder {
+        fn vt_slot() -> &'static ::std::sync::atomic::AtomicUsize {
+            &VTSLOT_VibDataHolder
+        }
+        const CLASS_NAME: &'static str = "Event::VibDataHolder";
+        const CLASS_ORDER: Option<(u32, u32)> = Some((240u32, 240u32));
+    }
+    crate :: ghidra_struct ! (VibModule , repr (C) , "Size 0x58" , 0x58usize , [
+        pub owner : * mut crate :: bindings :: Event :: PlayWork = 0x0,
+        pub holder : * mut crate :: bindings :: Event :: VibDataHolder = 0x8,
+        pub active : crate :: bindings :: BOOL = 0x10,
+        pub activeSeq : crate :: bindings :: Event :: VibSeq = 0x14,
+        pad offset_for_elapsedFrames : [u8 ; (const { if 60usize < std :: mem :: size_of :: < crate :: bindings :: Event :: VibSeq > () { panic ! ("underflow VibModule offset_for_elapsedFrames 60") ; } 60usize - std :: mem :: size_of :: < crate :: bindings :: Event :: VibSeq > () })] ; pub elapsedFrames : f32 = 0x50,
+        pub loopCount : i32 = 0x54,
+    ] , impls (IsVibModuleChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (VibSeq , repr (C) , "Size 0x3c" , 0x3cusize , [
+        pub base : crate :: bindings :: Event :: SeqBase = 0x0,
+        pad offset_for__type : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () { panic ! ("underflow VibSeq offset_for__type 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: Event :: SeqBase > () })] ; pub _type : crate :: bindings :: Event :: VibType = 0x18,
+        pub loopTimes : u8 = 0x19,
+        pub patternNo : u16 = 0x1a,
+        pub attackTime : u16 = 0x1c,
+        pub holdTime : u16 = 0x1e,
+        pub releaseTime : u16 = 0x20,
+        pad offset_for_attackForceL : [u8 ; 2] ; pub attackForceL : f32 = 0x24,
+        pub attackForceR : f32 = 0x28,
+        pub holdForceL : f32 = 0x2c,
+        pub holdForceR : f32 = 0x30,
+        pub releaseForceL : f32 = 0x34,
+        pub releaseForceR : f32 = 0x38,
+    ] , impls (IsVibSeqChildClass , deref base : crate :: bindings :: Event :: SeqBase));
+    crate :: ghidra_struct ! (Work , repr (C) , "Size 0x60" , 0x60usize , [
+        pub flags : crate :: bindings :: Event :: WorkFlags = 0x0,
+        pub id : crate :: bindings :: Event :: DataId = 0x4,
+        pad offset_for_debugCount : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow Work offset_for_debugCount 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub debugCount : i32 = 0x10,
+        pub state : crate :: bindings :: Event :: WorkState = 0x14,
+        pub step : i32 = 0x18,
+        pub releaseDelay : i32 = 0x1c,
+        pub readUnit : * mut crate :: bindings :: Event :: ReadUnit = 0x20,
+        pub playWork : * mut crate :: bindings :: Event :: PlayWork = 0x28,
+        pub worldOfs : crate :: bindings :: Hw :: cVec3 = 0x30,
+        pub worldRot : crate :: bindings :: Hw :: cVec3 = 0x40,
+        pub reserved_0x50 : i32 = 0x50,
+        pub playMode : crate :: bindings :: Event :: PlayMode = 0x54,
+        pub startCut : i32 = 0x58,
+    ] , padend endoffset : [u8 ; 4] , impls (IsWorkChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (WorkRegistry , repr (C) , "Size 0x238" , 0x238usize , [
+        pub isEventActive : crate :: bindings :: BOOL = 0x0,
+        pub pad_0x04 : u32 = 0x4,
+        pub activeEvents : [crate :: bindings :: Event :: DataId ; 2] = 0x8,
+        pad offset_for_pendingEvent : [u8 ; (const { if 24usize < std :: mem :: size_of :: < [crate :: bindings :: Event :: DataId ; 2] > () { panic ! ("underflow WorkRegistry offset_for_pendingEvent 24") ; } 24usize - std :: mem :: size_of :: < [crate :: bindings :: Event :: DataId ; 2] > () })] ; pub pendingEvent : crate :: bindings :: Event :: DataId = 0x20,
+        pad offset_for_reservedEvent : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow WorkRegistry offset_for_reservedEvent 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub reservedEvent : crate :: bindings :: Event :: DataId = 0x2c,
+        pad offset_for_lastUpdatedEvent : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow WorkRegistry offset_for_lastUpdatedEvent 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub lastUpdatedEvent : crate :: bindings :: Event :: DataId = 0x38,
+        pad offset_for_loadedEvents : [u8 ; (const { if 12usize < std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () { panic ! ("underflow WorkRegistry offset_for_loadedEvents 12") ; } 12usize - std :: mem :: size_of :: < crate :: bindings :: Event :: DataId > () })] ; pub loadedEvents : [crate :: bindings :: Event :: DataId ; 8] = 0x44,
+        pad offset_for_trackedEntities : [u8 ; (const { if 96usize < std :: mem :: size_of :: < [crate :: bindings :: Event :: DataId ; 8] > () { panic ! ("underflow WorkRegistry offset_for_trackedEntities 96") ; } 96usize - std :: mem :: size_of :: < [crate :: bindings :: Event :: DataId ; 8] > () })] ; pub trackedEntities : [crate :: bindings :: cModel :: Entity :: EntityHandle ; 32] = 0xa4,
+        pad offset_for_trackedEntityCount : [u8 ; (const { if 128usize < std :: mem :: size_of :: < [crate :: bindings :: cModel :: Entity :: EntityHandle ; 32] > () { panic ! ("underflow WorkRegistry offset_for_trackedEntityCount 128") ; } 128usize - std :: mem :: size_of :: < [crate :: bindings :: cModel :: Entity :: EntityHandle ; 32] > () })] ; pub trackedEntityCount : i32 = 0x124,
+        pub unk_0x128 : u64 = 0x128,
+        pub reserved_0x130 : [u8 ; 256] = 0x130,
+        pub savedGadRoomId : u32 = 0x230,
+        pub savedGadFilterNo : crate :: bindings :: UI :: HackingFilter = 0x234,
+    ] , impls (IsWorkRegistryChildClass));
+    crate :: ghidra_struct ! (VT_DataHolderBase , repr (C) , "Size 0x58" , 0x58usize , [
+        pub vFree : crate :: bindings :: func_ptr :: FD_DataHolderBase_vFree = 0x0,
+        pad offset_for_vSetOwner : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vFree > () { panic ! ("underflow VT_DataHolderBase offset_for_vSetOwner 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vFree > () })] ; pub vSetOwner : crate :: bindings :: func_ptr :: FD_DataHolderBase_vSetOwner = 0x8,
+        pad offset_for_vParse : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vSetOwner > () { panic ! ("underflow VT_DataHolderBase offset_for_vParse 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vSetOwner > () })] ; pub vParse : crate :: bindings :: func_ptr :: FD_DataHolderBase_vParse = 0x10,
+        pad offset_for_vRelease : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vParse > () { panic ! ("underflow VT_DataHolderBase offset_for_vRelease 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vParse > () })] ; pub vRelease : crate :: bindings :: func_ptr :: FD_DataHolderBase_vRelease = 0x18,
+        pad offset_for_vReset : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vRelease > () { panic ! ("underflow VT_DataHolderBase offset_for_vReset 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vRelease > () })] ; pub vReset : crate :: bindings :: func_ptr :: FD_DataHolderBase_vReset = 0x20,
+        pad offset_for_vLoadDebugStep : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vReset > () { panic ! ("underflow VT_DataHolderBase offset_for_vLoadDebugStep 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vReset > () })] ; pub vLoadDebugStep : crate :: bindings :: func_ptr :: FD_DataHolderBase_vLoadDebugStep = 0x28,
+        pad offset_for_vOnCutLengthChanged : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vLoadDebugStep > () { panic ! ("underflow VT_DataHolderBase offset_for_vOnCutLengthChanged 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vLoadDebugStep > () })] ; pub vOnCutLengthChanged : crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutLengthChanged = 0x30,
+        pad offset_for_vOnCutInserted : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutLengthChanged > () { panic ! ("underflow VT_DataHolderBase offset_for_vOnCutInserted 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutLengthChanged > () })] ; pub vOnCutInserted : crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutInserted = 0x38,
+        pad offset_for_vOnCutDeleted : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutInserted > () { panic ! ("underflow VT_DataHolderBase offset_for_vOnCutDeleted 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutInserted > () })] ; pub vOnCutDeleted : crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutDeleted = 0x40,
+        pad offset_for_vExportOrRemapActor : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutDeleted > () { panic ! ("underflow VT_DataHolderBase offset_for_vExportOrRemapActor 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnCutDeleted > () })] ; pub vExportOrRemapActor : crate :: bindings :: func_ptr :: FD_DataHolderBase_vExportOrRemapActor = 0x48,
+        pad offset_for_vOnActorDeleted : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vExportOrRemapActor > () { panic ! ("underflow VT_DataHolderBase offset_for_vOnActorDeleted 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vExportOrRemapActor > () })] ; pub vOnActorDeleted : crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnActorDeleted = 0x50,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_DataHolderBase_vOnActorDeleted > ()] , impls (IsVT_DataHolderBaseChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (VT_ReadUnit , repr (C) , "Size 0x70" , 0x70usize , [
+        pub vFree : crate :: bindings :: func_ptr :: FD_ReadUnit_vFree = 0x0,
+        pad offset_for_vInit : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vFree > () { panic ! ("underflow VT_ReadUnit offset_for_vInit 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vFree > () })] ; pub vInit : crate :: bindings :: func_ptr :: FD_ReadUnit_vInit = 0x8,
+        pad offset_for_vUpdate : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vInit > () { panic ! ("underflow VT_ReadUnit offset_for_vUpdate 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vInit > () })] ; pub vUpdate : crate :: bindings :: func_ptr :: FD_ReadUnit_vUpdate = 0x10,
+        pad offset_for_vBeginLoad : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vUpdate > () { panic ! ("underflow VT_ReadUnit offset_for_vBeginLoad 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vUpdate > () })] ; pub vBeginLoad : crate :: bindings :: func_ptr :: FD_ReadUnit_vBeginLoad = 0x18,
+        pad offset_for_vIsLoading : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vBeginLoad > () { panic ! ("underflow VT_ReadUnit offset_for_vIsLoading 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vBeginLoad > () })] ; pub vIsLoading : crate :: bindings :: func_ptr :: FD_ReadUnit_vIsLoading = 0x20,
+        pad offset_for_vIsReady : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsLoading > () { panic ! ("underflow VT_ReadUnit offset_for_vIsReady 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsLoading > () })] ; pub vIsReady : crate :: bindings :: func_ptr :: FD_ReadUnit_vIsReady = 0x28,
+        pad offset_for_vUnload : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsReady > () { panic ! ("underflow VT_ReadUnit offset_for_vUnload 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsReady > () })] ; pub vUnload : crate :: bindings :: func_ptr :: FD_ReadUnit_vUnload = 0x30,
+        pad offset_for_vIsBusy : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vUnload > () { panic ! ("underflow VT_ReadUnit offset_for_vIsBusy 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vUnload > () })] ; pub vIsBusy : crate :: bindings :: func_ptr :: FD_ReadUnit_vIsBusy = 0x38,
+        pad offset_for_vGetSceneData : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsBusy > () { panic ! ("underflow VT_ReadUnit offset_for_vGetSceneData 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vIsBusy > () })] ; pub vGetSceneData : crate :: bindings :: func_ptr :: FD_ReadUnit_vGetSceneData = 0x40,
+        pad offset_for_vNotifySectionFlag : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vGetSceneData > () { panic ! ("underflow VT_ReadUnit offset_for_vNotifySectionFlag 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vGetSceneData > () })] ; pub vNotifySectionFlag : crate :: bindings :: func_ptr :: FD_ReadUnit_vNotifySectionFlag = 0x48,
+        pad offset_for_vGetDebugPath : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vNotifySectionFlag > () { panic ! ("underflow VT_ReadUnit offset_for_vGetDebugPath 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vNotifySectionFlag > () })] ; pub vGetDebugPath : crate :: bindings :: func_ptr :: FD_ReadUnit_vGetDebugPath = 0x50,
+        pad offset_for_vSpawnActorFromData : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vGetDebugPath > () { panic ! ("underflow VT_ReadUnit offset_for_vSpawnActorFromData 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vGetDebugPath > () })] ; pub vSpawnActorFromData : crate :: bindings :: func_ptr :: FD_ReadUnit_vSpawnActorFromData = 0x58,
+        pad offset_for_vReplaceActorAndRespawn : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vSpawnActorFromData > () { panic ! ("underflow VT_ReadUnit offset_for_vReplaceActorAndRespawn 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vSpawnActorFromData > () })] ; pub vReplaceActorAndRespawn : crate :: bindings :: func_ptr :: FD_ReadUnit_vReplaceActorAndRespawn = 0x60,
+        pad offset_for_vApplyDebugTrackEdit : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vReplaceActorAndRespawn > () { panic ! ("underflow VT_ReadUnit offset_for_vApplyDebugTrackEdit 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vReplaceActorAndRespawn > () })] ; pub vApplyDebugTrackEdit : crate :: bindings :: func_ptr :: FD_ReadUnit_vApplyDebugTrackEdit = 0x68,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnit_vApplyDebugTrackEdit > ()] , impls (IsVT_ReadUnitChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (VT_ReadUnitExternal , repr (C) , "Size 0x78" , 0x78usize , [
+        pub base : crate :: bindings :: Event :: VT_ReadUnit = 0x0,
+        pub vOpenExternalContainer : crate :: bindings :: func_ptr :: FD_ReadUnitExternal_vOpenExternalContainer = 0x70,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_ReadUnitExternal_vOpenExternalContainer > ()] , impls (IsVT_ReadUnitExternalChildClass , deref base : crate :: bindings :: Event :: VT_ReadUnit) , owner _engine_owned);
+    crate :: ghidra_struct ! (VT_SeqDataHolder , repr (C) , "Size 0xe0" , 0xe0usize , [
+        pub base : crate :: bindings :: Event :: VT_DataHolderBase = 0x0,
+        pad offset_for_vResolveLaunches : [u8 ; (const { if 88usize < std :: mem :: size_of :: < crate :: bindings :: Event :: VT_DataHolderBase > () { panic ! ("underflow VT_SeqDataHolder offset_for_vResolveLaunches 88") ; } 88usize - std :: mem :: size_of :: < crate :: bindings :: Event :: VT_DataHolderBase > () })] ; pub vResolveLaunches : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vResolveLaunches = 0x58,
+        pad offset_for_vGetCount : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vResolveLaunches > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetCount 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vResolveLaunches > () })] ; pub vGetCount : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetCount = 0x60,
+        pad offset_for_vGetEntry : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetCount > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetEntry 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetCount > () })] ; pub vGetEntry : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntry = 0x68,
+        pad offset_for_vGetSeqName : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntry > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetSeqName 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntry > () })] ; pub vGetSeqName : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetSeqName = 0x70,
+        pad offset_for_vHasEntryForActor : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetSeqName > () { panic ! ("underflow VT_SeqDataHolder offset_for_vHasEntryForActor 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetSeqName > () })] ; pub vHasEntryForActor : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryForActor = 0x78,
+        pad offset_for_vHasEntryAtOrAfterCut : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryForActor > () { panic ! ("underflow VT_SeqDataHolder offset_for_vHasEntryAtOrAfterCut 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryForActor > () })] ; pub vHasEntryAtOrAfterCut : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryAtOrAfterCut = 0x80,
+        pad offset_for_vGetEntryMut : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryAtOrAfterCut > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetEntryMut 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vHasEntryAtOrAfterCut > () })] ; pub vGetEntryMut : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntryMut = 0x88,
+        pad offset_for_vGetKeyLeadDuration : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntryMut > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetKeyLeadDuration 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetEntryMut > () })] ; pub vGetKeyLeadDuration : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyLeadDuration = 0x90,
+        pad offset_for_vGetKeyDuration : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyLeadDuration > () { panic ! ("underflow VT_SeqDataHolder offset_for_vGetKeyDuration 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyLeadDuration > () })] ; pub vGetKeyDuration : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyDuration = 0x98,
+        pad offset_for_vRemoveEntryAt : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyDuration > () { panic ! ("underflow VT_SeqDataHolder offset_for_vRemoveEntryAt 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vGetKeyDuration > () })] ; pub vRemoveEntryAt : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRemoveEntryAt = 0xa0,
+        pad offset_for_vPruneInvalidEntries : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRemoveEntryAt > () { panic ! ("underflow VT_SeqDataHolder offset_for_vPruneInvalidEntries 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRemoveEntryAt > () })] ; pub vPruneInvalidEntries : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vPruneInvalidEntries = 0xa8,
+        pad offset_for_vClampAndSortEntry : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vPruneInvalidEntries > () { panic ! ("underflow VT_SeqDataHolder offset_for_vClampAndSortEntry 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vPruneInvalidEntries > () })] ; pub vClampAndSortEntry : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClampAndSortEntry = 0xb0,
+        pad offset_for_vRebuildStartFramesAndSort : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClampAndSortEntry > () { panic ! ("underflow VT_SeqDataHolder offset_for_vRebuildStartFramesAndSort 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClampAndSortEntry > () })] ; pub vRebuildStartFramesAndSort : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRebuildStartFramesAndSort = 0xb8,
+        pad offset_for_v24 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRebuildStartFramesAndSort > () { panic ! ("underflow VT_SeqDataHolder offset_for_v24 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vRebuildStartFramesAndSort > () })] ; pub v24 : crate :: bindings :: func_ptr :: FD_SeqDataHolder_v24 = 0xc0,
+        pad offset_for_vClearEntries : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_v24 > () { panic ! ("underflow VT_SeqDataHolder offset_for_vClearEntries 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_v24 > () })] ; pub vClearEntries : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClearEntries = 0xc8,
+        pad offset_for_v26 : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClearEntries > () { panic ! ("underflow VT_SeqDataHolder offset_for_v26 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vClearEntries > () })] ; pub v26 : crate :: bindings :: func_ptr :: FD_SeqDataHolder_v26 = 0xd0,
+        pad offset_for_vFormatSeqPath : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_v26 > () { panic ! ("underflow VT_SeqDataHolder offset_for_vFormatSeqPath 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_v26 > () })] ; pub vFormatSeqPath : crate :: bindings :: func_ptr :: FD_SeqDataHolder_vFormatSeqPath = 0xd8,
+    ] , padend endoffset : [u8 ; (8usize) - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: FD_SeqDataHolder_vFormatSeqPath > ()] , impls (IsVT_SeqDataHolderChildClass , deref base : crate :: bindings :: Event :: VT_DataHolderBase) , owner _engine_owned);
+    crate :: ghidra_union ! (CameraSeqPayload , "Size 0x40" , 0x40usize , [pub fixed : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: CameraSeqFixed > , pub motion : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: CameraSeqMotion > , pub data : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: CameraSeqData >]);
+    crate :: ghidra_union ! (ControlSeqPayload , "Size 0xa4" , 0xa4usize , [pub basic : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ControlSeqBasic > , pub branch : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: BranchCondition > , pub jumpCut : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ControlSeqJumpCut > , pub slow : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ControlSeqSlow > , pub customParam : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ControlCustomParam > , pub execEvent : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ControlSeqExecEvent >]);
+    crate :: ghidra_union ! (GraphicSeqPayload , "Size 0x1c" , 0x1cusize , [pub filter : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: GraphicSeqFilter > , pub focus : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: GraphicSeqFocus > , pub fade : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: GraphicSeqFade >]);
+    crate :: ghidra_union ! (ModelControlSeqPayload , "Size 0x20" , 0x20usize , [pub meshVis : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ModelControlSeqMeshVis > , pub uniqueParam : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ModelControlSeqUniqueParam > , pub pattern : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ModelControlSeqPattern > , pub culling : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ModelControlSeqCulling >]);
+    crate :: ghidra_union ! (ScrSeqPayload , "Size 0x30" , 0x30usize , [pub meshVis : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ScrSeqMeshVis > , pub layerAct : core :: mem :: ManuallyDrop < crate :: bindings :: Event :: ScrSeqLayerAct >]);
+    pub use bindings_enums::enums::Event::{
+        ActorSlotFlags, ActorSpawnMode, CameraInterTarget, CameraInterType, CameraType,
+        ControlCustomParamType, ControlUnionType, DataIdType, EaseType, GraphicUnionType,
+        ModelControlType, PlayMode, ProgressFlags, ReadUnitDebugState, ReadUnitExternalState,
+        ReadUnitFlags, ReadUnitNormState, ScrType, UiActMode, UiActType, VibType, WorkFlags,
+        WorkState,
+    };
+}
 pub mod FileRead {
     crate :: ghidra_struct ! (FileHandle , repr (C) , "Size 0x4" , 0x4usize , [
         pub handle : u32 = 0x0,
@@ -71062,7 +75024,9 @@ pub mod Font {
         pub extra_container_0x20 : * mut () = 0x20,
         pub cheap_0x28 : * mut crate :: bindings :: Hw :: cHeapInfo = 0x28,
         pad offset_for_glyph_table : [u8 ; 8] ; pub glyph_table : crate :: bindings :: UI :: GlyphTable = 0x38,
-        pad offset_for_texture_tag_sys_items_0x60 : [u8 ; (const { if 40usize < std :: mem :: size_of :: < crate :: bindings :: UI :: GlyphTable > () { panic ! ("underflow cSystem offset_for_texture_tag_sys_items_0x60 40") ; } 40usize - std :: mem :: size_of :: < crate :: bindings :: UI :: GlyphTable > () })] ; pub texture_tag_sys_items_0x60 : * mut [crate :: bindings :: Hw :: Texture :: TextureTagSystemItem ; 7] = 0x60,
+        pad offset_for_heap_buf_0x50 : [u8 ; (const { if 24usize < std :: mem :: size_of :: < crate :: bindings :: UI :: GlyphTable > () { panic ! ("underflow cSystem offset_for_heap_buf_0x50 24") ; } 24usize - std :: mem :: size_of :: < crate :: bindings :: UI :: GlyphTable > () })] ; pub heap_buf_0x50 : * mut () = 0x50,
+        pub count_0x58 : i32 = 0x58,
+        pad offset_for_texture_tag_sys_items_0x60 : [u8 ; 4] ; pub texture_tag_sys_items_0x60 : * mut [crate :: bindings :: Hw :: Texture :: TextureTagSystemItem ; 7] = 0x60,
         pub slots : [crate :: bindings :: Font :: FontSlot ; 5] = 0x68,
         pub some_load_state_0x5b8 : u32 = 0x5b8,
         pub current_font_set : i32 = 0x5bc,
@@ -71621,43 +75585,35 @@ pub mod ObjReadSystem {
     pub use bindings_enums::enums::ObjReadSystem::ObjReadWorkFlags;
 }
 pub mod online {
-    #[repr(packed)]
-    
-    pub struct RankingWorkRequest {
-        
-        pub ranking_system: *mut (),
-        
-        pub slot_list: crate::bindings::online::RankingWorkSlotList,
-        
-        pub unk_0x48: u32,
-        
-        pub steam_id: u64,
-        
-        pub flags: u32,
-        endoffset: [u8; 8],
-        _engine_owned: crate::EngineOwned,
-    }
-    const _: () = assert!(
-        core::mem::size_of::<RankingWorkRequest>()
-            == (96usize).next_multiple_of(core::mem::align_of::<RankingWorkRequest>())
-    );
-    const _: () = assert!(core::mem::offset_of!(RankingWorkRequest, ranking_system) == 0);
-    const _: () = assert!(core::mem::offset_of!(RankingWorkRequest, slot_list) == 8);
-    const _: () = assert!(core::mem::offset_of!(RankingWorkRequest, unk_0x48) == 72);
-    const _: () = assert!(core::mem::offset_of!(RankingWorkRequest, steam_id) == 76);
-    const _: () = assert!(core::mem::offset_of!(RankingWorkRequest, flags) == 84);
-    unsafe impl Sync for RankingWorkRequest {}
-    unsafe impl Send for RankingWorkRequest {}
+    crate :: ghidra_struct ! (RankingSystem , repr (C) , "Size 0x48" , 0x48usize , [
+        pub vt : * mut () = 0x0,
+        pad offset_for_work_cs : [u8 ; 40] ; pub work_cs : * mut () = 0x30,
+        pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x38,
+        pub initialized : u32 = 0x40,
+        pub login_state : u32 = 0x44,
+    ] , impls (IsRankingSystemChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (RankingWorkRequest , repr (C) , "Size 0x60" , 0x60usize , [
+        pub ranking_system : * mut crate :: bindings :: online :: RankingSystem = 0x0,
+        pub slot_list : crate :: bindings :: online :: RankingWorkSlotList = 0x8,
+        pub ref_count : u32 = 0x48,
+        pub steam_id : crate :: bindings :: steam :: CSteamID = 0x4c,
+        pad offset_for_flags : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: steam :: CSteamID > () { panic ! ("underflow RankingWorkRequest offset_for_flags 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: steam :: CSteamID > () })] ; pub flags : u32 = 0x54,
+    ] , padend endoffset : [u8 ; 8] , impls (IsRankingWorkRequestChildClass) , owner _engine_owned);
     crate :: ghidra_struct ! (RankingWorkSlotList , repr (C) , "Size 0x40" , 0x40usize , [
         pub list_base : * mut () = 0x0,
         pub nodes_buf : * mut () = 0x8,
         pub capacity : u64 = 0x10,
         pub count : u64 = 0x18,
-        pub free_head : * mut () = 0x20,
-        pub active_head : * mut () = 0x28,
-        pub active_tail : * mut () = 0x30,
+        pub free_head : * mut crate :: bindings :: online :: RankingWorkSlotNode = 0x20,
+        pub active_head : * mut crate :: bindings :: online :: RankingWorkSlotNode = 0x28,
+        pub active_tail : * mut crate :: bindings :: online :: RankingWorkSlotNode = 0x30,
         pub heap : * mut crate :: bindings :: Hw :: cHeapInfo = 0x38,
     ] , impls (IsRankingWorkSlotListChildClass) , owner _engine_owned);
+    crate :: ghidra_struct ! (RankingWorkSlotNode , repr (C) , "Size 0x18" , 0x18usize , [
+        pub item : * mut i32 = 0x0,
+        pub prev : * mut crate :: bindings :: online :: RankingWorkSlotNode = 0x8,
+        pub next : * mut crate :: bindings :: online :: RankingWorkSlotNode = 0x10,
+    ] , impls (IsRankingWorkSlotNodeChildClass) , owner _engine_owned);
 }
 pub mod job_manager {
     crate :: ghidra_struct ! (ThreadSlot , repr (C) , "Size 0x38" , 0x38usize , [
@@ -71670,6 +75626,16 @@ pub mod job_manager {
         pad offset_for_func : [u8 ; 4] ; pub func : crate :: bindings :: func_ptr :: ThreadFn = 0x28,
         pad offset_for_param : [u8 ; (const { if 8usize < std :: mem :: size_of :: < crate :: bindings :: func_ptr :: ThreadFn > () { panic ! ("underflow ThreadSlot offset_for_param 8") ; } 8usize - std :: mem :: size_of :: < crate :: bindings :: func_ptr :: ThreadFn > () })] ; pub param : * mut () = 0x30,
     ] , impls (IsThreadSlotChildClass) , owner _engine_owned);
+}
+pub mod runtime {
+    crate :: ghidra_struct ! (TlsBlock0 , repr (C) , "Size 0x100" , 0x100usize , [
+        pad offset_for_default_vec4 : [u8 ; 16] ; pub default_vec4 : crate :: bindings :: Math :: cVec4 = 0x10,
+        pad offset_for_ambient : [u8 ; 16] ; pub ambient : crate :: bindings :: Math :: cVec4 = 0x30,
+        pad offset_for_view_row3 : [u8 ; 16] ; pub view_row3 : crate :: bindings :: Math :: cVec4 = 0x50,
+        pub ref_vec : crate :: bindings :: Math :: cVec4 = 0x60,
+        pad offset_for_default_vle_color : [u8 ; 48] ; pub default_vle_color : crate :: bindings :: Math :: cVec4 = 0xa0,
+        pad offset_for_identity_mtx : [u8 ; 16] ; pub identity_mtx : crate :: bindings :: Math :: Matrix4x4f = 0xc0,
+    ] , impls (IsTlsBlock0ChildClass));
 }
 pub mod zlib {
     pub mod zlib_h {
@@ -72795,7 +76761,6 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&cModel::Behavior::VTSLOT_Pl1010, 0x8857a4c637adba8),
         (&cModel::Behavior::VTSLOT_PlFaceMask, 0xd9b210fd80a2379a),
         (&cModel::Behavior::VTSLOT_cObj, 0x14106c8fe245624d),
-        (&cModel::Behavior::VTSLOT_cXmlBinary, 0x347f562f58baf993),
         (&cModel::Behavior::VTSLOT_ef0000, 0xa5f316f302efa14e),
         (
             &cModel::BehaviorEx::Damage::VTSLOT_ExDamage,
@@ -73148,6 +77113,8 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&UI::Extend::VTSLOT_cUIEx1030, 0xab566e6d5d8347d),
         (&UI::Extend::VTSLOT_cUIEx1031, 0x31353b7668c08c25),
         (&UI::Extend::VTSLOT_cUIEx5000, 0x550aa0ecb1f5d230),
+        (&UI::Extend::VTSLOT_cUIEx9001, 0xd69360d89d3873d8),
+        (&UI::Extend::VTSLOT_cUIEx9002, 0xa31fbcca9ef69a20),
         (&UI::Extend::VTSLOT_cUIEx9003, 0x5696fb2aa7939088),
         (&UI::Extend::VTSLOT_cUIEx9004, 0x5953d8a50b303367),
         (&UI::Extend::VTSLOT_cUIEx9010, 0x93422baa311d2a6f),
@@ -73221,6 +77188,8 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         ),
         (&UI::VTSLOT_UIEndRoll, 0x4f4143ecda86a0e6),
         (&UI::VTSLOT_UIEnemyHpGaugeBoss, 0xcb3485e04a053f1c),
+        (&UI::VTSLOT_UIEventAreaName, 0xf0eec22edd59b908),
+        (&UI::VTSLOT_UIEventLogo, 0xc29429ad7cedab68),
         (&UI::VTSLOT_UIFishingTutorialIcon, 0xd6eaaf4ffa3878fc),
         (&UI::VTSLOT_UIGunRangeCursor, 0x144dc4351909be38),
         (&UI::VTSLOT_UIHackingBugNoise, 0xe1e80d4fef9d5428),
@@ -73277,6 +77246,7 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&UI::VTSLOT_UIShortcutMenuItemEquip, 0x99a99f04586095),
         (&UI::VTSLOT_UIShortcutMenuItemPod, 0x1d630c866fcddef0),
         (&UI::VTSLOT_UIShortcutMenuPlayable, 0xfedf45ea6ed8fed0),
+        (&UI::VTSLOT_UIStaffTelop, 0x5315245cbd497e13),
         (&UI::VTSLOT_UISubtitleEvent, 0x1ac6d7c60143d364),
         (&UI::VTSLOT_UISubtitleEventPV, 0xc94b14e9da612aff),
         (&UI::VTSLOT_UISupportMessageManager, 0x35c4b2e97a345b84),
@@ -73591,20 +77561,15 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&sys::VTSLOT_AttackManager, 0xf842fe3756a7d0af),
         (&sys::VTSLOT_AttackManagerImplement, 0xfd9838920b50fc92),
         (&sys::VTSLOT_EffectAreaAtInfoData, 0x421d730360b81d05),
-        (&Fw::VTSLOT_cCollisionDataObjectImpl, 0xae1685118ae71399),
-        (&Fw::VTSLOT_cCollisionDataSegment, 0x89eec467b0e0269),
-        (&Fw::VTSLOT_cCollisionObjectBase, 0xeb245eab5698a594),
-        (&Fw::VTSLOT_cCollisionSegmentBase, 0xae520f8e0946c221),
-        (&steam::VTSLOT_cOsSystemDeviceSteam, 0xecd3e70be37e218b),
         (&Effect::VTSLOT_ControllerBase, 0xaf98242c639d1c4c),
-        (&Effect::VTSLOT_ControllerDebugImpl, 0x3c187b60a0adb08c),
-        (&Effect::VTSLOT_ControllerEventImpl, 0x664eebdae2a0f971),
         (&Effect::VTSLOT_ControllerHitStripImpl, 0xa7fa293373d44611),
-        (&Effect::VTSLOT_ControllerNormalImpl, 0x5cbf9a3f42c46c6c),
         (
             &Effect::VTSLOT_ControllerShellPolygonImpl,
             0x8c3594cb12980bea,
         ),
+        (&Effect::VTSLOT_ControllerDebugImpl, 0x3c187b60a0adb08c),
+        (&Effect::VTSLOT_ControllerEventImpl, 0x664eebdae2a0f971),
+        (&Effect::VTSLOT_ControllerNormalImpl, 0x5cbf9a3f42c46c6c),
         (&Effect::VTSLOT_ShaderBufferBase, 0x53d30fbd7722f2b0),
         (&Effect::VTSLOT_EffectVertexLayout, 0xd3f8c291e84a9727),
         (&Effect::VTSLOT_EspEmtBase, 0x5ff1438231ce39ed),
@@ -73686,6 +77651,7 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&Effect::VTSLOT_EspWorkEffectShaderModel, 0x405f7b986c40d409),
         (&Effect::VTSLOT_EspWorkShellParticle, 0x40919d41c8cf6076),
         (&Effect::VTSLOT_EspWorkShellPolygon, 0x55b81dfc21f1a677),
+        (&Effect::VTSLOT_ShaderBufferCustom, 0x74c953992837f665),
         (&Effect::VTSLOT_cEsp, 0x91145d9062a83c2c),
         (&Effect::VTSLOT_cEspBase, 0x860a1c80dd962b23),
         (&Effect::VTSLOT_cEspModel, 0x5dee6091aa96ff0f),
@@ -73783,6 +77749,32 @@ pub fn vt_slots() -> &'static [(&'static ::std::sync::atomic::AtomicUsize, u64)]
         (&Effect::VTSLOT_espEmt02, 0x9de3230bd7e7c94f),
         (&Effect::VTSLOT_espEmt03, 0x20da176f59d296e0),
         (&Effect::VTSLOT_espEmtEst, 0xf53a7cc584b2307),
+        (&Fw::VTSLOT_cCollisionDataObjectImpl, 0xae1685118ae71399),
+        (&Fw::VTSLOT_cCollisionDataSegment, 0x89eec467b0e0269),
+        (&Fw::VTSLOT_cCollisionObjectBase, 0xeb245eab5698a594),
+        (&Fw::VTSLOT_cCollisionSegmentBase, 0xae520f8e0946c221),
+        (&steam::VTSLOT_cOsSystemDeviceSteam, 0xecd3e70be37e218b),
+        (&Event::VTSLOT_ActorDataHolder, 0x3414f77cc31a69cb),
+        (&Event::VTSLOT_BgmDataHolder, 0x6f5ce60e33930d54),
+        (&Event::VTSLOT_CameraDataHolder, 0xebf6dd46aa425b91),
+        (&Event::VTSLOT_ControlDataHolder, 0x718cd2a8a5f06629),
+        (&Event::VTSLOT_CutDataHolder, 0xd533225bf271fab2),
+        (&Event::VTSLOT_DataHolderBase, 0x91e1f388cff98d4e),
+        (&Event::VTSLOT_EffectDataHolder, 0xa56f4e68ace850f),
+        (&Event::VTSLOT_GraphicDataHolder, 0xd847219cd27d08f8),
+        (&Event::VTSLOT_ModelControlDataHolder, 0xd6af4276ad99355),
+        (&Event::VTSLOT_MoveDataHolder, 0x7e4444aaa785371d),
+        (&Event::VTSLOT_ReadUnit, 0x8a2971a07066a85),
+        (&Event::VTSLOT_ReadUnitDebug, 0x73b83da41906ff02),
+        (&Event::VTSLOT_ReadUnitExternal, 0xdf34765e66fb0282),
+        (&Event::VTSLOT_ReadUnitNorm, 0x15acdf47ed34c76f),
+        (&Event::VTSLOT_ReadUnitPhase, 0x5460b226579c58ef),
+        (&Event::VTSLOT_ReadUnitRoom, 0xda692661b00c69d0),
+        (&Event::VTSLOT_ScrDataHolder, 0x1c9f5500c907f58e),
+        (&Event::VTSLOT_SeDataHolder, 0x8215b0e65f6171b),
+        (&Event::VTSLOT_StateDataHolder, 0xe4fe939ed411d9ec),
+        (&Event::VTSLOT_UiDataHolder, 0x13f6e61529fba4c1),
+        (&Event::VTSLOT_VibDataHolder, 0x50bc22fa8d5200b9),
         (&FileRead::VTSLOT_Listener, 0xd563e7cf7dafdda2),
         (&Font::VTSLOT_cContainerList, 0x46a985e5ffddc052),
         (&Font::VTSLOT_cLayoutWork, 0x80ae55252d36cc22),

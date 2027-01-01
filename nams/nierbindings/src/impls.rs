@@ -390,6 +390,21 @@ impl<T: 'static + Debug> Array<T> {
         }
     }
 
+    /// Resets vtable, clears element count, and detaches backing storage without freeing.
+    ///
+    /// # Safety
+    /// `base_vt` must be the matching base array vtable pointer and storage must be owned elsewhere.
+    #[inline]
+    pub unsafe fn reset_with_vtable(&mut self, base_vt: *mut usize) {
+        let prev_items = self.p_items;
+        self.mvt = base_vt;
+        self.p_items = null_mut();
+        self.size = 0;
+        if !prev_items.is_null() && self.count != 0 {
+            self.count = 0;
+        }
+    }
+
     /// Drops every element and returns heap-allocated element storage to the allocator, leaving the
     /// array without capacity.
     ///

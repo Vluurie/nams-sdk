@@ -4,7 +4,8 @@
 use crate::bindings::funcgen::Funcs::{
     CreateSceneStateNameFromString, InsertSceneState, hap_DocumentSystem_rebuild_fully,
     hap_State_init_state_by_crc, hap_scene_state_SceneStateSystem_clear,
-    hap_scene_state_SceneStateSystem_clearGroup, hap_scene_state_SceneStateSystem_has,
+    hap_scene_state_SceneStateSystem_clearGroup,
+    hap_scene_state_SceneStateSystem_forward_scene_state, hap_scene_state_SceneStateSystem_has,
     hap_scene_state_SceneStateSystem_has_2, hap_scene_state_SceneStateSystem_rebuild,
     hap_scene_state_SceneStateSystem_reset, hap_scene_state_SceneStateSystem_set,
     hap_scene_state_SceneState_AddToActiveStates,
@@ -13,7 +14,7 @@ use crate::bindings::funcgen::Funcs::{
 };
 use crate::bindings::GameGlobals;
 use crate::bindings::hap::scene_state::{DocumentModifiesEvent, SceneStateSystem};
-use crate::bindings::hap::{HashedString, SceneState, State, crc, hap_action_state};
+use crate::bindings::hap::{HashedString, SceneState, SceneStateName, State, crc, hap_action_state};
 
 use crate::gameext::HashedStr;
 use crate::gameext::threads::Scene;
@@ -828,4 +829,13 @@ pub fn defined_scene_state_name_by_combined_crc(crc: u32) -> Option<String> {
         }
     }
     None
+}
+
+impl SceneStateSystem {
+    /// Advances the scene state machine for `state_name`.
+    #[allow(deprecated)]
+    pub fn forward_scene_state(&mut self, state_name: &mut SceneStateName) -> bool {
+        // SAFETY: `self` and `state_name` are exclusively borrowed.
+        unsafe { hap_scene_state_SceneStateSystem_forward_scene_state(self, state_name) }
+    }
 }

@@ -372,6 +372,7 @@ Source: [gad_xml.rs](../../../../nams/nierbindings/src/gameext/world/gad_xml.rs)
 | `fn FilterWork::filter_xml(&self) -> String` |  |
 | `fn FilterWork::fog_xml(&self) -> String` |  |
 | `fn cShadowParam::to_xml(&self) -> String` |  |
+| `fn cDofWork::read_from_xml(&mut self, xml: &BinaryXml<'_>, node: XmlNode)` |  |
 | `fn cDofWork::to_xml(&self) -> String` |  |
 | `fn indent_light_xml(xml: &str) -> String` |  |
 | `fn compose_gad_xml(no: i32, sections: &[&str]) -> String` |  |

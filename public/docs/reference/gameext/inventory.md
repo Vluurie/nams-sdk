@@ -29,6 +29,8 @@ Source: [archives.rs](../../../../nams/nierbindings/src/gameext/inventory/archiv
 | `fn GameGlobals::has_any_archive(&mut self) -> bool` | True when the archive slots hold at least one archive that is not a category header. |
 | `fn GameGlobals::archive_collection_rate(&mut self) -> f32` | Archives held out of 56 as a fraction, truncated to a whole percent first (0.25 for 25 %); not capped at 1 when more than 56 slots are filled. |
 | `fn GameGlobals::archive_count(&mut self) -> i32` | Number of filled archive slots, not counting category headers. |
+| `fn GameGlobals::can_sell_archive(&mut self) -> bool` | Whether any sellable archive entries exist. |
+| `fn GameGlobals::sell_archive(&mut self)` | Sells all sellable archive entries. |
 | `fn GameGlobals::archive_slots(&mut self) -> &mut [ArchiveSlot]` | The 96 archive slots of the player data the Archives list reads, each an archive id and its new mark; empty when no player data is set there. |
 | `fn GameGlobals::archive_item_at(&mut self, index: u32) -> EItemId` | The archive id in slot `index`; `EItemId::invalid` when the slot is empty, `index` is 96 or more, or no player data is set. |
 | `fn GameGlobals::is_archive_new(&mut self, item_id: EItemId) -> bool` | Whether the archive shows the new mark; for a category header, whether any other archive of its category does; false for a non-archive id or one no slot holds (1,090,050 is looked up as `file_h_robo_5`). |
@@ -69,11 +71,16 @@ Source: [items.rs](../../../../nams/nierbindings/src/gameext/inventory/items.rs)
 | `fn ItemManager::item_id_type(&mut self, item: EItemId) -> EItemIdType` | Category enum of `item` as classified by the item manager. |
 | `fn ItemManager::grant_reward(reward_id: u32)` | Grants the item and currency bundle identified by `reward_id`. |
 | `fn is_accessory_equipped(item_id: EItemId) -> bool` | Whether accessory `item_id` is currently equipped on the player. |
+| `fn ActiveSkillIdSlots::pod_program_slot(&mut self, item_id: EItemId) -> EPodProgram` | Returns the pod program slot corresponding to `item_id`. |
+| `fn total_weapon_count() -> u32` | Total weapon count denominator used for completion rates. |
+| `fn owned_weapon_count() -> i32` | Number of owned weapons in the active player inventory. |
+| `fn has_max_level_weapons_without_cruel_lament() -> bool` | Whether the player holds a level-4 weapon and does not own Cruel Lament. |
 | `fn PlayerItemManager::add_money(&mut self, amount: i32)` | Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement. |
 | `fn PlayerItemManager::count_item_pickup(&mut self)` | Adds one to the current save's count of collected items, capped at 99999999; a pickup counts this way only for `It0000` objects. |
 | `fn PlayerItemManager::item_slot(&self, slot: usize) -> Option<&InventoryItem>` | Consumable slot `slot` of the current save: 0..=255 are the main slots and 256..=455 the extra ones, the prologue corpse slots between them are not reachable, and any other index is `None`. |
 | `fn PlayerItemManager::find_item_slot(&mut self, item: EItemId) -> Option<usize>` | Index of the consumable slot that holds `item`, for `PlayerItemManager::item_slot`; only the 456 consumable slots are searched, so weapons, chips, pod programs, archives and picture-book entries are never found. |
 | `fn PlayerItemManager::item_count_by_name(&mut self, name: &CStr) -> i32` | How many of the item with the data name `name` the current save holds: the quantity of a consumable, the number of chips with that id not marked for deletion, and 1 or 0 for the other kinds. |
+| `fn PlayerItemManager::use_item_by_name(&mut self, name: &CStr) -> bool` | Uses the item identified by `name` through this player item manager. |
 | `fn PlayerItemManager::has_active_set_item(&self, mut item_handle: EntityHandle) -> bool` | Whether `item_handle` matches an active tracked set item in this manager's list. |
 | `fn PlayerItemManager::find_nearest_feed_item(&self, _scene: &Scene<'_>, mut animal_handle: EntityHandle, mut animal_pos: cVec3) -> Option<NearestFeedItem>` | Nearest placed feed item within range of `animal_pos` not already claimed by `animal_handle`, or `None` when none qualifies or `animal_pos` is not finite. |
 | `struct NearestFeedItem` | Result returned when searching for the nearest available animal feed item. |

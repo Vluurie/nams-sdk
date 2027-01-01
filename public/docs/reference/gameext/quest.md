@@ -40,6 +40,8 @@ Source: [loader.rs](../../../../nams/nierbindings/src/gameext/quest/loader.rs)
 | `fn Loader::load_state(&self, quest_id: i32) -> Option<QuestLoadState>` | Load state currently tracked for `quest_id`, or `None` if not in the list. |
 | `fn Loader::is_loaded(&self, quest_id: i32) -> bool` | Whether the loader is tracking `quest_id` in any state. |
 | `fn Loader::is_ready(&self, quest_id: i32) -> bool` | Whether `quest_id`'s `.dat` is fully loaded and post-processed. |
+| `fn Loader::does_quest_exist(&mut self, quest_id: QuestId) -> bool` | Whether `quest_id` is declared in the loaded quest documents. |
+| `fn Loader::is_mounted(&mut self, quest_id: QuestId) -> bool` | Whether `quest_id` is currently mounted by this loader. |
 | `fn Loader::request(&mut self, quest_id: i32) -> bool` | Request `quest_id` to be mounted: adds it to the loaded list and activates its `REQ` scene state (or revives it if it was queued for cleanup), driving the game's full HAP load pipeline. `false` if the id is invalid. |
 | `fn Loader::terminate(&mut self, quest_id: i32) -> bool` | Mark `quest_id` for cleanup (unmount). A main quest also marks every sub-quest sharing its major id. `false` if it was not loaded. |
 | `fn Loader::pump(&mut self)` | Advance the loader's per-quest state machine one step: loads pending `.dat`s, runs post-processing, and frees quests queued for cleanup. |

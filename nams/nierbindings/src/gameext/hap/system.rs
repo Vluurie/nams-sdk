@@ -9,8 +9,9 @@ use crate::bindings::GameGlobals;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
     hap_System_IsGroupLoading, hap_System_get_action_by_id, hap_System_reset_haps,
+    hap_TalkMan_end_talk,
 };
-use crate::bindings::hap::{Hap, System};
+use crate::bindings::hap::{Hap, System, TalkMan};
 use crate::game_globals;
 use crate::gameext::queue_main;
 use crate::gameext::scenestate::crc32;
@@ -144,5 +145,14 @@ impl<'t> HapSystem<'t> {
     /// The class registered under `name`, the tag an action's `<code>` names in a file.
     pub fn class_by_name(self, name: &str) -> Option<ActionClass<'t>> {
         unsafe { ActionClass::by_name_crc(crc32(name)) }
+    }
+}
+
+impl TalkMan {
+    /// Ends the current talk session cleanly.
+    #[allow(deprecated)]
+    pub fn end_talk(&mut self) -> bool {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { hap_TalkMan_end_talk(self) }
     }
 }

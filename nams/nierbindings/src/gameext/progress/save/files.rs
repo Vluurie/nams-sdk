@@ -9,14 +9,14 @@ use std::ptr::{NonNull, copy_nonoverlapping};
 
 use crate::bindings::Hw::Graphics::GraphicsConfig;
 use crate::bindings::Hw::SaveData::{
-    LastPlayedAt, SaveData, SaveDataPhase, SaveSlot, SaveSlotHeaders, SaveSlotSummary, SettingsExt,
-    UnkwnSaveData1,
+    LastPlayedAt, SaveData, SaveDataPhase, SaveLoadStep, SaveLoadingState, SaveSlot,
+    SaveSlotHeaders, SaveSlotSummary, SettingsExt, UnkwnSaveData1,
 };
 use crate::bindings::app::Enums::Difficulty;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
-    GetCurSlotId, GetNieRSavePath, IsSaveLoadBusy, LoadFileToMemory, RequestSlotRewrite,
-    SaveData_ctor, SetGameDifficulity,
+    GetCurSlotId, GetNieRSavePath, IsSaveLoadBusy, LoadFileToMemory,
+    RequestLoadSaveFromSlotIndex, RequestSlotRewrite, SaveData_ctor, SetGameDifficulity,
 };
 use crate::gameext::bytes::Reader;
 use crate::gameext::runtime::stringext::CWcharArrayExt;
@@ -313,6 +313,25 @@ pub fn request_slot_rewrite() {
 pub fn is_save_load_busy() -> bool {
     // SAFETY: `IsSaveLoadBusy` reads static save-state globals with no preconditions.
     unsafe { IsSaveLoadBusy() }
+}
+
+/// Requests an asynchronous load of `save_slot_id` into memory without jumping to its saved phase.
+#[allow(deprecated)]
+pub fn request_load_save_slot(save_slot_id: SaveSlot) -> bool {
+    // SAFETY: `RequestLoadSaveFromSlotIndex` checks device readiness and updates global save-load state.
+    unsafe { RequestLoadSaveFromSlotIndex(save_slot_id) };
+    *game_globals().SAVELOADING_STATE == SaveLoadingState::LOAD_FILE
+}
+
+/// Current save/load state machine status.
+pub fn save_loading_state() -> SaveLoadingState {
+    *game_globals().SAVELOADING_STATE
+}
+
+/// Arms the save loader to restore HAP checkpoints and world state on the next scene cleanup.
+pub fn arm_save_restore_on_scene_cleanup() {
+    *game_globals().SAVELOADING_STATE = SaveLoadingState::LOAD_FILE;
+    *game_globals().g_SaveLoadStep = SaveLoadStep::SAVELOAD_STEP_AWAIT_SCENE_CLEANUP;
 }
 
 /// Sets the active combat difficulty on the current save.

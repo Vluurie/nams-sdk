@@ -20,6 +20,10 @@ const WAVE_MAGIC: [u8; 4] = *b"WAVE";
 const WWISE_PCM_FMT_SIZE: u32 = 24;
 const STANDARD_PCM_FMT_SIZE: u32 = 16;
 const JUNK_ALIGN_SIZE: u32 = 4;
+const VORBIS_FMT_SIZE: usize = 66;
+const VORBIS_SEEK_TABLE_SIZE_AT: usize = 40;
+const VORBIS_DECODER_SIZE_AT: usize = 56;
+const MAX_VORBIS_DECODER_SIZE: u32 = 16 * 1024 * 1024;
 
 /// Metadata decoded from a `.wem` RIFF `fmt ` chunk.
 #[derive(Debug, Clone, Copy)]
@@ -123,6 +127,38 @@ pub const fn wem_format_tag(bytes: &[u8]) -> Option<u16> {
     Reader::new(fmt).u16_at(0)
 }
 
+/// Checks that a `.wem` can be handed to the sound engine, and says what is wrong if it cannot.
+///
+/// The decoder takes the sizes it allocates from the Vorbis header without checking them, so a
+/// file that is cut off inside the header can crash the audio thread.
+pub fn check_playable_wem(bytes: &[u8]) -> Result<WemInfo, &'static str> {
+    let info = parse_wem(bytes).ok_or("not a valid wem")?;
+    if wem_format_tag(bytes) != Some(0xFFFF) {
+        return Ok(info);
+    }
+    let fmt = find_riff_chunk(bytes, b"fmt ").ok_or("missing fmt chunk")?;
+    if fmt.len() < VORBIS_FMT_SIZE {
+        return Err("the Vorbis header is cut off");
+    }
+    let header = Reader::new(fmt);
+    let first_packet = header
+        .u32_at(VORBIS_FIRST_PACKET_OFFSET_AT)
+        .ok_or("the Vorbis header is cut off")?;
+    let seek_table = header
+        .u32_at(VORBIS_SEEK_TABLE_SIZE_AT)
+        .ok_or("the Vorbis header is cut off")?;
+    let decoder = header
+        .u32_at(VORBIS_DECODER_SIZE_AT)
+        .ok_or("the Vorbis header is cut off")?;
+    if seek_table as usize > bytes.len() || first_packet as usize > bytes.len() {
+        return Err("the Vorbis header points past the end of the file");
+    }
+    if decoder > MAX_VORBIS_DECODER_SIZE {
+        return Err("the Vorbis header asks for an impossible amount of memory");
+    }
+    Ok(info)
+}
+
 const fn default_channel_mask(channels: u16) -> u32 {
     match channels {
         1 => 0x0000_0004,
@@ -169,7 +205,11 @@ fn convert_samples_to_i16_le(
 
     match bits_per_sample {
         16 => {
-            let aligned = data.len().checked_div(2).and_then(|n| n.checked_mul(2)).unwrap_or(0);
+            let aligned = data
+                .len()
+                .checked_div(2)
+                .and_then(|n| n.checked_mul(2))
+                .unwrap_or(0);
             Ok(data.get(..aligned).unwrap_or(&[]).to_vec())
         }
         8 => {
@@ -355,7 +395,12 @@ pub fn wav_to_pcm_wem(wav_bytes: &[u8]) -> Result<Vec<u8>, &'static str> {
     Ok(out)
 }
 
-fn pcm_waveform_peaks(data: &[u8], channels: u16, bits_per_sample: u16, bins: usize) -> Option<Vec<f32>> {
+fn pcm_waveform_peaks(
+    data: &[u8],
+    channels: u16,
+    bits_per_sample: u16,
+    bins: usize,
+) -> Option<Vec<f32>> {
     let bytes_per_sample: usize = match bits_per_sample {
         8 => 1,
         16 => 2,
@@ -528,5 +573,75 @@ pub fn wem_waveform_peaks(bytes: &[u8], bins: usize) -> Option<Vec<f32>> {
         }
         0xFFFF => vorbis_packet_envelope(fmt, data, clamped_bins),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn vorbis(fmt_len: usize, fields: &[(usize, u32)], data_len: usize) -> Vec<u8> {
+        let mut fmt = vec![0u8; fmt_len];
+        let mut put = |at: usize, bytes: &[u8]| {
+            for (slot, byte) in fmt.iter_mut().skip(at).zip(bytes) {
+                *slot = *byte;
+            }
+        };
+        put(0, &0xFFFFu16.to_le_bytes());
+        put(2, &2u16.to_le_bytes());
+        put(4, &48000u32.to_le_bytes());
+        put(24, &296_873u32.to_le_bytes());
+        for (at, value) in fields {
+            put(*at, &value.to_le_bytes());
+        }
+        let mut out = b"RIFF\0\0\0\0WAVEfmt ".to_vec();
+        out.extend_from_slice(&(fmt_len as u32).to_le_bytes());
+        out.extend_from_slice(&fmt);
+        out.extend_from_slice(b"data");
+        out.extend_from_slice(&(data_len as u32).to_le_bytes());
+        out.resize(out.len().saturating_add(data_len), 0);
+        out
+    }
+
+    fn check(bytes: &[u8]) -> Result<i32, &'static str> {
+        check_playable_wem(bytes).map(|info| info.num_samples)
+    }
+
+    #[test]
+    fn a_complete_vorbis_header_is_playable() {
+        let fields = [
+            (VORBIS_SEEK_TABLE_SIZE_AT, 16),
+            (VORBIS_FIRST_PACKET_OFFSET_AT, 48),
+            (VORBIS_DECODER_SIZE_AT, 40_000),
+        ];
+        assert_eq!(check(&vorbis(VORBIS_FMT_SIZE, &fields, 64)), Ok(296_873));
+    }
+
+    #[test]
+    fn a_cut_off_vorbis_header_is_refused() {
+        for len in [28, 40, 44, 60, VORBIS_FMT_SIZE - 1] {
+            let bytes = vorbis(len, &[], 64);
+            assert!(parse_wem(&bytes).is_some(), "header of {len} bytes");
+            assert_eq!(check(&bytes), Err("the Vorbis header is cut off"));
+        }
+    }
+
+    #[test]
+    fn sizes_the_file_cannot_hold_are_refused() {
+        for at in [
+            VORBIS_SEEK_TABLE_SIZE_AT,
+            VORBIS_FIRST_PACKET_OFFSET_AT,
+            VORBIS_DECODER_SIZE_AT,
+        ] {
+            let bytes = vorbis(VORBIS_FMT_SIZE, &[(at, 0xFC00_0000)], 64);
+            assert!(check(&bytes).is_err(), "field at {at}");
+        }
+    }
+
+    #[test]
+    fn a_pcm_file_is_playable() {
+        let wav = encode_pcm_wav(1, 48000, &[0; 64]).unwrap_or_default();
+        let wem = wav_to_pcm_wem(&wav).unwrap_or_default();
+        assert_eq!(check(&wem), Ok(32));
     }
 }

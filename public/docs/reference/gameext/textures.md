@@ -53,9 +53,12 @@ Source: [texture_preview.rs](../../../../nams/nierbindings/src/gameext/textures/
 | `fn cTextureResourceManager::preview_source_by_id(id: u32) -> Option<TextureSource>` | The preview source of the texture registered under `id`; `None` while the texture manager is not running, for id 0, or when nothing is registered under `id`. |
 | `struct TexturePreview` | Decoded preview, ready to be handed to a UI as raw pixels. |
 | `fn is_supported(format: u32) -> bool` | Whether a preview can be produced for this DXGI format. |
-| `fn decode_bytes(data: &[u8], row_pitch: u32, width: u32, height: u32, format: u32) -> Option<TexturePreview>` | Decodes one mip held in `data`, rows `row_pitch` bytes apart, into tightly packed RGBA; `None` for a zero side or one above 16384, a format other than BC1, BC2, BC3, 8-bit RGBA/BGRA, R10G10B10A2, R8 or A8, a pitch below the row size, or too little data. |
+| `enum HdrDecodeMode` | How to decode HDR swap-chain formats in `decode_bytes_hdr` and `full_hdr`. |
+| `fn decode_bytes_hdr(data: &[u8], row_pitch: u32, width: u32, height: u32, format: u32, mode: HdrDecodeMode) -> Option<TexturePreview>` | Decodes one mip with explicit HDR transfer handling while leaving `decode_bytes` unchanged. |
+| `fn decode_bytes(data: &[u8], row_pitch: u32, width: u32, height: u32, format: u32) -> Option<TexturePreview>` | Decodes one mip held in `data`, rows `row_pitch` bytes apart, into tightly packed RGBA; `None` for a zero side or one above 16384, a format other than BC1, BC2, BC3, 8-bit RGBA/BGRA, R10G10B10A2, RGBA16F, R8 or A8, a pitch below the row size, or too little data. |
 | `fn preview(device: &ID3D11Device, context: &ID3D11DeviceContext, texture: &ID3D11Texture2D, target: u32) -> Option<TexturePreview>` | A preview of `texture` no larger than roughly `target` pixels on its longest side. |
 | `fn TexturePreview::queue(texture: ID3D11Texture2D, target: u32, done: impl FnOnce(Option<Self>) + Send + 'static)` | Queues a `preview` of `texture` on the render queue, from any thread; `done` gets it on the render thread once it is read back. |
+| `fn full_hdr(device: &ID3D11Device, context: &ID3D11DeviceContext, texture: &ID3D11Texture2D, mode: HdrDecodeMode) -> Option<TexturePreview>` | The whole top mip at full resolution, decoded according to `mode`. |
 | `fn full(device: &ID3D11Device, context: &ID3D11DeviceContext, texture: &ID3D11Texture2D) -> Option<TexturePreview>` | The whole top mip at full resolution. |
 
 ## `nierbindings::gameext::textures::texture_source`

@@ -1,6 +1,10 @@
-use crate::bindings::Hw::cVec3;
+use crate::bindings::Hw::{LightAndCameraRelManager, cVec3};
 use crate::bindings::Math::{Matrix4x4f, cVec4};
 use crate::bindings::cModel::cModelWork::Camera::cCameraInstance;
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    LightAndCameraRelManager_end_commu, LightAndCameraRelManager_start_commu,
+};
 
 impl cCameraInstance {
     /// Distance from the camera to the near clip plane in world units, one of the values the projection matrix is built from.
@@ -58,5 +62,21 @@ impl cCameraInstance {
     pub fn forward(&self) -> cVec3 {
         let back = self.m_ViewInverse.z;
         cVec3::new(-back.x, -back.y, -back.z)
+    }
+}
+
+impl LightAndCameraRelManager {
+    /// Starts communication sequence `kind` on this manager.
+    #[allow(deprecated)]
+    pub fn start_commu(&mut self, kind: i32) -> bool {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { LightAndCameraRelManager_start_commu(self, kind) }
+    }
+
+    /// Ends communication sequence `kind` on this manager.
+    #[allow(deprecated)]
+    pub fn end_commu(&mut self, kind: i32) {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { LightAndCameraRelManager_end_commu(self, kind) };
     }
 }

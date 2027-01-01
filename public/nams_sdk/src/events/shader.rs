@@ -9,6 +9,7 @@ use std::str::from_utf8;
 use nierbindings::abi::Abi;
 
 use super::GraphicsBackend;
+use crate::services::graphics::shader_bytecode_hash;
 
 /// Pipeline stage of a shader handed to [`InitOptions::set_on_shader_create`](crate::InitOptions::set_on_shader_create).
 #[repr(u32)]
@@ -256,6 +257,16 @@ impl<'a> ShaderCreate<'a> {
     /// DXBC header checksum (`bytes[4..20]`) of [`source_bytecode`](Self::source_bytecode).
     pub fn source_checksum(&self) -> Option<[u8; 16]> {
         dxbc_header_checksum(self.source_bytecode)
+    }
+
+    /// 64-bit FNV-1a hash of [`bytecode`](Self::bytecode).
+    pub fn bytecode_hash(&self) -> u64 {
+        shader_bytecode_hash(self.bytecode)
+    }
+
+    /// 64-bit FNV-1a hash of [`source_bytecode`](Self::source_bytecode).
+    pub fn source_bytecode_hash(&self) -> u64 {
+        shader_bytecode_hash(self.source_bytecode)
     }
 
     /// Whether this shader has already been replaced by an earlier plugin or this callback.

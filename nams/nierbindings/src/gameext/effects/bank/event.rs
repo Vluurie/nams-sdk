@@ -1,5 +1,5 @@
 use crate::bindings::Effect::{EffectContainerId, EffectContainerKind};
-use crate::bindings::hap::Actions::PhaseAssetType;
+use crate::bindings::Event::DataIdType;
 
 use super::{Bank, MAX_NAMED_ID, container_of};
 
@@ -7,7 +7,7 @@ use super::{Bank, MAX_NAMED_ID, container_of};
 /// for an event of a phase and `effect/r###ev####.eff` for an event of a room.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EventBank {
-    kind: PhaseAssetType,
+    kind: DataIdType,
     owner: u16,
     event: u16,
 }
@@ -16,7 +16,7 @@ impl EventBank {
     /// An event that belongs to no phase or room.
     pub const fn event(event: u16) -> Self {
         Self {
-            kind: PhaseAssetType::EVENT,
+            kind: DataIdType::EVENT,
             owner: 0,
             event,
         }
@@ -24,15 +24,15 @@ impl EventBank {
 
     /// An event of phase `phase`; `None` above `0xfff`, which gets no name.
     pub const fn phase_event(phase: u16, event: u16) -> Option<Self> {
-        Self::owned(PhaseAssetType::PHASE_EVENT, phase, event)
+        Self::owned(DataIdType::PHASE_EVENT, phase, event)
     }
 
     /// An event of room `room`; `None` above `0xfff`, which gets no name.
     pub const fn room_event(room: u16, event: u16) -> Option<Self> {
-        Self::owned(PhaseAssetType::ROOM_EVENT, room, event)
+        Self::owned(DataIdType::ROOM_EVENT, room, event)
     }
 
-    const fn owned(kind: PhaseAssetType, owner: u16, event: u16) -> Option<Self> {
+    const fn owned(kind: DataIdType, owner: u16, event: u16) -> Option<Self> {
         if owner > MAX_NAMED_ID {
             return None;
         }

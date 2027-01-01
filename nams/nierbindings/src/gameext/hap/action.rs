@@ -106,6 +106,15 @@ impl Action {
         unsafe { hap_Action_set_state_by_key_value(self, key, value) }
     }
 
+    /// Updates the numeric state value on this action; returns false when unchanged.
+    pub fn set_state_value(&mut self, value: i32) -> bool {
+        if self.state.state_value == value {
+            return false;
+        }
+        self.state.state_value = value;
+        true
+    }
+
     /// Interns `name` and sets and signals the action's state; false when unchanged.
     pub fn set_state_named(&mut self, name: &str, value: i32) -> bool {
         let _interned = HashedStr::new(name);

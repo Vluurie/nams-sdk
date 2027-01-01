@@ -1,25 +1,30 @@
 #![deny(unsafe_op_in_unsafe_fn, clippy::undocumented_unsafe_blocks)]
 
 use std::marker::PhantomData;
-use std::mem::offset_of;
-use std::ptr::with_exposed_provenance;
+use std::mem::{offset_of, transmute};
+use std::ptr::{null_mut, with_exposed_provenance};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicPtr, Ordering};
 
+use crate::bindings::Event::DataId;
 use crate::bindings::GameGlobals;
 use crate::bindings::Hw::SlotHub;
 use crate::bindings::func_ptr::{
     lib_tr_FunctionBaseT_Core_vCloneInto, lib_tr_FunctionBaseT_Core_vFree,
 };
 use crate::bindings::funcgen::Funcs::{
-    lib_message_slot_MessageSlot_Emit_Void, lib_message_slot_MessageSlot_Emit_VoidBool,
-    lib_message_slot_MessageSlot_Emit_VoidFloatInt, lib_message_slot_MessageSlot_Emit_VoidRef,
-    lib_message_slot_Slot_AddListener_Void, lib_message_slot_Slot_AddListener_VoidBool,
-    lib_message_slot_Slot_AddListener_VoidFloatInt,
-    lib_message_slot_Slot_AddListener_VoidRoomReadInfo,
+    lib_detail_ReclaimableNodeHead_GetNextLive, lib_message_slot_MessageSlot_Emit_Void,
+    lib_message_slot_MessageSlot_Emit_VoidBool, lib_message_slot_MessageSlot_Emit_VoidFloatInt,
+    lib_message_slot_MessageSlot_Emit_VoidRef, lib_message_slot_Slot_AddListener_Void,
+    lib_message_slot_Slot_AddListener_VoidBool, lib_message_slot_Slot_AddListener_VoidFloatInt,
+    lib_message_slot_Slot_AddListener_VoidRoomReadInfo, lib_message_slot_Slot_ReleaseConnections,
     lib_message_slot_SlotRegistryList_DisconnectOwner, lib_message_slot_SlotRegistryList_Get,
 };
 use crate::bindings::hap::cRoomReadInfo;
-use crate::bindings::lib::message_slot::Slot;
+use crate::bindings::lib::ReclaimablePriorityNode;
+use crate::bindings::lib::message_slot::{
+    Connection, HandlerBase, MessageSlotImpl, Slot, SlotConnections,
+};
 use crate::bindings::lib::tr::{Core, CoreVT, Function};
 use crate::gameext::threads::Scene;
 use crate::generics::MessageSlot;
@@ -414,5 +419,91 @@ impl MessageSlot<(), (*mut cRoomReadInfo,)> {
         callback: impl Fn(&cRoomReadInfo) + Send + Sync + 'static,
     ) -> Option<SlotListener> {
         connect::<(*mut cRoomReadInfo,)>(self, priority, Box::new(callback))
+    }
+}
+
+type EventStoppedListenerFn = unsafe extern "C" fn(*mut DataId, i32, *mut Function);
+type EventStoppedHandlerFn =
+    unsafe extern "C" fn(*mut DataId, i32, *mut *mut Connection, *mut Function);
+
+const CONNECTION_NODE_OFFSET: usize = offset_of!(Connection, base) + offset_of!(HandlerBase, m_Node);
+
+impl MessageSlotImpl {
+    /// Emits an event-stopped notification to connected listeners and the first handler.
+    ///
+    /// # Safety
+    /// `self` must be a live event-stopped slot carrying callbacks matching `(DataId*, i32)`.
+    #[allow(deprecated)]
+    pub unsafe fn emit_event_stopped(&mut self, id: &mut DataId, stop_reason: i32) {
+        let id_ptr = &raw mut *id;
+        let conn_ptr = (&raw const self.base.m_pConnections).cast::<AtomicPtr<SlotConnections>>();
+        // SAFETY: `m_pConnections` is an atomic pointer updated under slot ownership rules.
+        let connections = unsafe { (*conn_ptr).load(Ordering::SeqCst) };
+        if let Some(conns) = unsafe { connections.as_mut() } {
+            let mut listener = {
+                // SAFETY: `conns.m_Listeners` is a live reclaimable list head.
+                let node =
+                    unsafe { lib_detail_ReclaimableNodeHead_GetNextLive(&raw mut conns.m_Listeners) };
+                if node.is_null() {
+                    null_mut()
+                } else {
+                    // SAFETY: `node` embeds `m_Node` inside a live `Connection`.
+                    unsafe { node.byte_sub(CONNECTION_NODE_OFFSET).cast::<Connection>() }
+                }
+            };
+            let first_listener = listener;
+            while let Some(conn) = unsafe { listener.as_mut() } {
+                // SAFETY: caller guarantees connected callbacks match `EventStoppedListenerFn`.
+                let invoke: EventStoppedListenerFn =
+                    unsafe { transmute(conn.m_Function.m_pfnInvoke) };
+                unsafe { invoke(id_ptr, stop_reason, &raw mut conn.m_Function) };
+                // SAFETY: `conn.base.m_Node.base` is a live reclaimable list link.
+                let next_node = unsafe {
+                    lib_detail_ReclaimableNodeHead_GetNextLive(&mut **conn.m_Node)
+                };
+                listener = if next_node.is_null() {
+                    null_mut()
+                } else {
+                    // SAFETY: `next_node` embeds `m_Node` inside a live `Connection`.
+                    unsafe { next_node.byte_sub(CONNECTION_NODE_OFFSET).cast::<Connection>() }
+                };
+            }
+
+            // SAFETY: `conns.m_Handlers` is a live reclaimable list head.
+            let handler_node: *mut ReclaimablePriorityNode =
+                unsafe { lib_detail_ReclaimableNodeHead_GetNextLive(&raw mut conns.m_Handlers) };
+            let handler = if handler_node.is_null() {
+                null_mut()
+            } else {
+                // SAFETY: `handler_node` embeds `m_Node` inside a live `Connection`.
+                unsafe { handler_node.byte_sub(CONNECTION_NODE_OFFSET).cast::<Connection>() }
+            };
+            if let Some(conn) = unsafe { handler.as_mut() } {
+                // SAFETY: `conn.base.m_Node.base` is a live reclaimable list link.
+                let next_node = unsafe {
+                    lib_detail_ReclaimableNodeHead_GetNextLive(&mut **conn.m_Node)
+                };
+                let mut next_conn = if next_node.is_null() {
+                    null_mut()
+                } else {
+                    // SAFETY: `next_node` embeds `m_Node` inside a live `Connection`.
+                    unsafe { next_node.byte_sub(CONNECTION_NODE_OFFSET).cast::<Connection>() }
+                };
+                // SAFETY: caller guarantees connected handler matches `EventStoppedHandlerFn`.
+                let invoke: EventStoppedHandlerFn =
+                    unsafe { transmute(conn.m_Function.m_pfnInvoke) };
+                unsafe { invoke(id_ptr, stop_reason, &raw mut next_conn, &raw mut conn.m_Function) };
+                return;
+            }
+
+            if first_listener.is_null() {
+                // SAFETY: `self.base` is live and has no remaining listeners or handlers.
+                unsafe { lib_message_slot_Slot_ReleaseConnections(&raw mut self.base) };
+            }
+        }
+        // SAFETY: caller guarantees default callback matches `EventStoppedListenerFn`.
+        let default_invoke: EventStoppedListenerFn =
+            unsafe { transmute(self.m_DefaultFunction.m_pfnInvoke) };
+        unsafe { default_invoke(id_ptr, stop_reason, &raw mut self.m_DefaultFunction) };
     }
 }

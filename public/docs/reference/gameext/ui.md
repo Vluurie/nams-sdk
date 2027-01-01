@@ -299,6 +299,7 @@ Source: [core_menu.rs](../../../../nams/nierbindings/src/gameext/ui/core_menu.rs
 | `fn GameGlobals::core_menu_bg_mut(&mut self) -> Option<&mut UICoreMenuItemBg>` | The pause menu background, which holds the item title and the seven tab titles; `None` when there is none. |
 | `fn GameGlobals::core_menu_description_mut(&mut self) -> Option<&mut UICoreMenuItemDescription>` | The pause menu's description bar; `None` when there is none. |
 | `fn GameGlobals::show_core_menu_frame(&mut self, shown: bool)` | Animates the pause menu background and the current head layout in when `shown`, else out, and when showing with tab 1 to 6 open also puts that tab's title text in the item title; does nothing without the background. |
+| `fn open_tb_wakeup(mode: i32)` | Opens the terminal wakeup menu for `mode`. |
 
 ## `nierbindings::gameext::ui::data_menu`
 
@@ -400,6 +401,8 @@ Source: [downcast.rs](../../../../nams/nierbindings/src/gameext/ui/downcast.rs)
 | --- | --- |
 | `trait UiClass` | A class of UI a view can be cast to. |
 | `fn UIAppWorkBase::is_a<T: UiClass>(&self) -> bool` | Whether this UI's class is `T` or derives from it. |
+| `fn UIAppWorkBase::downcast<T: UiClass>(&self) -> Option<&T>` | `Some(self as T)` when the UI's class is `T` or derives from it. |
+| `fn UIAppWorkBase::downcast_mut<T: UiClass>(&mut self) -> Option<&mut T>` | Mutable `UIAppWorkBase::downcast`. |
 | `fn UiRef::downcast<T: UiClass>(&self) -> Option<&T>` | `Some(self as T)` when the UI's class is `T` or derives from it. |
 | `fn UiMut::downcast_mut<T: UiClass>(&mut self) -> Option<&mut T>` | Mutable `UiRef::downcast`. |
 
@@ -629,6 +632,7 @@ Source: [hud.rs](../../../../nams/nierbindings/src/gameext/ui/hud.rs)
 | `fn PlayerHudRef::has_self_destruct_timer(self) -> bool` | Whether the self-destruct countdown timer widget is allocated. |
 | `fn PlayerHudRef::has_spectrum_analyzer(self) -> bool` | Whether the sound spectrum analyzer widget is allocated. |
 | `fn PlayerHudRef::has_ciws(self) -> bool` | Whether the enemy projectile warning widget is allocated. |
+| `fn UIPlHudManager::trigger_damage_hud(&mut self)` | Activates the damage HUD widget and records its flag bit. |
 
 ## `nierbindings::gameext::ui::hud_visibility`
 
@@ -1065,6 +1069,9 @@ Source: [map.rs](../../../../nams/nierbindings/src/gameext/ui/map.rs)
 | `fn PauseMapMut::set_waypoint_at_camera_target(&mut self)` | Places the custom map waypoint at the current map camera target with ground raycast snap. |
 | `fn PauseMapMut::clear_waypoint(&mut self)` | Clears the custom map waypoint, persists the clear to save data, and destroys its 3D marker entity. |
 | `fn PauseMapMut::set_3d_objectives_visible(&mut self, visible: bool)` | Shows or hides 3D objective effects on the pause map. |
+| `fn cUIMinimapManager::set_goal(&mut self, goal_id: i32)` | Sets the active minimap goal identifier. |
+| `fn cUIMinimapManager::reset_goal(&mut self)` | Clears the active minimap goal marker and identifier. |
+| `fn PauseMapManager::set_radar_visible(&mut self, bit_idx: u32, enable: bool)` | Toggles radar map visibility bit `bit_idx`. |
 
 ## `nierbindings::gameext::ui::menu_input`
 
@@ -1195,6 +1202,16 @@ Source: [message_windows.rs](../../../../nams/nierbindings/src/gameext/ui/messag
 | `fn cUIMessageWindowManager::pod_talk_fade_id(&self) -> i32` | Active fade identifier of the pod talk window. |
 | `fn cUIMessageWindowManager::has_window_work(&self, kind: MessageWindowKind) -> bool` | Whether message window `kind` currently owns an allocated UI work object. |
 | `fn cUIMessageWindowManager::abort_all_windows(&mut self)` | Aborts all six managed message windows (talk, playable, hacking, center, novel, and pod talk). |
+| `fn cUIMessageWindowManager::clear_window(&mut self, prompt_type: PromptType)` | Clears the text inside the message window matching `prompt_type`. |
+| `fn cUIMessageWindowManager::is_busy(&mut self, prompt_type: PromptType) -> bool` | Whether the message window matching `prompt_type` is busy. |
+| `fn cUIMessageWindowManager::has_prompt(&mut self, prompt_type: PromptType) -> bool` | Whether the message window matching `prompt_type` has an active prompt. |
+| `fn cUIMessageWindowManager::begin_choice_select(&mut self, prompt_type: PromptType, choice_count: i32) -> bool` | Starts choice selection with `choice_count` rows on the matching selection window. |
+| `fn cUIMessageWindowManager::set_talk_range(&mut self, talk_range: f32)` | Sets the prompt talk range on this manager. |
+| `fn cUIMessageWindowManager::set_default_talk_range(&mut self)` | Resets the prompt talk range on this manager to its default value. |
+| `fn cUIMessageWindowManager::fade(&mut self, white: bool, frames: u32)` | Triggers a black (`white == false`) or white (`white == true`) prompt fade over `frames`. |
+| `fn cUIMessageWindowManager::kill_pod_talk(&mut self)` | Terminates any active pod talk window. |
+| `fn cUIMessageWindowManager::pod_noise_appear(&mut self)` | Prepares the pod talk noise overlay for appearance. |
+| `fn cUIMessageWindowManager::pod_noise_disappear(&mut self)` | Closes an active pod talk window if needed and runs the noise disappear transition. |
 | `fn cUIMessageWindow::window_kind(&self) -> Option<MessageWindowKind>` | Which message window subclass this window is. |
 | `fn cUIMessageWindow::selection_window(&self) -> Option<SelectionWindow>` | Which selection window this window is; `None` for windows that hold no selection. |
 | `fn cUIMessageWindow::takes_choice(&self) -> bool` | Whether the window waits in its selection state and its input lock has run out. |
@@ -1318,6 +1335,7 @@ Source: [shop.rs](../../../../nams/nierbindings/src/gameext/ui/shop.rs)
 | `fn ShopMenuMut::request_refresh(&mut self)` | Marks the shop item list and detail widgets to refresh on the next update. |
 | `fn ShopMenu::can_transact_item(&mut self, item_id: EItemId) -> bool` | Whether `item_id` can be transacted under this shop menu's current mode and quantity. |
 | `fn ShopMenu::add_item_or_chip(&mut self, item_id: EItemId)` | Completes the buy or sell transaction for `item_id` through this shop menu. |
+| `fn open_shop_by_name(name: &CStr)` | Opens the shop menu identified by `name`. |
 
 ## `nierbindings::gameext::ui::subtitles`
 

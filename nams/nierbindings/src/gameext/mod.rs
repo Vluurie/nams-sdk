@@ -12,6 +12,7 @@ pub mod effects;
 pub mod enemy;
 pub mod entity;
 pub mod est;
+pub mod event;
 pub mod extension;
 pub mod file_system;
 pub mod hacking;
@@ -100,8 +101,9 @@ pub use save::{
     SaveBodyRef, SaveDataFile, SaveDataMut, SaveDataRef, SaveExtrasMut, SaveExtrasRef,
     SaveKeybindsMut, SaveKeybindsRef, SavePhaseMut, SavePhaseRef, SavePlayerMut, SavePlayerRef,
     SaveSettingsMut, SaveSettingsRef, SaveSlotSummaryMut, SaveSlotSummaryRef,
-    SaveSlotSummarySnapshot, SystemDataFile, latest_slot, load_save_data, reset_save_data,
-    save_data, save_directory, slot_file_summary, slot_settings,
+    SaveSlotSummarySnapshot, SystemDataFile, arm_save_restore_on_scene_cleanup, latest_slot,
+    load_save_data, request_load_save_slot, reset_save_data, save_data, save_directory,
+    save_loading_state, slot_file_summary, slot_settings,
 };
 pub use save_ptr::SavePtr;
 pub use screen::W2S;

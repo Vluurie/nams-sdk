@@ -10,7 +10,9 @@ use nams_sdk_derive::with_unchecked;
 use crate::bindings::Effect::{TimeScaleCategory, TimeScaleCategoryId, TimeScaleManager};
 use crate::bindings::cModel::Behavior::{Entity, cObj};
 #[allow(deprecated)]
-use crate::bindings::funcgen::Funcs::{Entity_SetBaseTimeScale, EntityInfoPool_AssignEntityInfo};
+use crate::bindings::funcgen::Funcs::{
+    Entity_GetTimeScale, Entity_SetBaseTimeScale, EntityInfoPool_AssignEntityInfo,
+};
 use crate::game_globals;
 use crate::gameext::threads::Scene;
 
@@ -19,6 +21,13 @@ impl Entity {
     pub fn time_scale_group(&self) -> TimeScaleCategoryId {
         // SAFETY: a set record stays this entity's until termination clears the pointer.
         unsafe { self.ei.as_ref() }.map_or(TimeScaleCategoryId::Etc, |ext| ext.category)
+    }
+
+    /// How fast this entity runs, the scene's own factor when it has no time scale of its own.
+    #[allow(deprecated)]
+    pub fn time_scale(&mut self) -> f32 {
+        // SAFETY: `self` is a live `Entity` and the callee null-checks its extension pointer.
+        unsafe { Entity_GetTimeScale(&raw mut self.ei) }
     }
 
     /// Assigns this entity to time-scale `category`, returning `false` when the manager is absent or its pool is full.

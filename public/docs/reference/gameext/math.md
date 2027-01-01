@@ -43,6 +43,7 @@ Source: [mathext.rs](../../../../nams/nierbindings/src/gameext/math/mathext.rs)
 | `fn Hw::cVec3::offset_toward(self, target: cVec3, distance: f32) -> Option<cVec3>` | Returns a point shifted from `self` toward `target` by `distance`, or `None` when the two points coincide. |
 | `fn Math::cVec4::as_vec3(&self) -> &cVec3` | Reinterprets this cVec4 as a &cVec3 (same memory, no copy). |
 | `fn Math::cVec4::scale_into(&mut self, out: &mut cVec4, scalar: f32)` | Scales this vector by a scalar, writing into `out`. |
+| `fn Math::cVec4::normalize_into(&self, out: &mut cVec4)` | Writes this vector, divided by the length of its xyz, to `out`; an xyz without a length or with a NaN gives (0, 1, 0) and leaves `out.w` as it is. |
 | `fn Math::cVec4::rotate_by_degrees_inplace(&mut self, angle: f32)` | Rotates this vector in-place by an angle (reinterprets xyz as cVec3 source). |
 | `fn Math::cVec4::rotate_by_viewangles_inplace(&mut self, viewangles: &mut cVec3)` | Rotates this vector in-place from world space into the orientation given by a camera view-angle triple (pitch/yaw/roll), so e.g. a forward unit vector becomes the camera's look direction. |
 | `fn Math::cVec4::rotate_about_axis_inplace(&mut self, axis: &mut cVec4, angle: f32)` | Rotates this vector in-place about `axis` by `angle` radians. |

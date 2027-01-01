@@ -11,7 +11,9 @@ use crate::bindings::BOOL;
 use crate::bindings::Hw::cVec3;
 use crate::bindings::Math::Matrix4x4f;
 use crate::bindings::UI::MainMenuTabs::UIPauseMapManager;
-use crate::bindings::UI::{MarkerManager, PauseMapManager, UIMiniMapManager, sPosData};
+use crate::bindings::UI::{
+    MarkerManager, PauseMapManager, UIMiniMapManager, cUIMinimapManager, sPosData,
+};
 use crate::bindings::cModel::Entity::EntityHandle;
 #[allow(deprecated)]
 use crate::bindings::funcgen::Funcs::{
@@ -24,6 +26,7 @@ use crate::bindings::funcgen::Funcs::{
     UIMapIcon_MarkerManager_ClearWaypoint, UIMapIcon_MarkerManager_LoadWaypointFromSaveData,
     UIMapIcon_MarkerManager_RefillMinimapBucketsFromProgress,
     UIMapIcon_MarkerManager_UpdateWorldMapTravelPoints, UIMiniMapManager_CanShow,
+    cUIMinimapManager_SetGoal, visible_radar_map,
 };
 use crate::bindings::hap::Puid;
 use crate::gameext::threads::Scene;
@@ -1014,5 +1017,29 @@ impl<'t> PauseMapMut<'t> {
         let ctrl = &mut self.pause_mgr_mut().effect_controller;
         // SAFETY: `&mut Scene` guarantees exclusive access to the embedded effect controller.
         unsafe { PauseMapEffectController_SetObjectivesVisible(ctrl, BOOL::from(visible)) };
+    }
+}
+
+impl cUIMinimapManager {
+    /// Sets the active minimap goal identifier.
+    #[allow(deprecated)]
+    pub fn set_goal(&mut self, goal_id: i32) {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { cUIMinimapManager_SetGoal(self, goal_id) };
+    }
+
+    /// Clears the active minimap goal marker and identifier.
+    pub fn reset_goal(&mut self) {
+        self.goal_active = BOOL::FALSE;
+        self.goal_id = 0;
+    }
+}
+
+impl PauseMapManager {
+    /// Toggles radar map visibility bit `bit_idx`.
+    #[allow(deprecated)]
+    pub fn set_radar_visible(&mut self, bit_idx: u32, enable: bool) {
+        // SAFETY: `self` is exclusively borrowed.
+        unsafe { visible_radar_map(self, bit_idx, BOOL::from(enable)) };
     }
 }

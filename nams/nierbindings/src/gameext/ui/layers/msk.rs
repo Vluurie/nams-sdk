@@ -42,8 +42,8 @@ impl cUILayerMask {
     pub fn set_mask_size(&mut self, width: f32, height: f32) {
         self.maskWidth = width;
         self.maskHeight = height;
-        self.width_copy = width as u32;
-        self.height_copy = height as u32;
+        self.width_copy = width;
+        self.height_copy = height;
     }
 
     /// Where a rectangle mask sits on the part's position per axis: 0 starts there, 1 is centered on it, 2 ends there.

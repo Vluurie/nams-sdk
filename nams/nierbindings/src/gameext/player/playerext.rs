@@ -16,6 +16,12 @@ use std::{
 
 use nams_sdk_derive::with_unchecked;
 
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{
+    GetControlledPlayerPascal, Pl0000_getBuddyIfIs9S, Pl0000_get_partner, Pl0000_set_talk_range,
+    get_buddy_if_he_has_flag,
+};
+
 use crate::bindings::{
     Effect::{EffectContainerId, EffectContainerKind, EspEmitFlags, EspManagerType, ParticleSocket},
     Hw::{
@@ -41,6 +47,7 @@ use crate::bindings::{
         self, AllocParticleEmitterMaybe, GetMicrosoftUnixRand,
         GetPlayedCharacter, ModelIndex_EmitParticle, ParticleTargetInfo_AssignTarget,
         ParticleTargetInfo_AssignTargetObj, ParticleTargetInfo_Emit,
+        ParticleTargetInfo_EmitToTargets,
         ParticleTargetInfo_SetSocket, ParticleTargetInfo_SetTag,
         ParticleTargetInfo_ctor, Pl0000_ClearMusicDistortion,
         Pl0000_ConsumeLiquor, Pl0000_CurWeaponType, Pl0000_IsUninteractable, Pl0000_Kill,
@@ -270,6 +277,16 @@ impl ParticleTargetInfo {
         unsafe {
             ParticleTargetInfo_Emit(&mut target, particle_id, self);
         }
+    }
+
+    /// Emits `effect_no` from `container` at `emit_matrix` onto all targets registered in `self`.
+    pub fn emit_to_targets(
+        &mut self,
+        container: &mut EffectContainerId,
+        effect_no: i32,
+        emit_matrix: &mut Matrix4x4f,
+    ) -> i32 {
+        unsafe { ParticleTargetInfo_EmitToTargets(container, effect_no, emit_matrix, self) }
     }
 
     /// [`Self::emit_for`] with the emitter moved by `offset` in the space it is attached to.
@@ -1966,6 +1983,38 @@ pub fn buddy_if_2b(_scene: &Scene<'_>) -> Option<&'static mut Pl0000> {
     unsafe { Pl0000_getBuddyIfIs2B().as_mut() }
 }
 
+/// The active AI partner of the controlled player, or `None`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn partner_player<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000> {
+    // SAFETY: caller holds exclusive scene access and return pointer is checked for null.
+    unsafe { Pl0000_get_partner().as_mut() }
+}
+
+/// The active AI buddy of the controlled player when that buddy is 9S, or `None`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn buddy_if_9s<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000> {
+    // SAFETY: caller holds exclusive scene access and return pointer is checked for null.
+    unsafe { Pl0000_getBuddyIfIs9S().as_mut() }
+}
+
+/// The active AI buddy of the controlled player when that buddy is A2, or `None`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn buddy_if_a2<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Pl0000> {
+    // SAFETY: caller holds exclusive scene access and return pointer is checked for null.
+    unsafe { get_buddy_if_he_has_flag().as_mut() }
+}
+
+/// The active AI Pascal buddy when present, or `None`.
+#[with_unchecked]
+#[allow(deprecated)]
+pub fn buddy_pascal<'t>(_scene: &'t mut Scene<'_>) -> Option<&'t mut Behavior> {
+    // SAFETY: caller holds exclusive scene access and return pointer is checked for null.
+    unsafe { GetControlledPlayerPascal().as_mut() }
+}
+
 /// World position of the currently controlled player (or zero when none is controlled).
 #[with_unchecked]
 #[allow(deprecated)]
@@ -1980,4 +2029,13 @@ pub fn controlled_player_pos(_token: &impl CanPlay) -> cVec3 {
 #[allow(deprecated)]
 pub fn played_character() -> Option<&'static mut Pl0000> {
     unsafe { GetPlayedCharacter().as_mut() }
+}
+
+impl Pl0000 {
+    /// Updates the active talk interaction range relative to `origin`.
+    #[allow(deprecated)]
+    pub fn set_talk_range(&mut self, origin: &cVec3, talk_range: f32) {
+        // SAFETY: `self` and `origin` are valid for the duration of the call.
+        unsafe { Pl0000_set_talk_range(self, from_ref(origin).cast_mut(), talk_range) };
+    }
 }

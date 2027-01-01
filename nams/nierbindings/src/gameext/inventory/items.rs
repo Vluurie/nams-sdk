@@ -10,7 +10,7 @@ use crate::bindings::Hw::{ItemManager, PlayerItemManager, cVec3};
 use crate::bindings::Math::cVec4;
 use crate::bindings::cModel::Behavior::BAB::ItemInfo;
 use crate::bindings::cModel::Behavior::BAB::Pl0000::Pl0000;
-use crate::bindings::cModel::Behavior::BAB::Player::ItemUseInfo;
+use crate::bindings::cModel::Behavior::BAB::Player::{ActiveSkillIdSlots, ItemUseInfo};
 use crate::bindings::cModel::BehaviorEx::{ExExpInfo, Level_t};
 use crate::bindings::cModel::Entity::EntityHandle;
 use crate::bindings::funcgen::Funcs::PlayerInventoryWithCounters_AddChip;
@@ -21,15 +21,17 @@ use crate::bindings::funcgen::Funcs::addPlayerExp;
 use crate::bindings::funcgen::Funcs::{
     Achievement_has, Achievement_set, CanUseRecoveryItem, ExExpInfo_CalculateLevel,
     ExExpInfo_GetExExpInfoByLevel, ExExpInfo_InitDefaultLevelTable, GetItemPrice,
-    GetItemSlot, IsAccessoryEquipped, ItemCompositionTable_GetUpgradePrice, ItemManager_GetIdByName,
-    ItemManager_GetItemIdType, ItemManager_GetItemInfo, ItemManager_GetItemSellPrice,
-    ItemManager_IsItemUsable, ItemManager_UseItem, ItemManager_getReword, Pl0000_GetExp,
-    Pl0000_GetNextLevelExp,
-    PlayerInventory_UnlockChipStorageExpansion, PlayerItemManager_AddItem,
-    PlayerItemManager_AddItemByName, PlayerItemManager_AddMoney, PlayerItemManager_FindItemSlot,
-    PlayerItemManager_FindNearestFeedItem, PlayerItemManager_GetItemCount,
-    PlayerItemManager_GetItemCountByName, PlayerItemManager_HasActiveSetItem,
-    PlayerItemManager_IncrementItemGetCount, SkillTable_GetChipFusionCost, acquireItem,
+    GetItemSlot, GetPodProgramSlotIndex, IsAccessoryEquipped, ItemCompositionTable_GetUpgradePrice,
+    ItemManager_GetIdByName, ItemManager_GetItemIdType, ItemManager_GetItemInfo,
+    ItemManager_GetItemSellPrice, ItemManager_IsItemUsable, ItemManager_UseItem,
+    ItemManager_UseItemByName, ItemManager_getReword, Pl0000_GetExp, Pl0000_GetNextLevelExp,
+    PlayerInventory_CountOwnedWeapons, PlayerInventory_HasWeapon,
+    PlayerInventory_HasWeaponAtLevel, PlayerInventory_UnlockChipStorageExpansion,
+    PlayerItemManager_AddItem, PlayerItemManager_AddItemByName, PlayerItemManager_AddMoney,
+    PlayerItemManager_FindItemSlot, PlayerItemManager_FindNearestFeedItem,
+    PlayerItemManager_GetItemCount, PlayerItemManager_GetItemCountByName,
+    PlayerItemManager_HasActiveSetItem, PlayerItemManager_IncrementItemGetCount,
+    SkillTable_GetChipFusionCost, acquireItem, get_weapon_rate,
 };
 use crate::gameext::threads::Scene;
 use crate::generics::Array;
@@ -219,6 +221,42 @@ pub fn is_accessory_equipped(item_id: EItemId) -> bool {
     unsafe { IsAccessoryEquipped(null_mut(), item_id) }.get()
 }
 
+impl ActiveSkillIdSlots {
+    /// Returns the pod program slot corresponding to `item_id`.
+    #[allow(deprecated)]
+    pub fn pod_program_slot(&mut self, item_id: EItemId) -> EPodProgram {
+        // SAFETY: `self` is a valid exclusively borrowed skill slot table.
+        unsafe { GetPodProgramSlotIndex(self, item_id) }
+    }
+}
+
+/// Total weapon count denominator used for completion rates.
+#[allow(deprecated)]
+pub fn total_weapon_count() -> u32 {
+    // SAFETY: reads static weapon table metadata.
+    unsafe { get_weapon_rate() }
+}
+
+/// Number of owned weapons in the active player inventory.
+#[allow(deprecated)]
+pub fn owned_weapon_count() -> i32 {
+    // SAFETY: reads the global player inventory pointer slot.
+    unsafe { PlayerInventory_CountOwnedWeapons(game_globals().P_PLAYER_INVENTORY.as_ptr()) }
+}
+
+/// Whether the player holds a level-4 weapon and does not own Cruel Lament.
+#[allow(deprecated)]
+pub fn has_max_level_weapons_without_cruel_lament() -> bool {
+    let inv = game_globals().P_PLAYER_INVENTORY.as_ptr();
+    // SAFETY: queries level-4 weapon state and Cruel Lament ownership on the global player inventory.
+    let has_lvl4 = unsafe { PlayerInventory_HasWeaponAtLevel(inv, 4) }.get();
+    if !has_lvl4 {
+        return false;
+    }
+    // SAFETY: queries Cruel Lament ownership on the global player inventory.
+    !unsafe { PlayerInventory_HasWeapon(inv, EWeapon::Cruel_Lament) }.get()
+}
+
 impl PlayerItemManager {
     /// Adds `amount` G to the current save's money, negative to spend; the total is clamped to 0..=9999999, so the change can be smaller than `amount`, and every call that leaves 100000 G or more unlocks the `Desire_Without_Emotion` achievement.
     #[allow(deprecated)]
@@ -256,6 +294,13 @@ impl PlayerItemManager {
         unsafe {
             PlayerItemManager_GetItemCountByName(self, name.as_ptr().cast::<c_str>().cast_mut())
         }
+    }
+
+    /// Uses the item identified by `name` through this player item manager.
+    #[allow(deprecated)]
+    pub fn use_item_by_name(&mut self, name: &CStr) -> bool {
+        // SAFETY: `self` is a valid player item manager and `name` is NUL-terminated.
+        unsafe { ItemManager_UseItemByName(self, name.as_ptr().cast::<c_str>().cast_mut()) }.get()
     }
 
     /// Whether `item_handle` matches an active tracked set item in this manager's list.

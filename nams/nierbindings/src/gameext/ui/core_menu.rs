@@ -9,7 +9,7 @@ use crate::bindings::UI::{
     cUICtrl, cUIParts,
 };
 use crate::bindings::funcgen::Funcs::{
-    ButtonHelpBar_SetHelpId, GetCMsgCtrByIndex, UICoreMenuItemBg_SetItemTitleByCrc,
+    ButtonHelpBar_SetHelpId, GetCMsgCtrByIndex, tbwakeup, UICoreMenuItemBg_SetItemTitleByCrc,
     UICoreMenuItemDescription_SetTextByCrc, UICoreMenuItemDescription_SetTextByFormat,
     UICoreMenuItemHead_SetPercentage, UICoreMenuItemHead_SetSelectable,
     UICoreMenuItemLayout_DrawVirtualSelectedAnimation, UICoreMenuItemLayout_GetHeadUnderMouse,
@@ -564,4 +564,11 @@ impl GameGlobals {
             }
         }
     }
+}
+
+/// Opens the terminal wakeup menu for `mode`.
+#[allow(deprecated)]
+pub fn open_tb_wakeup(mode: i32) {
+    // SAFETY: forwards the requested wakeup mode index.
+    unsafe { tbwakeup(mode) };
 }

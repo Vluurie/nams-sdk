@@ -1,5 +1,6 @@
 mod effects;
 mod fst;
+mod graphics;
 mod hap_commands;
 mod messaging;
 mod mod_menu;
@@ -16,6 +17,7 @@ mod ui;
 
 pub(super) use effects::EFFECTS;
 pub(super) use fst::CUSTOM_FST;
+pub(super) use graphics::GRAPHICS;
 pub(super) use hap_commands::HAP_COMMANDS;
 pub(super) use messaging::MESSAGING;
 pub(super) use mod_menu::MOD_MENU;

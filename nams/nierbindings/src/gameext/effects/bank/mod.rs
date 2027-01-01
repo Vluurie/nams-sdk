@@ -11,7 +11,7 @@ use std::ffi::CStr;
 use crate::bindings::Effect::{EffectContainerId, EffectContainerKind};
 use crate::bindings::app::Enums::eObj;
 use crate::bindings::funcgen::Funcs::EffectContainerId_GetObjIdAsString;
-use crate::bindings::hap::Actions::PhaseAssetType;
+use crate::bindings::Event::DataIdType;
 use crate::zeroed_unchecked;
 
 use super::{EffectError, EffectRef};
@@ -154,12 +154,12 @@ impl EffectContainerId {
     /// room or phase and the number.
     const fn event_named(name: &[u8]) -> Option<Self> {
         let (asset, owner, event) = match name.len() {
-            6 => (PhaseAssetType::EVENT, 0, name),
+            6 => (DataIdType::EVENT, 0, name),
             10 => {
                 let (head, event) = name.split_at(4);
                 let asset = match head[0].to_ascii_lowercase() {
-                    b'r' => PhaseAssetType::ROOM_EVENT,
-                    b'p' => PhaseAssetType::PHASE_EVENT,
+                    b'r' => DataIdType::ROOM_EVENT,
+                    b'p' => DataIdType::PHASE_EVENT,
                     _ => return None,
                 };
                 let Some(owner) = Self::hex(head.split_at(1).1) else {

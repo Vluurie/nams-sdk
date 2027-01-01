@@ -157,6 +157,8 @@ Source: [save.rs](../../../../nams/nierbindings/src/gameext/progress/save.rs)
 | Item | What it does |
 | --- | --- |
 | `fn current_difficulty(_scene: &Scene<'_>) -> i32` | Active combat difficulty level (`0` = Easy, `1` = Normal, `2` = Hard, `3` = Very Hard). |
+| `fn SaveState::save_to_memory(&mut self, should_save: bool) -> bool` | Writes the current runtime state to the memory save buffer. |
+| `fn SaveState::save_to_memory_point(&mut self, point: &mut HashedString) -> bool` | Writes the current runtime state at named memory point `point`. |
 
 ### `data.rs`
 
@@ -341,6 +343,9 @@ Source: [files.rs](../../../../nams/nierbindings/src/gameext/progress/save/files
 | `fn current_slot() -> Option<SaveSlot>` | Currently active save slot, or `None` when no slot is selected. |
 | `fn request_slot_rewrite()` | Requests that the save device rewrite the loaded save to its current slot. |
 | `fn is_save_load_busy() -> bool` | Whether save or load I/O is currently in progress. |
+| `fn request_load_save_slot(save_slot_id: SaveSlot) -> bool` | Requests an asynchronous load of `save_slot_id` into memory without jumping to its saved phase. |
+| `fn save_loading_state() -> SaveLoadingState` | Current save/load state machine status. |
+| `fn arm_save_restore_on_scene_cleanup()` | Arms the save loader to restore HAP checkpoints and world state on the next scene cleanup. |
 | `fn set_game_difficulty(_scene: &mut Scene<'_>, difficulty: Difficulty)` | Sets the active combat difficulty on the current save. |
 
 ### `global.rs`
@@ -740,3 +745,4 @@ Source: [scenestate.rs](../../../../nams/nierbindings/src/gameext/progress/scene
 | `fn active_scene_state_fingerprint() -> u64` | A 64-bit hash of the active scene states, built from their count and the crc of each combined name, in list order. |
 | `fn scene_state_tokens(_scene: &Scene<'_>, ids: &[u32]) -> BTreeMap<u32, (String, bool)>` | For each of `ids` that is the crc of a defined scene state's combined name, that name and whether the state is active; other ids are left out. |
 | `fn defined_scene_state_name_by_combined_crc(crc: u32) -> Option<String>` | Mirrors `hap::scene_state::SceneStateSystem::TokenCategory::getTokenMatchStatus`: a group token's id resolves against `all_scene_states` (the definitions), not the active set. |
+| `fn SceneStateSystem::forward_scene_state(&mut self, state_name: &mut SceneStateName) -> bool` | Advances the scene state machine for `state_name`. |

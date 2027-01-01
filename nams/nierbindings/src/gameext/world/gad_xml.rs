@@ -15,9 +15,11 @@ use crate::bindings::Hw::Texture::{
     cShadowParam, cShadowParamEntry,
 };
 use crate::bindings::Hw::{FILTER_MODE, GadManager};
-use crate::bindings::funcgen::Funcs::{GetFilterMode, Hw_cTextureResource_GetTextureByKey};
+#[allow(deprecated)]
+use crate::bindings::funcgen::Funcs::{Event_GetFilterMode, Hw_cTextureResource_GetTextureByKey};
 use crate::bindings::Math::cVec4;
 use crate::game_globals;
+use crate::gameext::binary_xml::{BinaryXml, XmlNode};
 use crate::gameext::light_manager::get_current_light_data;
 use crate::gameext::scenestate::crc32_ci;
 
@@ -113,7 +115,7 @@ impl WTBLinkedList {
 impl GadManager {
     #[allow(deprecated)]
     pub fn filter_mode() -> FILTER_MODE {
-        unsafe { GetFilterMode() }
+        unsafe { Event_GetFilterMode() }
     }
 
     pub fn core_light_data(&self) -> &cLightDataMinimum {
@@ -388,6 +390,40 @@ impl cShadowParam {
 }
 
 impl cDofWork {
+    pub fn read_from_xml(&mut self, xml: &BinaryXml<'_>, node: XmlNode) {
+        fn read_f32_array<const N: usize>(xml: &BinaryXml<'_>, prop: XmlNode, dst: &mut [f32; N]) {
+            let count = xml.child_count(prop);
+            if count < 2 {
+                dst[0] = xml.value_f32(prop);
+            } else {
+                for (idx, slot) in dst.iter_mut().enumerate().take(count as usize) {
+                    *slot = xml.value_f32(xml.child(prop, idx as i32));
+                }
+            }
+        }
+
+        for i in 0..xml.child_count(node) {
+            let prop = xml.child(node, i);
+            let Some(name) = xml
+                .attribute(prop, c"name")
+                .and_then(|attr| xml.attribute_cstr(attr))
+            else {
+                continue;
+            };
+            match name.to_bytes() {
+                b"m_FrontNearZ" => read_f32_array(xml, prop, &mut self.m_FrontNearZ),
+                b"m_FrontFarZ" => read_f32_array(xml, prop, &mut self.m_FrontFarZ),
+                b"m_BackNearZ" => read_f32_array(xml, prop, &mut self.m_BackNearZ),
+                b"m_BackFarZ" => read_f32_array(xml, prop, &mut self.m_BackFarZ),
+                b"m_StartFrame" => read_f32_array(xml, prop, &mut self.m_StartFrame),
+                b"m_EndFrame" => read_f32_array(xml, prop, &mut self.m_EndFrame),
+                b"m_BokeStrength" => read_f32_array(xml, prop, &mut self.m_BokeStrength),
+                b"m_AlphaStrength" => read_f32_array(xml, prop, &mut self.m_AlphaStrength),
+                _ => {}
+            }
+        }
+    }
+
     pub fn to_xml(&self) -> String {
         format!(
             r#"		<DOF>

@@ -2424,15 +2424,6 @@ pub mod cModel {
         NoLoadingBoot = 0x2u32,
         ShortLoadingBoot = 0x0u32,
     });
-    crate :: c_enum ! (PhaseLoadState : u32 {
-        EMPTY = 0x0u32,
-        FAILED = 0x6u32,
-        LOADED = 0x2u32,
-        LOADING = 0x1u32,
-        RELEASING = 0x5u32,
-        RUNNING = 0x3u32,
-        STOPPING = 0x4u32,
-    });
     crate :: c_enum ! (SAP_Flags : u32 {
         IS_INSERTED = 0x0u32,
         IS_MAX_ENDPOINT = 0x20u32,
@@ -2445,6 +2436,7 @@ pub mod UI {
             Items = 0x2u32,
             Map = 0x0u32,
             Quest = 0x1u32,
+            Shop = 0xeu32,
             SkillMenu = 0x4u32,
             SystemMenu = 0x6u32,
             UINetworkMenuManager = 0xcu32,
@@ -3390,12 +3382,6 @@ pub mod hap {
             BLACK = 0xff000000u32,
             WHITE = 0xffffffffu32,
         });
-        crate :: c_enum ! (PhaseAssetType : u32 {
-            EVENT = 0x0u32,
-            NONE = 0x3u32,
-            PHASE_EVENT = 0x2u32,
-            ROOM_EVENT = 0x1u32,
-        });
         crate :: c_enum ! (ArchiveDispKind : u32 {
             ARCHIVE_IMAGE = 0x0u32,
             HACKING_CARD = 0x3u32,
@@ -3944,6 +3930,24 @@ pub mod hap {
         RESET = 0x4u32,
         SKIP = 0x3u32,
         WAIT = 0x1u32,
+    });
+    crate :: c_enum ! (PhaseEventConnectType : u32 {
+        CONNECT_CAPTION_WAIT = 0x3u32,
+        CONNECT_EVENT = 0x1u32,
+        CONNECT_NONE = 0x0u32,
+        CONNECT_WALK = 0x2u32,
+    });
+    crate :: c_enum ! (PhaseEventStartType : u32 {
+        START_AUTO_LOAD = 0x1u32,
+        START_AUTO_PLAY = 0x2u32,
+        START_MANUAL = 0x0u32,
+        START_QUEUE_CHAIN = 0x3u32,
+        START_QUEUE_NOISE = 0x4u32,
+    });
+    crate :: c_enum ! (PhaseEventType : u32 {
+        PHASE_EVENT_NORMAL = 0x0u32,
+        PHASE_EVENT_PHASE = 0x1u32,
+        PHASE_EVENT_ROOM = 0x2u32,
     });
     crate :: c_enum ! (hap_action_state : u32 {
         A2_POD_END = 0x94ef158cu32,
@@ -5292,6 +5296,7 @@ pub mod Animation {
         crate :: c_enum ! (MotionNodeFlags : u32 {
             Additive = 0x10u32,
             CarryEspPilot = 0x800u32,
+            Flag400000 = 0x400000u32,
             IgnoreTimeScale = 0x800000u32,
             KeepAfterFinish = 0x200u32,
             KeyedChannelsOnly = 0x80000u32,
@@ -5513,72 +5518,6 @@ pub mod Managers {
         STATE_TO_START_SCREEN = 0x9u32,
     });
 }
-pub mod App {
-    pub mod Death {
-        crate :: c_enum ! (PlayerDeathStep : u32 {
-            BadEnding = 0x6u32,
-            Begin = 0x1u32,
-            ContinueSilent = 0x4u32,
-            ContinueWithDeathScreen = 0x3u32,
-            Finish = 0x8u32,
-            GameOverMenu = 0x5u32,
-            None = 0x0u32,
-            ReturnToTitle = 0x7u32,
-            SelectRoute = 0x2u32,
-        });
-    }
-}
-pub mod Fw {
-    crate :: c_enum ! (CollisionChannel : u32 {
-        COLLISION_CHANNEL_ALL_SOLID = 0x0u32,
-        COLLISION_CHANNEL_GEOMETRY = 0x1u32,
-        COLLISION_CHANNEL_LAYER_10 = 0x5u32,
-        COLLISION_CHANNEL_LAYER_2 = 0x2u32,
-        COLLISION_CHANNEL_LAYER_20 = 0x6u32,
-        COLLISION_CHANNEL_LAYER_4 = 0x3u32,
-        COLLISION_CHANNEL_LAYER_8 = 0x4u32,
-        COLLISION_CHANNEL_SPECIAL = 0x7u32,
-    });
-    crate :: c_enum ! (CollisionObjectLayer : u32 {
-        COLLISION_OBJECT_LAYER_DEFAULT = 0x4u32,
-        COLLISION_OBJECT_LAYER_UM = 0x10u32,
-    });
-    crate :: c_enum ! (CollisionShapeType : u32 {
-        COLLISION_SHAPE_CAPSULE = 0x1u32,
-        COLLISION_SHAPE_SPHERE = 0x0u32,
-        COLLISION_SHAPE_TRIANGLE_BATCHED = 0x2u32,
-        COLLISION_SHAPE_TRIANGLE_FLAT = 0x3u32,
-    });
-    crate :: c_enum ! (MainSceneState : u32 {
-        CLEANUP = 0x4u32,
-        STATE_3 = 0x3u32,
-        STATE_FADEOUT_AND_SUSPEND = 0x2u32,
-        STATE_LOADINGSCREEN = 0x0u32,
-        STATE_PLAY = 0x1u32,
-    });
-}
-pub mod criware {
-    pub mod cri_base_internal {
-        crate :: c_enum ! (CRIUTF_FTYPE : u32 { });
-        crate :: c_enum ! (CriUtfHeapType : u32 { });
-    }
-    pub mod crifs_internal {
-        crate :: c_enum ! (CpkCoreMiErrorTag : u32 { });
-        crate :: c_enum ! (CpkCoreStatusTag : u32 { });
-        crate :: c_enum ! (CriCpkCodecTypeTag : u32 { });
-        crate :: c_enum ! (CriFsBinderTypeTag : u32 { });
-    }
-    pub mod cri_error_h {
-        crate :: c_enum ! (CriError : u32 { });
-    }
-    pub mod cri_file_system_h {
-        crate :: c_enum ! (CriFsBinderKind : u32 { });
-        crate :: c_enum ! (CriFsBinderStatus : u32 { });
-        crate :: c_enum ! (CriFsDeviceIdTag : u32 { });
-        crate :: c_enum ! (CriFsFileIoModeTag : u32 { });
-        crate :: c_enum ! (CriFsIoError : u32 { });
-    }
-}
 pub mod Effect {
     crate :: c_enum ! (EffectContainerKind : u32 {
         EVENT = 0x5u32,
@@ -5705,6 +5644,262 @@ pub mod Effect {
         Etc = 0x3u32,
         Player = 0x1u32,
         Scene = 0x0u32,
+    });
+}
+pub mod App {
+    pub mod Death {
+        crate :: c_enum ! (PlayerDeathStep : u32 {
+            BadEnding = 0x6u32,
+            Begin = 0x1u32,
+            ContinueSilent = 0x4u32,
+            ContinueWithDeathScreen = 0x3u32,
+            Finish = 0x8u32,
+            GameOverMenu = 0x5u32,
+            None = 0x0u32,
+            ReturnToTitle = 0x7u32,
+            SelectRoute = 0x2u32,
+        });
+    }
+}
+pub mod Fw {
+    crate :: c_enum ! (CollisionChannel : u32 {
+        COLLISION_CHANNEL_ALL_SOLID = 0x0u32,
+        COLLISION_CHANNEL_GEOMETRY = 0x1u32,
+        COLLISION_CHANNEL_LAYER_10 = 0x5u32,
+        COLLISION_CHANNEL_LAYER_2 = 0x2u32,
+        COLLISION_CHANNEL_LAYER_20 = 0x6u32,
+        COLLISION_CHANNEL_LAYER_4 = 0x3u32,
+        COLLISION_CHANNEL_LAYER_8 = 0x4u32,
+        COLLISION_CHANNEL_SPECIAL = 0x7u32,
+    });
+    crate :: c_enum ! (CollisionObjectLayer : u32 {
+        COLLISION_OBJECT_LAYER_DEFAULT = 0x4u32,
+        COLLISION_OBJECT_LAYER_UM = 0x10u32,
+    });
+    crate :: c_enum ! (CollisionShapeType : u32 {
+        COLLISION_SHAPE_CAPSULE = 0x1u32,
+        COLLISION_SHAPE_SPHERE = 0x0u32,
+        COLLISION_SHAPE_TRIANGLE_BATCHED = 0x2u32,
+        COLLISION_SHAPE_TRIANGLE_FLAT = 0x3u32,
+    });
+    crate :: c_enum ! (MainSceneState : u32 {
+        CLEANUP = 0x4u32,
+        STATE_3 = 0x3u32,
+        STATE_FADEOUT_AND_SUSPEND = 0x2u32,
+        STATE_LOADINGSCREEN = 0x0u32,
+        STATE_PLAY = 0x1u32,
+    });
+}
+pub mod criware {
+    pub mod cri_base_internal {
+        crate :: c_enum ! (CRIUTF_FTYPE : u32 { });
+        crate :: c_enum ! (CriUtfHeapType : u32 { });
+    }
+    pub mod crifs_internal {
+        crate :: c_enum ! (CpkCoreMiErrorTag : u32 { });
+        crate :: c_enum ! (CpkCoreStatusTag : u32 { });
+        crate :: c_enum ! (CriCpkCodecTypeTag : u32 { });
+        crate :: c_enum ! (CriFsBinderTypeTag : u32 { });
+    }
+    pub mod cri_error_h {
+        crate :: c_enum ! (CriError : u32 { });
+    }
+    pub mod cri_file_system_h {
+        crate :: c_enum ! (CriFsBinderKind : u32 { });
+        crate :: c_enum ! (CriFsBinderStatus : u32 { });
+        crate :: c_enum ! (CriFsDeviceIdTag : u32 { });
+        crate :: c_enum ! (CriFsFileIoModeTag : u32 { });
+        crate :: c_enum ! (CriFsIoError : u32 { });
+    }
+}
+pub mod Event {
+    crate :: c_enum ! (ActorSlotFlags : u32 {
+        ACTOR_SLOT_ATTACHED = 0x1u32,
+        ACTOR_SLOT_CULLING_OVERRIDDEN = 0x20u32,
+        ACTOR_SLOT_EVENT_LOCK = 0x10u32,
+        ACTOR_SLOT_IN_EVENT_MODE = 0x2u32,
+        ACTOR_SLOT_NONE = 0x0u32,
+        ACTOR_SLOT_PLAYING_MOT = 0x8u32,
+        ACTOR_SLOT_SUSPENDED = 0x4u32,
+    });
+    crate :: c_enum ! (ActorSpawnMode : u32 {
+        SPAWN_ATTACH_FROM_ACTOR = 0x4u32,
+        SPAWN_CREATE_NEW = 0x0u32,
+        SPAWN_REUSE_EXISTING = 0x1u32,
+        SPAWN_REUSE_OR_CREATE = 0x2u32,
+    });
+    crate :: c_enum ! (CameraInterTarget : u8 {
+        CAM_TARGET_INITIAL = 0x1u8,
+        CAM_TARGET_NEXT = 0x0u8,
+        CAM_TARGET_PREV = 0x2u8,
+    });
+    crate :: c_enum ! (CameraInterType : u8 {
+        CAM_INTER_LINEAR = 0x1u8,
+        CAM_INTER_NONE = 0x0u8,
+        CAM_INTER_SLERP_EYE = 0x3u8,
+        CAM_INTER_SLERP_TARGET = 0x4u8,
+        CAM_INTER_SPLINE = 0x2u8,
+    });
+    crate :: c_enum ! (CameraType : u8 {
+        CAM_DATA = 0x4u8,
+        CAM_FIXED = 0x0u8,
+        CAM_GAME = 0x3u8,
+        CAM_INITIAL = 0x2u8,
+        CAM_MOTION = 0x1u8,
+    });
+    crate :: c_enum ! (ControlCustomParamType : u8 {
+        CUSTOM_ENABLE_CAMERA_LINK = 0x4u8,
+        CUSTOM_NONE = 0x0u8,
+        CUSTOM_SEND_HAP_SIGNAL = 0x2u8,
+        CUSTOM_SET_NEAR_CLIP_001 = 0x3u8,
+        CUSTOM_SET_NEAR_CLIP_01 = 0x6u8,
+        CUSTOM_SET_STA1_BIT6 = 0x5u8,
+    });
+    crate :: c_enum ! (ControlUnionType : u32 {
+        CTRL_BASIC = 0x0u32,
+        CTRL_BRANCH = 0x1u32,
+        CTRL_CUSTOM_PARAM = 0x4u32,
+        CTRL_EXEC_EVENT = 0x5u32,
+        CTRL_JUMP_CUT = 0x2u32,
+        CTRL_SLOW = 0x3u32,
+    });
+    crate :: c_enum ! (DataIdType : u32 {
+        EVENT = 0x0u32,
+        NONE = 0x3u32,
+        PHASE_EVENT = 0x2u32,
+        ROOM_EVENT = 0x1u32,
+    });
+    crate :: c_enum ! (EaseType : u8 {
+        EASE_IN_COSINE = 0x1u8,
+        EASE_IN_OUT = 0x3u8,
+        EASE_LINEAR = 0x0u8,
+        EASE_OUT_SINE = 0x2u8,
+    });
+    crate :: c_enum ! (GraphicUnionType : u32 {
+        GRAPHIC_FADE = 0x2u32,
+        GRAPHIC_FILTER = 0x0u32,
+        GRAPHIC_FOCUS = 0x1u32,
+    });
+    crate :: c_enum ! (ModelControlType : u32 {
+        MODEL_CTRL_CULLING = 0x3u32,
+        MODEL_CTRL_MESH_VISIBILITY = 0x0u32,
+        MODEL_CTRL_PATTERN = 0x2u32,
+        MODEL_CTRL_UNIQUE_PARAM = 0x1u32,
+    });
+    crate :: c_enum ! (PlayMode : u32 {
+        PLAY_CUT_ONLY = 0x4u32,
+        PLAY_EDITOR_A = 0x5u32,
+        PLAY_EDITOR_B = 0x6u32,
+        PLAY_NONE = 0x7u32,
+        PLAY_NORMAL = 0x0u32,
+        PLAY_PREVIEW = 0x1u32,
+        PLAY_SUB_EVENT = 0x2u32,
+    });
+    crate :: c_enum ! (ProgressFlags : u32 {
+        PROG_BIT_21 = 0x200000u32,
+        PROG_CHAIN_NEXT_REQUESTED = 0x400000u32,
+        PROG_CHAIN_NEXT_STARTED = 0x800000u32,
+        PROG_CUT_JUMPED = 0x8000000u32,
+        PROG_CUT_JUMP_PENDING = 0x20000000u32,
+        PROG_DEBUG_MANUAL_STEP = 0x20u32,
+        PROG_DEBUG_PAUSED_INIT = 0x8u32,
+        PROG_FINISHED = 0x80u32,
+        PROG_FORCE_STOP = 0x20000u32,
+        PROG_FRAME_HELD = 0x40u32,
+        PROG_NONE = 0x0u32,
+        PROG_SEEKED = 0x4u32,
+        PROG_SEEK_PENDING = 0x2u32,
+        PROG_SKIPPING = 0x1000u32,
+        PROG_SKIP_PENDING = 0x800u32,
+        PROG_SKIP_REQUESTED = 0x400u32,
+        PROG_WAS_SKIPPED = 0x4000u32,
+    });
+    crate :: c_enum ! (ReadUnitDebugState : u32 {
+        DEBUG_FAILED = 0x8u32,
+        DEBUG_IDLE = 0x1u32,
+        DEBUG_LOAD_ACTORS = 0x5u32,
+        DEBUG_LOAD_EFFECT = 0x4u32,
+        DEBUG_LOAD_MOVIE = 0x2u32,
+        DEBUG_LOAD_SECTIONS = 0x3u32,
+        DEBUG_LOAD_SUBTITLES_SOUND = 0x6u32,
+        DEBUG_READY = 0x7u32,
+        DEBUG_WAIT_MOVIE_RELEASE = 0x0u32,
+    });
+    crate :: c_enum ! (ReadUnitExternalState : u32 {
+        EXT_FAILED = 0x5u32,
+        EXT_IDLE = 0x0u32,
+        EXT_LOAD_ACTORS = 0x2u32,
+        EXT_LOAD_SUBTITLES_SOUND = 0x3u32,
+        EXT_OPEN_AND_PARSE = 0x1u32,
+        EXT_READY = 0x4u32,
+    });
+    crate :: c_enum ! (ReadUnitFlags : u32 {
+        READ_BEGIN_LOAD = 0x1u32,
+        READ_DUMMY_MOVIE = 0x80000000u32,
+        READ_HAS_EFF = 0x10u32,
+        READ_HAS_EVN = 0x2u32,
+        READ_HAS_EVT = 0x4u32,
+        READ_IS_MOVIE = 0x8u32,
+        READ_NONE = 0x0u32,
+    });
+    crate :: c_enum ! (ReadUnitNormState : u32 {
+        NORM_FAILED = 0x9u32,
+        NORM_IDLE = 0x0u32,
+        NORM_LOAD_ACTORS = 0x6u32,
+        NORM_LOAD_EFFECT = 0x4u32,
+        NORM_LOAD_EVN = 0x2u32,
+        NORM_LOAD_EVT = 0x3u32,
+        NORM_LOAD_MOVIE = 0x1u32,
+        NORM_LOAD_SUBTITLES_SOUND = 0x7u32,
+        NORM_PARSE_SCENE = 0x5u32,
+        NORM_READY = 0x8u32,
+    });
+    crate :: c_enum ! (ScrType : u32 {
+        SCR_LAYER_ACT = 0x1u32,
+        SCR_MESH_VISIBILITY = 0x0u32,
+    });
+    crate :: c_enum ! (UiActMode : u32 {
+        UI_DESTROY = 0x2u32,
+        UI_HIDE = 0x1u32,
+        UI_SHOW = 0x0u32,
+        UI_WAIT_ACTIVE = 0x3u32,
+    });
+    crate :: c_enum ! (UiActType : u32 {
+        UI_AREA_NAME = 0x2u32,
+        UI_BOSS_HP_GAUGE = 0x8u32,
+        UI_END_ROLL_MODE = 0x9u32,
+        UI_EVENT_LOGO = 0x7u32,
+        UI_GLOBAL_FILTER_MASK = 0x6u32,
+        UI_HACKING_FILTER = 0x3u32,
+        UI_LOADING_IMAGE = 0x4u32,
+        UI_POD_TALK_NOISE = 0x1u32,
+        UI_STAFF_TELOP = 0xbu32,
+        UI_SUBTITLE = 0x0u32,
+        UI_SUBTITLE_EV = 0xcu32,
+        UI_SUBTITLE_VISIBLE = 0xau32,
+        UI_SUBTITLE_VISIBLE_ANIM = 0x5u32,
+    });
+    crate :: c_enum ! (VibType : u8 {
+        VIB_ENVELOPE = 0x0u8,
+        VIB_PATTERN = 0x1u8,
+    });
+    crate :: c_enum ! (WorkFlags : u32 {
+        WORK_ACTIVE = 0x1u32,
+        WORK_CAMERA_LINK_STOPPING = 0x10000u32,
+        WORK_HAS_WORLD_OFFSET = 0x10u32,
+        WORK_KEEP_LOADED = 0x2u32,
+        WORK_NONE = 0x0u32,
+        WORK_PLAY_REQUESTED = 0x4u32,
+        WORK_SHADOWED = 0x80000000u32,
+    });
+    crate :: c_enum ! (WorkState : u32 {
+        EMPTY = 0x0u32,
+        FAILED = 0x6u32,
+        LOADED = 0x2u32,
+        LOADING = 0x1u32,
+        RELEASING = 0x5u32,
+        RUNNING = 0x3u32,
+        STOPPING = 0x4u32,
     });
 }
 pub mod FileRead {

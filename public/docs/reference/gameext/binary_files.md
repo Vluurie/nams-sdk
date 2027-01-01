@@ -11,11 +11,15 @@ Source: [binary_xml.rs](../../../../nams/nierbindings/src/gameext/binary_files/b
 | Item | What it does |
 | --- | --- |
 | `struct XmlNode` | A node of a `BinaryXml` document: an index into its node table. A child index past the last child gives `XmlNode::NONE`, which has no children, name or value. |
+| `const fn XmlNode::from_raw(raw: cXmlNode) -> Self` | Wraps a raw `cXmlNode` index. |
+| `const fn XmlNode::raw(self) -> cXmlNode` | Returns the raw `cXmlNode` index. |
 | `struct XmlAttribute` | An attribute of a `BinaryXml` document: an index into its data table. `XmlAttribute::NONE` has no name or value. |
+| `struct cXmlBinary` |  |
 | `struct BinaryXml` | A binary XML document over a BXM buffer, which it only reads. Opening it checks the whole document once: every child range lies in the node table, every attribute range in the data table, and every name and value in the string pool, ended by a NUL. A node or attribute the document does not hold, such as `XmlNode::NONE`, has no name or text, and every number read from it is 0. |
 | `fn BinaryXml::open(data: &'a [u8]) -> Option<Self>` | Opens the BXM document in `data`. `None` when the data is no BXM document, is shorter than its header says, or holds a table entry that points outside it. |
 | `unsafe fn BinaryXml::from_raw(data: *const u8, len: usize) -> Option<Self>` | Opens the BXM document of `len` bytes at `data`, for a buffer that something else owns. `None` as for `Self::open`. Safety: `data` points to `len` readable bytes that stay valid and unchanged for `'a`. |
 | `unsafe fn BinaryXml::from_header(data: *const u8) -> Option<Self>` | Opens the BXM document at `data` with the size its own header gives, for a buffer whose length nothing else records, such as a sub file of a loaded archive. `None` as for `Self::open`. Safety: `data` points to at least 4 readable bytes. When they are a BXM magic, `data` points to the whole document its header describes, which stays valid and unchanged for `'a`. |
+| `unsafe fn BinaryXml::from_cxml(xml: &'a cXmlBinary) -> Option<Self>` | Opens the BXM document referenced by an initialized `cXmlBinary`. Safety: `xml.bxm_data` must be null or point to a complete BXM buffer valid and unchanged for `'a`. |
 | `const fn BinaryXml::root(&self) -> XmlNode` | The document's root node, the first entry of its node table. |
 | `const fn BinaryXml::child_count(&self, node: XmlNode) -> i32` | The number of children of `node`, 0 for `XmlNode::NONE`. |
 | `const fn BinaryXml::child(&self, node: XmlNode, index: i32) -> XmlNode` | The child at `index` of `node`; `XmlNode::NONE` when `index` is negative or not below the child count. |
@@ -77,14 +81,18 @@ Source: [binary_xml.rs](../../../../nams/nierbindings/src/gameext/binary_files/b
 | `const fn BinaryXml::attribute_hex_i8(&self, attr: XmlAttribute) -> i8` | The value of `attr` read as a hexadecimal number with `strtol`, cut to 8 bits. |
 | `const fn BinaryXml::attribute_hex_i16(&self, attr: XmlAttribute) -> i16` | The value of `attr` read as a hexadecimal number with `strtol`, cut to 16 bits. |
 | `const fn BinaryXml::attribute_hex_i32(&self, attr: XmlAttribute) -> i32` | The value of `attr` read as a hexadecimal number with `strtol`. |
+| `const fn BinaryXml::attribute_u8_array(&self, attr: XmlAttribute, out: &mut [u8])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `strtoul` and cut to 8 bits. Entries the value has no number for keep what they hold. |
+| `const fn BinaryXml::attribute_u16_array(&self, attr: XmlAttribute, out: &mut [u16])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `strtoul` and cut to 16 bits. Entries the value has no number for keep what they hold. |
 | `const fn BinaryXml::attribute_i8_array(&self, attr: XmlAttribute, out: &mut [i8])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `atol` and cut to 8 bits. Entries the value has no number for keep what they hold. |
 | `const fn BinaryXml::attribute_i16_array(&self, attr: XmlAttribute, out: &mut [i16])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `atol` and cut to 16 bits. Entries the value has no number for keep what they hold. |
 | `const fn BinaryXml::attribute_u32_array(&self, attr: XmlAttribute, out: &mut [u32])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `strtoul`. Entries the value has no number for keep what they hold. |
 | `const fn BinaryXml::attribute_i32_array(&self, attr: XmlAttribute, out: &mut [i32])` | Fills `out` with the space-separated numbers in the value of `attr`, the first read with `strtoul`, the others with `atol`. Entries the value has no number for keep what they hold. |
 | `fn BinaryXml::attribute_f32_array(&self, attr: XmlAttribute, out: &mut [f32])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `atof`. Entries the value has no number for keep what they hold. |
 | `fn BinaryXml::attribute_float3_array(&self, attr: XmlAttribute, out: &mut [[f32; 3]])` | Fills `out` with the space-separated numbers in the value of `attr`, read with `atof`, three to an entry. Numbers the value does not have keep what they hold. |
-| `unsafe fn BinaryXml::read_into(&mut self, node: XmlNode, output: NonNull<cObject>)` | Fills the object at `output` from the children of `node` with `cBinaryXml::read`. Does nothing for a node the document does not hold. Safety: `output` points to a live object whose vtable is set to a class with reflection data; the graphics-settings file loader sets it on its target before this call. The reader calls that vtable, writes every member the reflection data names, past `size_of::<cObject>()`, and reads nested object members through their own vtables, which have to be set too. So `output` has to carry the provenance of the whole object, and nothing else may access the object during the call. |
-| `unsafe fn cXmlBinary::initialize(&mut self, data: *mut ()) -> bool` | Points a document that its owner already constructed, such as the one inside a sound field, at the BXM buffer `data`. `false` when the data is no BXM document. Safety: `self` was built by the document's constructor. `data` points to a BXM buffer that stays valid and unchanged until the document is destroyed or initialized again. |
+| `const fn BinaryXml::empty() -> Self` |  |
+| `const fn BinaryXml::clear(&mut self)` |  |
+| `unsafe fn BinaryXml::as_binary_xml(&self) -> Option<BinaryXml<'_>>` | Opens the BXM buffer stored in this `cXmlBinary`. Safety: `data` must be null or point to a complete, immutable BXM document. |
+| `unsafe fn BinaryXml::initialize(&mut self, data: *mut ()) -> bool` | Points this `cXmlBinary` at the BXM buffer `data`. `false` when the data is no BXM document. Safety: `data` must be null or point to a complete BXM buffer that outlives this `cXmlBinary`. |
 
 ## `nierbindings::gameext::binary_files::bxm_parser`
 
@@ -691,6 +699,7 @@ Source: [wem_info.rs](../../../../nams/nierbindings/src/gameext/binary_files/wem
 | `fn WemInfo::duration_ms(&self) -> f64` | Length of the sound in milliseconds; `0.0` when sample rate is zero. |
 | `const fn parse_wem(bytes: &[u8]) -> Option<WemInfo>` | Reads the `fmt ` chunk of a Wwise `.wem` container. |
 | `const fn wem_format_tag(bytes: &[u8]) -> Option<u16>` | Reads the format tag from a `.wem` `fmt ` chunk (`0xFFFF` Vorbis, `0x0002` ADPCM, `0xFFFE`/`0x0001` PCM). |
+| `fn check_playable_wem(bytes: &[u8]) -> Result<WemInfo, &'static str>` | Checks that a `.wem` can be handed to the sound engine, and says what is wrong if it cannot. |
 | `fn encode_pcm_wav(channels: u16, sample_rate: u32, pcm_i16_le: &[u8]) -> Option<Vec<u8>>` | Wraps interleaved 16-bit signed little-endian PCM bytes in a standard RIFF `.wav` container. |
 | `fn pcm_wem_to_wav(wem_bytes: &[u8]) -> Result<Vec<u8>, &'static str>` | Converts a PCM `.wem` (`0x0001` or `0xFFFE`) buffer into a standard 16-bit PCM `.wav`. |
 | `fn wav_to_pcm_wem(wav_bytes: &[u8]) -> Result<Vec<u8>, &'static str>` | Converts a standard PCM or IEEE float `.wav` buffer into a Wwise 16-bit PCM `.wem` (`0xFFFE`). |

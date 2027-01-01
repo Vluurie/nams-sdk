@@ -71,6 +71,7 @@ Source: [filemanager.rs](../../../../nams/nierbindings/src/gameext/file_system/f
 | `unsafe fn cFmerge::parse_game_bxm(&self, file: &str) -> Option<BxmNode>` | The archive's `.bxm` `file`, parsed from the bytes its directory records. Safety: As `cFmerge::file_bytes`. |
 | `unsafe fn cFmerge::get_col_hdr(&self) -> Option<NonNull<COLHdr>>` | The archive's collision header. Safety: As `cFmerge::load_subfile`. |
 | `unsafe fn cFmerge::set(&mut self, dat: *mut DATHeader, dtt: *mut DATHeader)` | Points the info at a `.dat` and its `.dtt`. Safety: Both pointers start loaded archives, or are null. |
+| `unsafe fn cFmerge::open_sub_container(&self, evn_name: &str, evt_name: &str) -> Option<cFmerge>` | Opens a nested `.dat`/`.dtt` sub-container by file names inside `self`. Safety: `self` must reference a live archive whose sub-archive buffers stay valid while used. |
 
 ## `nierbindings::gameext::file_system::model_files`
 
